@@ -1,0 +1,431 @@
+@import "tailwindcss";
+
+/*
+  Same restrained system as quickshop: near-black surfaces, hairline borders,
+  purple used only as an accent. quickpay's own tell is the brighter violet
+  (#b66dff) carried over from the legacy site, plus a faint violet cast on the
+  card surface instead of quickshop's neutral grey.
+*/
+@theme {
+  --color-void: #050008;
+  --color-surface: #0d0a12;
+  --color-accent: #b66dff;
+  --color-brand: #611aa8;
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #050008;
+  color: #fff;
+}
+
+/* SELECTION */
+::-moz-selection {
+  background: #611aa8;
+  color: #fff;
+}
+::selection {
+  background: #611aa8;
+  color: #fff;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(182, 109, 255, 0.45);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+/* Chrome and Safari draw their own clear button inside type="search", which
+   ends up sitting next to ours. */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* Scroll area inside cards: the page scrollbar is subtle, this one sits on a
+   lighter surface so it needs its own treatment. */
+.qp-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(182, 109, 255, 0.35) transparent;
+}
+.qp-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.qp-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.qp-scroll::-webkit-scrollbar-thumb {
+  background: rgba(182, 109, 255, 0.3);
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 8px;
+}
+.qp-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(182, 109, 255, 0.6);
+  background-clip: content-box;
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.rise {
+  animation: riseIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.rise-2 { animation-delay: 0.06s; }
+.rise-3 { animation-delay: 0.12s; }
+.rise-4 { animation-delay: 0.18s; }
+
+/* Homepage motion. Restrained and one-shot: the point is a sense of assembly,
+   not a page that keeps moving while people read it. */
+@keyframes qpFadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.reveal {
+  animation: qpFadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Scroll-driven reveal for anything below the fold. */
+@supports (animation-timeline: view()) {
+  .on-scroll {
+    animation: qpFadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 32%;
+  }
+}
+
+/* Violet wash behind the hero: quickpay's own tell, quickshop has no equivalent. */
+.aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aurora::before,
+.aurora::after {
+  content: "";
+  position: absolute;
+  width: 38rem;
+  height: 38rem;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.5;
+}
+.aurora::before {
+  top: -16rem;
+  left: 50%;
+  transform: translateX(-60%);
+  background: radial-gradient(circle, rgba(97, 26, 168, 0.55), transparent 70%);
+  animation: qpDriftA 18s ease-in-out infinite alternate;
+}
+.aurora::after {
+  top: -10rem;
+  left: 50%;
+  transform: translateX(-10%);
+  background: radial-gradient(circle, rgba(182, 109, 255, 0.28), transparent 70%);
+  animation: qpDriftB 22s ease-in-out infinite alternate;
+}
+@keyframes qpDriftA {
+  to { transform: translateX(-40%) translateY(2rem); }
+}
+@keyframes qpDriftB {
+  to { transform: translateX(-30%) translateY(-1.5rem); }
+}
+
+/* The payment line: a pulse travelling from checkout to payout. */
+.flow-line {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+.flow-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #611aa8, #b66dff);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+@supports (animation-timeline: view()) {
+  .flow-line::after {
+    animation: qpFill linear both;
+    animation-timeline: view();
+    animation-range: entry 20% cover 45%;
+  }
+}
+@keyframes qpFill {
+  to { transform: scaleX(1); }
+}
+
+.lift {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+}
+.lift:hover {
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .on-scroll, .aurora::before, .aurora::after, .flow-line::after {
+    animation: none;
+  }
+  .lift:hover { transform: none; }
+}
+
+/* Cursor spotlight. The gradient follows --x/--y written by the Spotlight
+   component, so tracking the mouse costs no React renders. */
+.spotlight {
+  position: relative;
+  isolation: isolate;
+}
+.spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    16rem circle at var(--x, 50%) var(--y, 50%),
+    rgba(182, 109, 255, 0.14),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  z-index: -1;
+}
+.spotlight:hover::before {
+  opacity: 1;
+}
+
+/* Light sweeping across a button on hover. */
+.shine {
+  position: relative;
+  overflow: hidden;
+}
+.shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  left: -50%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+.shine:hover::after {
+  left: 130%;
+}
+
+/* Headline word that slowly shifts through the brand violets. */
+.gradient-text {
+  background: linear-gradient(100deg, #fff 20%, #b66dff 45%, #fff 70%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: qpSheen 2.4s ease-out 0.3s 1 both;
+}
+@keyframes qpSheen {
+  to { background-position: 220% center; }
+}
+
+/* Each lifecycle step lights up in turn, so the row reads as a sequence. */
+/* Each step arrives and lights as it scrolls into view. */
+@supports (animation-timeline: view()) {
+  .step-scroll {
+    animation: qpStepIn linear both;
+    animation-timeline: view();
+    animation-range: entry 5% cover 40%;
+  }
+}
+@keyframes qpStepIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+    border-color: rgba(255, 255, 255, 0.06);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    border-color: rgba(182, 109, 255, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gradient-text { animation: none; background: none; color: #fff; }
+  .step-scroll { animation: none; }
+  .shine::after { display: none; }
+  .spotlight::before { display: none; }
+}
+
+/* Faint grid behind the hero, fading out downward so it reads as depth rather
+   than decoration. */
+.grid-fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(182, 109, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(182, 109, 255, 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 75%);
+}
+
+/* Soft violet bloom scoped to one element, for sections below the fold where
+   the page would otherwise go flat black. Unlike .aurora this is sized to its
+   container, so it survives being clipped inside a card. */
+.halo {
+  position: relative;
+  isolation: isolate;
+}
+.halo::before {
+  content: "";
+  position: absolute;
+  inset: -40% -10%;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(97, 26, 168, 0.4), transparent 65%);
+  filter: blur(70px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Currency strip. Two identical halves scrolling as one, so the loop is seamless
+   without measuring anything in JS. */
+.ticker {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: qpTicker 34s linear infinite;
+}
+.ticker:hover .ticker-track {
+  animation-play-state: paused;
+}
+@keyframes qpTicker {
+  to { transform: translateX(-50%); }
+}
+
+/* Mock of a Components V2 message: the accent bar down the left edge is what
+   Discord draws for a container, so the preview matches what the bot sends. */
+.v2-card {
+  border-left: 3px solid #b66dff;
+  background: #131318;
+  border-radius: 0.5rem;
+}
+.v2-rule {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+/* A caret that blinks at the end of the embed snippet. */
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: #b66dff;
+  animation: qpBlink 1.1s steps(1) infinite;
+}
+@keyframes qpBlink {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; }
+  .caret::after { animation: none; }
+}
+
+/* --- Loading + feedback primitives (quickpay identity: violet on near-black,
+   deliberately different from quickshop's white-sheen / purple-ring set). --- */
+
+/* Conic violet spinner. Used only for auth / full-page loads. */
+.qp-loader {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 25%, #b66dff);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
+  animation: qpSpin 0.8s linear infinite;
+}
+@keyframes qpSpin { to { transform: rotate(1turn); } }
+
+/* Skeleton: violet-tinted shimmer over a near-black base - for content fetches. */
+.qp-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(182, 109, 255, 0.06);
+  border-radius: 0.5rem;
+}
+.qp-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(182, 109, 255, 0.18), transparent);
+  animation: qpSkeletonSheen 1.4s ease-in-out infinite;
+}
+@keyframes qpSkeletonSheen { to { transform: translateX(100%); } }
+
+/* Toast slide-in from the right + draining timer bar. */
+@keyframes qpToastIn {
+  from { transform: translateX(120%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes qpToastOut {
+  to { transform: translateX(120%); opacity: 0; }
+}
+@keyframes qpToastBar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qp-loader { animation-duration: 1.6s; }
+  .qp-skeleton::after { animation: none; }
+}

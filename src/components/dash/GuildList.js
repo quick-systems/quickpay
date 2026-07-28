@@ -1,0 +1,66 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import GuildCard from "@/components/dash/GuildCard";
+
+/**
+ * Twenty servers pushed everything below them off the screen, so the list is
+ * capped at roughly five rows and scrolls, with a filter for people who know
+ * which server they want.
+ */
+export default function GuildList({ guilds }) {
+  const [query, setQuery] = useState("");
+
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return guilds;
+    return guilds.filter((guild) => guild.name.toLowerCase().includes(term));
+  }, [guilds, query]);
+
+  return (
+    <div className="mt-5">
+      {guilds.length > 5 && (
+        <div className="relative mb-3">
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search servers"
+            aria-label="Search servers"
+            className="w-full rounded-xl border border-white/10 bg-[#0d0a12] px-4 py-2.5 text-sm font-medium text-white outline-none duration-200 placeholder:text-white/25 focus:border-[#b66dff]/40"
+          />
+          {query && (
+            <button
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-white/40 duration-200 hover:bg-white/5 hover:text-white"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
+                <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+      )}
+
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-white/10 px-6 py-10 text-center">
+          <p className="text-sm font-medium text-white/40">No servers match &ldquo;{query}&rdquo;.</p>
+        </div>
+      ) : (
+        <div className="qp-scroll grid max-h-[26rem] gap-2 overflow-y-auto pr-1">
+          {filtered.map((guild) => (
+            <GuildCard key={guild.id} guild={guild} inviteUrl={guild.inviteUrl} />
+          ))}
+        </div>
+      )}
+
+      {query && filtered.length > 0 && (
+        <p className="mt-3 font-mono text-xs text-white/30">
+          {filtered.length} of {guilds.length}
+        </p>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,506 @@
+// quickpay data model.
+//
+// Rewritten from the legacy PHP/MySQL schema rather than copied: the old tables
+// joined on email strings, stored money as loose columns and kept sellers'
+// Stripe secret keys. Here rows join on ids, money is Decimal, and payouts run
+// through Stripe Connect, so no seller API keys are ever stored.
+//
+// Everything lives in the "quicksystems" Postgres schema, scoped through the
+// ?schema=quicksystems parameter on DATABASE_URL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Prisma 7 moved the connection URL out of the schema: see prisma.config.mjs
+// for Migrate, and src/lib/prisma.js for the runtime driver adapter.
+datasource db {
+  provider = "postgresql"
+  schemas  = ["quicksystems"]
+}
+
+enum AccountType {
+  BASIC
+  PRO
+
+  @@schema("quicksystems")
+}
+
+enum Currency {
+  PLN
+  USD
+  EUR
+  GBP
+  CAD
+  AUD
+  CHF
+  SEK
+  NOK
+  DKK
+  CZK
+  BRL
+  JPY
+
+  @@schema("quicksystems")
+}
+
+enum Game {
+  MINECRAFT
+
+  @@schema("quicksystems")
+}
+
+enum SaleSource {
+  WEBSITE
+  GUILD
+
+  @@schema("quicksystems")
+}
+
+enum WithdrawalStatus {
+  PENDING
+  PAID
+  REJECTED
+
+  @@schema("quicksystems")
+}
+
+// ---------------------------------------------------------------------------
+// NextAuth (database sessions)
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(dbgenerated("('user_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+
+  accountType     AccountType @default(BASIC)
+  balance         Decimal     @default(0) @db.Decimal(12, 2)
+  productsSold    Int         @default(0)
+  // Stripe Connect account the seller owns. Replaces the legacy habit of
+  // storing their Stripe secret key.
+  stripeAccountId String?     @unique
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  deleteToken     String?
+  // Overrides the plan's default cut for this seller, when agreed separately.
+  feePercentOverride Decimal? @db.Decimal(5, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  accounts    Account[]
+  sessions    Session[]
+  shops       Shop[]
+  credentials Credential[]
+  withdrawals Withdrawal[]
+  websites    Website[]
+  guilds      Guild[]
+  sales       Sale[]
+
+  @@map("users")
+
+  @@schema("quicksystems")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+  @@schema("quicksystems")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+  @@schema("quicksystems")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+  @@schema("quicksystems")
+}
+
+// ---------------------------------------------------------------------------
+// Shops
+// ---------------------------------------------------------------------------
+
+model Shop {
+  id       String   @id @default(dbgenerated("('shop_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  ownerId  String
+  name     String
+  logo     String?
+  theme    String?
+  currency Currency @default(PLN)
+  game     Game     @default(MINECRAFT)
+
+  onboardingCompleted Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner      User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  products   Product[]
+  orders     Order[]
+  promoCodes PromoCode[]
+  vouchers   Voucher[]
+  categories Category[]
+
+  @@index([ownerId])
+  @@map("shops")
+  @@schema("quicksystems")
+}
+
+model Product {
+  id     String @id @default(dbgenerated("('prod_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  shopId String
+  name   String
+  icon   String?
+  // Command the game server runs after a successful purchase.
+  action String?
+  price  Decimal @db.Decimal(12, 2)
+  categoryId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  shop     Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  orders   Order[]
+  vouchers Voucher[]
+
+  @@index([shopId])
+  @@map("products")
+  @@schema("quicksystems")
+}
+
+model Order {
+  id     String @id @default(dbgenerated("('order_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  shopId String
+  // Kept nullable so deleting a product does not erase sales history.
+  productId String?
+
+  // Snapshot of what was bought, so the record survives product edits.
+  productName String
+  actions     String?
+  items       Json?
+  price       Decimal  @db.Decimal(12, 2)
+  currency    Currency @default(PLN)
+
+  // Who bought it: in-game nickname plus the email Stripe collected.
+  nickname      String?
+  customerEmail String?
+
+  delivered   Boolean   @default(false)
+  deliveredAt DateTime?
+
+  // Stripe Connect direct charge bookkeeping.
+  paymentIntentId      String? @unique
+  applicationFeeAmount Int?
+
+  createdAt DateTime @default(now())
+
+  shop    Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([shopId])
+  @@index([delivered])
+  @@index([createdAt])
+  @@map("orders")
+  @@schema("quicksystems")
+}
+
+// API keys the game server plugin uses to talk to quickpay.
+model Credential {
+  id     String @id @default(dbgenerated("('cred_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  userId String
+  value  String @unique
+  label  String?
+
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("credentials")
+  @@schema("quicksystems")
+}
+
+model PromoCode {
+  id     String @id @default(dbgenerated("('code_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  shopId String
+  code   String
+  discountPercent Int
+
+  usageLimit Int?
+  usedCount  Int  @default(0)
+  expiresAt  DateTime?
+
+  createdAt DateTime @default(now())
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, code])
+  @@index([shopId])
+  @@map("promo_codes")
+  @@schema("quicksystems")
+}
+
+model Voucher {
+  id        String @id @default(dbgenerated("('vouch_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  shopId    String
+  productId String
+  code      String @unique
+  name      String?
+
+  redeemedAt       DateTime?
+  redeemedByNick   String?
+
+  createdAt DateTime @default(now())
+
+  shop    Shop    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([shopId])
+  @@map("vouchers")
+  @@schema("quicksystems")
+}
+
+// Legacy manual payouts. Stripe pays sellers directly under Connect, so this
+// only exists to carry over history and settle balances earned before the move.
+model Withdrawal {
+  id     String @id @default(dbgenerated("('with_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  userId String
+  amount Decimal @db.Decimal(12, 2)
+  status WithdrawalStatus @default(PENDING)
+
+  createdAt   DateTime  @default(now())
+  processedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("withdrawals")
+  @@schema("quicksystems")
+}
+
+// A payment taken through a website button or the Discord bot. Shop orders are
+// quickshop's and live in Order; these are quickpay's own sales.
+model Sale {
+  id       String     @id @default(dbgenerated("('sale_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  sellerId String
+  source   SaleSource
+
+  websiteId String?
+  buttonId  String?
+  guildId   String?
+
+  itemName             String
+  amount               Decimal  @db.Decimal(12, 2)
+  currency             Currency @default(PLN)
+  applicationFeeAmount Int?
+  customerEmail        String?
+  paymentIntentId      String?  @unique
+
+  // Discord delivery: who bought it, and a snapshot of what to hand out, so the
+  // bot can grant the role and/or DM the content even if the product is edited.
+  discordUserId   String?
+  grantRoleId     String?
+  deliveryMessage String?
+  delivered       Boolean   @default(false)
+  deliveredAt     DateTime?
+
+  refundedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  seller  User     @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  website Website? @relation(fields: [websiteId], references: [id], onDelete: SetNull)
+  guild   Guild?   @relation(fields: [guildId], references: [id], onDelete: SetNull)
+
+  @@index([sellerId])
+  @@index([createdAt])
+  @@index([delivered])
+  @@map("sales")
+  @@schema("quicksystems")
+}
+
+// Shop themes, mirrored from the quickshop-themes GitHub repo.
+model Theme {
+  id       String  @id
+  name     String
+  author   String?
+  image    String?
+  data     Json?
+  // Best-looking, first-party themes are gated to Pro accounts.
+  proOnly  Boolean @default(false)
+  // Where it came from ("github" for synced repo themes), and when.
+  source   String?
+  syncedAt DateTime?
+
+  updatedAt DateTime @updatedAt
+
+  @@map("themes")
+  @@schema("quicksystems")
+}
+
+// Websites selling through embedded checkout buttons ("Webpayments").
+model Website {
+  id       String @id @default(dbgenerated("('web_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  ownerId  String
+  domain   String @unique
+  redirectUrl String?
+
+  // Seller's own endpoint that receives a signed POST on each payment, plus the
+  // secret used to sign it (HMAC-SHA256).
+  webhookUrl    String?
+  webhookSecret String?
+
+  subscribed     Boolean @default(false)
+  subscriptionId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner   User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  buttons CheckoutButton[]
+  sales   Sale[]
+
+  @@index([ownerId])
+  @@map("websites")
+  @@schema("quicksystems")
+}
+
+model CheckoutButton {
+  id        String @id @default(dbgenerated("('btn_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  websiteId String
+  name      String
+  price     Decimal  @db.Decimal(12, 2)
+  currency  Currency @default(PLN)
+
+  redirectUrl String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@index([websiteId])
+  @@map("checkout_buttons")
+  @@schema("quicksystems")
+}
+
+// Items the Discord bot sells inside a guild.
+model GuildProduct {
+  id       String @id @default(dbgenerated("('gprod_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  guildId  String
+  name     String
+  price    Decimal  @db.Decimal(12, 2)
+  currency Currency @default(PLN)
+  // What the buyer receives: a role to grant and/or a message DM'd to them
+  // (a key, a download link, instructions - anything).
+  grantRoleId     String?
+  deliveryMessage String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId])
+  @@map("guild_products")
+  @@schema("quicksystems")
+}
+
+// Discord guilds the bot is present in.
+model Guild {
+  id            String  @id
+  ownerId       String?
+  setupCompleted Boolean @default(false)
+  subscriptionId String?
+  notifyOnSale  Boolean @default(true)
+  name          String?
+  botAdded      Boolean @default(false)
+  subscribed    Boolean @default(false)
+  webhookUrl    String?
+  // Per-event Discord notification flags, e.g.
+  // { paymentSuccess, paymentFailed, checkoutStarted, refund }.
+  notifications Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner    User?          @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  products GuildProduct[]
+  sales    Sale[]
+  discountCodes DiscountCode[]
+
+  @@index([ownerId])
+  @@map("guilds")
+
+  @@schema("quicksystems")
+}
+
+model DiscountCode {
+  id         String   @id @default(dbgenerated("('code_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  guildId    String
+  code       String
+  percentOff Int
+  maxUses    Int?
+  usedCount  Int      @default(0)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, code])
+  @@index([guildId])
+  @@map("discount_codes")
+  @@schema("quicksystems")
+}
+
+model Category {
+  id       String  @id @default(dbgenerated("('cat_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  shopId   String
+  name     String
+  icon     String?
+  position Int     @default(0)
+
+  createdAt DateTime @default(now())
+
+  shop     Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@index([shopId])
+  @@map("categories")
+  @@schema("quicksystems")
+}
