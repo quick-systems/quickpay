@@ -22,3 +22,17 @@ export function applicationFee(amountInMinorUnits, percent) {
   if (!Number.isFinite(amount) || amount <= 0) return 0;
   return Math.round((amount * percent) / 100);
 }
+
+/**
+ * Accounts created before this were carried over from the PHP quickpay.
+ *
+ * The whole legacy set was written in one import batch on 2026-07-20, so any
+ * account older than the day after is a returning seller. They get the notice
+ * explaining why their products need adding again; anyone who signs up from
+ * here on never sees it.
+ */
+export const LEGACY_CUTOFF = new Date(process.env.LEGACY_CUTOFF ?? "2026-07-21T00:00:00Z");
+
+/** Whether this account predates the rewrite. */
+export const isLegacyAccount = (user) =>
+  Boolean(user?.createdAt) && new Date(user.createdAt) < LEGACY_CUTOFF;

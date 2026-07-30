@@ -8,6 +8,8 @@ import GuildList from "@/components/dash/GuildList";
 import ReconnectButton from "@/components/dash/ReconnectButton";
 import CountUp from "@/components/CountUp";
 import { CURRENCIES } from "@/lib/currencies";
+import { isLegacyAccount } from "@/lib/fees";
+import MigrationNotice from "@/components/dash/MigrationNotice";
 
 export default async function DashOverview() {
   const user = await requireUser();
@@ -54,6 +56,8 @@ export default async function DashOverview() {
 
   return (
     <div className="flex flex-col gap-10">
+      {isLegacyAccount(user) && <MigrationNotice />}
+
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono text-xs tracking-[0.3em] text-[#b66dff]">OVERVIEW</p>

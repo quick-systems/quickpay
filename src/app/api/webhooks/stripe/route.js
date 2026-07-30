@@ -104,6 +104,14 @@ async function recordSale(event) {
         applicationFeeAmount: fee,
         customerEmail,
         paymentIntentId,
+        // `delivered` tracks the Discord bot's hand-out queue, and nothing in
+        // that queue is ever a website sale: the bot only polls guild sales
+        // that have a buyer id and something to grant. Leaving this false left
+        // every website sale sitting in the pending count forever, looking like
+        // a stuck delivery. The webhook below is how a website sale is handed
+        // over, so it is complete the moment the row exists.
+        delivered: true,
+        deliveredAt: new Date(),
       },
       select: { id: true, createdAt: true },
     });
