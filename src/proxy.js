@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
  * Fast gate for the dashboard.
  *
  * Sessions are stored in the database, so the cookie is an opaque token rather
- * than a JWT and middleware cannot validate it without a database round trip.
+ * than a JWT and the proxy cannot validate it without a database round trip.
  * This only checks that a session cookie exists, which is enough to bounce
  * signed-out visitors straight to the sign-in page instead of rendering a
  * dashboard that then fails. requireUser() still does the authoritative check
@@ -15,7 +15,7 @@ const SESSION_COOKIES = [
   "__Secure-next-auth.session-token",
 ];
 
-export function middleware(request) {
+export function proxy(request) {
   const hasSession = SESSION_COOKIES.some((name) => request.cookies.has(name));
   if (hasSession) return NextResponse.next();
 
