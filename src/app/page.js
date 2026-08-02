@@ -64,29 +64,34 @@ export default function Home() {
       <div className="aurora" />
       <div className="grid-fade" />
 
-      <header className="relative z-30 mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">
-        <Link href="/" className="flex items-center gap-3">
-          <Image src="/logo.webp" width={32} height={32} alt="quickpay logo" priority />
-          <span className="font-mono text-sm font-bold tracking-[0.2em] text-white">
-            quick<span className="text-[#b66dff]">pay</span>
-          </span>
-        </Link>
+      {/* Sticks to the top so the nav stays reachable down the long marketing
+          page. The bar spans the viewport while the row inside keeps the same
+          max-width as the content, so the backdrop covers the full edge. */}
+      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#090013]/85 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">
+          <Link href="/" className="flex items-center gap-3">
+            <Image src="/logo.webp" width={32} height={32} alt="quickpay logo" priority />
+            <span className="font-mono text-sm font-bold tracking-[0.2em] text-white">
+              quick<span className="text-[#b66dff]">pay</span>
+            </span>
+          </Link>
 
-        <div className="flex items-center gap-2">
-          <Link
-            href={SUPPORT_URL}
-            target="_blank"
-            className="hidden rounded-lg px-4 py-2 text-sm font-semibold text-white/60 transition-colors duration-200 hover:bg-white/5 hover:text-white sm:block"
-          >
-            Support
-          </Link>
-          <Link
-            href="/docs"
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-white/60 transition-colors duration-200 hover:bg-white/5 hover:text-white"
-          >
-            Docs
-          </Link>
-          <HeaderAuth />
+          <div className="flex items-center gap-2">
+            <Link
+              href={SUPPORT_URL}
+              target="_blank"
+              className="hidden rounded-lg px-4 py-2 text-sm font-semibold text-white/60 transition-colors duration-200 hover:bg-white/5 hover:text-white sm:block"
+            >
+              Support
+            </Link>
+            <Link
+              href="/docs"
+              className="rounded-lg px-4 py-2 text-sm font-semibold text-white/60 transition-colors duration-200 hover:bg-white/5 hover:text-white"
+            >
+              Docs
+            </Link>
+            <HeaderAuth />
+          </div>
         </div>
       </header>
 

@@ -8,19 +8,22 @@ import Link from "next/link";
 export default function LegalPage({ eyebrow, title, subtitle, blocks }) {
   return (
     <div className="min-h-screen">
-      <header className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-5">
-        <Link href="/" className="flex items-center gap-3">
-          <Image src="/logo.webp" width={32} height={32} alt="quickpay logo" />
-          <span className="font-mono text-sm font-bold tracking-[0.2em] text-white">
-            quick<span className="text-[#b66dff]">pay</span>
-          </span>
-        </Link>
-        <Link
-          href="/"
-          className="rounded-xl border border-white/10 bg-[#0d0a12] px-4 py-2 text-sm font-semibold text-white/80 duration-200 hover:border-[#b66dff]/40 hover:text-white"
-        >
-          Back
-        </Link>
+      {/* Terms and privacy run long, so the Back link stays in reach. */}
+      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#090013]/85 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-5">
+          <Link href="/" className="flex items-center gap-3">
+            <Image src="/logo.webp" width={32} height={32} alt="quickpay logo" />
+            <span className="font-mono text-sm font-bold tracking-[0.2em] text-white">
+              quick<span className="text-[#b66dff]">pay</span>
+            </span>
+          </Link>
+          <Link
+            href="/"
+            className="rounded-xl border border-white/10 bg-[#0d0a12] px-4 py-2 text-sm font-semibold text-white/80 duration-200 hover:border-[#b66dff]/40 hover:text-white"
+          >
+            Back
+          </Link>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-3xl px-6 py-16">
