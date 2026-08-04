@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { constructWebhookEvent, isStripeConfigured, isWebhookConfigured } from "@/lib/stripe";
 import { notifyGuild } from "@/lib/notify";
 import { deliverWebhook } from "@/lib/deliver-webhook";
 import { fromMinorUnits } from "@/lib/currencies";
@@ -8,21 +8,22 @@ import { fromMinorUnits } from "@/lib/currencies";
  * Stripe webhook. This is what records a sale, not the browser returning from
  * checkout, so a payment still lands if the buyer closes the tab.
  *
- * Connect delivers events for every connected account to the platform endpoint,
- * and `event.account` says which seller a payment belongs to.
+ * Connect delivers events for every connected account to this same route, and
+ * `event.account` says which seller a payment belongs to. Stripe signs those
+ * with the connected-accounts endpoint secret and platform events (the Pro
+ * subscription lifecycle) with the platform one, so verification tries both -
+ * see constructWebhookEvent.
  */
 export async function POST(request) {
   if (!isStripeConfigured()) return new Response("Payments are not configured", { status: 503 });
-
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!secret) return new Response("Webhook secret missing", { status: 503 });
+  if (!isWebhookConfigured()) return new Response("Webhook secret missing", { status: 503 });
 
   const signature = request.headers.get("stripe-signature");
   const payload = await request.text();
 
   let event;
   try {
-    event = getStripe().webhooks.constructEvent(payload, signature, secret);
+    event = constructWebhookEvent(payload, signature);
   } catch (error) {
     // Never trust an unverified payload: anyone can POST here.
     console.error("webhook signature check failed:", error.message);
