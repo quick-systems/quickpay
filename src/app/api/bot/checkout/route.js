@@ -3,6 +3,7 @@ import { checkBotSecret } from "@/lib/bot-auth";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { feePercentForUser, applicationFee } from "@/lib/fees";
 import { notifyGuild } from "@/lib/notify";
+import { createPayLink } from "@/lib/pay-link";
 import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies";
 
 export const dynamic = "force-dynamic";
@@ -139,7 +140,11 @@ export async function POST(request) {
       color: "info",
     });
 
-    return Response.json({ error: false, url: session.url });
+    // Handed out behind a short link: Stripe's own URL can be longer than the
+    // 512 characters Discord allows on a link button.
+    const url = await createPayLink(session.url, session.expires_at);
+
+    return Response.json({ error: false, url });
   } catch (error) {
     // Stripe never got the request, so hand the reserved redemption back —
     // otherwise every failure here quietly eats one use of the code.
