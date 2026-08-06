@@ -3,7 +3,7 @@ import { checkBotSecret } from "@/lib/bot-auth";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { feePercentForUser, applicationFee } from "@/lib/fees";
 import { notifyGuild } from "@/lib/notify";
-import { createPayLink } from "@/lib/pay-link";
+import { createPayLink, newPayLinkId } from "@/lib/pay-link";
 import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies";
 
 export const dynamic = "force-dynamic";
@@ -99,6 +99,10 @@ export async function POST(request) {
   }
 
   const base = getBaseUrl();
+  // Generated before the session, because cancel_url has to point back at this
+  // link: backing out of Stripe raises no event, so that redirect is the only
+  // way to learn the buyer gave up.
+  const payLinkId = newPayLinkId();
 
   try {
     const session = await getStripe().checkout.sessions.create(
@@ -125,7 +129,7 @@ export async function POST(request) {
           discord_user_id: typeof discordUserId === "string" ? discordUserId : "",
         },
         success_url: `${base}/paid`,
-        cancel_url: `${base}/paid?canceled=1`,
+        cancel_url: `${base}/pay/${payLinkId}/canceled`,
       },
       { stripeAccount: seller }
     );
@@ -141,8 +145,18 @@ export async function POST(request) {
     });
 
     // Handed out behind a short link: Stripe's own URL can be longer than the
-    // 512 characters Discord allows on a link button.
-    const url = await createPayLink(session.url, session.expires_at);
+    // 512 characters Discord allows on a link button. The row also carries the
+    // checkout's state, so the bot can correct the buyer's message if this
+    // never turns into a sale.
+    const url = await createPayLink({
+      id: payLinkId,
+      url: session.url,
+      sessionId: session.id,
+      guildId: product.guild.id,
+      discordUserId: typeof discordUserId === "string" ? discordUserId : null,
+      productName: product.name,
+      expiresAt: session.expires_at,
+    });
 
     return Response.json({ error: false, url });
   } catch (error) {

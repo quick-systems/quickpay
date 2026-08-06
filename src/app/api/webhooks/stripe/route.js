@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { constructWebhookEvent, isStripeConfigured, isWebhookConfigured } from "@/lib/stripe";
 import { notifyGuild } from "@/lib/notify";
 import { deliverWebhook } from "@/lib/deliver-webhook";
+import { markCheckout } from "@/lib/pay-link";
 import { fromMinorUnits } from "@/lib/currencies";
 
 /**
@@ -40,6 +41,8 @@ export async function POST(request) {
       event.type === "customer.subscription.deleted"
     ) {
       await handleSubscriptionChange(event);
+    } else if (event.type === "checkout.session.expired") {
+      await handleExpired(event);
     } else if (event.type === "checkout.session.async_payment_failed") {
       await handleFailed(event);
     } else if (event.type === "charge.refunded") {
@@ -220,6 +223,17 @@ async function handleSubscriptionChange(event) {
       },
     });
   }
+}
+
+/**
+ * A checkout timed out before it was paid. Nothing is recorded as a sale, so
+ * the pay link is where it lands, and the bot reads it from there to tell the
+ * buyer their link is dead rather than leaving "Almost there" on screen.
+ */
+async function handleExpired(event) {
+  const session = event.data.object;
+  if (!session?.id) return;
+  await markCheckout({ sessionId: session.id }, "EXPIRED");
 }
 
 /** A delayed payment (e.g. bank debit) failed after checkout. */
