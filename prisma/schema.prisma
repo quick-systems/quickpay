@@ -488,6 +488,24 @@ model DiscountCode {
   @@schema("quicksystems")
 }
 
+// Short redirect links standing in for Stripe's hosted checkout URLs.
+//
+// Those URLs carry a long `#fid…` fragment and can run past the 512 character
+// limit Discord puts on a link button's URL, which the API rejects outright.
+// The bot is handed `${base}/pay/<id>` instead, and /pay sends the buyer on.
+// Ids come from a CSPRNG in application code rather than the database default
+// used elsewhere, since guessing one would expose another buyer's checkout.
+model PayLink {
+  id        String   @id
+  url       String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("pay_links")
+  @@schema("quicksystems")
+}
+
 model Category {
   id       String  @id @default(dbgenerated("('cat_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
   shopId   String
