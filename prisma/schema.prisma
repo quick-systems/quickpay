@@ -65,6 +65,16 @@ enum WithdrawalStatus {
   @@schema("quicksystems")
 }
 
+// How a bot checkout ended. A paid one becomes a Sale, so PAID is not tracked
+// here; these are the two outcomes that leave no other trace.
+enum CheckoutStatus {
+  PENDING
+  CANCELED
+  EXPIRED
+
+  @@schema("quicksystems")
+}
+
 // ---------------------------------------------------------------------------
 // NextAuth (database sessions)
 // ---------------------------------------------------------------------------
@@ -495,13 +505,27 @@ model DiscountCode {
 // The bot is handed `${base}/pay/<id>` instead, and /pay sends the buyer on.
 // Ids come from a CSPRNG in application code rather than the database default
 // used elsewhere, since guessing one would expose another buyer's checkout.
+//
+// The row doubles as the state of that checkout. A paid one is recorded as a
+// Sale by the webhook and the bot hears about it through the delivery queue,
+// but a canceled or expired one produces no sale at all, so without this the
+// buyer's "Almost there" message in Discord would sit there forever.
 model PayLink {
-  id        String   @id
-  url       String
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id            String         @id
+  url           String
+  // Stripe's session id, which is what `checkout.session.expired` arrives with.
+  sessionId     String         @unique
+  guildId       String?
+  discordUserId String?
+  productName   String?
+  status        CheckoutStatus @default(PENDING)
+  // Whether the bot has already updated the buyer's message for this status.
+  announced     Boolean        @default(false)
+  expiresAt     DateTime
+  createdAt     DateTime       @default(now())
 
   @@index([expiresAt])
+  @@index([status, announced])
   @@map("pay_links")
   @@schema("quicksystems")
 }

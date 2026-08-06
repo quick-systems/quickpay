@@ -4,8 +4,11 @@ import { checkBotSecret } from "@/lib/bot-auth";
 export const dynamic = "force-dynamic";
 
 /**
- * Undelivered Discord purchases for the bot to hand out (grant the role, DM the
- * message). Authed by the shared bot secret. GET /api/bot/deliveries
+ * What the bot has to act on, in a single poll: purchases to hand out (grant
+ * the role, DM the message), and checkouts that ended without one, so a buyer's
+ * "Almost there" message can be corrected instead of left hanging.
+ *
+ * Authed by the shared bot secret. GET /api/bot/deliveries
  */
 export async function GET(request) {
   if (!checkBotSecret(request)) {
@@ -26,8 +29,26 @@ export async function GET(request) {
     },
   });
 
+  // Canceled and expired checkouts the buyer has not been told about yet.
+  const checkouts = await prisma.payLink.findMany({
+    where: {
+      announced: false,
+      status: { in: ["CANCELED", "EXPIRED"] },
+      discordUserId: { not: null },
+    },
+    orderBy: { createdAt: "asc" },
+    take: 50,
+    select: { id: true, discordUserId: true, status: true, productName: true },
+  });
+
   return Response.json({
     error: false,
+    checkouts: checkouts.map((c) => ({
+      id: c.id,
+      discord_user_id: c.discordUserId,
+      status: c.status,
+      product: c.productName,
+    })),
     deliveries: sales.map((s) => ({
       sale_id: s.id,
       guild_id: s.guildId,
