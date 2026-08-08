@@ -71,6 +71,10 @@ export const privacy = [
   },
   {
     "tag": "item",
+    "text": "delete your account yourself from the dashboard, which is the fastest route for erasure. quickpay and quickshop share one account, so deleting it from either dashboard erases your data on both: your websites, checkout buttons and sales history on quickpay, and your shops, products and orders on quickshop;"
+  },
+  {
+    "tag": "item",
     "text": "expressing objections to the processing of your personal data if they are processed for the purpose of pursuing the legitimate interest of the Administrator (Article 21 of the RODO/GDPR);"
   },
   {

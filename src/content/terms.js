@@ -78,6 +78,18 @@ export const terms = [
     "text": "5. Personal data protection"
   },
   {
+    "tag": "item",
+    "text": "The User may delete their account at any time from the dashboard."
+  },
+  {
+    "tag": "item",
+    "text": "quickpay and quickshop are one account. Deleting it from either dashboard deletes both: the User's websites, checkout buttons and sales history on quickpay, and their shops, products and orders on quickshop."
+  },
+  {
+    "tag": "item",
+    "text": "Deleting an account does not close the User's Stripe account, and does not erase records Stripe or tax law require to be retained."
+  },
+  {
     "tag": "heading",
     "text": "6. Final provisions"
   },
