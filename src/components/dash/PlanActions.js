@@ -9,9 +9,13 @@ export default function PlanActions({ isPro }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("pro") === "1") {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("pro") === "1") {
       toast("Welcome to Pro", "Your subscription is active - no more per-sale fees.", { type: "success" });
-      window.history.replaceState({}, "", window.location.pathname);
+      // Drop only our own marker: Stripe now returns to whichever page opened
+      // the flow, and that page's own query string has to survive the trip.
+      url.searchParams.delete("pro");
+      window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
     }
   }, [toast]);
 
@@ -19,7 +23,13 @@ export default function PlanActions({ isPro }) {
     if (busy) return;
     setBusy(true);
     try {
-      const res = await fetch(endpoint, { method: "POST" });
+      // Where to come back to. The server only trusts it as a same-origin path.
+      const returnTo = `${window.location.pathname}${window.location.search}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ return_to: returnTo }),
+      });
       const data = await res.json();
       if (data.url) {
         window.location.href = data.url;
