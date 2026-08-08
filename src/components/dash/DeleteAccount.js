@@ -44,9 +44,14 @@ export default function DeleteAccount() {
     <div className="rounded-2xl border border-red-500/20 bg-[#0d0a12] p-8">
       <p className="font-mono text-[10px] tracking-[0.3em] text-red-400/70">DANGER ZONE</p>
       <h2 className="mt-3 text-lg font-bold text-white">Delete account</h2>
+      {/* quickpay and quickshop are one account on one user record, so this
+          button reaches further than its own product. Say so before the click,
+          not after. */}
       <p className="mt-2 text-sm font-medium text-white/40">
-        This removes your quickpay account, your websites, checkout buttons and sales history. Your Stripe account is
-        unlinked but not deleted. This cannot be undone.
+        This deletes your <span className="font-bold text-white/60">quickpay</span> and{" "}
+        <span className="font-bold text-white/60">quickshop</span> accounts together: your websites, checkout buttons
+        and sales history here, and your shops, products and orders on quickshop. Your Stripe account is unlinked but
+        not deleted. This cannot be undone.
       </p>
 
       {!open ? (
