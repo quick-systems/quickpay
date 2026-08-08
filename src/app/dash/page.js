@@ -9,19 +9,29 @@ import ReconnectButton from "@/components/dash/ReconnectButton";
 import CountUp from "@/components/CountUp";
 import { CURRENCIES } from "@/lib/currencies";
 import { isLegacyAccount } from "@/lib/fees";
+import { keptSales } from "@/lib/sales";
 import MigrationNotice from "@/components/dash/MigrationNotice";
 
 export default async function DashOverview() {
   const user = await requireUser();
 
-  const [{ guilds, reauthorise }, websites, salesAgg, latestSale] = await Promise.all([
+  const [{ guilds, reauthorise }, websites, salesAgg, latestKept, latestSale] = await Promise.all([
     getGuildsWithBotState(user.id),
     prisma.website.findMany({
       where: { ownerId: user.id },
       orderBy: { domain: "asc" },
       select: { id: true, domain: true, _count: { select: { buttons: true } } },
     }),
-    prisma.sale.aggregate({ where: { sellerId: user.id }, _sum: { amount: true }, _count: true }),
+    // Refunded sales are excluded: the seller handed that money back, so it is
+    // neither earned nor a sale that stood.
+    prisma.sale.aggregate({ where: keptSales(user.id), _sum: { amount: true }, _count: true }),
+    prisma.sale.findFirst({
+      where: keptSales(user.id),
+      orderBy: { createdAt: "desc" },
+      select: { currency: true },
+    }),
+    // Only consulted when every sale has been refunded, so the zero total is
+    // still labelled in the seller's own currency rather than the fallback.
     prisma.sale.findFirst({
       where: { sellerId: user.id },
       orderBy: { createdAt: "desc" },
@@ -31,9 +41,9 @@ export default async function DashOverview() {
 
   const earned = Number(salesAgg._sum.amount ?? 0);
   const salesCount = salesAgg._count ?? 0;
-  // Most sellers use one currency; the latest sale's currency labels the total.
-  // The per-currency breakdown lives on the Sales page.
-  const currency = (latestSale?.currency || "USD").toUpperCase();
+  // Most sellers use one currency, so the latest kept sale's currency labels the
+  // total. The per-currency breakdown lives on the Sales page.
+  const currency = (latestKept?.currency || latestSale?.currency || "USD").toUpperCase();
   const currencyMeta = CURRENCIES.find((c) => c.code === currency) ?? { symbol: currency, symbolBefore: true };
   const withBotCount = guilds.filter((g) => g.botAdded).length;
 

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
+import { keptSales } from "@/lib/sales";
 import RefundButton from "@/components/dash/RefundButton";
 
 function formatDate(date) {
@@ -9,7 +10,7 @@ function formatDate(date) {
 export default async function SalesPage() {
   const user = await requireUser();
 
-  const [sales, totals] = await Promise.all([
+  const [sales, totals, refunds] = await Promise.all([
     prisma.sale.findMany({
       where: { sellerId: user.id },
       orderBy: { createdAt: "desc" },
@@ -27,12 +28,23 @@ export default async function SalesPage() {
         guild: { select: { name: true } },
       },
     }),
+    // The headline figures are what the seller kept. A refunded payment left
+    // their balance again, so counting it here would overstate both numbers.
     prisma.sale.aggregate({
-      where: { sellerId: user.id },
+      where: keptSales(user.id),
+      _sum: { amount: true },
+      _count: true,
+    }),
+    // Reported next to them rather than dropped silently, so the totals still
+    // reconcile against the list below.
+    prisma.sale.aggregate({
+      where: { sellerId: user.id, refundedAt: { not: null } },
       _sum: { amount: true },
       _count: true,
     }),
   ]);
+
+  const refundedCount = refunds._count ?? 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -51,17 +63,30 @@ export default async function SalesPage() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div
+        className={`grid grid-cols-1 gap-4 ${refundedCount > 0 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+      >
         <div className="rounded-2xl border border-white/10 bg-[#0d0a12] p-6">
-          <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">PAYMENTS</p>
+          <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">PAYMENTS KEPT</p>
           <p className="mt-4 text-3xl font-black text-white">{totals._count}</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-[#0d0a12] p-6">
-          <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">TOTAL TAKEN</p>
+          <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">TOTAL EARNED</p>
           <p className="mt-4 text-3xl font-black text-white">
             {Number(totals._sum.amount ?? 0).toFixed(2)}
           </p>
         </div>
+        {refundedCount > 0 && (
+          <div className="rounded-2xl border border-white/10 bg-[#0d0a12] p-6">
+            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">REFUNDED</p>
+            <p className="mt-4 text-3xl font-black text-white/40">
+              -{Number(refunds._sum.amount ?? 0).toFixed(2)}
+            </p>
+            <p className="mt-2 text-xs font-medium text-white/25">
+              {refundedCount} payment{refundedCount === 1 ? "" : "s"} handed back
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-2">
