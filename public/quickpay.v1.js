@@ -20,6 +20,7 @@
 
   let checkoutOpen = false;
   let activeCheckout = null;
+  let previousBodyOverflow = "";
 
   const log = (...args) => console.log("[quickpay]", ...args);
   const warn = (...args) => console.warn("[quickpay]", ...args);
@@ -31,12 +32,23 @@
     style.id = "quickpay-styles";
     // Matches the quickpay dashboard: near-black surfaces, hairline borders,
     // violet accent. Scoped to .quickpay-* so it cannot leak into the host page.
+    //
+    // Every rule states what it needs outright. A customer's page may ship no
+    // reset at all, so we cannot inherit box-sizing, a font, or a line-height
+    // from it and hope for the best - content-box sizing alone was enough to
+    // push the modal past 90vh and clip it against the viewport.
     style.textContent = `
+      quickpay-checkout-button{display:inline-block;line-height:0}
+
+      .quickpay-overlay,.quickpay-overlay *,
+      .quickpay-checkout-button{box-sizing:border-box}
+
       .quickpay-checkout-button{
         display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
-        cursor:pointer;font:inherit;font-weight:700;font-size:.875rem;line-height:1;
-        padding:.8rem 1.5rem;border:0;border-radius:.75rem;
-        background:#611aa8;color:#fff;
+        cursor:pointer;font-weight:700;font-size:14px;line-height:1;text-align:center;
+        font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+        margin:0;padding:12px 24px;border:0;border-radius:12px;
+        background:#611aa8;color:#fff;text-decoration:none;-webkit-appearance:none;appearance:none;
         transition:background .2s ease,transform .2s ease,box-shadow .2s ease;
       }
       .quickpay-checkout-button:hover{background:#7a2bcc;box-shadow:0 0 0 3px rgba(182,109,255,.18)}
@@ -46,38 +58,67 @@
 
       .quickpay-overlay{
         position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
-        padding:1rem;background:rgba(5,0,8,.75);backdrop-filter:blur(6px);
+        padding:16px;background:rgba(5,0,8,.75);backdrop-filter:blur(6px);
+        font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
         opacity:0;pointer-events:none;transition:opacity .2s ease;
       }
       .quickpay-overlay.open{opacity:1;pointer-events:auto}
 
+      /* Column layout so the header stays put and only the Stripe frame scrolls.
+         Checkout is taller than the viewport on most phones. */
       .quickpay-modal{
-        position:relative;width:100%;max-width:34rem;max-height:90vh;overflow:auto;
-        border:1px solid rgba(255,255,255,.1);border-radius:1rem;
-        background:#0d0a12;padding:3rem 1rem 1rem;
-        box-shadow:0 24px 64px rgba(0,0,0,.6);
+        position:relative;display:flex;flex-direction:column;
+        width:100%;max-width:34rem;max-height:90vh;max-height:90dvh;overflow:hidden;
+        border:1px solid rgba(255,255,255,.1);border-radius:16px;
+        background:#0d0a12;box-shadow:0 24px 64px rgba(0,0,0,.6);
         transform:translateY(8px) scale(.98);transition:transform .2s ease;
       }
       .quickpay-overlay.open .quickpay-modal{transform:translateY(0) scale(1)}
 
+      .quickpay-head{
+        flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+        gap:16px;padding:12px 12px 12px 20px;
+      }
+
       .quickpay-brand{
-        position:absolute;top:1rem;left:1.25rem;
         font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-        font-size:.625rem;letter-spacing:.2em;color:rgba(255,255,255,.35);
+        font-size:10px;letter-spacing:.2em;line-height:1;color:rgba(255,255,255,.35);
       }
       .quickpay-brand b{color:#b66dff;font-weight:700}
 
       .quickpay-close{
-        position:absolute;top:.75rem;right:.75rem;width:2rem;height:2rem;
+        flex:0 0 auto;width:32px;height:32px;padding:0;
         display:flex;align-items:center;justify-content:center;
-        border:1px solid rgba(255,255,255,.1);border-radius:.5rem;background:transparent;
-        font-size:1.1rem;line-height:1;cursor:pointer;color:rgba(255,255,255,.5);
+        border:1px solid rgba(255,255,255,.1);border-radius:8px;background:transparent;
+        font-family:inherit;font-size:18px;line-height:1;cursor:pointer;color:rgba(255,255,255,.5);
+        -webkit-appearance:none;appearance:none;
         transition:color .2s ease,border-color .2s ease;
       }
       .quickpay-close:hover{color:#fff;border-color:rgba(182,109,255,.4)}
+      .quickpay-close:focus-visible{outline:2px solid #b66dff;outline-offset:2px}
 
-      /* Stripe renders its own light surface inside, so give it a clean card. */
-      .quickpay-frame{min-height:26rem;border-radius:.75rem;overflow:hidden;background:#fff}
+      /* Stripe paints its own surface edge to edge, so no background of our own
+         here - a white card underneath only showed as gutters around it. */
+      .quickpay-body{
+        flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+        margin:0 16px 16px;border-radius:12px;background:transparent;
+      }
+      .quickpay-frame{min-height:24rem}
+
+      .quickpay-loading{
+        display:flex;align-items:center;justify-content:center;
+        min-height:24rem;color:rgba(255,255,255,.4);font-size:13px;
+      }
+      .quickpay-spinner{
+        width:22px;height:22px;border-radius:50%;
+        border:2px solid rgba(255,255,255,.15);border-top-color:#b66dff;
+        animation:quickpay-spin .7s linear infinite;
+      }
+      @keyframes quickpay-spin{to{transform:rotate(360deg)}}
+      @media (prefers-reduced-motion:reduce){
+        .quickpay-spinner{animation-duration:2s}
+        .quickpay-overlay,.quickpay-modal,.quickpay-checkout-button{transition:none}
+      }
     `;
     document.head.appendChild(style);
   }
@@ -109,9 +150,14 @@
     overlay.className = "quickpay-overlay";
     overlay.innerHTML = `
       <div class="quickpay-modal" role="dialog" aria-modal="true" aria-label="Checkout">
-        <span class="quickpay-brand">QUICK<b>PAY</b></span>
-        <button class="quickpay-close" aria-label="Close checkout">&times;</button>
-        <div class="quickpay-frame"></div>
+        <div class="quickpay-head">
+          <span class="quickpay-brand">QUICK<b>PAY</b></span>
+          <button class="quickpay-close" type="button" aria-label="Close checkout">&times;</button>
+        </div>
+        <div class="quickpay-body">
+          <div class="quickpay-loading"><span class="quickpay-spinner"></span></div>
+          <div class="quickpay-frame"></div>
+        </div>
       </div>
     `;
 
@@ -127,10 +173,21 @@
     return overlay;
   }
 
+  function showSpinner(overlay, visible) {
+    const spinner = overlay.querySelector(".quickpay-loading");
+    if (spinner) spinner.style.display = visible ? "flex" : "none";
+  }
+
   function closeCheckout() {
     const overlay = document.querySelector(".quickpay-overlay");
-    if (overlay) overlay.classList.remove("open");
+    if (overlay) {
+      overlay.classList.remove("open");
+      showSpinner(overlay, true);
+    }
     checkoutOpen = false;
+
+    // Hand the page its scrollbar back.
+    document.body.style.overflow = previousBodyOverflow;
 
     if (activeCheckout) {
       try {
@@ -148,6 +205,11 @@
     const overlay = buildOverlay();
     overlay.classList.add("open");
     checkoutOpen = true;
+    showSpinner(overlay, true);
+
+    // The modal scrolls on its own, so stop the page behind it scrolling too.
+    previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     try {
       const response = await fetch(`${API}/api/checkout-session`, {
@@ -169,7 +231,8 @@
       // Embedded Checkout for a direct charge runs against the connected account.
       const stripe = window.Stripe(data.publishable_key, { stripeAccount: data.stripe_account });
       activeCheckout = await stripe.initEmbeddedCheckout({ clientSecret: data.client_secret });
-      activeCheckout.mount(".quickpay-frame");
+      activeCheckout.mount(overlay.querySelector(".quickpay-frame"));
+      showSpinner(overlay, false);
     } catch (error) {
       warn("could not open checkout:", error.message);
       closeCheckout();
