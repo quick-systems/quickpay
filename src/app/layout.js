@@ -1,6 +1,8 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
+import { Analytics } from "@vercel/analytics/next";
+
 import SessionWrapper from "@/components/SessionWrapper";
 import { ToastProvider } from "@/components/ToastContext";
 import { PopupProvider } from "@/components/PopupContext";
@@ -79,6 +81,9 @@ export default function RootLayout({ children }) {
             </PopupProvider>
           </ToastProvider>
         </SessionWrapper>
+        {/* Page views only, and cookieless - it sets no identifier, so it sits
+            outside the consent banner rather than behind it. */}
+        <Analytics />
       </body>
     </html>
   );
