@@ -3,13 +3,6 @@ import { checkBotSecret } from "@/lib/bot-auth";
 
 export const dynamic = "force-dynamic";
 
-/**
- * What the bot has to act on, in a single poll: purchases to hand out (grant
- * the role, DM the message), and checkouts that ended without one, so a buyer's
- * "Almost there" message can be corrected instead of left hanging.
- *
- * Authed by the shared bot secret. GET /api/bot/deliveries
- */
 export async function GET(request) {
   if (!checkBotSecret(request)) {
     return Response.json({ error: true, message: "Unauthorized" }, { status: 401 });

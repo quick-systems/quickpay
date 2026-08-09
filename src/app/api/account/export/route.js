@@ -3,11 +3,6 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Downloads everything quickpay stores about the signed-in seller as JSON.
- * A GET so a plain download link works. Secrets (API keys, Stripe ids) are not
- * included.
- */
 export async function GET() {
   const session = await getSession();
   if (!session?.user?.id) return new Response("Not signed in", { status: 401 });

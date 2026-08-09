@@ -2,12 +2,6 @@
 
 import { useCallback, useRef } from "react";
 
-/**
- * Cards that light up under the cursor.
- *
- * The glow is drawn by CSS from two custom properties, so moving the mouse only
- * writes variables rather than triggering React renders.
- */
 export default function Spotlight({ as: Tag = "div", className = "", children, ...props }) {
   const ref = useRef(null);
 

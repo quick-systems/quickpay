@@ -3,10 +3,6 @@
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
-/**
- * Hero call to action. Sends signed-in visitors straight to the dashboard
- * rather than through a sign-in page they do not need.
- */
 export default function GetStartedButton() {
   const { data: session, status } = useSession();
   const href = session?.user ? "/dash" : "/auth";

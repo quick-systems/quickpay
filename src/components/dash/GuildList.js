@@ -4,11 +4,6 @@ import { useMemo, useState } from "react";
 
 import GuildCard from "@/components/dash/GuildCard";
 
-/**
- * Twenty servers pushed everything below them off the screen, so the list is
- * capped at roughly five rows and scrolls, with a filter for people who know
- * which server they want.
- */
 export default function GuildList({ guilds }) {
   const [query, setQuery] = useState("");
 

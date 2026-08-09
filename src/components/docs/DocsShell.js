@@ -3,13 +3,6 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-/**
- * A self-contained docs experience: searchable sidebar, article view, and an
- * on-page table of contents - no external docs framework. Content comes from a
- * flat DOCS array so the whole thing is data-driven.
- *
- * accent/name/home let the same shell serve quickshop and quickpay.
- */
 function Block({ block, accent }) {
   switch (block.type) {
     case "steps":

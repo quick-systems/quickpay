@@ -5,12 +5,6 @@ import { getStripe, isStripeConfigured } from "@/lib/stripe";
 
 const STRIPE_DASHBOARD_URL = "https://dashboard.stripe.com/";
 
-/**
- * Sends the seller to their Stripe dashboard.
- *
- * Sellers own their accounts and use the full dashboard, so they sign in at
- * stripe.com directly. Login links only exist for Express and Custom accounts.
- */
 export async function POST() {
   const session = await getSession();
   if (!session?.user?.id) return fail("Not signed in", 401);

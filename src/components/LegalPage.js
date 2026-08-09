@@ -1,10 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 
-/**
- * Shared shell for the terms and privacy pages. The wording comes straight from
- * the original site; only the presentation is new.
- */
 export default function LegalPage({ eyebrow, title, subtitle, blocks }) {
   return (
     <div className="min-h-screen">

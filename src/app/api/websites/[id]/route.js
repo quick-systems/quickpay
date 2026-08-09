@@ -69,8 +69,6 @@ export async function DELETE(request, { params }) {
   const { id } = await params;
   if (!(await ownedWebsite(id, session.user.id))) return fail("Unknown website", 404);
 
-  // Buttons cascade with the website, so embeds on the customer's site stop
-  // working immediately rather than half-working.
   await prisma.website.delete({ where: { id } });
 
   return ok({ deleted: true });

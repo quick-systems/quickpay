@@ -1,10 +1,5 @@
 import crypto from "crypto";
 
-/**
- * Blocks obviously-internal targets so a seller can't point a webhook at cloud
- * metadata or the private network (SSRF). Only enforced in production, so
- * localhost and LAN endpoints still work while developing.
- */
 function isBlockedHost(hostname) {
   if (process.env.NODE_ENV !== "production") return false;
   const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
@@ -15,16 +10,6 @@ function isBlockedHost(hostname) {
   return false;
 }
 
-/**
- * POSTs a signed event to a seller's own webhook endpoint so their backend can
- * react to a payment (grant the purchase, etc.). Best-effort: any failure is
- * swallowed so it never breaks the Stripe webhook that triggered it.
- *
- * Headers:
- *   X-Quickpay-Event      the event name (payment.completed | payment.refunded | test)
- *   X-Quickpay-Timestamp  unix seconds, part of the signed string (replay guard)
- *   X-Quickpay-Signature  sha256=HMAC_SHA256(secret, `${timestamp}.${rawBody}`)
- */
 export async function deliverWebhook(url, secret, event, data) {
   if (!url || !secret) return { ok: false, reason: "not_configured" };
 

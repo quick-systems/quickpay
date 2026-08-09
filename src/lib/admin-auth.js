@@ -1,20 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
 
-/**
- * Password gate for the admin panel.
- *
- * The panel reads every seller's revenue, so this is the most sensitive surface
- * in the app and it deliberately does not reuse the Discord session: an admin is
- * not "a signed-in user with a flag", it is whoever holds a secret that lives
- * only in the host's environment. Nothing in the database can grant it, so a
- * compromised account cannot escalate into it.
- *
- * The cookie carries no data, only an HMAC of an expiry stamped with the same
- * secret. There is no session table, so there is nothing to leak and nothing to
- * clean up, and rotating ADMIN_PASSWORD invalidates every existing cookie.
- */
-
 const COOKIE = "qp_admin";
 
 /** Eight hours. Long enough for a working session, short enough to expire. */
@@ -31,14 +17,6 @@ function sign(expiresAt) {
   return `${expiresAt}.${mac}`;
 }
 
-/**
- * Compares two strings without leaking where they differ.
- *
- * A plain `===` on a secret returns as soon as it finds a mismatched byte, and
- * the time that takes is measurable over enough requests. Hashing both sides
- * first means timingSafeEqual always gets equal-length inputs, which it
- * requires, without leaking the password's length either.
- */
 function safeEqual(a, b) {
   const ha = crypto.createHash("sha256").update(String(a)).digest();
   const hb = crypto.createHash("sha256").update(String(b)).digest();

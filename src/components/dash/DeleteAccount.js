@@ -3,10 +3,6 @@
 import { signOut } from "next-auth/react";
 import { useState } from "react";
 
-/**
- * Deletes the quickpay account. Kept behind a typed confirmation so it cannot
- * happen by a stray click, matching how the API guards the same action.
- */
 export default function DeleteAccount() {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState("");

@@ -12,11 +12,6 @@ const ACCENT = {
   error: "#f87171",
 };
 
-/**
- * Non-blocking notifications. Bottom-right stack, each slides in from the right
- * with a draining timer bar and slides back out - unlike a modal, the page
- * stays fully usable. Distinct from quickshop's white-card toasts by design.
- */
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const timers = useRef(new Map());

@@ -20,8 +20,6 @@ export async function POST(request) {
 
   const base = getBaseUrl();
 
-  // Both ends of Checkout land back on the page the seller upgraded from, so
-  // whichever page offered Pro is the one that confirms it.
   const body = await request.json().catch(() => null);
   const cancelUrl = returnUrlFor(body?.return_to, base, "/dash/account");
   // ?pro=1 is what tells the page to show the welcome toast.
@@ -33,8 +31,6 @@ export async function POST(request) {
     const checkout = await getStripe().checkout.sessions.create({
       mode: "subscription",
       line_items: [{ price, quantity: 1 }],
-      // Reuse the customer if we already have one, else let Stripe create it
-      // from the email.
       customer: user.stripeCustomerId || undefined,
       customer_email: user.stripeCustomerId ? undefined : user.email || undefined,
       client_reference_id: user.id,

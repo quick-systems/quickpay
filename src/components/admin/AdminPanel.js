@@ -3,16 +3,6 @@
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/currencies";
 
-/**
- * The whole report on one page.
- *
- * Deliberately not paginated or tabbed: this is a page you open to answer "how
- * is it going", and every extra click is a number you did not look at. It is
- * read-only by design. Anything that can change money or delete a seller lives
- * in Stripe or in the database, both of which have an audit trail this would
- * not.
- */
-
 const Card = ({ label, value, sub, accent = false }) => (
   <div
     className={`rounded-2xl border p-6 ${
@@ -86,8 +76,6 @@ export default function AdminPanel({ stats }) {
 
   async function signOut() {
     await fetch("/api/admin/login", { method: "DELETE" });
-    // Out of the panel entirely rather than back to its own login form: this
-    // page is not somewhere to idle on a shared screen.
     router.push("/");
   }
 

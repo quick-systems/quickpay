@@ -1,33 +1,3 @@
-/**
- * Imports the quickpay half of the legacy PHP database.
- *
- * Usage:
- *   node scripts/import-legacy.mjs ../m22111_quickpay.sql            # dry run
- *   node scripts/import-legacy.mjs ../m22111_quickpay.sql --commit   # write
- *
- * The dump holds both apps' data in one MySQL database. This takes only what
- * quickpay owns - users, guilds, websites - and leaves the quickshop tables
- * (shops, products, orders, vouchers, codes, credentials, withdraws, themes)
- * for that app's own importer. `users` is shared: both apps read the same
- * `quicksystems.users` table, so it is imported here once.
- *
- * Two things are deliberately NOT imported.
- *
- * **Stripe secret keys.** `websites.stripe_api_key` and `stripe_data.api_secret`
- * are sellers' live Stripe secret keys, stored in plaintext by the old site.
- * The rewrite exists partly to stop doing that: quickpay now uses Connect and
- * holds an account id, never a key. Importing them would recreate the exact
- * vulnerability the rewrite removed, and they are useless to the new code path
- * anyway. Sellers re-onboard through Connect once.
- *
- * **Checkout buttons.** `websites.checkout_buttons` maps to Stripe product ids
- * whose name and price lived in the seller's own Stripe account, not in this
- * dump. A CheckoutButton needs a price, and inventing one would be inventing a
- * charge. They are reported at the end so the seller can recreate them.
- *
- * Everything is idempotent: matched on email for users and on primary key for
- * guilds and websites, so a second run changes nothing.
- */
 import { readFileSync } from "fs";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -168,13 +138,6 @@ const json = (value) => {
 
 /* ------------------------------------------------------------------ mapping */
 
-/**
- * Legacy per-event flags to the keys notify.js checks.
- *
- * The old site had three events and the new one has four; `refund` did not
- * exist, so it is left unset and falls through to the app's own default rather
- * than being invented as on or off.
- */
 function mapNotifications(legacy) {
   if (!legacy) return null;
   return {
@@ -226,8 +189,6 @@ async function importUsers() {
     const sold = Number(u.products_sold || 0);
 
     if (existing) {
-      // Never downgrade someone who has already upgraded in the new app, and
-      // never overwrite a Connect account id. The dump is older than the row.
       note(`  update  ${u.email}  (keeps plan ${existing.accountType})`);
       updated += 1;
       if (COMMIT) {
@@ -246,8 +207,6 @@ async function importUsers() {
       if (COMMIT) {
         await prisma.user.create({
           data: {
-            // The legacy id is kept so quickshop's rows, which reference these
-            // users, line up when that side is imported.
             id: u.id,
             email: u.email,
             name: u.name || null,
@@ -296,9 +255,6 @@ async function importGuilds() {
     );
 
     if (COMMIT) {
-      // ownerId is deliberately left unset. The old schema had no owner column,
-      // and guessing one would hand a server's revenue to the wrong account.
-      // dash/guilds/added sets it the first time the real owner re-adds the bot.
       await prisma.guild.upsert({
         where: { id: g.guild_id },
         update: data,
@@ -341,11 +297,6 @@ async function importWebsites() {
       }
     }
 
-    // Match on the NORMALISED domain, not the stored string. The live database
-    // has this same site saved as a bare "kotelek.dev" from before the app
-    // normalised on write, and `domain` is unique - looking up the origin
-    // directly would miss it and create a second row for one website, splitting
-    // its buttons and sales across two records.
     const all = await prisma.website.findMany({
       select: { id: true, domain: true, redirectUrl: true, subscriptionId: true },
     });

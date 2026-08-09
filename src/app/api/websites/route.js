@@ -29,8 +29,6 @@ export async function POST(request) {
     return fail("Body must be JSON");
   }
 
-  // Full origin: protocol + host + optional port, so http and non-standard ports
-  // (e.g. http://localhost:3000) work and buyers return to the exact origin.
   const domain = normaliseOrigin(body?.domain);
   if (!domain) return fail("Enter a valid website URL, for example https://shop.example.com");
 

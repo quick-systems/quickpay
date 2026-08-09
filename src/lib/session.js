@@ -9,11 +9,6 @@ export function getSession() {
   return getServerSession(authOptions);
 }
 
-/**
- * Loads the signed-in user row, sending them to sign-in when there isn't one.
- * Database sessions mean a deleted or revoked account fails here immediately
- * rather than staying valid until a token expires.
- */
 export async function requireUser() {
   const session = await getSession();
   if (!session?.user?.id) redirect("/auth");
@@ -22,8 +17,6 @@ export async function requireUser() {
   try {
     user = await prisma.user.findUnique({ where: { id: session.user.id } });
   } catch (error) {
-    // A database failure is not the same as being signed out: let the error
-    // boundary show it rather than bouncing the user to sign-in in a loop.
     console.error("could not load the signed-in user:", error);
     throw error;
   }

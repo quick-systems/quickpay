@@ -5,16 +5,6 @@ import { deliverWebhook } from "@/lib/deliver-webhook";
 import { markCheckout } from "@/lib/pay-link";
 import { fromMinorUnits } from "@/lib/currencies";
 
-/**
- * Stripe webhook. This is what records a sale, not the browser returning from
- * checkout, so a payment still lands if the buyer closes the tab.
- *
- * Connect delivers events for every connected account to this same route, and
- * `event.account` says which seller a payment belongs to. Stripe signs those
- * with the connected-accounts endpoint secret and platform events (the Pro
- * subscription lifecycle) with the platform one, so verification tries both -
- * see constructWebhookEvent.
- */
 export async function POST(request) {
   if (!isStripeConfigured()) return new Response("Payments are not configured", { status: 503 });
   if (!isWebhookConfigured()) return new Response("Webhook secret missing", { status: 503 });
@@ -72,9 +62,6 @@ async function recordSale(event) {
   }
 
   const currency = (session.currency ?? "pln").toUpperCase();
-  // Stripe reports minor units, and for zero-decimal currencies that unit is
-  // the whole one - dividing by 100 unconditionally would record a 100x-too-low
-  // yen sale.
   const amount = fromMinorUnits(session.amount_total, currency);
   const customerEmail = session.customer_details?.email ?? null;
   const fee = session.application_fee_amount ?? null;
@@ -91,9 +78,6 @@ async function recordSale(event) {
       },
     });
     if (!website) return;
-    // Metadata is attacker-controlled: any connected account can create a
-    // session on its own account carrying someone else's website_id. Only the
-    // account that owns the website may book a sale against it.
     if (event.account && website.owner?.stripeAccountId !== event.account) return;
 
     const sale = await prisma.sale.create({
@@ -108,12 +92,6 @@ async function recordSale(event) {
         applicationFeeAmount: fee,
         customerEmail,
         paymentIntentId,
-        // `delivered` tracks the Discord bot's hand-out queue, and nothing in
-        // that queue is ever a website sale: the bot only polls guild sales
-        // that have a buyer id and something to grant. Leaving this false left
-        // every website sale sitting in the pending count forever, looking like
-        // a stuck delivery. The webhook below is how a website sale is handed
-        // over, so it is complete the moment the row exists.
         delivered: true,
         deliveredAt: new Date(),
       },
@@ -141,12 +119,8 @@ async function recordSale(event) {
       select: { id: true, ownerId: true, owner: { select: { stripeAccountId: true } } },
     });
     if (!guild?.ownerId) return;
-    // Same guard as websites: the event has to come from the guild owner's
-    // own connected account.
     if (event.account && guild.owner?.stripeAccountId !== event.account) return;
 
-    // Snapshot what to deliver so the bot can hand it out even if the product is
-    // later edited or deleted.
     let grantRoleId = null;
     let deliveryMessage = null;
     if (meta.product_id) {
@@ -225,11 +199,6 @@ async function handleSubscriptionChange(event) {
   }
 }
 
-/**
- * A checkout timed out before it was paid. Nothing is recorded as a sale, so
- * the pay link is where it lands, and the bot reads it from there to tell the
- * buyer their link is dead rather than leaving "Almost there" on screen.
- */
 async function handleExpired(event) {
   const session = event.data.object;
   if (!session?.id) return;

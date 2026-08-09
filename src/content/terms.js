@@ -1,5 +1,3 @@
-// Ported from the original quickpay site. This is legal text, so the
-// wording is preserved exactly and only the presentation changed.
 export const terms = [
   {
     "tag": "heading",

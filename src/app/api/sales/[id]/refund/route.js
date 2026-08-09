@@ -39,8 +39,6 @@ export async function POST(request, { params }) {
     return fail("Stripe could not process the refund", 502);
   }
 
-  // The charge.refunded webhook also sets this; set it now so the UI updates
-  // immediately without waiting for the event.
   await prisma.sale.update({ where: { id: sale.id }, data: { refundedAt: new Date() } });
   return ok({ refunded: true });
 }

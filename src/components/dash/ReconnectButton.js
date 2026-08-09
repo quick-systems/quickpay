@@ -2,11 +2,6 @@
 
 import { signIn } from "next-auth/react";
 
-/**
- * NextAuth's sign-in endpoint expects a POST with a CSRF token, so linking
- * straight to /api/auth/signin/discord fails with ?error=discord. signIn()
- * performs that POST properly.
- */
 export default function ReconnectButton({ children = "Reconnect Discord", className }) {
   return (
     <button

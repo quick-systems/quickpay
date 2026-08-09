@@ -2,8 +2,6 @@ import { prisma } from "@/lib/prisma";
 import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit";
 
 const CORS = {
-  // Buttons are embedded on customers' own domains, so this endpoint is public
-  // by design. It only ever returns a name and a price.
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
@@ -16,10 +14,6 @@ export function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS });
 }
 
-/**
- * Describes one checkout button so the embed script can render it.
- * GET /api/checkout-button?website_id=...&button_id=...
- */
 export async function GET(request) {
   // Unauthenticated by design: this runs on customers' own sites.
   const limit = await rateLimit(`button:${clientIp(request)}`, { limit: 60, windowMs: 60_000 });

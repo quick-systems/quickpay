@@ -7,14 +7,6 @@ export const ok = (data, init) => NextResponse.json({ error: false, ...data }, i
 export const fail = (message, status = 400) =>
   NextResponse.json({ error: true, message }, { status });
 
-/**
- * Authenticates a game server using a credential from the seller's account.
- *
- * The legacy PHP took the credential straight from the query string and
- * interpolated it into SQL. Here it comes from a header, is matched with a
- * parameterised query, and the owner it belongs to is returned so a server can
- * only ever touch its own shops.
- */
 export async function authenticatePlugin(request) {
   const header = request.headers.get("authorization") || "";
   const value = header.startsWith("Bearer ") ? header.slice(7).trim() : header.trim();

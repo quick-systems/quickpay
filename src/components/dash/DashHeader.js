@@ -13,12 +13,6 @@ const NAV = [
   { href: "/dash/payouts", label: "Payouts" },
 ];
 
-/**
- * Dashboard header. Sticks to the top and hides when you scroll down, comes
- * back the moment you scroll up - so navigation is always one small scroll
- * away without eating vertical space while reading. High z-index keeps the
- * account menu above page content.
- */
 export default function DashHeader({ user }) {
   const [hidden, setHidden] = useState(false);
   const lastY = useRef(0);

@@ -2,15 +2,10 @@ import { prisma } from "@/lib/prisma";
 
 const DISCORD_API = "https://discord.com/api/v10";
 
-// Discord permission bits. MANAGE_GUILD is what the old dashboard required
-// before letting someone configure a server.
 const MANAGE_GUILD = 1n << 5n;
 const ADMINISTRATOR = 1n << 3n;
 
 export const BOT_CLIENT_ID = process.env.DISCORD_BOT_CLIENT_ID || process.env.DISCORD_CLIENT_ID;
-// The bot's only privileged action is handing out a purchased role, so it needs
-// Manage Roles (1 << 28 = 268435456) and nothing more - least privilege beats
-// the old administrator invite. Override with DISCORD_BOT_PERMISSIONS if needed.
 export const BOT_PERMISSIONS = process.env.DISCORD_BOT_PERMISSIONS || "268435456";
 
 export function guildIconUrl(guild) {
@@ -38,14 +33,6 @@ export function botInviteUrl(guildId, returnUrl) {
   return `https://discord.com/oauth2/authorize?${params.toString()}`;
 }
 
-/**
- * A usable Discord access token, refreshed when it has expired.
- *
- * Discord tokens last about a week. The old flow never noticed because it ran
- * the whole OAuth dance on every login; with persistent sessions the stored
- * token goes stale, so the refresh token is spent to get a new one rather than
- * asking the user to reconnect.
- */
 async function getAccessToken(userId) {
   const account = await prisma.account.findFirst({
     where: { userId, provider: "discord" },
@@ -54,8 +41,6 @@ async function getAccessToken(userId) {
 
   if (!account) return null;
 
-  // A token granted before the guilds scope existed will authenticate fine and
-  // then 401 on the guilds endpoint, so treat it as needing a fresh sign-in.
   if (account.scope && !account.scope.split(" ").includes("guilds")) return null;
 
   const expiresAt = (account.expires_at ?? 0) * 1000;
@@ -97,21 +82,12 @@ async function getAccessToken(userId) {
   }
 }
 
-/**
- * Servers the user can actually configure.
- *
- * The old dashboard read a `member_guilds` JSON column that a separate auth
- * service kept up to date, which went stale whenever someone joined or left a
- * server. This asks Discord directly using the token stored at sign-in.
- */
 export async function getManageableGuilds(userId) {
   const accessToken = await getAccessToken(userId);
   if (!accessToken) return { guilds: [], reauthorise: true };
 
   const response = await fetch(`${DISCORD_API}/users/@me/guilds`, {
     headers: { Authorization: `Bearer ${accessToken}` },
-    // Discord rate limits this endpoint hard; a short cache keeps the dashboard
-    // snappy without going stale in any way that matters.
     next: { revalidate: 60 },
   });
 
@@ -136,10 +112,6 @@ export async function getManageableGuilds(userId) {
   return { guilds: manageable, reauthorise: false };
 }
 
-/**
- * Merges Discord's list with our own records so the dashboard knows which
- * servers already have the bot.
- */
 export async function getGuildsWithBotState(userId) {
   const { guilds, reauthorise } = await getManageableGuilds(userId);
   if (guilds.length === 0) return { guilds: [], reauthorise };

@@ -6,19 +6,11 @@ const COLORS = {
   info: 0xb66dff,
 };
 
-/**
- * Whether a per-event notification is on. When the guild has never saved its
- * preferences, only "New sale" is on by default; everything else is opt-in.
- */
 function eventEnabled(flags, key) {
   if (flags && typeof flags[key] === "boolean") return flags[key];
   return key === "paymentSuccess";
 }
 
-/**
- * Post an embed to a guild's Discord webhook, respecting its master toggle and
- * per-event flags. Best-effort: a webhook failure never breaks the caller.
- */
 export async function notifyGuild(guildId, eventKey, { title, description, color = "info" }) {
   try {
     const guild = await prisma.guild.findUnique({

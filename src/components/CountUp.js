@@ -2,12 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/**
- * Counts up to a value the first time it scrolls into view.
- *
- * Runs once and stops: a number that keeps re-animating every scroll is
- * distracting rather than impressive.
- */
 export default function CountUp({ value, decimals = 0, suffix = "", duration = 900, className }) {
   const [display, setDisplay] = useState(0);
   const ref = useRef(null);

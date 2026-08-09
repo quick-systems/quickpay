@@ -13,8 +13,6 @@ export default async function GuildPage({ params }) {
   const user = await requireUser();
   const { id } = await params;
 
-  // Permission comes from Discord, not from our database, so losing access to a
-  // server takes effect immediately.
   const { guilds } = await getManageableGuilds(user.id);
   const discordGuild = guilds.find((guild) => guild.id === id);
   if (!discordGuild) redirect("/dash");

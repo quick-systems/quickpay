@@ -2,16 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/**
- * Reveals its children the first time they scroll into view.
- *
- * IntersectionObserver rather than CSS scroll-timeline: it fires reliably in
- * every browser and gives control over direction and stagger. Runs once, so
- * nothing re-animates on the way back up.
- *
- *   <Reveal>...</Reveal>                     fade up
- *   <Reveal from="left" delay={100}>...</Reveal>
- */
 export default function Reveal({
   children,
   from = "up",

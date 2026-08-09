@@ -4,12 +4,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 const PopupContext = createContext(null);
 
-/**
- * Confirmation / info modal, quickpay-styled (near-black card, violet primary).
- * Same call signature as quickshop's so both apps share one mental model,
- * including the destructive layout: a red confirm sits on the LEFT and cancel
- * on the RIGHT, so a reflex click never triggers the dangerous action.
- */
 export function PopupProvider({ children }) {
   const [state, setState] = useState({
     shown: false,

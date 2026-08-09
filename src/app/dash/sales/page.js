@@ -28,15 +28,11 @@ export default async function SalesPage() {
         guild: { select: { name: true } },
       },
     }),
-    // The headline figures are what the seller kept. A refunded payment left
-    // their balance again, so counting it here would overstate both numbers.
     prisma.sale.aggregate({
       where: keptSales(user.id),
       _sum: { amount: true },
       _count: true,
     }),
-    // Reported next to them rather than dropped silently, so the totals still
-    // reconcile against the list below.
     prisma.sale.aggregate({
       where: { sellerId: user.id, refundedAt: { not: null } },
       _sum: { amount: true },

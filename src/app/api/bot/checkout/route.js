@@ -8,10 +8,6 @@ import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies
 
 export const dynamic = "force-dynamic";
 
-/**
- * Creates a hosted Stripe Checkout link for a guild product, on the seller's
- * connected account. Body: { guild_id, product_id, buyer }.
- */
 export async function POST(request) {
   if (!checkBotSecret(request)) {
     return Response.json({ error: true, message: "Unauthorized" }, { status: 401 });
@@ -77,10 +73,6 @@ export async function POST(request) {
     if (!discount) {
       return Response.json({ error: true, message: "That code is not valid." }, { status: 422 });
     }
-    // Reserve the redemption with a conditional update instead of checking
-    // usedCount here and incrementing after the session exists: two buyers
-    // spending the last use at the same moment would both read the same count
-    // and both pass. Letting the database decide means one of them loses.
     const reserved = await prisma.discountCode.updateMany({
       where: {
         id: discount.id,
@@ -99,9 +91,6 @@ export async function POST(request) {
   }
 
   const base = getBaseUrl();
-  // Generated before the session, because cancel_url has to point back at this
-  // link: backing out of Stripe raises no event, so that redirect is the only
-  // way to learn the buyer gave up.
   const payLinkId = newPayLinkId();
 
   try {
@@ -144,10 +133,6 @@ export async function POST(request) {
       color: "info",
     });
 
-    // Handed out behind a short link: Stripe's own URL can be longer than the
-    // 512 characters Discord allows on a link button. The row also carries the
-    // checkout's state, so the bot can correct the buyer's message if this
-    // never turns into a sale.
     const url = await createPayLink({
       id: payLinkId,
       url: session.url,
@@ -160,8 +145,6 @@ export async function POST(request) {
 
     return Response.json({ error: false, url });
   } catch (error) {
-    // Stripe never got the request, so hand the reserved redemption back —
-    // otherwise every failure here quietly eats one use of the code.
     if (discount) {
       await prisma.discountCode
         .update({ where: { id: discount.id }, data: { usedCount: { decrement: 1 } } })
