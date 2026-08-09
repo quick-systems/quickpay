@@ -175,6 +175,12 @@ model Shop {
 
   onboardingCompleted Boolean @default(false)
 
+  // quickshop columns. quickpay does not read them, but this schema is where
+  // migrations for the shared database are written, so the model tracks what
+  // those migrations create.
+  networkIp    String?
+  lastPluginAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
