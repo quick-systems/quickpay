@@ -1,12 +1,3 @@
-/**
- * Rate limiter for the public endpoints (embeds run on customers' own sites, so
- * they are unauthenticated by necessity and worth protecting from enumeration or
- * Stripe-session spam).
- *
- * Backed by Postgres so it holds across serverless instances - an in-memory map
- * resets on every cold start, which on Vercel means no real protection. Uses the
- * shared `rate_limits` table (one atomic upsert per check).
- */
 import { prisma } from "@/lib/prisma";
 
 export function clientIp(request) {
@@ -15,11 +6,6 @@ export function clientIp(request) {
   return request.headers.get("x-real-ip") || "unknown";
 }
 
-/**
- * Fixed-window limit. Returns { ok, retryAfter }. Fails open - a limiter error
- * must never take a paid endpoint down.
- * @returns {Promise<{ ok: boolean, retryAfter: number }>}
- */
 export async function rateLimit(key, { limit = 30, windowMs = 60_000 } = {}) {
   const windowSec = Math.max(1, Math.ceil(windowMs / 1000));
   const window = `${windowSec} seconds`;

@@ -4,10 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
 
-/**
- * Avatar + name in the dashboard header, with sign out tucked behind it rather
- * than sitting in the top bar competing with the navigation.
- */
 const DEFAULT_LINKS = [
   { href: "/dash", label: "Dashboard" },
   { href: "/dash/payouts", label: "Payouts" },

@@ -17,19 +17,6 @@ export function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS });
 }
 
-/**
- * Creates an embedded Checkout session for a button.
- *
- * POST /api/checkout-session  { "website_id": "...", "button_id": "...", "return_url": "..." }
- *
- * The session is created on the seller's connected account, so Stripe's fee
- * comes out of their balance and quickpay takes application_fee_amount.
- *
- * The legacy PHP encrypted the client secret and had a second endpoint to
- * decrypt it, because the seller's Stripe secret key lived in our database.
- * Under Connect there is no such key, and a client secret is meant to be used
- * in the browser, so it is returned directly.
- */
 export async function POST(request) {
   // Every call here creates a Stripe object, so it is the expensive one.
   const limit = await rateLimit(`session:${clientIp(request)}`, { limit: 10, windowMs: 60_000 });
@@ -80,8 +67,6 @@ export async function POST(request) {
     return json({ error: true, message: `Minimum order value is ${floor} ${button.currency}` }, 422);
   }
 
-  // Only ever return to the seller's own site. domain is stored as a full origin
-  // (protocol + host + port); match the return_url's origin against it exactly.
   const siteOrigin = normaliseOrigin(button.website.domain);
   const fallback = button.redirectUrl || button.website.redirectUrl || siteOrigin;
   let destination = fallback;

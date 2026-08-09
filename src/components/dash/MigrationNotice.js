@@ -5,22 +5,7 @@ import Link from "next/link";
 
 const KEY = "qp-migration-notice-dismissed";
 
-/**
- * Tells a seller who used the old quickpay why their shop looks empty.
- *
- * The rewrite moved payments onto Stripe Connect. The old site stored each
- * seller's Stripe secret key and kept their products in their own Stripe
- * account; the new one holds an account id and keeps products here. There was
- * no way to carry the old records across without inventing prices, so a
- * returning seller signs in to a dashboard missing things they created, and
- * without this they would reasonably assume the data was lost.
- *
- * Dismissal is local to the browser. Persisting it would need a column, and a
- * notice someone has already read costing a schema change is a bad trade.
- */
 export default function MigrationNotice() {
-  // Rendered only after the check, so the notice never flashes for someone who
-  // dismissed it on a previous visit.
   const [show, setShow] = useState(false);
 
   useEffect(() => {

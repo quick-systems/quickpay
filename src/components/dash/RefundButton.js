@@ -3,11 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-/**
- * Refunds a sale from the sales list. Two-step inline confirm so a misclick
- * never issues a refund; on success it refreshes the server-rendered list, which
- * then shows the sale as REFUNDED.
- */
 export default function RefundButton({ saleId }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);

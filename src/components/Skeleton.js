@@ -1,7 +1,3 @@
-/**
- * Violet-tinted skeleton placeholders for content fetches. Showing the shape of
- * what is loading reads as "almost ready" rather than "nothing here".
- */
 export function Skeleton({ className = "" }) {
   return <div className={`qp-skeleton ${className}`} />;
 }

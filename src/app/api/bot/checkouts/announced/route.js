@@ -3,13 +3,6 @@ import { checkBotSecret } from "@/lib/bot-auth";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Marks a finished checkout as one the bot has already told the buyer about.
- * Body: { pay_link_id }. Authed by the shared bot secret.
- *
- * Kept separate from the poll so a bot that dies mid-update retries next tick
- * rather than leaving the buyer looking at a checkout that went nowhere.
- */
 export async function POST(request) {
   if (!checkBotSecret(request)) {
     return Response.json({ error: true, message: "Unauthorized" }, { status: 401 });

@@ -1,9 +1,3 @@
-/**
- * Currencies both apps accept. Kept in one place so every picker, validator and
- * formatter agrees. All are currencies Stripe settles in and Checkout supports.
- *
- * symbolBefore controls where the symbol sits when formatting.
- */
 export const CURRENCIES = [
   { code: "PLN", label: "Polish zloty", symbol: "zl", symbolBefore: false },
   { code: "EUR", label: "Euro", symbol: "€", symbolBefore: false },
@@ -27,11 +21,6 @@ export const isCurrency = (code) => CURRENCY_CODES.includes(String(code).toUpper
 /** Zero-decimal currencies Stripe expects as whole units (no cents). */
 export const ZERO_DECIMAL = new Set(["JPY"]);
 
-/**
- * How many minor units make one whole unit. Stripe takes every amount as an
- * integer in the currency's smallest unit, and for zero-decimal currencies that
- * unit *is* the whole one - sending yen multiplied by 100 charges 100x.
- */
 export function minorUnitFactor(code) {
   return ZERO_DECIMAL.has(String(code).toUpperCase()) ? 1 : 100;
 }
@@ -46,11 +35,6 @@ export function fromMinorUnits(minor, code) {
   return Number(minor ?? 0) / minorUnitFactor(code);
 }
 
-/**
- * Smallest order quickpay accepts, in minor units. Deliberately expressed in
- * minor units so it means 2.00 in decimal currencies and 200 yen in JPY - both
- * sit comfortably above Stripe's own per-currency floor.
- */
 export const MIN_CHARGE_MINOR = 200;
 
 export function formatMoney(amount, code = "PLN") {

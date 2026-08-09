@@ -3,10 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-/**
- * The only way into the panel. One field, no account, no recovery: the password
- * lives in the host's environment and nothing in the app can reset it.
- */
 export default function AdminLogin() {
   const router = useRouter();
   const [password, setPassword] = useState("");

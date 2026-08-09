@@ -4,11 +4,6 @@ import { PRO_PRICE_MONTHLY } from "@/lib/fees";
 const LOOKUP_KEY = "quickpay_pro_monthly";
 let cachedPriceId = null;
 
-/**
- * The recurring Pro price id. Uses STRIPE_PRO_PRICE_ID if set; otherwise finds
- * (or creates once) a $4.99/mo price by lookup key and caches it. Set the env
- * to pin it in production.
- */
 export async function getProPriceId() {
   if (process.env.STRIPE_PRO_PRICE_ID) return process.env.STRIPE_PRO_PRICE_ID;
   if (cachedPriceId) return cachedPriceId;
@@ -35,10 +30,6 @@ export async function getProPriceId() {
 
 let cachedPortalConfig = null;
 
-/**
- * Billing portal configuration that cancels at period end (so a same-day cancel
- * keeps Pro until the month is up) rather than immediately.
- */
 export async function getPortalConfigId() {
   if (process.env.STRIPE_PORTAL_CONFIG_ID) return process.env.STRIPE_PORTAL_CONFIG_ID;
   if (cachedPortalConfig) return cachedPortalConfig;

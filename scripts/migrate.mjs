@@ -1,16 +1,3 @@
-/**
- * Applies prisma/migrations/<name>/migration.sql over the Supabase pooler.
- *
- * Prisma's own migrate commands need a direct connection with advisory locks and
- * session-level prepared statements, which Supavisor's transaction pooler does
- * not provide ("prepared statement s0 does not exist"). The migration files stay
- * the source of truth; this runner just applies them and records them in
- * _prisma_migrations exactly like Prisma would.
- *
- *   node scripts/migrate.mjs            apply every pending migration
- *   node scripts/migrate.mjs --baseline record pending ones as applied, run nothing
- *   node scripts/migrate.mjs --status   list applied and pending migrations
- */
 import "dotenv/config";
 import { createHash, randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";

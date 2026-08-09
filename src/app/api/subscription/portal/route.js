@@ -17,8 +17,6 @@ export async function POST(request) {
   });
   if (!user?.stripeCustomerId) return fail("No subscription to manage", 404);
 
-  // Stripe drops the seller back wherever they opened the portal from, so
-  // "Manage plan" behaves like a modal no matter which page carries it.
   const body = await request.json().catch(() => null);
   const returnUrl = returnUrlFor(body?.return_to, getBaseUrl(), "/dash/account");
 

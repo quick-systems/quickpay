@@ -1,7 +1,5 @@
 const SITE_URL = (process.env.NEXTAUTH_URL || "https://quickpay.kotelek.dev").replace(/\/$/, "");
 
-// Only public, indexable pages. The dashboard sits behind auth and must not be
-// advertised to crawlers.
 export default function sitemap() {
   const now = new Date();
   return [

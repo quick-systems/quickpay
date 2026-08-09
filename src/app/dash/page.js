@@ -22,16 +22,12 @@ export default async function DashOverview() {
       orderBy: { domain: "asc" },
       select: { id: true, domain: true, _count: { select: { buttons: true } } },
     }),
-    // Refunded sales are excluded: the seller handed that money back, so it is
-    // neither earned nor a sale that stood.
     prisma.sale.aggregate({ where: keptSales(user.id), _sum: { amount: true }, _count: true }),
     prisma.sale.findFirst({
       where: keptSales(user.id),
       orderBy: { createdAt: "desc" },
       select: { currency: true },
     }),
-    // Only consulted when every sale has been refunded, so the zero total is
-    // still labelled in the seller's own currency rather than the fallback.
     prisma.sale.findFirst({
       where: { sellerId: user.id },
       orderBy: { createdAt: "desc" },
@@ -41,8 +37,6 @@ export default async function DashOverview() {
 
   const earned = Number(salesAgg._sum.amount ?? 0);
   const salesCount = salesAgg._count ?? 0;
-  // Most sellers use one currency, so the latest kept sale's currency labels the
-  // total. The per-currency breakdown lives on the Sales page.
   const currency = (latestKept?.currency || latestSale?.currency || "USD").toUpperCase();
   const currencyMeta = CURRENCIES.find((c) => c.code === currency) ?? { symbol: currency, symbolBefore: true };
   const withBotCount = guilds.filter((g) => g.botAdded).length;
@@ -54,8 +48,6 @@ export default async function DashOverview() {
     { label: "WEBSITES", value: websites.length },
   ];
 
-  // Discord sends the user back here after the bot is added, and the guild page
-  // is where they actually wanted to end up.
   const returnUrl = `${getBaseUrl()}/dash/guilds/added`;
   const withBot = guilds.filter((guild) => guild.botAdded).length;
   // Invite links are built here so the list can stay a client component.

@@ -1,6 +1,3 @@
-/**
- * quickpay documentation content, driven into the shared DocsShell.
- */
 export const DOCS = [
   {
     section: "Getting started",

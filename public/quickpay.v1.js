@@ -30,13 +30,6 @@
 
     const style = document.createElement("style");
     style.id = "quickpay-styles";
-    // Matches the quickpay dashboard: near-black surfaces, hairline borders,
-    // violet accent. Scoped to .quickpay-* so it cannot leak into the host page.
-    //
-    // Every rule states what it needs outright. A customer's page may ship no
-    // reset at all, so we cannot inherit box-sizing, a font, or a line-height
-    // from it and hope for the best - content-box sizing alone was enough to
-    // push the modal past 90vh and clip it against the viewport.
     style.textContent = `
       quickpay-checkout-button{display:inline-block;line-height:0}
 

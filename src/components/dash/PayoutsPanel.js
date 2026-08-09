@@ -10,8 +10,6 @@ export default function PayoutsPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
-  // `silent` re-checks (focus, polling) update the status in place without
-  // flipping the whole panel back to the loading skeleton, so it never flickers.
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
@@ -27,8 +25,6 @@ export default function PayoutsPanel() {
     load();
   }, [load]);
 
-  // Re-check when the seller returns from the Stripe tab, and poll briefly after
-  // onboarding since Stripe can be a beat behind. No manual refresh needed.
   useEffect(() => {
     const onFocus = () => load(true);
     window.addEventListener("focus", onFocus);

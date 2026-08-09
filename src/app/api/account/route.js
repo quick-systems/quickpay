@@ -3,12 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 
-/**
- * Deletes the signed-in user's quickpay account.
- *
- * A typed confirmation ("DELETE") is required in the body so this cannot happen
- * from a single stray request. Everything the user owns cascades from the row.
- */
 export async function DELETE(request) {
   const session = await getSession();
   if (!session?.user?.id) return fail("Not signed in", 401);
@@ -30,8 +24,6 @@ export async function DELETE(request) {
   });
   if (!user) return fail("Not signed in", 401);
 
-  // Best-effort: detach the connected Stripe account. It is the seller's own
-  // account, so it is not deleted, only unlinked. Never block deletion on this.
   if (user.stripeAccountId && isStripeConfigured()) {
     try {
       await getStripe().accounts.update(user.stripeAccountId, {

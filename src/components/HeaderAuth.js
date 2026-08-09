@@ -5,11 +5,6 @@ import { useSession } from "next-auth/react";
 
 import AccountMenu from "@/components/dash/AccountMenu";
 
-/**
- * Homepage action. Signed out it invites you in; signed in it is the same
- * avatar menu the dashboard header uses, so the two never look like different
- * accounts.
- */
 export default function HeaderAuth() {
   const { data: session, status } = useSession();
 

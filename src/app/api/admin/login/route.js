@@ -3,18 +3,8 @@ import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Exchanges the admin password for a signed cookie.
- *
- * Rate limited hard and per IP. This endpoint guards every seller's revenue
- * behind a single shared secret, which makes it the one place in the app where
- * an offline guessing attack is worth someone's time. Five attempts a minute
- * turns even a short password into years of work.
- */
 export async function POST(request) {
   if (!isAdminConfigured()) {
-    // No password set means the panel does not exist, rather than existing with
-    // an empty password.
     return Response.json({ error: true, message: "Not found" }, { status: 404 });
   }
 

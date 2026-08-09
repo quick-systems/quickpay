@@ -1,9 +1,5 @@
 import Link from "next/link";
 
-/**
- * A server the user can manage. The bot being present decides everything:
- * without it there is nothing to configure, so the only action is to add it.
- */
 export default function GuildCard({ guild, inviteUrl }) {
   const initials = guild.name
     .split(" ")
