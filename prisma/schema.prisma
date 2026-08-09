@@ -98,6 +98,11 @@ model User {
   // Overrides the plan's default cut for this seller, when agreed separately.
   feePercentOverride Decimal? @db.Decimal(5, 2)
 
+  // Discord @username, kept apart from `name` because `name` holds the display
+  // name. Shop invites resolve against this: a display name is neither unique
+  // nor stable, so it cannot identify who is being handed a shop.
+  discordUsername String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -110,6 +115,11 @@ model User {
   guilds      Guild[]
   sales       Sale[]
 
+  shopMemberships ShopMember[] @relation("ShopMemberships")
+  membersInvited  ShopMember[] @relation("ShopMembersInvited")
+  invitesSent     ShopInvite[] @relation("ShopInvitesSent")
+
+  @@index([discordUsername])
   @@map("users")
 
   @@schema("quicksystems")
@@ -184,15 +194,75 @@ model Shop {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  owner      User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner      User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   products   Product[]
   orders     Order[]
   promoCodes PromoCode[]
   vouchers   Voucher[]
   categories Category[]
+  members    ShopMember[]
+  invites    ShopInvite[]
 
   @@index([ownerId])
   @@map("shops")
+  @@schema("quicksystems")
+}
+
+// Someone other than the owner who manages a shop.
+//
+// Access is all or nothing: a member does everything the owner does with the
+// shop itself. The shop still belongs to - and pays out to - the owner, so the
+// two ownership-level actions, deleting the shop and changing who is on the
+// team, stay with them.
+model ShopMember {
+  id     String @id @default(dbgenerated("('member_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  shopId String
+  userId String
+  // Who let them in, so an owner reading the list can tell where a member came
+  // from once more than one person has been handing out access.
+  invitedById String?
+
+  createdAt DateTime @default(now())
+
+  shop      Shop  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user      User  @relation("ShopMemberships", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy User? @relation("ShopMembersInvited", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([shopId, userId])
+  @@index([userId])
+  @@map("shop_members")
+  @@schema("quicksystems")
+}
+
+// A pending invitation.
+//
+// It names a person rather than an account, because whoever was invited may not
+// have signed up yet. The row is matched to a user when they accept, by email
+// or by Discord username.
+model ShopInvite {
+  id     String @id @default(dbgenerated("('inv_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  shopId String
+
+  // Exactly one of the two is set. The Discord field holds the @username, never
+  // the display name, for the reason given on User.discordUsername.
+  email           String?
+  discordUsername String?
+
+  // Random, single use, and the only thing the invite link carries.
+  token       String    @unique
+  invitedById String?
+  acceptedAt  DateTime?
+  expiresAt   DateTime
+
+  createdAt DateTime @default(now())
+
+  shop      Shop  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  invitedBy User? @relation("ShopInvitesSent", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([shopId])
+  @@index([email])
+  @@index([discordUsername])
+  @@map("shop_invites")
   @@schema("quicksystems")
 }
 
