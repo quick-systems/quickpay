@@ -32,6 +32,13 @@ export const authOptions = {
     DiscordProvider({
       clientId: process.env.DISCORD_CLIENT_ID,
       clientSecret: process.env.DISCORD_CLIENT_SECRET,
+      // Discord returns iss=https://discord.com on the callback (RFC 9207) and
+      // openid-client rejects the response unless the provider declares the
+      // same issuer. Without this every sign-in fails with error=OAuthCallback.
+      issuer: "https://discord.com",
+      // Legacy accounts predate Discord sign-in and have no row in `accounts`.
+      // Link them by email; the signIn callback below only allows verified ones.
+      allowDangerousEmailAccountLinking: true,
       authorization: {
         params: {
           scope: "identify email guilds guilds.members.read",
@@ -73,6 +80,13 @@ export const authOptions = {
     },
   },
   callbacks: {
+    async signIn({ profile }) {
+      // Phone-only Discord accounts carry no email and quickpay needs one.
+      if (!profile?.email) return false;
+      // Email linking is only safe when Discord has verified the address.
+      if (profile?.verified === false) return false;
+      return true;
+    },
     async session({ session, user }) {
       if (session.user) {
         session.user.id = user.id;
