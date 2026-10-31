@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { constructWebhookEvent, isStripeConfigured, isWebhookConfigured } from "@/lib/stripe";
+import { constructWebhookEvent, getStripe, isStripeConfigured, isWebhookConfigured } from "@/lib/stripe";
 import { notifyGuild } from "@/lib/notify";
 import { deliverWebhook } from "@/lib/deliver-webhook";
 import { markCheckout } from "@/lib/pay-link";
@@ -22,10 +22,15 @@ export async function POST(request) {
   }
 
   try {
-    if (event.type === "checkout.session.completed") {
-      // A subscription checkout is the Pro upgrade; anything else is a sale.
-      if (event.data.object?.mode === "subscription") await handleSubscriptionStart(event);
-      else await recordSale(event);
+    if (
+      event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.async_payment_succeeded"
+    ) {
+      const session = event.data.object;
+      if (session.payment_status === "paid" || session.payment_status === "no_payment_required") {
+        if (session.mode === "subscription") await handleSubscriptionStart(event);
+        else if (session.mode === "payment") await recordSale(event);
+      }
     } else if (
       event.type === "customer.subscription.updated" ||
       event.type === "customer.subscription.deleted"
@@ -51,6 +56,8 @@ async function recordSale(event) {
   const session = event.data.object;
   const meta = session.metadata ?? {};
   const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : null;
+  // All shop payments are direct charges on a connected account.
+  if (!event.account || !paymentIntentId) return;
 
   // Stripe retries webhooks, so the payment intent is the idempotency key.
   if (paymentIntentId) {
@@ -64,7 +71,6 @@ async function recordSale(event) {
   const currency = (session.currency ?? "pln").toUpperCase();
   const amount = fromMinorUnits(session.amount_total, currency);
   const customerEmail = session.customer_details?.email ?? null;
-  const fee = session.application_fee_amount ?? null;
 
   if (meta.website_id) {
     const website = await prisma.website.findUnique({
@@ -80,7 +86,11 @@ async function recordSale(event) {
     if (!website) return;
     if (event.account && website.owner?.stripeAccountId !== event.account) return;
 
-    const sale = await prisma.sale.create({
+    const intent = await getStripe().paymentIntents.retrieve(paymentIntentId, {
+      stripeAccount: event.account,
+    });
+
+    const sale = await createSaleOnce({
       data: {
         sellerId: website.ownerId,
         source: "WEBSITE",
@@ -89,7 +99,7 @@ async function recordSale(event) {
         itemName: meta.button_name || "Checkout",
         amount,
         currency,
-        applicationFeeAmount: fee,
+        applicationFeeAmount: intent.application_fee_amount ?? 0,
         customerEmail,
         paymentIntentId,
         delivered: true,
@@ -97,6 +107,7 @@ async function recordSale(event) {
       },
       select: { id: true, createdAt: true },
     });
+    if (!sale) return;
 
     // Let the seller's backend react to the payment.
     await deliverWebhook(website.webhookUrl, website.webhookSecret, "payment.completed", {
@@ -121,11 +132,15 @@ async function recordSale(event) {
     if (!guild?.ownerId) return;
     if (event.account && guild.owner?.stripeAccountId !== event.account) return;
 
+    const intent = await getStripe().paymentIntents.retrieve(paymentIntentId, {
+      stripeAccount: event.account,
+    });
+
     let grantRoleId = null;
     let deliveryMessage = null;
     if (meta.product_id) {
-      const product = await prisma.guildProduct.findUnique({
-        where: { id: meta.product_id },
+      const product = await prisma.guildProduct.findFirst({
+        where: { id: meta.product_id, guildId: guild.id },
         select: { grantRoleId: true, deliveryMessage: true },
       });
       grantRoleId = product?.grantRoleId ?? null;
@@ -135,7 +150,7 @@ async function recordSale(event) {
     // Nothing to hand out (or no buyer id to hand it to) = already delivered.
     const delivered = !(discordUserId && (grantRoleId || deliveryMessage));
 
-    await prisma.sale.create({
+    const sale = await createSaleOnce({
       data: {
         sellerId: guild.ownerId,
         source: "GUILD",
@@ -143,7 +158,7 @@ async function recordSale(event) {
         itemName: meta.product_name || "Product",
         amount,
         currency,
-        applicationFeeAmount: fee,
+        applicationFeeAmount: intent.application_fee_amount ?? 0,
         customerEmail,
         paymentIntentId,
         discordUserId,
@@ -152,9 +167,10 @@ async function recordSale(event) {
         delivered,
       },
     });
+    if (!sale) return;
 
     // Tell the seller's Discord channel, if they opted in.
-    notifyGuild(guild.id, "paymentSuccess", {
+    await notifyGuild(guild.id, "paymentSuccess", {
       title: "New sale",
       description: `**${meta.product_name || "Product"}** sold for ${amount.toFixed(2)} ${currency}.`,
       color: "success",
@@ -162,34 +178,63 @@ async function recordSale(event) {
   }
 }
 
+async function createSaleOnce(args) {
+  try {
+    return await prisma.sale.create(args);
+  } catch (error) {
+    // Concurrent deliveries can both pass the initial existence check.
+    if (error.code === "P2002" && await prisma.sale.findUnique({
+      where: { paymentIntentId: args.data.paymentIntentId },
+      select: { id: true },
+    })) return null;
+    throw error;
+  }
+}
+
 /** Pro subscription checkout completed - flip the user to Pro. */
 async function handleSubscriptionStart(event) {
+  if (event.account) return;
   const s = event.data.object;
   const userId = s.metadata?.userId || s.client_reference_id;
-  if (!userId) return;
-
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      accountType: "PRO",
-      stripeCustomerId: typeof s.customer === "string" ? s.customer : undefined,
-      stripeSubscriptionId: typeof s.subscription === "string" ? s.subscription : undefined,
-    },
-  });
+  if (!userId || s.metadata?.plan !== "pro" || typeof s.subscription !== "string") return;
+  const sub = await getStripe().subscriptions.retrieve(s.subscription);
+  await syncSubscription(sub, userId);
 }
 
 /** Subscription changed or was cancelled - keep the plan in sync. */
 async function handleSubscriptionChange(event) {
-  const sub = event.data.object;
-  const active = sub.status === "active" || sub.status === "trialing";
-  // Match by the userId we stamped on the subscription, falling back to its id.
-  const where = sub.metadata?.userId ? { id: sub.metadata.userId } : { stripeSubscriptionId: sub.id };
+  if (event.account) return;
+  // Retrieve current state: Stripe can deliver older events after newer ones.
+  const sub = event.type === "customer.subscription.deleted"
+    ? event.data.object
+    : await getStripe().subscriptions.retrieve(event.data.object.id);
+  await syncSubscription(sub);
+}
 
-  if (event.type === "customer.subscription.deleted" || !active) {
-    await prisma.user.updateMany({ where, data: { accountType: "BASIC", stripeSubscriptionId: null } });
-  } else {
+async function syncSubscription(sub, checkoutUserId) {
+  const active = sub.status === "active" || sub.status === "trialing";
+  const userId = checkoutUserId || sub.metadata?.userId;
+  const where = userId ? { id: userId } : { stripeSubscriptionId: sub.id };
+
+  if (!active) {
+    // An old canceled subscription must not revoke a newer Pro subscription.
     await prisma.user.updateMany({
+      where: { ...where, stripeSubscriptionId: sub.id },
+      data: { accountType: "BASIC" },
+    });
+  } else {
+    const user = await prisma.user.findFirst({
       where,
+      select: { id: true, stripeSubscriptionId: true },
+    });
+    if (!user) return;
+    if (user.stripeSubscriptionId && user.stripeSubscriptionId !== sub.id) {
+      const current = await getStripe().subscriptions.retrieve(user.stripeSubscriptionId);
+      // Allow a new checkout after cancellation, while protecting a newer active plan.
+      if (current.status === "active" || current.status === "trialing") return;
+    }
+    await prisma.user.updateMany({
+      where: { id: user.id, stripeSubscriptionId: user.stripeSubscriptionId },
       data: {
         accountType: "PRO",
         stripeSubscriptionId: sub.id,
@@ -208,9 +253,14 @@ async function handleExpired(event) {
 /** A delayed payment (e.g. bank debit) failed after checkout. */
 async function handleFailed(event) {
   const meta = event.data.object?.metadata ?? {};
-  if (!meta.guild_id) return;
+  if (!event.account || !meta.guild_id) return;
+  const guild = await prisma.guild.findFirst({
+    where: { id: meta.guild_id, owner: { stripeAccountId: event.account } },
+    select: { id: true },
+  });
+  if (!guild) return;
 
-  notifyGuild(meta.guild_id, "paymentFailed", {
+  await notifyGuild(meta.guild_id, "paymentFailed", {
     title: "Payment failed",
     description: `A payment for **${meta.product_name || "a product"}** did not go through.`,
     color: "failure",
@@ -220,6 +270,8 @@ async function handleFailed(event) {
 /** A charge was refunded: mark the sale and notify, if opted in. */
 async function handleRefund(event) {
   const charge = event.data.object;
+  // Partial refunds do not revoke delivery of the entire purchase.
+  if (!event.account || !charge.refunded) return;
   const paymentIntentId = typeof charge?.payment_intent === "string" ? charge.payment_intent : null;
   if (!paymentIntentId) return;
 
@@ -234,19 +286,24 @@ async function handleRefund(event) {
       currency: true,
       customerEmail: true,
       refundedAt: true,
+      seller: { select: { stripeAccountId: true } },
       website: { select: { id: true, webhookUrl: true, webhookSecret: true } },
     },
   });
-  if (!sale) return;
+  if (!sale || sale.seller.stripeAccountId !== event.account) return;
 
   // Only act the first time, so a Stripe retry does not re-notify or re-deliver.
   const firstRefund = !sale.refundedAt;
   if (!firstRefund) return;
 
-  await prisma.sale.update({ where: { id: sale.id }, data: { refundedAt: new Date() } });
+  const claimed = await prisma.sale.updateMany({
+    where: { id: sale.id, refundedAt: null },
+    data: { refundedAt: new Date() },
+  });
+  if (!claimed.count) return;
 
   if (sale.guildId) {
-    notifyGuild(sale.guildId, "refund", {
+    await notifyGuild(sale.guildId, "refund", {
       title: "Refund issued",
       description: `**${sale.itemName}** was refunded.`,
       color: "info",

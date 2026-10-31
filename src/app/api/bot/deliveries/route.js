@@ -9,7 +9,7 @@ export async function GET(request) {
   }
 
   const sales = await prisma.sale.findMany({
-    where: { source: "GUILD", delivered: false, discordUserId: { not: null } },
+    where: { source: "GUILD", delivered: false, refundedAt: null, discordUserId: { not: null } },
     orderBy: { createdAt: "asc" },
     take: 50,
     select: {

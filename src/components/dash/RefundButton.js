@@ -8,6 +8,7 @@ export default function RefundButton({ saleId }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
+  const [requested, setRequested] = useState(false);
 
   const refund = async () => {
     setBusy(true);
@@ -20,12 +21,15 @@ export default function RefundButton({ saleId }) {
         setBusy(false);
         return;
       }
+      setRequested(true);
       router.refresh();
     } catch {
       setErr("Refund failed");
       setBusy(false);
     }
   };
+
+  if (requested) return <span className="text-xs text-white/50">Refund requested</span>;
 
   if (!confirming) {
     return (
