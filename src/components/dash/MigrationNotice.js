@@ -1,32 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useDismissibleNotice } from "@/lib/browser-state";
 import Link from "next/link";
 
 const KEY = "qp-migration-notice-dismissed";
 
 export default function MigrationNotice() {
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    try {
-      setShow(window.localStorage.getItem(KEY) !== "1");
-    } catch {
-      // Private mode, or storage disabled. Showing it again is the safe failure.
-      setShow(true);
-    }
-  }, []);
+  const [show, dismiss] = useDismissibleNotice(KEY, true);
 
   if (!show) return null;
-
-  function dismiss() {
-    try {
-      window.localStorage.setItem(KEY, "1");
-    } catch {
-      // Nothing to do; it reappears next visit, which is harmless.
-    }
-    setShow(false);
-  }
 
   return (
     <div className="rounded-2xl border border-[#b66dff]/40 bg-[#120e19] p-6">

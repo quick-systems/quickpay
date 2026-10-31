@@ -1,30 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useDismissibleNotice } from "@/lib/browser-state";
 import Link from "next/link";
 
 const KEY = "qp-cookie-consent";
 
 /** Minimal cookie notice. quickpay only uses essential (sign-in) cookies. */
 export default function CookieConsent() {
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    try {
-      if (!localStorage.getItem(KEY)) setShow(true);
-    } catch {
-      // localStorage blocked - don't nag.
-    }
-  }, []);
-
-  const accept = () => {
-    try {
-      localStorage.setItem(KEY, "1");
-    } catch {
-      // ignore
-    }
-    setShow(false);
-  };
+  const [show, accept] = useDismissibleNotice(KEY);
 
   if (!show) return null;
 
