@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://nextjs.org"><img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-000?logo=next.js&logoColor=white"></a>
+  <a href="https://nextjs.org"><img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000?logo=next.js&logoColor=white"></a>
   <a href="https://react.dev"><img alt="React 19" src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black"></a>
   <a href="https://prisma.io"><img alt="Prisma 7" src="https://img.shields.io/badge/Prisma-7-2d3748?logo=prisma&logoColor=white"></a>
   <a href="https://stripe.com/connect"><img alt="Stripe Connect" src="https://img.shields.io/badge/Stripe-Connect-635bff?logo=stripe&logoColor=white"></a>
@@ -79,7 +79,7 @@ returning to a success page. A buyer closing the tab cannot lose an order.
 
 ## Stack
 
-- **Next.js 15** (App Router, React 19, Turbopack dev)
+- **Next.js 16** (App Router, React 19, Turbopack)
 - **Tailwind CSS 4**, no component library and no CSS-in-JS
 - **Prisma 7** on **Postgres**, in a shared `quicksystems` schema
 - **NextAuth** with Discord OAuth and database sessions
@@ -120,6 +120,40 @@ Every environment variable is documented in [`.env.example`](.env.example). You
 need at minimum a Postgres URL, a Discord OAuth app, and Stripe test keys.
 
 `node scripts/migrate.mjs --status` lists applied and pending migrations.
+
+## Stripe webhooks
+
+Point both Stripe event destinations at `/api/webhooks/stripe`, using their
+separate signing secrets from `.env.example`:
+
+| Destination | Events |
+| --- | --- |
+| Your account (`STRIPE_WEBHOOK_SECRET`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted` |
+| Connected accounts (`STRIPE_WEBHOOK_SECRET_CONNECT`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded` |
+
+Unpaid Checkout completions wait for delayed payment success before delivery.
+Only platform subscriptions can change Pro membership. Refund requests show as
+pending until Stripe confirms a full refund through the webhook; partial refunds
+do not mark an entire sale refunded.
+
+## Checks
+
+```bash
+npm test
+npm run lint
+npm run build
+npm audit
+```
+
+The payment tests isolate Stripe, database and notification services and verify
+real Stripe signature validation with local test secrets. They do not make live
+payments. Before deploying payment changes, also exercise a successful payment,
+delayed payment, refund, and Pro subscription in a Stripe sandbox.
+
+The dependency overrides for `@prisma/config` → `deepmerge-ts` and `prisma` →
+`mysql2` select security fixes pending upstream dependency updates. Keep Prisma
+schema validation, client generation and the production build passing when
+changing them.
 
 ## The quick systems family
 
