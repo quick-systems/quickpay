@@ -32,13 +32,13 @@ export async function POST(request, { params }) {
   try {
     await getStripe().refunds.create(
       { payment_intent: sale.paymentIntentId, refund_application_fee: true },
-      { stripeAccount: seller.stripeAccountId }
+      { stripeAccount: seller.stripeAccountId, idempotencyKey: `sale-refund-${sale.id}` }
     );
   } catch (e) {
     console.error("refund failed:", e);
     return fail("Stripe could not process the refund", 502);
   }
 
-  await prisma.sale.update({ where: { id: sale.id }, data: { refundedAt: new Date() } });
-  return ok({ refunded: true });
+  // charge.refunded records completion and sends notifications after Stripe confirms it.
+  return ok({ pending: true });
 }
