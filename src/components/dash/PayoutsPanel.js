@@ -10,23 +10,21 @@ export default function PayoutsPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      const response = await fetch("/api/stripe/status");
-      setStatus(await response.json());
-    } catch {
-      setStatus({ configured: false, connected: false });
-    }
-    if (!silent) setLoading(false);
-  }, []);
+  const load = useCallback(() => fetch("/api/stripe/status")
+    .then((response) => {
+      if (!response.ok) throw new Error("Could not load Stripe status");
+      return response.json();
+    })
+    .then(setStatus)
+    .catch(() => setStatus({ configured: false, connected: false }))
+    .finally(() => setLoading(false)), []);
 
   useEffect(() => {
     load();
   }, [load]);
 
   useEffect(() => {
-    const onFocus = () => load(true);
+    const onFocus = () => load();
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onFocus);
 
@@ -35,7 +33,7 @@ export default function PayoutsPanel() {
       let tries = 0;
       poll = setInterval(() => {
         tries += 1;
-        load(true);
+        load();
         if (tries >= 5) clearInterval(poll);
       }, 1500);
     }

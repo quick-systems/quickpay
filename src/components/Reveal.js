@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "@/lib/browser-state";
 
 export default function Reveal({
   children,
@@ -12,15 +13,11 @@ export default function Reveal({
 }) {
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setShown(true);
-      return;
-    }
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -48,8 +45,8 @@ export default function Reveal({
     <Tag
       ref={ref}
       style={{ transitionDelay: shown ? `${delay}ms` : "0ms" }}
-      className={`transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-        shown ? "translate-x-0 translate-y-0 scale-100 opacity-100 blur-0" : `${hidden} opacity-0 blur-[6px]`
+      className={`transition-all duration-700 motion-reduce:transition-none ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        shown || reduced ? "translate-x-0 translate-y-0 scale-100 opacity-100 blur-0" : `${hidden} opacity-0 blur-[6px]`
       } ${className}`}
       {...props}
     >
