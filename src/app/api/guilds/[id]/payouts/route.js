@@ -2,7 +2,7 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import {
-  assertGuildManager,
+  checkGuildManager,
   financialGuild,
   freshChargesEnabled,
   payoutPermissions,
@@ -135,9 +135,17 @@ async function expireStale(id, record) {
   });
 }
 
+const DISCORD_BUSY = "Discord did not confirm your server access just now. Wait a few seconds and try again.";
+
+async function freshManager(id, userId) {
+  const { guild, unavailable } = await checkGuildManager(id, userId, { fresh: true });
+  if (guild) return { guild };
+  return { response: unavailable ? fail(DISCORD_BUSY, 503) : fail("Unknown server", 404) };
+}
+
 async function claim(id, userId, body) {
-  const guild = await assertGuildManager(id, userId, { fresh: true });
-  if (!guild) return fail("Unknown server", 404);
+  const { guild, response } = await freshManager(id, userId);
+  if (!guild) return response;
   const permissions = payoutPermissions(guild, userId);
   if (permissions.isFinancialOwner) return ok({ ownerId: userId });
   if (!permissions.canClaim) return fail("Only the Discord server owner can choose who receives payments.", 403);
@@ -219,8 +227,8 @@ async function cancel(id, userId) {
 }
 
 async function accept(id, userId) {
-  const guild = await assertGuildManager(id, userId, { fresh: true });
-  if (!guild) return fail("Unknown server", 404);
+  const { guild, response } = await freshManager(id, userId);
+  if (!guild) return response;
   const permissions = payoutPermissions(guild, userId);
   if (permissions.isFinancialOwner) return ok({ ownerId: userId });
   if (guild.pendingOwnerId === userId) await expireStale(id, guild);
@@ -292,8 +300,8 @@ export async function GET(_request, { params }) {
   const guildId = String(id);
   let allowed = Boolean(await financialGuild(guildId, userId));
   if (!allowed) {
-    const guild = await assertGuildManager(guildId, userId, { fresh: true });
-    if (!guild) return fail("Unknown server", 404);
+    const { guild, response } = await freshManager(guildId, userId);
+    if (!guild) return response;
     allowed = canSeePayoutEvents(payoutPermissions(guild, userId));
   }
   if (!allowed) return fail("Only the account that receives payments and the Discord server owner can see this.", 403);

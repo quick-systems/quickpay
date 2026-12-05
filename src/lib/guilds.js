@@ -5,8 +5,18 @@ import { isStripeConfigured } from "@/lib/stripe";
 
 export const TRANSFER_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+export async function checkGuildManager(guildId, userId, { fresh = false } = {}) {
+  const { guilds, unavailable } = await getManageableGuilds(userId, { fresh });
+  if (unavailable) return { guild: null, unavailable: true };
+  return { guild: await managedGuild(guildId, guilds), unavailable: false };
+}
+
 export async function assertGuildManager(guildId, userId, { fresh = false } = {}) {
   const { guilds } = await getManageableGuilds(userId, { fresh });
+  return managedGuild(guildId, guilds);
+}
+
+async function managedGuild(guildId, guilds) {
   const guild = guilds.find((candidate) => candidate.id === guildId);
   if (!guild) return null;
 

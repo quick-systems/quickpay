@@ -178,6 +178,7 @@ export default function PaymentsCard({ guildId, payments }) {
         : "New sales in this server will be paid to your Stripe account.",
       confirmText: "Use my account",
       cancelText: "Cancel",
+      progressText: "Linking your Stripe account. If the terms appear, accept them and this continues on its own.",
       destructive: Boolean(payments.owner),
       onConfirm: run({ action: "claim", confirm: true }, "Payouts linked", "New sales in this server are paid to you."),
     });
@@ -197,6 +198,7 @@ export default function PaymentsCard({ guildId, payments }) {
       description: "New sales will be paid to your Stripe account. You become the only account that can refund them or hand payouts on.",
       confirmText: "Accept",
       cancelText: "Not now",
+      progressText: "Linking your Stripe account. If the terms appear, accept them and this continues on its own.",
       onConfirm: run({ action: "accept" }, "Payouts are yours", "New sales in this server are paid to you."),
     });
 

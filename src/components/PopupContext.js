@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 
 import Modal from "@/components/ui/Modal";
 import { Button } from "@/components/ui/controls";
@@ -18,6 +18,7 @@ const CLOSED = {
   cancelText: null,
   destructive: false,
   onConfirm: null,
+  progressText: null,
 };
 
 
@@ -25,6 +26,7 @@ export function PopupProvider({ children }) {
   const [state, setState] = useState(CLOSED);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const running = useRef(false);
 
   const open = useCallback((next) => {
     setError(null);
@@ -52,6 +54,8 @@ export function PopupProvider({ children }) {
 
   const handleConfirm = async () => {
     if (!state.onConfirm) return close();
+    if (running.current) return;
+    running.current = true;
     try {
       setBusy(true);
       setError(null);
@@ -61,6 +65,8 @@ export function PopupProvider({ children }) {
     } catch (failure) {
       setBusy(false);
       setError(failure?.message || "Something went wrong. Try again.");
+    } finally {
+      running.current = false;
     }
   };
 
@@ -105,9 +111,14 @@ export function PopupProvider({ children }) {
           </>
         }
       >
-        {(state.body || error) && (
+        {(state.body || error || (busy && state.progressText)) && (
           <div className="flex flex-col gap-3">
             {state.body}
+            {busy && state.progressText && (
+              <p className="text-sm font-medium text-white/60" role="status" aria-live="polite">
+                {state.progressText}
+              </p>
+            )}
             {error && (
               <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-400" role="alert">
                 {error}

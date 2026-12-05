@@ -111,6 +111,35 @@ function forgetGuildLists(userId) {
   }
 }
 
+export const GUILD_LIST_RETRY_MAX_MS = 3_000;
+
+async function retryAfterMs(response) {
+  const raw = response.headers.get("retry-after");
+  const header = raw === null || raw.trim() === "" ? NaN : Number(raw);
+  if (Number.isFinite(header) && header >= 0) return header * 1000;
+  try {
+    const body = await response.clone().json();
+    const seconds = Number(body?.retry_after);
+    return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchGuildList(accessToken) {
+  const request = () =>
+    fetch(`${DISCORD_API}/users/@me/guilds`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+    });
+  const response = await request();
+  if (response.status !== 429) return response;
+  const wait = await retryAfterMs(response);
+  if (wait === null || wait > GUILD_LIST_RETRY_MAX_MS) return response;
+  await new Promise((resolve) => setTimeout(resolve, Math.ceil(wait)));
+  return request();
+}
+
 export async function getManageableGuilds(userId, { fresh = false } = {}) {
   const accessToken = await getAccessToken(userId);
   if (!accessToken) {
@@ -123,19 +152,18 @@ export async function getManageableGuilds(userId, { fresh = false } = {}) {
   if (!all) {
     let response;
     try {
-      response = await fetch(`${DISCORD_API}/users/@me/guilds`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        cache: "no-store",
-      });
+      response = await fetchGuildList(accessToken);
     } catch (error) {
       console.error("discord guild list failed:", error?.message || error);
       forgetGuildLists(userId);
-      return { guilds: [], reauthorise: false };
+      return { guilds: [], reauthorise: false, unavailable: true };
     }
 
     if (!response.ok) {
       forgetGuildLists(userId);
-      return { guilds: [], reauthorise: response.status === 401 };
+      if (response.status === 401) return { guilds: [], reauthorise: true };
+      console.error(`discord guild list answered ${response.status}`);
+      return { guilds: [], reauthorise: false, unavailable: response.status === 429 || response.status >= 500 };
     }
 
     all = await response.json();

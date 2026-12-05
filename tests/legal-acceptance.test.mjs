@@ -105,14 +105,18 @@ const accept = (state, documents, version = VERSION) => {
 async function guardedRoutes(w, env) {
   const legal = await legalModule(w.prisma, env);
   const globals = { URL, Math, Symbol, process: { env } };
+  const managed = (guild) => ({
+    assertGuildManager: async () => guild,
+    checkGuildManager: async () => ({ guild, unavailable: false }),
+  });
   const guildsLib = {
-    assertGuildManager: async () => ({ id: "g1", name: "Server", ownerId: null, pendingOwnerId: "user_a", pendingOwnerAt: new Date(), isDiscordOwner: true }),
+    ...managed({ id: "g1", name: "Server", ownerId: null, pendingOwnerId: "user_a", pendingOwnerAt: new Date(), isDiscordOwner: true }),
     financialGuild: async () => null,
     freshChargesEnabled: async () => true,
     payoutPermissions: () => ({ isFinancialOwner: false, isDiscordOwner: true, canClaim: true, canAccept: true }),
     transferIsLive: () => true,
   };
-  const acceptGuild = { ...guildsLib, assertGuildManager: async () => ({ id: "g1", name: "Server", ownerId: "user_b", pendingOwnerId: "user_a", pendingOwnerAt: new Date(), isDiscordOwner: false }) };
+  const acceptGuild = { ...guildsLib, ...managed({ id: "g1", name: "Server", ownerId: "user_b", pendingOwnerId: "user_a", pendingOwnerAt: new Date(), isDiscordOwner: false }) };
   const payoutsDeps = (guilds) => ({
     "@/lib/session": session(),
     "@/lib/prisma": { prisma: w.prisma },
