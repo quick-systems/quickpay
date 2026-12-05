@@ -321,21 +321,65 @@ test("database failures request a Stripe retry", async () => {
   assert.equal((await h.send(checkout())).status, 500);
 });
 
-test("dashboard refund uses idempotency and leaves completion to the webhook", async () => {
+async function refundRoute({ charge, refundError = null, amount = 10 } = {}) {
   const refunds = [];
+  const logs = [];
   const { POST } = await loadModule("src/app/api/sales/[id]/refund/route.js", {
     "@/lib/prisma": { prisma: {
-      sale: { findFirst: async () => ({ id: "sale_1", amount: 10, paymentIntentId: "pi_1" }) },
+      sale: { findFirst: async () => ({ id: "sale_1", amount, paymentIntentId: "pi_1" }) },
       user: { findUnique: async () => ({ stripeAccountId: "acct_1" }) },
     } },
     "@/lib/session": { getSession: async () => ({ user: { id: "seller_1" } }) },
     "@/lib/api": { ok: (data) => Response.json(data), fail: (message, status = 400) => Response.json({ message }, { status }) },
-    "@/lib/stripe": { isStripeConfigured: () => true, getStripe: () => ({ refunds: { create: async (...args) => refunds.push(args) } }) },
-  });
+    "@/lib/stripe": { isStripeConfigured: () => true, getStripe: () => ({
+      paymentIntents: { retrieve: async (id) => ({ id, latest_charge: charge }) },
+      refunds: { create: async (...args) => { refunds.push(args); if (refundError) throw refundError; return { id: "re_1" }; } },
+    }) },
+    "@/lib/refunds": await import("../src/lib/refunds.js"),
+  }, { console: { ...console, error: (...args) => logs.push(args) } });
   const response = await POST(new Request("https://quickpay.example"), { params: Promise.resolve({ id: "sale_1" }) });
+  return { response, refunds, logs };
+}
+
+test("dashboard refund uses idempotency and leaves completion to the webhook", async () => {
+  const { response, refunds } = await refundRoute({ charge: { id: "ch_1", application_fee: "fee_1", application_fee_amount: 50 } });
   assert.equal(response.status, 200);
   assert.equal((await response.json()).pending, true);
   assert.equal(refunds[0][1].idempotencyKey, "sale-refund-sale_1");
+  assert.equal(refunds[0][0].refund_application_fee, true);
+});
+
+test("a free plan sale refunds the platform fee, a sale without a fee refunds without it", async () => {
+  const free = await refundRoute({ charge: { id: "ch_1", application_fee: "fee_1", application_fee_amount: 50 } });
+  assert.deepEqual(free.refunds[0][0], { payment_intent: "pi_1", refund_application_fee: true });
+  const pro = await refundRoute({ charge: { id: "ch_2", application_fee: null, application_fee_amount: null } });
+  assert.equal(pro.response.status, 200);
+  assert.deepEqual(pro.refunds[0][0], { payment_intent: "pi_1" });
+});
+
+test("a failed refund explains why, says no money was returned and logs only Stripe ids", async () => {
+  const error = Object.assign(new Error("Insufficient funds in Stripe account."), { type: "StripeInvalidRequestError", code: "balance_insufficient", requestId: "req_123" });
+  const logs = [];
+  const original = console.error;
+  console.error = (...args) => logs.push(args);
+  let response;
+  try {
+    ({ response } = await refundRoute({ charge: { id: "ch_1", application_fee: null }, refundError: error }));
+  } finally {
+    console.error = original;
+  }
+  assert.equal(response.status, 502);
+  const { message } = await response.json();
+  assert.match(message, /No money was returned/);
+  assert.doesNotMatch(message, /req_|Insufficient funds in Stripe account/);
+  assert.equal(logs[0][1].requestId, "req_123");
+  assert.equal(logs[0][1].code, "balance_insufficient");
+});
+
+test("a zero amount sale is not sent to Stripe", async () => {
+  const { response, refunds } = await refundRoute({ charge: { id: "ch_1" }, amount: 0 });
+  assert.equal(response.status, 422);
+  assert.equal(refunds.length, 0);
 });
 
 const guildMeta = (extra = {}) => ({

@@ -198,6 +198,7 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
     getBaseUrl: () => "https://quickpay.test",
     getStripe: () => ({
       refunds: { create: async (params, options) => state.refunds.push({ params, options }) },
+      paymentIntents: { retrieve: async (id) => ({ id, latest_charge: { id: `ch_${id}`, application_fee: "fee_1", application_fee_amount: 50 } }) },
       accountLinks: { create: async ({ account }) => ({ url: `https://connect.stripe.com/setup/${account}` }) },
       accounts: {
         retrieve: async () => ({ controller: { stripe_dashboard: { type: "express" } } }),
@@ -256,6 +257,7 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
       "@/lib/session": session,
       "@/lib/api": api,
       "@/lib/stripe": stripe,
+      "@/lib/refunds": await import("../src/lib/refunds.js"),
     }),
     settings: await loadModule("src/app/api/guilds/[id]/route.js", {
       "@/lib/session": session,
