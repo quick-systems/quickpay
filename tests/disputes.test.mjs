@@ -87,6 +87,7 @@ async function world({ product = {}, application = "ca_platform", platformApp = 
     "@/lib/currencies": { fromMinorUnits: (amount) => amount / 100 },
     "@/lib/product-codes": productCodes,
     "@/lib/deliveries": deliveries,
+    "@/lib/subscription": { isQuickpayPro: () => false },
   });
   const botAuth = { checkBotSecret: () => true };
   const notices = await loadModule("src/lib/notices.js", { "@/lib/prisma": { prisma } });

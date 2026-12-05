@@ -189,6 +189,7 @@ model Shop {
   categories Category[]
   members    ShopMember[]
   invites    ShopInvite[]
+  pluginKeys Credential[]
 
   @@index([ownerId])
   @@map("shops")
@@ -300,16 +301,20 @@ model Order {
 // API keys the game server plugin uses to talk to quickpay.
 model Credential {
   id     String @id @default(dbgenerated("('cred_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
-  userId String
-  value  String @unique
-  label  String?
+  userId    String
+  shopId    String?
+  keyHash   String  @unique
+  keyPrefix String
+  label     String?
 
   lastUsedAt DateTime?
   createdAt  DateTime  @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shop Shop? @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([shopId])
   @@map("credentials")
   @@schema("quicksystems")
 }

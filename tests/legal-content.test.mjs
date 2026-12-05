@@ -29,40 +29,36 @@ test("every document exists in Polish and English with the same sections in the 
   }
 });
 
-test("every document carries a version, a date and the DRAFT status", () => {
+test("every document carries a version, a date and a final status", () => {
   for (const id of content.DOCUMENT_IDS) {
     const doc = content.DOCUMENTS[id];
     assert.match(doc.version, /^\d{4}-\d{2}-\d{2}$/);
     assert.match(doc.date, /^\d{4}-\d{2}-\d{2}$/);
-    assert.equal(doc.status, "DRAFT");
+    assert.equal(doc.status, "FINAL");
     assert.equal(content.currentVersion(id), doc.version);
   }
   assert.deepEqual(host(content.ACCEPTANCE_DOCUMENTS), ["terms", "seller_terms", "dpa"]);
 });
 
-test("no unresolved placeholder is left except the literal owner marker, and no dashes", () => {
+test("no placeholder, owner marker or long dash is left in either language", () => {
   for (const lang of content.LANGUAGES) {
     const text = strings(content.legalText(lang)).join("\n");
     assert.doesNotMatch(text, /\[[^\]]*\]/, lang);
     assert.doesNotMatch(text, /TODO|TBD|XXX|DO USTALENIA|lorem|\{\{|\}\}|<[A-Z_]+>/i, lang);
     assert.doesNotMatch(text, /[\u2013\u2014]/, lang);
-    assert.ok(text.split(MARKER).length > 10, lang);
-    for (const line of text.split("\n").filter((value) => value.includes("CONFIRMATION"))) {
-      assert.ok(line.includes(`${MARKER}:`), line);
-    }
+    assert.ok(!text.includes(MARKER), lang);
+    assert.doesNotMatch(text, /CONFIRMATION|undefined|null|\$\{/, lang);
   }
-  const pl = strings(content.legalText("pl")).join("\n");
-  const en = strings(content.legalText("en")).join("\n");
-  assert.equal(pl.split(MARKER).length, en.split(MARKER).length);
 });
 
 test("the owner facts are stated and nothing pretends to be a company or claims compliance", () => {
   for (const lang of content.LANGUAGES) {
     const text = strings(content.legalText(lang)).join("\n");
     assert.match(text, /Karolina Kotecka/);
-    assert.match(text, /ul\. Szparagowa 1, 91-211 Łódź/);
-    assert.match(text, /\+48 692 137 420/);
-    assert.match(text, /business@kotelek\.dev/);
+    assert.match(text, /Dmosin 77A, 95-061 Dmosin/);
+    assert.match(text, /\+48 663 103 944/);
+    assert.match(text, /contact@kotelek\.dev/);
+    assert.doesNotMatch(text, /Szparagowa|692 137 420|business@kotelek\.dev/);
     assert.doesNotMatch(text, /xKotelek/);
     assert.doesNotMatch(text, /NIP:\s*\d|REGON:\s*\d|KRS:\s*\d/);
     assert.doesNotMatch(text, /(sp\. z o\.o\.|S\.A\.|Ltd|LLC|GmbH|Inc\.)\s*\(?quick systems/i);
@@ -104,11 +100,30 @@ test("the cookie policy lists the real cookies, storage keys and third parties",
     "qs-cookie-choice",
     "qp-migration-notice-dismissed",
     "Vercel Analytics",
-    "fonts.googleapis.com",
     "mc-heads.net",
+    "/api/avatar",
     "js.stripe.com",
+    "cdn.discordapp.com",
+    "raw.githubusercontent.com",
+    "Cloudflare R2",
   ]) {
     assert.ok(text.includes(name), name);
+  }
+  assert.doesNotMatch(text, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+});
+
+test("the identity and contact block comes from one shared constant in every document that needs it", () => {
+  for (const lang of content.LANGUAGES) {
+    for (const id of ["privacy", "terms", "dpa"]) {
+      const text = strings(content.legalDocument(id, lang)).join("\n");
+      assert.match(text, /Karolina Kotecka, [^\n]*Dmosin 77A, 95-061 Dmosin[^\n]*contact@kotelek\.dev[^\n]*\+48 663 103 944/, `${id}.${lang}`);
+    }
+    const terms = strings(content.legalDocument("terms", lang)).join("\n");
+    assert.match(terms, lang === "pl" ? /działalność nierejestrowaną/ : /unregistered activity/);
+    assert.doesNotMatch(terms, /NIP:|REGON:|KRS|CEIDG:/);
+    const privacy = strings(content.legalDocument("privacy", lang)).join("\n");
+    assert.match(privacy, lang === "pl" ? /nie wyznaczył inspektora ochrony danych/ : /has not appointed a data protection officer/);
+    for (const provider of ["Vercel", "Cloudflare R2", "Purelymail", "Stripe", "Discord", "GitHub"]) assert.ok(privacy.includes(provider), `${provider}.${lang}`);
   }
 });
 
@@ -124,7 +139,7 @@ test("the language switch falls back to Polish and unknown slugs are rejected", 
 });
 
 test("quickpay and quickshop ship the same legal content", async () => {
-  for (const file of ["index.js", "pl.js", "en.js"]) {
+  for (const file of ["index.js", "pl.js", "en.js", "owner.js"]) {
     const here = await readFile(new URL(`../src/content/legal-v2/${file}`, import.meta.url), "utf8");
     const there = await readFile(new URL(`../../quickshop/src/content/legal-v2/${file}`, import.meta.url), "utf8");
     assert.equal(here, there, file);

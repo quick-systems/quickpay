@@ -29,7 +29,7 @@ function harness({
     QUICKSHOP_DISCORD_CLIENT_SECRET: "qs_secret",
   },
 } = {}) {
-  const calls = { sql: [], fetch: [], limits: [], sessionLookups: [], stripe: [] };
+  const calls = { sql: [], fetch: [], limits: [], sessionLookups: [], stripe: [], waits: [], logs: [] };
   const prisma = {
     user: { findUnique: async ({ where }) => (user && where.id === user.id ? user : null) },
     account: { findMany: async () => accounts },
@@ -49,6 +49,7 @@ function harness({
         return [{ result: executeResult }];
       }
       if (sql.includes("account_deletion_record_failure")) return [{ id: "adel_failed" }];
+      if (sql.includes('UPDATE "quicksystems"."account_deletions"')) return [{ id: values[1] }];
       if (sql.includes("account_data_export")) return [{ data: { account: { id: user.id } } }];
       throw new Error(`unexpected sql ${sql}`);
     },
@@ -58,7 +59,12 @@ function harness({
     if (fetchImpl) return fetchImpl(url, init);
     return new Response("{}", { status: 200 });
   };
-  const globals = { process: { env }, fetch: fetchMock, btoa, URLSearchParams, AbortSignal, JSON, Buffer };
+  const log = (...args) => calls.logs.push(args.map(String).join(" "));
+  const globals = {
+    process: { env }, fetch: fetchMock, btoa, URLSearchParams, AbortSignal, JSON, Buffer,
+    setTimeout: (run, ms) => { calls.waits.push(ms); run(); },
+    console: { ...console, error: log, warn: log },
+  };
   return { calls, prisma, globals };
 }
 
@@ -108,6 +114,7 @@ function post(body, { cookie = "__Secure-next-auth.session-token=tok_current" } 
 }
 
 const executed = (calls) => calls.sql.filter((entry) => entry.sql.includes("account_deletion_execute"));
+const revocations = (calls) => calls.sql.filter((entry) => entry.sql.includes('UPDATE "quicksystems"."account_deletions"'));
 
 test("deletion requires a signed-in, existing, not yet deleted account", async () => {
   const anonymous = await load({ sessionUserId: null });
@@ -225,9 +232,13 @@ test("a confirmed deletion revokes Discord with the issuing app and calls the sh
   const [call] = executed(calls);
   assert.equal(call.values[0], USER.id);
   assert.equal(call.values[1], "quickpay");
-  const discord = JSON.parse(call.values[2]);
+  assert.equal(JSON.parse(call.values[2]).status, "pending");
+  assert.ok(calls.sql.indexOf(call) < calls.sql.indexOf(revocations(calls)[0]));
+  const [recorded] = revocations(calls);
+  assert.equal(recorded.values[1], "adel_1");
+  const discord = JSON.parse(recorded.values[0]);
   assert.deepEqual(discord.results.map((result) => [result.app, result.status]), [["quickpay", "revoked"], ["quickshop", "revoked"]]);
-  assert.equal(JSON.stringify(discord).includes("rt_pay"), false);
+  assert.equal(JSON.stringify(calls.sql).includes("rt_pay"), false);
 
   assert.deepEqual(calls.limits.map((limit) => limit.key), [`account-deletion:${USER.id}`]);
   assert.equal(calls.limits[0].opts.failClosed, true);
@@ -242,19 +253,42 @@ test("Discord revoke failures are recorded and never block the deletion", async 
     const { route, calls } = await load({ fetchImpl });
     const response = await route.POST(post({ confirm: PHRASE }));
     assert.equal(response.status, 200);
-    const [call] = executed(calls);
-    const discord = JSON.parse(call.values[2]);
+    const discord = JSON.parse(revocations(calls)[0].values[0]);
     assert.equal(discord.results[0].status, "failed");
   }
 
   const missing = await load({ env: {}, accounts: [{ access_token: "a", refresh_token: "r", scope: "identify email" }] });
   assert.equal((await missing.route.POST(post({ confirm: PHRASE }))).status, 200);
   assert.equal(missing.calls.fetch.length, 0);
-  assert.deepEqual(JSON.parse(executed(missing.calls)[0].values[2]).results, [{ app: "quickshop", status: "skipped", reason: "missing_credentials" }]);
+  assert.deepEqual(JSON.parse(revocations(missing.calls)[0].values[0]).results, [{ app: "quickshop", status: "skipped", reason: "missing_credentials" }]);
 
   const broken = await load({ accounts: null });
   broken.prisma.account.findMany = async () => { throw new Error("db hiccup"); };
   assert.equal((await broken.route.POST(post({ confirm: PHRASE }))).status, 200);
+  assert.equal(JSON.parse(revocations(broken.calls)[0].values[0]).results[0].status, "failed");
+});
+
+test("Discord tokens are revoked only after the deletion succeeded, never when it is blocked or fails", async () => {
+  const blocked = await load({ executeResult: { status: "blocked", blockers: [{ code: "shops" }] } });
+  assert.equal((await blocked.route.POST(post({ confirm: PHRASE }))).status, 409);
+  assert.equal(blocked.calls.fetch.length, 0);
+  assert.equal(revocations(blocked.calls).length, 0);
+
+  const failed = await load({ executeError: new Error("deadlock detected") });
+  assert.equal((await failed.route.POST(post({ confirm: PHRASE }))).status, 500);
+  assert.equal(failed.calls.fetch.length, 0);
+  const failure = failed.calls.sql.find((entry) => entry.sql.includes("account_deletion_record_failure"));
+  assert.equal(failure.values[3], "null");
+
+  const order = [];
+  const done = await load({ fetchImpl: async () => { order.push("revoke"); return new Response("{}", { status: 200 }); } });
+  const execute = done.prisma.$queryRaw;
+  done.prisma.$queryRaw = async (strings, ...values) => {
+    if (strings.join("?").includes("account_deletion_execute")) order.push("execute");
+    return execute(strings, ...values);
+  };
+  assert.equal((await done.route.POST(post({ confirm: PHRASE }))).status, 200);
+  assert.deepEqual(order, ["execute", "revoke"]);
 });
 
 test("a repeated deletion is idempotent", async () => {
@@ -499,6 +533,11 @@ test("quickpay never revokes GitHub when the deletion is blocked or fails, and a
   const response = await failing.route.POST(post({ confirm: PHRASE }));
   assert.equal(response.status, 200);
   assert.equal((await response.json()).github, "failed");
+  assert.equal(failing.calls.fetch.filter((call) => String(call.url).startsWith("https://api.github.com/")).length, 3);
+  assert.deepEqual(failing.calls.waits, [200, 800]);
+  const warning = failing.calls.logs.find((line) => line.includes("GitHub grant revoke after deletion failed"));
+  assert.match(warning, /HTTP 500\) after 3 attempt/);
+  assert.equal(warning.includes(USER.id) || warning.includes("gho_quickpaytoken"), false);
 
   const unconfigured = await load({ githubRow: await githubRow(), accounts: [] });
   const quiet = await unconfigured.route.POST(post({ confirm: PHRASE }));
@@ -513,4 +552,27 @@ test("quickpay and quickshop share the byte identical GitHub revoke and secret b
     const other = await readFile(new URL(`../../quickshop/src/lib/${file}`, import.meta.url), "utf8");
     assert.equal(mine, other, file);
   }
+});
+
+test("a transient GitHub failure is retried with backoff and a permanent one is not", async () => {
+  const replies = [503, 429, 204];
+  const flaky = await load({ env: GITHUB_ENV, githubRow: await githubRow(), accounts: [], fetchImpl: async () => new Response(null, { status: replies.shift() }) });
+  const response = await flaky.route.POST(post({ confirm: PHRASE }));
+  assert.equal((await response.json()).github, "revoked");
+  assert.equal(flaky.calls.fetch.length, 3);
+  assert.deepEqual(flaky.calls.waits, [200, 800]);
+
+  let thrown = 0;
+  const offline = await load({ env: GITHUB_ENV, githubRow: await githubRow(), accounts: [], fetchImpl: async () => {
+    thrown += 1;
+    if (thrown === 1) throw new TypeError("fetch failed");
+    return new Response(null, { status: 404 });
+  } });
+  assert.equal((await (await offline.route.POST(post({ confirm: PHRASE }))).json()).github, "revoked");
+  assert.equal(thrown, 2);
+
+  const rejected = await load({ env: GITHUB_ENV, githubRow: await githubRow(), accounts: [], fetchImpl: async () => new Response(null, { status: 401 }) });
+  assert.equal((await (await rejected.route.POST(post({ confirm: PHRASE }))).json()).github, "failed");
+  assert.equal(rejected.calls.fetch.length, 1);
+  assert.deepEqual(rejected.calls.waits, []);
 });

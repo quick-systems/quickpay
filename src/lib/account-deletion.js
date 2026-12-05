@@ -96,6 +96,15 @@ export async function recordDeletionFailure(userId, via, error, discordRevoked) 
   }
 }
 
+export async function recordDiscordRevocation(deletionId, discordRevoked) {
+  const discord = JSON.stringify(discordRevoked ?? null);
+  try {
+    await prisma.$queryRaw`UPDATE "quicksystems"."account_deletions" SET "discordRevoked" = ${discord}::jsonb WHERE "id" = ${deletionId} RETURNING "id"`;
+  } catch (recordError) {
+    console.error("could not record the Discord token revocation:", recordError?.message || recordError);
+  }
+}
+
 export async function exportAccountData(userId) {
   const rows = await prisma.$queryRaw`SELECT "quicksystems"."account_data_export"(${userId}) AS "data"`;
   return rows?.[0]?.data ?? null;

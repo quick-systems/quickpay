@@ -75,8 +75,11 @@ function world() {
         return { url: `https://connect.stripe.test/${account}` };
       },
     },
+    customers: { create: async () => ({ id: "cus_new" }) },
+    subscriptions: { list: async () => ({ data: [] }) },
     checkout: {
       sessions: {
+        list: async () => ({ data: [] }),
         create: async () => {
           state.stripe.push(["checkout"]);
           return { url: "https://checkout.stripe.test/pro" };
@@ -145,7 +148,7 @@ async function guardedRoutes(w, env) {
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/api": api,
       "@/lib/stripe": w.stripe,
-      "@/lib/subscription": { getProPriceId: async () => "price_pro" },
+      "@/lib/subscription": { getProPriceId: async () => "price_pro", LIVE_SUBSCRIPTION: new Set(["active", "trialing", "past_due"]) },
       "@/lib/origin": { returnUrlFor: (_path, base, fallback) => `${base}${fallback}` },
       "@/lib/legal": legal,
     }, globals),

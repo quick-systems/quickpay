@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { pruneExpired } from "@/lib/housekeeping";
 import { prisma } from "@/lib/prisma";
 
 const MAX_IP_LENGTH = 64;
@@ -90,7 +91,7 @@ export async function rateLimit(rawKey, { limit = 30, windowMs = 60_000, failClo
         "resetAt" = CASE WHEN "rate_limits"."resetAt" < now() THEN now() + ${window}::interval ELSE "rate_limits"."resetAt" END
       RETURNING "count", "resetAt"`;
     if (Math.random() < 0.01) {
-      prisma.$executeRaw`DELETE FROM "quicksystems"."rate_limits" WHERE "resetAt" < now() - interval '1 hour'`.catch(() => {});
+      pruneExpired(prisma).catch(() => {});
     }
     const row = rows?.[0];
     const count = Number(row?.count ?? 1);

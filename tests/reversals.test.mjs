@@ -172,6 +172,7 @@ async function world({ product = {}, guild = {}, users = [] } = {}) {
     "@/lib/currencies": { fromMinorUnits: (amount) => amount / 100 },
     "@/lib/product-codes": { ...CODES, claimCodeForSale: async () => { state.claims += 1; return state.codes.shift() ?? null; } },
     "@/lib/deliveries": deliveries,
+    "@/lib/subscription": { isQuickpayPro: () => false },
   });
   const queue = await loadModule("src/app/api/bot/deliveries/route.js", {
     "@/lib/prisma": { prisma },

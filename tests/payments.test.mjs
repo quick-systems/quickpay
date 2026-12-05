@@ -124,6 +124,7 @@ async function harness() {
     "@/lib/pay-link": { markCheckout: async () => {}, releaseCheckout: async () => {} },
     "@/lib/currencies": { fromMinorUnits: (amount) => amount / 100 },
     "@/lib/deliveries": { lockRoleStack: async () => {} },
+    "@/lib/subscription": { isQuickpayPro: () => false },
     "@/lib/product-codes": {
       claimCodeForSale: async (args) => { claims.push(args); return codePool.shift() ?? null; },
       OUT_OF_CODES: "Out of codes: add more codes to this product, then retry delivery.",

@@ -195,9 +195,21 @@ PEM file, the same as quickshop. `DATABASE_SSL=disable` turns TLS off on a
 trusted private network.
 
 Unpaid Checkout completions wait for delayed payment success before delivery.
-Only platform subscriptions can change Pro membership. Refund requests show as
+Only platform subscriptions can change Pro membership. A Pro checkout always
+runs on the account's own Stripe customer and is refused while that customer
+already has an active, trialing or past due subscription. If a second Pro
+subscription still gets paid (two checkout tabs), the webhook cancels it at once
+without proration and refunds its latest paid invoice, once. Refund requests show as
 pending until Stripe confirms a full refund through the webhook; partial refunds
 do not mark an entire sale refunded.
+
+## Monitoring
+
+`GET /api/health` answers 200 `{"status":"ok"}` when a `SELECT 1` against the
+database finishes within about 2 seconds, and 503 `{"status":"degraded"}`
+otherwise. It never returns versions, settings or error details, and it is never
+cached. Point any external HTTP uptime monitor at it (for example every minute,
+alerting on anything but 200), and use the Vercel runtime logs for errors.
 
 ## Checks
 

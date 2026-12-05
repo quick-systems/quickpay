@@ -12,6 +12,7 @@ import { markCheckout, releaseCheckout } from "@/lib/pay-link";
 import { fromMinorUnits } from "@/lib/currencies";
 import { claimCodeForSale, CODE_PENDING, LIMIT_EXCEEDED, OUT_OF_CODES } from "@/lib/product-codes";
 import { lockRoleStack } from "@/lib/deliveries";
+import { isQuickpayPro } from "@/lib/subscription";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REVERSAL_RETRY_MS = 3 * DAY_MS;
@@ -559,7 +560,44 @@ async function tombstoned(where, sub) {
   return true;
 }
 
-async function syncSubscription(sub, checkoutUserId) {
+async function refundLatestInvoice(sub) {
+  const invoiceId = idOf(sub.latest_invoice);
+  if (!invoiceId) return null;
+  const stripe = getStripe();
+  const payments = await stripe.invoicePayments.list({ invoice: invoiceId, status: "paid", limit: 10 });
+  let refunded = null;
+  for (const entry of payments?.data ?? []) {
+    const intent = idOf(entry?.payment?.payment_intent);
+    const charge = intent ? null : idOf(entry?.payment?.charge);
+    if ((!intent && !charge) || entry.amount_paid === 0) continue;
+    try {
+      await stripe.refunds.create(
+        { ...(intent ? { payment_intent: intent } : { charge }), reason: "duplicate", metadata: { quickpay: "duplicate_pro_subscription" } },
+        { idempotencyKey: `duplicate-pro-refund:${intent || charge}` }
+      );
+    } catch (error) {
+      if (error?.code !== "charge_already_refunded") throw error;
+    }
+    refunded = invoiceId;
+  }
+  return refunded;
+}
+
+async function endDuplicate(sub, keptId) {
+  const refunded = await refundLatestInvoice(sub);
+  if (!ENDED_SUBSCRIPTION.has(sub.status)) {
+    await getStripe().subscriptions.cancel(
+      sub.id,
+      { prorate: false, invoice_now: false },
+      { idempotencyKey: `duplicate-pro-cancel:${sub.id}` }
+    );
+  }
+  console.warn(
+    `duplicate Pro subscription ${sub.id} canceled${refunded ? `, invoice ${refunded} refunded` : ", nothing to refund"}; ${keptId} stays active`
+  );
+}
+
+async function syncSubscription(sub, checkoutUserId, attempt = 0) {
   const active = sub.status === "active" || sub.status === "trialing";
   const userId = checkoutUserId || sub.metadata?.userId;
   const where = userId ? { id: userId } : { stripeSubscriptionId: sub.id };
@@ -578,7 +616,10 @@ async function syncSubscription(sub, checkoutUserId) {
     if (!user) return;
     if (user.stripeSubscriptionId && user.stripeSubscriptionId !== sub.id) {
       const current = await getStripe().subscriptions.retrieve(user.stripeSubscriptionId);
-      if (current.status === "active" || current.status === "trialing") return;
+      if (current.status === "active" || current.status === "trialing") {
+        if (isQuickpayPro(current) && isQuickpayPro(sub)) await endDuplicate(sub, current.id);
+        return;
+      }
     }
     const written = await prisma.user.updateMany({
       where: { id: user.id, stripeSubscriptionId: user.stripeSubscriptionId, deletedAt: null },
@@ -589,7 +630,10 @@ async function syncSubscription(sub, checkoutUserId) {
         stripeCustomerId: typeof sub.customer === "string" ? sub.customer : undefined,
       },
     });
-    if (!written.count) return;
+    if (!written.count) {
+      if (attempt < 2) return syncSubscription(sub, checkoutUserId, attempt + 1);
+      throw new Error(`subscription ${sub.id} kept racing another change; Stripe will retry`);
+    }
 
     const latest = await getStripe().subscriptions.retrieve(sub.id);
     if (latest.status !== "active" && latest.status !== "trialing") {

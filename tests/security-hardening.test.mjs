@@ -72,6 +72,7 @@ test("rate limiter can fail closed for sensitive callers", async () => {
   const errors = [];
   const limiter = await loadModule("src/lib/rate-limit.js", {
     "node:crypto": await import("node:crypto"),
+    "@/lib/housekeeping": await import("../src/lib/housekeeping.js"),
     "@/lib/prisma": { prisma: { $queryRaw: async () => { throw new Error("db down"); } } },
   }, { console: { ...console, error: (...args) => errors.push(args) } });
   assert.equal((await limiter.rateLimit("k")).ok, true);
@@ -317,6 +318,7 @@ test("product roles are refused until the server's roles have been synced", asyn
 test("client addresses come from the platform's headers, not a caller-chosen first X-Forwarded-For hop", async () => {
   const limiter = await loadModule("src/lib/rate-limit.js", {
     "node:crypto": await import("node:crypto"),
+    "@/lib/housekeeping": await import("../src/lib/housekeeping.js"),
     "@/lib/prisma": { prisma: {} },
   });
   const request = (headers) => new Request("https://quickpay.example", { headers });
@@ -342,7 +344,7 @@ test("client addresses come from the platform's headers, not a caller-chosen fir
 test("admin login and public checkout key their limits on the verified client address", async () => {
   const keys = [];
   const limiter = { rateLimit: async (key) => { keys.push(key); return { ok: false, retryAfter: 5 }; }, tooManyRequests: (s) => new Response(null, { status: 429, headers: { "Retry-After": String(s) } }) };
-  const real = await loadModule("src/lib/rate-limit.js", { "node:crypto": await import("node:crypto"), "@/lib/prisma": { prisma: {} } });
+  const real = await loadModule("src/lib/rate-limit.js", { "node:crypto": await import("node:crypto"), "@/lib/housekeeping": await import("../src/lib/housekeeping.js"), "@/lib/prisma": { prisma: {} } });
   const { POST } = await loadModule("src/app/api/admin/login/route.js", {
     "@/lib/admin-auth": { checkPassword: () => false, isAdminConfigured: () => true, sessionCookie: () => ({}) },
     "@/lib/rate-limit": { ...limiter, clientIp: real.clientIp, networkKey: real.networkKey, currentCount: async () => 0 },

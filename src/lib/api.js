@@ -7,27 +7,6 @@ export const ok = (data, init) => NextResponse.json({ error: false, ...data }, i
 export const fail = (message, status = 400) =>
   NextResponse.json({ error: true, message }, { status });
 
-export async function authenticatePlugin(request) {
-  const header = request.headers.get("authorization") || "";
-  const value = header.startsWith("Bearer ") ? header.slice(7).trim() : header.trim();
-
-  if (!value) return { error: fail("Missing credential", 401) };
-
-  const credential = await prisma.credential.findUnique({
-    where: { value },
-    select: { id: true, userId: true },
-  });
-
-  if (!credential) return { error: fail("Invalid credential", 401) };
-
-  // Best-effort: knowing when a key was last used makes rotation safe.
-  prisma.credential
-    .update({ where: { id: credential.id }, data: { lastUsedAt: new Date() } })
-    .catch(() => {});
-
-  return { userId: credential.userId };
-}
-
 /** Confirms a shop belongs to the authenticated user before touching its data. */
 export async function assertShopOwner(shopId, userId) {
   const shop = await prisma.shop.findFirst({
