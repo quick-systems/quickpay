@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { sameOrigin } from "@/lib/same-origin";
 import { requireThemeAdmin } from "@/lib/theme-admin";
-import { githubAppConfig, githubWriter } from "@/lib/theme-github-app";
+import { githubAppConfig, githubAppConfigCheck, githubWriter } from "@/lib/theme-github-app";
 import { REVIEW_LIMITS, githubReader, themesRepo } from "@/lib/theme-review";
 
 export const ADMIN_APP = "quickpay";
@@ -35,6 +35,27 @@ export async function themeAdminRequest(request, { mutation = false } = {}) {
 
 export function themeMergeConfigured(env = process.env) {
   return Boolean(githubAppConfig(env) && themesRepo(env));
+}
+
+export function themeAppConfigProblems(env = process.env) {
+  const problems = githubAppConfigCheck(env).problems.map(({ code, message }) => ({ code, message }));
+  if (!themesRepo(env)) problems.push({ code: "repo_invalid", message: "THEME_SUBMISSIONS_REPO is not a valid owner/name" });
+  return problems;
+}
+
+export async function themeAppStatus(env = process.env) {
+  const repo = themesRepo(env);
+  const check = githubAppConfigCheck(env);
+  const problems = themeAppConfigProblems(env);
+  if (problems.length) return { ok: false, repo, config: { ok: false, problems }, access: null };
+  const writer = githubWriter({ config: check.config, repo });
+  try {
+    const access = await writer.checkAccess();
+    const ok = typeof access.repository === "string" && access.repository.toLowerCase() === repo.toLowerCase();
+    return { ok, repo, config: { ok: true, problems: [] }, access: { ok, repository: access.repository, code: ok ? null : "repo_mismatch", message: ok ? null : "The app token reached a different repository" } };
+  } catch (error) {
+    return { ok: false, repo, config: { ok: true, problems: [] }, access: { ok: false, repository: null, code: String(error?.code ?? "error").slice(0, 40), message: String(error?.message ?? "GitHub refused the app").slice(0, 300) } };
+  }
 }
 
 export function themeAdminGithub({ write = false } = {}) {

@@ -103,6 +103,36 @@ function syncState(submission) {
   return { text: "Not merged", tone: "text-white/40" };
 }
 
+function AppStatus({ look }) {
+  const [state, setState] = useState(null);
+  const [busy, setBusy] = useState(false);
+  async function check() {
+    setBusy(true);
+    try {
+      const data = await call("/api/admin/theme-app");
+      setState(data.app);
+    } catch (err) {
+      setState({ ok: false, config: { ok: false, problems: [{ code: "request", message: err.message }] }, access: null });
+    } finally {
+      setBusy(false);
+    }
+  }
+  const problems = state ? [...(state.config?.problems ?? []).map((problem) => problem.message), ...(state.access && !state.access.ok ? [state.access.message] : [])] : [];
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3 text-xs">
+      <button onClick={check} disabled={busy} className={`inline-flex items-center gap-2 ${button} ${look.hover} ${look.focus}`}>
+        {busy ? <Spinner /> : null}
+        {busy ? "Checking GitHub App..." : "Check GitHub App"}
+      </button>
+      {state ? (
+        <span role="status" className={state.ok ? "font-medium text-emerald-400" : "font-medium text-[#ff8a8c]"}>
+          {state.ok ? `GitHub App ready: authenticated and allowed on ${state.access?.repository}` : `GitHub App not ready: ${problems.join(". ")}`}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 function Spinner() {
   return <span className="inline-block h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none" aria-hidden="true" />;
 }
@@ -363,7 +393,7 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
   const mergeBlocker = !approveMerge?.available
     ? null
     : !approveMerge.configured
-      ? "Approve & Merge needs the GitHub App. Set THEME_GITHUB_APP_ID, THEME_GITHUB_APP_INSTALLATION_ID and THEME_GITHUB_APP_PRIVATE_KEY in Vercel."
+      ? `Approve & Merge needs the GitHub App: ${approveMerge.configProblems?.length ? approveMerge.configProblems.join(". ") : "check THEME_GITHUB_APP_ID, THEME_GITHUB_APP_INSTALLATION_ID and THEME_GITHUB_APP_PRIVATE_KEY in Vercel"}.`
       : submission.headChanged
         ? "The pull request changed after it was submitted. Refresh from GitHub and review the new commits."
         : !validationNow.ok
@@ -519,7 +549,7 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
             {canRetryPublish ? (
               <button disabled={Boolean(busy)} aria-busy={busy === "publish"} onClick={() => act("publish")} className={`inline-flex items-center gap-2 ${button} ${look.hover} ${look.focus}`}>
                 {busy === "publish" ? <Spinner /> : null}
-                {busy === "publish" ? "Publishing..." : "Retry publish"}
+                {busy === "publish" ? "Publishing..." : status === "publish_failed" ? "Retry publish" : "Publish merged theme"}
               </button>
             ) : null}
           </div>
@@ -1021,6 +1051,7 @@ export default function ThemeAdmin({ brand = "quickshop", previewBase = "" }) {
           </button>
         </div>
       </header>
+      <AppStatus look={look} />
 
       {error ? (
         <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ed4245]/30 bg-[#ed4245]/10 px-4 py-3">
