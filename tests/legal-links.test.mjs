@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import vm from "node:vm";
 
-import { loadModule } from "./helpers.mjs";
+import { checkoutThemeModule, loadModule } from "./helpers.mjs";
 
 async function legalFlag() {
   return loadModule("src/lib/legal-flag.js", { "@/content/legal-v2": { DOCUMENTS: {}, LANGUAGES: [], OWNER_MARKER: "OWNER CONFIRMATION REQUIRED", legalText: () => null } }, { process: { env: {} }, String, JSON, console });
@@ -51,6 +51,7 @@ async function checkoutSession(legal) {
     "@/lib/origin": { normaliseOrigin: (value) => value },
     "@/lib/currencies": { toMinorUnits: (a) => Math.round(a * 100), fromMinorUnits: (a) => a / 100, MIN_CHARGE_MINOR: 200 },
     "@/lib/legal-flag": { buyerLegalLinks: () => legal },
+    "@/lib/checkout-theme": await checkoutThemeModule(),
   }, { process: { env: { STRIPE_PUBLISHABLE_KEY: "pk_test" } }, URL, Math });
   const response = await route.POST(new Request("https://quickpay.example/api/checkout-session", {
     method: "POST",
@@ -79,12 +80,22 @@ class FakeElement {
   constructor(tag) {
     this.tagName = tag;
     this.children = [];
-    this.style = {};
     this.listeners = {};
     this.className = "";
     this.textContent = "";
     this.parent = null;
     this.innerHTMLWrites = 0;
+    this.attributes = {};
+    const props = {};
+    this.style = {
+      setProperty: (name, value) => {
+        props[name] = value;
+      },
+      removeProperty: (name) => {
+        delete props[name];
+      },
+      getPropertyValue: (name) => props[name] ?? "",
+    };
     const classes = new Set();
     this.classList = { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name) };
   }
@@ -108,6 +119,46 @@ class FakeElement {
   }
   addEventListener(type, fn) {
     this.listeners[type] = fn;
+  }
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
+  }
+  getAttribute(name) {
+    return this.attributes[name] ?? null;
+  }
+  removeAttribute(name) {
+    delete this.attributes[name];
+  }
+  hasAttribute(name) {
+    return name in this.attributes;
+  }
+  get childNodes() {
+    return this.children;
+  }
+  insertBefore(node, reference) {
+    if (node instanceof FakeElement) node.parent = this;
+    const index = this.children.indexOf(reference);
+    if (index === -1) this.children.push(node);
+    else this.children.splice(index, 0, node);
+    return node;
+  }
+  after(node) {
+    if (!this.parent) return;
+    node.parent = this.parent;
+    this.parent.children.splice(this.parent.children.indexOf(this) + 1, 0, node);
+  }
+  querySelectorAll(selector) {
+    const names = selector.split(",").map((part) => part.trim().replace(/^\./, ""));
+    const out = [];
+    const walk = (node) => {
+      for (const child of node.children) {
+        if (!(child instanceof FakeElement)) continue;
+        if (names.some((name) => child.className.split(" ").includes(name))) out.push(child);
+        walk(child);
+      }
+    };
+    walk(this);
+    return out;
   }
   set innerHTML(html) {
     this.innerHTMLWrites += 1;
@@ -134,7 +185,7 @@ class FakeElement {
   }
 }
 
-async function runEmbed(legal) {
+async function runEmbed(legal, theme = undefined) {
   const body = new FakeElement("body");
   const head = new FakeElement("head");
   const element = new FakeElement("quickpay-checkout-button");
@@ -158,7 +209,7 @@ async function runEmbed(legal) {
   };
   const fetch = async (url) => {
     if (String(url).includes("/api/checkout-button")) {
-      return Response.json({ error: false, button: { name: "VIP", price: 10, currency: "PLN", sellable: true } });
+      return Response.json({ error: false, button: { name: "VIP", price: 10, currency: "PLN", sellable: true }, ...(theme === undefined ? {} : { theme }) });
     }
     return Response.json({ error: false, client_secret: "cs", publishable_key: "pk", stripe_account: "acct_1", ...(legal === undefined ? {} : { legal }) });
   };
@@ -170,8 +221,39 @@ async function runEmbed(legal) {
   await button.listeners.click();
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
   const overlay = body.querySelector(".quickpay-overlay");
-  return { overlay, mounted };
+  return { overlay, mounted, button };
 }
+
+test("the embed applies a published theme from validated values only and renders its texts as text", async () => {
+  const theme = {
+    colors: { button: "#ff4fa3", background: "#fff4fa", text: "red;} body{display:none", buttonText: "#111111" },
+    appearance: { radius: 28, buttonRadius: 999, borderWidth: 0, shadow: "strong", spacing: "roomy", width: "narrow", buttonShape: "pill", buttonVariant: "outline", fieldShape: "pill", fontStack: "Nunito,ui-rounded,sans-serif;}*{color:red" },
+    branding: { shopName: "<img src=x onerror=alert(1)>", tagline: "Fast delivery", footer: "Thanks!", logoUrl: "javascript:alert(1)" },
+    layout: { headerAlign: "center", summary: "top", mobile: "sheet" },
+  };
+  const { overlay, button } = await runEmbed(LEGAL, theme);
+  assert.equal(button.style.getPropertyValue("--qp-button"), "#ff4fa3");
+  assert.equal(button.style.getPropertyValue("--qp-text"), "");
+  assert.equal(button.style.getPropertyValue("--qp-font"), "");
+  assert.equal(button.style.getPropertyValue("--qp-button-radius"), "999px");
+  assert.equal(button.getAttribute("data-qp-variant"), "outline");
+  assert.equal(overlay.style.getPropertyValue("--qp-bg"), "#fff4fa");
+  assert.equal(overlay.style.getPropertyValue("--qp-width"), "30rem");
+  assert.equal(overlay.getAttribute("data-mobile"), "sheet");
+  const head = overlay.querySelector(".quickpay-head");
+  assert.equal(head.getAttribute("data-align"), "center");
+  assert.equal(overlay.querySelector(".quickpay-shop").textContent, "<img src=x onerror=alert(1)>");
+  assert.equal(overlay.querySelector(".quickpay-logo"), null);
+  assert.equal(overlay.querySelector(".quickpay-summary-name").textContent, "VIP");
+  assert.match(overlay.querySelector(".quickpay-summary-price").textContent, /10/);
+  assert.equal(overlay.querySelector(".quickpay-footer").textContent, "Thanks!");
+  assert.ok(overlay.querySelector(".quickpay-legal"));
+  const plainRun = await runEmbed(LEGAL);
+  assert.equal(plainRun.button.style.getPropertyValue("--qp-button"), "");
+  assert.equal(plainRun.overlay.querySelector(".quickpay-summary"), null);
+  assert.equal(plainRun.overlay.querySelector(".quickpay-footer"), null);
+  assert.ok(plainRun.overlay.querySelector(".quickpay-brand"));
+});
 
 test("the embed shows the legal notice with safe links only when the session reports them", async () => {
   const { overlay, mounted } = await runEmbed(LEGAL);

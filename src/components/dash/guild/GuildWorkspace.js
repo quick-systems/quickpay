@@ -10,6 +10,7 @@ import OrdersPanel from "@/components/dash/guild/OrdersPanel";
 import DiscountsPanel from "@/components/dash/guild/DiscountsPanel";
 import PaymentsCard from "@/components/dash/guild/PaymentsCard";
 import GuildNotifications from "@/components/dash/GuildNotifications";
+import BotThemeEditor from "@/components/personalise/BotThemeEditor";
 import { GuildAvatar } from "@/components/dash/GuildCard";
 import CountUp from "@/components/CountUp";
 
@@ -17,6 +18,7 @@ const TABS = [
   { key: "products", label: "Products" },
   { key: "orders", label: "Orders" },
   { key: "discounts", label: "Discounts" },
+  { key: "design", label: "Bot design" },
   { key: "settings", label: "Settings" },
 ];
 
@@ -238,6 +240,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
           )}
           {tab === "orders" && <OrdersPanel orders={orders} />}
           {tab === "discounts" && <DiscountsPanel guildId={guild.id} initialCodes={codes} />}
+          {tab === "design" && <BotThemeEditor guildId={guild.id} />}
           {tab === "settings" && (
             <div className="flex flex-col gap-6">
               <PaymentsCard guildId={guild.id} payments={payments} />
