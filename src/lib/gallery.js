@@ -39,3 +39,30 @@ export function sceneUnion(...themes) {
 export function isPortrait(item) {
   return Boolean(item?.width && item?.height && item.height > item.width);
 }
+
+export function galleryPalettes(theme) {
+  return Array.isArray(theme?.palettes) ? theme.palettes.filter((palette) => palette && typeof palette.id === "string") : [];
+}
+
+export function paletteCover(theme, paletteId) {
+  if (!paletteId || paletteId === "default") return null;
+  const palette = galleryPalettes(theme).find((item) => item.id === paletteId);
+  const cover = Array.isArray(theme?.paletteCovers) ? theme.paletteCovers.find((item) => item?.palette === paletteId && typeof item.url === "string") : null;
+  if (!palette || !cover) return null;
+  return { scene: `palette-${paletteId}`, label: `${palette.name} palette`, url: cover.url, width: cover.width ?? null, height: cover.height ?? null };
+}
+
+export function knownPalette(theme, paletteId) {
+  const list = galleryPalettes(theme);
+  return list.some((palette) => palette.id === paletteId) ? paletteId : "default";
+}
+
+export const LIVE_PATH = "/shop/theme-preview/live";
+const LIVE_THEME = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const LIVE_PALETTE = /^[a-z0-9][a-z0-9-]{0,23}$/;
+
+export function livePreviewPath(themeId, palette = null) {
+  if (typeof themeId !== "string" || !LIVE_THEME.test(themeId)) return null;
+  const base = `${LIVE_PATH}/${themeId}`;
+  return typeof palette === "string" && palette !== "default" && LIVE_PALETTE.test(palette) ? `${base}/${palette}` : base;
+}
