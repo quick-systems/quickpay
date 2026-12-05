@@ -14,10 +14,10 @@ export const ADMIN_SUBMISSION_SORTS = Object.freeze([
   { value: "status", label: "Status" },
 ]);
 
-export const OPEN_REVIEW_STATUSES = Object.freeze(["submitted", "in_review", "approved"]);
+export const OPEN_REVIEW_STATUSES = Object.freeze(["submitted", "in_review", "approved", "merging", "merged", "merge_failed", "publishing", "publish_failed"]);
 
 const THEME_STATUS_ORDER = { published: 0, hidden: 1, withdrawn: 2, retired: 3 };
-const REVIEW_ORDER = { submitted: 0, in_review: 1, approved: 2, error: 3, rejected: 4, published: 5, withdrawn: 6 };
+const REVIEW_ORDER = { submitted: 0, in_review: 1, merge_failed: 2, approved: 3, merging: 4, merged: 5, publishing: 6, publish_failed: 7, error: 8, rejected: 9, published: 10, withdrawn: 11 };
 
 const text = (value) => (typeof value === "string" ? value : "");
 const time = (value) => {

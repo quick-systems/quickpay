@@ -12,6 +12,7 @@ import {
   countByStatus,
   filterAdminSubmissions,
   filterAdminThemes,
+  OPEN_REVIEW_STATUSES,
   paginate,
   sortAdminSubmissions,
   sortAdminThemes,
@@ -45,6 +46,11 @@ const REVIEW_LABELS = {
   submitted: "Submitted",
   in_review: "In review",
   approved: "Approved",
+  merging: "Merging",
+  merged: "Merged",
+  merge_failed: "Merge failed",
+  publishing: "Publishing",
+  publish_failed: "Publish failed",
   rejected: "Rejected",
   published: "Published",
   withdrawn: "Withdrawn",
@@ -55,6 +61,11 @@ const REVIEW_STYLES = {
   submitted: "border-sky-500/30 text-sky-400",
   in_review: "border-amber-500/30 text-amber-400",
   approved: "border-emerald-500/30 text-emerald-400",
+  merging: "border-sky-500/30 text-sky-400",
+  merged: "border-emerald-500/30 text-emerald-400",
+  merge_failed: "border-red-500/40 text-red-400",
+  publishing: "border-sky-500/30 text-sky-400",
+  publish_failed: "border-red-500/40 text-red-400",
   rejected: "border-red-500/30 text-red-400",
   published: "border-purple-500/40 text-purple-400",
   withdrawn: "border-white/10 text-white/30",
@@ -73,6 +84,28 @@ const CHECK_LABELS = {
   not_merged: "Not merged yet",
   error: "Merged files could not be read",
 };
+
+const CHECK_RUN_LABELS = {
+  success: { text: "GitHub Actions validate passed", tone: "text-emerald-400" },
+  failure: { text: "GitHub Actions validate failed", tone: "text-[#ed4245]" },
+  pending: { text: "GitHub Actions validate is running", tone: "text-amber-400" },
+  missing: { text: "GitHub Actions validate has not run on this commit yet", tone: "text-amber-400" },
+  unknown: { text: "GitHub Actions status could not be read", tone: "text-white/40" },
+};
+const MERGE_STATES = ["merging", "merged", "publishing", "publish_failed", "published"];
+
+function syncState(submission) {
+  if (submission.status === "published") return { text: `Live in quickshop since ${when(submission.publishedAt)}`, tone: "text-emerald-400" };
+  if (submission.status === "publishing") return { text: "Merged. Publishing to quickshop...", tone: "text-sky-400" };
+  if (submission.status === "merged") return { text: "Merged. Not live in quickshop yet.", tone: "text-amber-400" };
+  if (submission.status === "publish_failed") return { text: "Merged, but not live in quickshop. Retry publish when the cause is fixed.", tone: "text-[#ed4245]" };
+  if (submission.status === "merging") return { text: "Merging on GitHub...", tone: "text-sky-400" };
+  return { text: "Not merged", tone: "text-white/40" };
+}
+
+function Spinner() {
+  return <span className="inline-block h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none" aria-hidden="true" />;
+}
 
 const when = (value) =>
   value
@@ -247,7 +280,6 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [reason, setReason] = useState("");
-  const [confirmManual, setConfirmManual] = useState(false);
   const [version, setVersion] = useState(0);
   const [pending, setPending] = useState(null);
   const panel = useRef(null);
@@ -279,11 +311,12 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
     try {
       await call(`/api/admin/theme-submissions/${encodeURIComponent(id)}`, { action, ...extra });
       setReason("");
-      setConfirmManual(false);
       setVersion((value) => value + 1);
       onChanged();
     } catch (err) {
       setError(err.message);
+      setVersion((value) => value + 1);
+      onChanged();
     } finally {
       setBusy("");
       setPending(null);
@@ -319,10 +352,25 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
     );
   }
 
-  const { submission, diff, readiness, events, validationNow } = detail;
+  const { submission, diff, readiness, events, validationNow, approveMerge } = detail;
   const status = submission.status;
   const previewUrl = `${previewBase}${detail.previewPath}`;
   const check = submission.contentCheck;
+  const operation = submission.operation;
+  const checks = approveMerge?.checks ? CHECK_RUN_LABELS[approveMerge.checks] ?? CHECK_RUN_LABELS.unknown : null;
+  const sync = syncState(submission);
+  const canMerge = Boolean(approveMerge?.available && approveMerge.configured && approveMerge.headSha && approveMerge.snapshotHash && validationNow.ok && !submission.headChanged);
+  const mergeBlocker = !approveMerge?.available
+    ? null
+    : !approveMerge.configured
+      ? "Approve & Merge needs the GitHub App. Set THEME_GITHUB_APP_ID, THEME_GITHUB_APP_INSTALLATION_ID and THEME_GITHUB_APP_PRIVATE_KEY in Vercel."
+      : submission.headChanged
+        ? "The pull request changed after it was submitted. Refresh from GitHub and review the new commits."
+        : !validationNow.ok
+          ? "The snapshot does not pass validation."
+          : null;
+  const canRetryPublish = Boolean(detail.retryPublish && (["merged", "publish_failed", "publishing"].includes(status) || submission.prState === "merged"));
+  const author = submission.author?.discordUsername || submission.author?.name || submission.author?.id;
 
   const ask = (request) => setPending(request);
   const confirmPending = () => {
@@ -359,13 +407,31 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
         <div className="rounded-xl border border-white/10 p-4">
           <p className={sectionLabel}>REVIEW</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button disabled={Boolean(busy) || status !== "submitted"} onClick={() => act("start_review")} className={`${button} ${look.hover} ${look.focus}`}>
-              {busy === "start_review" ? "Starting..." : "Start review"}
+            <button
+              disabled={Boolean(busy) || !canMerge}
+              aria-busy={busy === "approve_merge"}
+              onClick={() =>
+                ask({
+                  action: "approve_merge",
+                  extra: { headSha: approveMerge.headSha, snapshotHash: approveMerge.snapshotHash },
+                  title: `Approve & Merge ${submission.name}?`,
+                  text: `This approves pull request #${submission.prNumber} at commit ${approveMerge.headSha?.slice(0, 7) ?? ""}, squash merges it into main after GitHub checks pass, and publishes the theme to every shop owner. It stops if anything changed since you opened it.`,
+                  confirm: "Approve & Merge",
+                  danger: false,
+                })
+              }
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold text-white outline-none transition-colors duration-200 focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40 ${look.primary} ${look.focus}`}
+            >
+              {busy === "approve_merge" ? <Spinner /> : null}
+              {busy === "approve_merge" ? "Merging and publishing..." : "Approve & Merge"}
             </button>
-            <button disabled={Boolean(busy) || status !== "in_review" || !validationNow.ok} onClick={() => act("approve")} className={`${button} ${look.hover} ${look.focus}`}>
-              {busy === "approve" ? "Approving..." : "Approve"}
-            </button>
+            {status === "submitted" ? (
+              <button disabled={Boolean(busy)} onClick={() => act("start_review")} className={`${button} ${look.hover} ${look.focus}`}>
+                {busy === "start_review" ? "Marking..." : "Mark in review"}
+              </button>
+            ) : null}
           </div>
+          {mergeBlocker ? <p className="mt-2 text-xs font-medium text-amber-400">{mergeBlocker}</p> : null}
           <label className="mt-3 block">
             <span className="sr-only">Reason for rejecting</span>
             <textarea
@@ -379,7 +445,7 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
           </label>
           <div className="mt-2 flex items-center justify-between gap-2">
             <button
-              disabled={Boolean(busy) || !["submitted", "in_review", "approved"].includes(status) || reason.trim().length < 3}
+              disabled={Boolean(busy) || !["submitted", "in_review", "approved", "merge_failed"].includes(status) || reason.trim().length < 3}
               onClick={() =>
                 ask({
                   action: "reject",
@@ -410,9 +476,37 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
 
         <div className="rounded-xl border border-white/10 p-4">
           <p className={sectionLabel}>GITHUB AND PUBLISHING</p>
-          <p className="mt-3 text-xs text-white/50">
-            Approval here never merges on GitHub. Merge the pull request on GitHub yourself, then refresh to check the merged files.
-          </p>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+            <dt className="text-white/35">Author</dt>
+            <dd className="min-w-0 truncate text-white/70">
+              {author}
+              {submission.githubLogin ? ` (GitHub ${submission.githubLogin})` : ""}
+            </dd>
+            <dt className="text-white/35">Pull request</dt>
+            <dd className="min-w-0 truncate text-white/70">
+              {submission.prNumber ? `#${submission.prNumber}` : "none"}, {PR_LABELS[submission.prState] ?? "unknown"}
+              {submission.headSha ? `, commit ${submission.headSha.slice(0, 7)}` : ""}
+            </dd>
+            <dt className="text-white/35">Checks</dt>
+            <dd className={`min-w-0 ${checks ? checks.tone : "text-white/40"}`}>{checks ? checks.text : operation?.checks === "success" ? "GitHub Actions validate passed" : "Not checked now"}</dd>
+            <dt className="text-white/35">Quickshop</dt>
+            <dd className={`min-w-0 ${sync.tone}`}>{sync.text}</dd>
+            {submission.mergeCommitSha ? (
+              <>
+                <dt className="text-white/35">Merge commit</dt>
+                <dd className="min-w-0 font-mono text-white/70">{submission.mergeCommitSha.slice(0, 12)}</dd>
+              </>
+            ) : null}
+          </dl>
+          {operation && operation.result === "failed" ? (
+            <p role="status" className="mt-3 rounded-lg border border-[#ed4245]/30 bg-[#ed4245]/10 px-3 py-2 text-xs font-medium text-[#ff8a8c]">
+              {operation.kind === "merge" ? "Approve & Merge stopped" : "Publish stopped"}
+              {operation.finishedAt ? ` (${when(operation.finishedAt)})` : ""}: {operation.message}
+            </p>
+          ) : null}
+          {MERGE_STATES.includes(status) && operation?.review && operation.review !== "approved" && operation.review !== "skipped" ? (
+            <p className="mt-2 text-xs text-white/40">The GitHub approval review could not be added ({operation.review}); the merge itself followed every required check.</p>
+          ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             {submission.prUrl ? (
               <a href={submission.prUrl} target="_blank" rel="noopener noreferrer" className={`${button} ${look.hover} ${look.focus}`}>
@@ -422,28 +516,20 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
             <button disabled={Boolean(busy) || !submission.prNumber} onClick={() => act("refresh")} className={`${button} ${look.hover} ${look.focus}`}>
               {busy === "refresh" ? "Refreshing..." : "Refresh from GitHub"}
             </button>
-            <button
-              disabled={Boolean(busy) || !readiness.ok}
-              onClick={() =>
-                ask({
-                  action: "publish",
-                  extra: {},
-                  title: `Publish ${submission.name}?`,
-                  text: "The merged theme goes live in the theme store for every shop owner.",
-                  confirm: "Publish theme",
-                  danger: false,
-                })
-              }
-              className={`${button} ${look.hover} ${look.focus}`}
-            >
-              Publish merged theme
-            </button>
+            {canRetryPublish ? (
+              <button disabled={Boolean(busy)} aria-busy={busy === "publish"} onClick={() => act("publish")} className={`inline-flex items-center gap-2 ${button} ${look.hover} ${look.focus}`}>
+                {busy === "publish" ? <Spinner /> : null}
+                {busy === "publish" ? "Publishing..." : "Retry publish"}
+              </button>
+            ) : null}
           </div>
-          <p className="mt-3 text-xs text-white/50">
-            PR {PR_LABELS[submission.prState] ?? "unknown"}
-            {submission.prMergedAt ? `, merged ${when(submission.prMergedAt)}` : ""}
-            {submission.lastSyncAt ? `, checked ${when(submission.lastSyncAt)}` : ""}
-          </p>
+          {submission.prMergedAt || submission.lastSyncAt ? (
+            <p className="mt-3 text-xs text-white/40">
+              {submission.prMergedAt ? `Merged ${when(submission.prMergedAt)}` : ""}
+              {submission.prMergedAt && submission.lastSyncAt ? ", " : ""}
+              {submission.lastSyncAt ? `checked on GitHub ${when(submission.lastSyncAt)}` : ""}
+            </p>
+          ) : null}
           {submission.headChanged ? <p className="mt-2 text-xs font-medium text-amber-400">The pull request changed after it was submitted.</p> : null}
           {submission.validation.outsideFiles.length ? (
             <p className="mt-2 text-xs font-medium text-[#ed4245]">The pull request changes files outside themes/{submission.slug}/: {submission.validation.outsideFiles.join(", ")}</p>
@@ -457,7 +543,7 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
               {Math.round(submission.validation.nearestPremium.css * 100)}% of its CSS declarations match). Compare it in the theme list before approving.
             </p>
           ) : null}
-          {submission.lastError ? <p className="mt-2 text-xs font-medium text-[#ed4245]">{submission.lastError}</p> : null}
+          {submission.lastError && operation?.result !== "failed" ? <p className="mt-2 text-xs font-medium text-[#ed4245]">{submission.lastError}</p> : null}
           {check ? (
             <div className="mt-3 text-xs">
               <p className={check.status === "match" ? "font-semibold text-emerald-400" : "font-semibold text-amber-400"}>
@@ -468,7 +554,7 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
               {check.status !== "match" && check.errors.length ? <p className="mt-1 text-white/40">{check.errors.join(" ")}</p> : null}
             </div>
           ) : null}
-          {readiness.problems.length ? (
+          {readiness.problems.length && ["merged", "publish_failed"].includes(status) ? (
             <ul className="mt-3 list-disc pl-5 text-xs text-white/40">
               {readiness.problems.map((problem) => (
                 <li key={problem.code}>
@@ -477,32 +563,6 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
                 </li>
               ))}
             </ul>
-          ) : null}
-          {readiness.manualAvailable ? (
-            <div className="mt-4 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
-              <label className="flex items-start gap-2 text-xs text-white/70">
-                <input type="checkbox" checked={confirmManual} onChange={(event) => setConfirmManual(event.target.checked)} className="mt-0.5" />
-                <span>
-                  I confirm a manual publish of exactly the validated snapshot {readiness.snapshotHash?.slice(0, 12)}, without relying on the merged files.
-                </span>
-              </label>
-              <button
-                disabled={Boolean(busy) || !confirmManual}
-                onClick={() =>
-                  ask({
-                    action: "publish",
-                    extra: { confirmManual: true, snapshotHash: readiness.snapshotHash },
-                    title: "Publish the snapshot manually?",
-                    text: `The validated snapshot ${readiness.snapshotHash?.slice(0, 12) ?? ""} goes live without a check against the merged files. This is logged with your account.`,
-                    confirm: "Publish snapshot",
-                    danger: true,
-                  })
-                }
-                className={`mt-2 ${button} hover:border-amber-500/40 ${look.focus}`}
-              >
-                Publish snapshot manually
-              </button>
-            </div>
           ) : null}
         </div>
       </div>
@@ -908,7 +968,7 @@ export default function ThemeAdmin({ brand = "quickshop", previewBase = "" }) {
   const submissions = useMemo(() => data?.submissions ?? [], [data]);
   const themes = useMemo(() => data?.themes ?? [], [data]);
   const reviewCounts = useMemo(() => countByStatus(submissions), [submissions]);
-  const openCount = (reviewCounts.submitted ?? 0) + (reviewCounts.in_review ?? 0) + (reviewCounts.approved ?? 0);
+  const openCount = OPEN_REVIEW_STATUSES.reduce((sum, key) => sum + (reviewCounts[key] ?? 0), 0);
 
   const subView = useMemo(
     () => paginate(sortAdminSubmissions(filterAdminSubmissions(submissions, subFilter), subFilter.sort), subFilter.page),

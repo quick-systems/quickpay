@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { sameOrigin } from "@/lib/same-origin";
 import { requireThemeAdmin } from "@/lib/theme-admin";
+import { githubAppConfig, githubWriter } from "@/lib/theme-github-app";
 import { REVIEW_LIMITS, githubReader, themesRepo } from "@/lib/theme-review";
 
 export const ADMIN_APP = "quickpay";
@@ -32,8 +33,16 @@ export async function themeAdminRequest(request, { mutation = false } = {}) {
   return { admin: result.admin, prisma, app: ADMIN_APP };
 }
 
-export function themeAdminGithub() {
-  return { reader: githubReader({ token: String(process.env.GITHUB_TOKEN ?? "").trim() || null }), repo: themesRepo() };
+export function themeMergeConfigured(env = process.env) {
+  return Boolean(githubAppConfig(env) && themesRepo(env));
+}
+
+export function themeAdminGithub({ write = false } = {}) {
+  const repo = themesRepo();
+  const reader = githubReader({ token: String(process.env.GITHUB_TOKEN ?? "").trim() || null });
+  if (!write) return { reader, repo };
+  const config = githubAppConfig();
+  return { reader, repo, writer: config && repo ? githubWriter({ config, repo }) : null };
 }
 
 export async function readAdminBody(request) {

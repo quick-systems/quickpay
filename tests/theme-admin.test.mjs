@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createPrivateKey, createSign, randomBytes } from "node:crypto";
 import { access, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { promisify } from "node:util";
@@ -19,6 +19,7 @@ const AUTHOR = { id: "user_qpauthor", name: "Author", discordUsername: "author",
 const SHARED = [
   "src/lib/theme-admin.js",
   "src/lib/theme-review.js",
+  "src/lib/theme-github-app.js",
   "src/lib/theme-contract.js",
   "src/lib/theme-css.js",
   "src/lib/theme-schema.js",
@@ -75,13 +76,14 @@ async function engine(env = {}, extra = {}) {
   const schema = await loadModule("src/lib/theme-schema.js", { "@/lib/theme-contract": contract, "@/lib/theme-css": css }, g);
   const admin = await loadModule("src/lib/theme-admin.js", {}, g);
   const previews = await loadModule("src/lib/theme-previews.js", {}, g);
+  const githubApp = await loadModule("src/lib/theme-github-app.js", { "node:crypto": { createPrivateKey, createSign } }, g);
   const review = await loadModule(
     "src/lib/theme-review.js",
-    { "node:crypto": { createHash }, "@/lib/theme-admin": admin, "@/lib/theme-css": css, "@/lib/theme-previews": previews, "@/lib/theme-schema": schema },
+    { "node:crypto": { createHash }, "@/lib/theme-admin": admin, "@/lib/theme-css": css, "@/lib/theme-github-app": githubApp, "@/lib/theme-previews": previews, "@/lib/theme-schema": schema },
     g
   );
   const sameOrigin = await loadModule("src/lib/same-origin.js", {}, g);
-  return { schema, admin, review, sameOrigin, g };
+  return { schema, admin, review, sameOrigin, githubApp, g };
 }
 
 function memoryDb() {
@@ -180,7 +182,7 @@ function memoryDb() {
 
 async function quickpayAdmin({ user = ADMIN, env = {}, limited = false } = {}) {
   const fullEnv = { NEXTAUTH_URL: ORIGIN, ADMIN_THEME_USER_IDS: ENV_ADMIN.id, ...env };
-  const { review, admin, sameOrigin, schema, g } = await engine(fullEnv);
+  const { review, admin, sameOrigin, schema, githubApp, g } = await engine(fullEnv);
   const db = memoryDb();
   const current = { session: user ? { user: { id: user.id } } : null };
   const limits = [];
@@ -198,6 +200,7 @@ async function quickpayAdmin({ user = ADMIN, env = {}, limited = false } = {}) {
       },
       "@/lib/same-origin": sameOrigin,
       "@/lib/theme-admin": admin,
+      "@/lib/theme-github-app": githubApp,
       "@/lib/theme-review": review,
     },
     g
@@ -340,11 +343,14 @@ test("the quickpay themes section never touches orders, payouts, sales or other 
   await t.api.submission("sub000000001abc");
   for (const body of [
     { action: "start_review" },
-    { action: "approve" },
-    { action: "publish", confirmManual: true, snapshotHash: hash },
+    { action: "reject", reason: "Contrast is too low on buttons" },
   ]) {
     assert.equal((await t.api.act("sub000000001abc", body)).status, 200, body.action);
   }
+  const merge = await t.api.act("sub000000001abc", { action: "approve_merge", headSha: "e".repeat(40), snapshotHash: hash });
+  assert.equal(merge.status, 409);
+  assert.equal((await merge.json()).code, "status");
+  assert.equal(t.db.tables.adminAuditLog.at(-1).app, "quickpay");
   for (const body of [
     { action: "set_premium", proOnly: true },
     { action: "set_visibility", visibility: "unlisted" },
@@ -377,7 +383,7 @@ test("the quickpay themes section never touches orders, payouts, sales or other 
     const source = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
     const imports = [...source.matchAll(/from "([^"]+)"/g)].map((match) => match[1]);
     for (const specifier of imports) {
-      assert.match(specifier, /^(next-auth|node:crypto|@\/lib\/(auth|prisma|rate-limit|same-origin|theme-admin|theme-admin-server|theme-review|theme-css|theme-previews|theme-schema)|@\/components\/admin\/ThemeAdmin)$/, `${file} imports ${specifier}`);
+      assert.match(specifier, /^(next-auth|node:crypto|@\/lib\/(auth|prisma|rate-limit|same-origin|theme-admin|theme-admin-server|theme-review|theme-css|theme-github-app|theme-previews|theme-schema)|@\/components\/admin\/ThemeAdmin)$/, `${file} imports ${specifier}`);
     }
   }
 });
