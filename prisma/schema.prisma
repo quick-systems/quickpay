@@ -111,6 +111,7 @@ model User {
 
   adminRoles AdminRole[]
 
+  themeDeletionRequests ThemeDeletionRequest[] @relation("ThemeDeletionRequester")
   @@index([discordUsername])
   @@map("users")
 
@@ -487,6 +488,12 @@ model Theme {
   publishMode    String?
   premiumManaged Boolean   @default(false)
   createdAt      DateTime? @default(now())
+
+  previewStatus      String?
+  previewSourceHash  String?
+  previewGeneratedAt DateTime?
+  previewCheckedAt   DateTime?
+  previewError       String?
 
   updatedAt DateTime @updatedAt
 
@@ -908,5 +915,64 @@ model AdminAuditLog {
   @@index([actorId])
   @@index([targetType, targetId])
   @@map("admin_audit_log")
+  @@schema("quicksystems")
+}
+
+model ThemeDeletionRequest {
+  id                 String    @id @default(cuid())
+  slug               String
+  themeId            String?
+  kind               String
+  requesterId        String?
+  draftId            String?
+  submissionId       String?
+  reason             String?
+  status             String    @default("pending")
+  stage              String    @default("requested")
+  previousVisibility String?
+  branch             String?
+  prNumber           Int?
+  prUrl              String?
+  headSha            String?
+  mergeCommitSha     String?
+  shopsReset         Int?
+  error              String?
+  attempts           Int       @default(0)
+  lockedAt           DateTime?
+  decidedBy          String?
+  decidedAt          DateTime?
+  decisionNote       String?
+  completedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @default(now()) @updatedAt
+
+  requester User? @relation("ThemeDeletionRequester", fields: [requesterId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt], map: "theme_deletion_requests_status_idx")
+  @@index([prNumber], map: "theme_deletion_requests_pr_idx")
+  @@index([requesterId], map: "theme_deletion_requests_requester_idx")
+  @@map("theme_deletion_requests")
+  @@schema("quicksystems")
+}
+
+model ThemePreviewRun {
+  id             String   @id @default(cuid())
+  slugs          String[] @default([])
+  status         String
+  trigger        String?
+  branch         String?
+  prNumber       Int?
+  prUrl          String?
+  headSha        String?
+  mergeCommitSha String?
+  sourceHashes   Json     @default("{}")
+  error          String?
+  runUrl         String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  @@index([prNumber], map: "theme_preview_runs_pr_idx")
+  @@index([createdAt], map: "theme_preview_runs_created_idx")
+  @@map("theme_preview_runs")
   @@schema("quicksystems")
 }
