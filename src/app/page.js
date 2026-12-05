@@ -8,6 +8,7 @@ import CountUp from "@/components/CountUp";
 import Reveal from "@/components/Reveal";
 import { CURRENCIES } from "@/lib/currencies";
 import { FREE_FEE_PERCENT, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY, PRO_BREAK_EVEN } from "@/lib/fees";
+import { legalPublished } from "@/lib/legal-flag";
 
 const SUPPORT_URL = "https://discord.gg/HJJtYx3jJT";
 
@@ -375,6 +376,19 @@ export default function Home() {
             <Link href="/privacy" className="text-sm font-medium text-white/40 transition-colors duration-200 hover:text-white">
               Privacy
             </Link>
+            {legalPublished() && (
+              <>
+                <Link href="/seller-terms" className="text-sm font-medium text-white/40 transition-colors duration-200 hover:text-white">
+                  Seller terms
+                </Link>
+                <Link href="/cookies" className="text-sm font-medium text-white/40 transition-colors duration-200 hover:text-white">
+                  Cookies
+                </Link>
+                <Link href="/dpa" className="text-sm font-medium text-white/40 transition-colors duration-200 hover:text-white">
+                  Data processing
+                </Link>
+              </>
+            )}
             <Link
               href={SUPPORT_URL}
               target="_blank"

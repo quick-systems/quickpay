@@ -1,0 +1,74 @@
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import vm from "node:vm";
+
+import { loadModule } from "./helpers.mjs";
+
+export async function legalContent() {
+  const pl = await loadModule("src/content/legal-v2/pl.js", {});
+  const en = await loadModule("src/content/legal-v2/en.js", {});
+  return loadModule("src/content/legal-v2/index.js", { "./pl.js": pl, "./en.js": en });
+}
+
+export async function legalFlag(env = {}) {
+  return loadModule("src/lib/legal-flag.js", { "@/content/legal-v2": await legalContent() }, { process: { env } });
+}
+
+export async function legalModule(prisma, env = {}) {
+  const content = await legalContent();
+  return loadModule(
+    "src/lib/legal.js",
+    { "@/lib/prisma": { prisma }, "@/content/legal-v2": content, "@/lib/legal-flag": await legalFlag(env) },
+    { process: { env } }
+  );
+}
+
+const require = createRequire(import.meta.url);
+let swc = null;
+
+async function compileJsx(source) {
+  if (!swc) {
+    swc = require("next/dist/build/swc");
+    await swc.loadBindings();
+  }
+  const out = await swc.transform(source, {
+    jsc: { parser: { syntax: "ecmascript", jsx: true }, target: "es2022", transform: { react: { runtime: "automatic" } } },
+    module: { type: "es6" },
+  });
+  return out.code;
+}
+
+export const jsxRuntime = () => {
+  const jsx = (type, props) => ({ type, props });
+  return { jsx, jsxs: jsx, Fragment: "Fragment" };
+};
+
+export async function loadJsx(path, dependencies, globals = {}) {
+  const context = vm.createContext({ Response, Request, console, Date, URL, ...globals });
+  const source = await compileJsx(await readFile(new URL(`../${path}`, import.meta.url), "utf8"));
+  const sourceModule = new vm.SourceTextModule(source, { context });
+  const all = { "react/jsx-runtime": jsxRuntime(), ...dependencies };
+  await sourceModule.link((specifier) => {
+    const exports = all[specifier];
+    if (!exports) throw new Error(`Missing test dependency: ${specifier}`);
+    return new vm.SyntheticModule(Object.keys(exports), function () {
+      for (const [name, value] of Object.entries(exports)) this.setExport(name, value);
+    }, { context });
+  });
+  await sourceModule.evaluate();
+  return sourceModule.namespace;
+}
+
+export async function render(node) {
+  if (node === null || node === undefined || node === false || node === true) return [];
+  if (typeof node === "string" || typeof node === "number") return [String(node)];
+  if (typeof node?.then === "function") return render(await node);
+  if (Array.isArray(node)) return (await Promise.all(node.map(render))).flat();
+  if (typeof node.type === "function") return render(await node.type(node.props ?? {}));
+  const props = node.props ?? {};
+  const self = [{ type: node.type, props }];
+  return [...self, ...(await render(props.children))];
+}
+
+export const texts = (nodes) => nodes.filter((node) => typeof node === "string").join(" ");
+export const elements = (nodes, type) => nodes.filter((node) => typeof node === "object" && node.type === type);

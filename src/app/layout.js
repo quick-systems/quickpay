@@ -1,7 +1,10 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-import { Analytics } from "@vercel/analytics/next";
+import AnalyticsGate from "@/components/legal/AnalyticsGate";
+import LegalAcceptanceDialog from "@/components/legal/LegalAcceptanceDialog";
+import { DOCUMENTS } from "@/content/legal-v2";
+import { legalPublished } from "@/lib/legal-flag";
 
 import SessionWrapper from "@/components/SessionWrapper";
 import { ToastProvider } from "@/components/ToastContext";
@@ -24,7 +27,6 @@ export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: "quickpay - payments for Discord servers and websites",
-    // Sub-pages set their own title; this frames it, e.g. "Payouts - quickpay".
     template: "%s - quickpay",
   },
   description:
@@ -70,6 +72,8 @@ export const viewport = {
 };
 
 export default function RootLayout({ children }) {
+  const published = legalPublished();
+  const cookieVersion = DOCUMENTS.cookies.version;
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="antialiased bg-[#090013] text-white">
@@ -77,13 +81,12 @@ export default function RootLayout({ children }) {
           <ToastProvider>
             <PopupProvider>
               {children}
-              <CookieConsent />
+              <CookieConsent choice={published} version={cookieVersion} />
+              {published && <LegalAcceptanceDialog />}
             </PopupProvider>
           </ToastProvider>
         </SessionWrapper>
-        {/* Page views only, and cookieless - it sets no identifier, so it sits
-            outside the consent banner rather than behind it. */}
-        <Analytics />
+        <AnalyticsGate choice={published} version={cookieVersion} />
       </body>
     </html>
   );

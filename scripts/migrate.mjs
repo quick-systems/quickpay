@@ -5,11 +5,14 @@ import { join } from "node:path";
 
 import pg from "pg";
 
+import { databaseConfig } from "../src/lib/database-config.mjs";
+
 const SCHEMA = "quicksystems";
 const MIGRATIONS_DIR = join(process.cwd(), "prisma", "migrations");
 
 const baseline = process.argv.includes("--baseline");
 const statusOnly = process.argv.includes("--status");
+const reapplyChanged = process.argv.includes("--reapply-changed");
 
 function readMigrations() {
   return readdirSync(MIGRATIONS_DIR, { withFileTypes: true })
@@ -42,7 +45,7 @@ async function main() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
 
   const client = new pg.Client({
-    connectionString: process.env.DATABASE_URL,
+    ...databaseConfig(process.env.DATABASE_URL),
     connectionTimeoutMillis: 15000,
   });
   await client.connect();
@@ -51,29 +54,43 @@ async function main() {
     await ensureMigrationsTable(client);
 
     const { rows } = await client.query(
-      `SELECT migration_name FROM "${SCHEMA}"."_prisma_migrations" WHERE rolled_back_at IS NULL`
+      `SELECT migration_name, checksum FROM "${SCHEMA}"."_prisma_migrations"
+       WHERE rolled_back_at IS NULL ORDER BY started_at`
     );
-    const applied = new Set(rows.map((row) => row.migration_name));
+    const applied = new Map(rows.map((row) => [row.migration_name, row.checksum]));
     const migrations = readMigrations();
+    const changed = migrations.filter((migration) => applied.has(migration.name) && applied.get(migration.name) !== migration.checksum);
     const pending = migrations.filter((migration) => !applied.has(migration.name));
+    const label = (migration) => {
+      if (!applied.has(migration.name)) return "pending ";
+      return applied.get(migration.name) === migration.checksum ? "applied " : "changed ";
+    };
 
     if (statusOnly) {
-      migrations.forEach((migration) => {
-        console.log(`${applied.has(migration.name) ? "applied " : "pending "} ${migration.name}`);
-      });
+      migrations.forEach((migration) => console.log(`${label(migration)} ${migration.name}`));
+      if (changed.length) process.exitCode = 1;
       return;
     }
 
-    if (pending.length === 0) {
+    if (changed.length && !reapplyChanged) {
+      throw new Error(
+        `these applied migrations were edited afterwards: ${changed.map((migration) => migration.name).join(", ")}. ` +
+          "Ship the change as a new migration, or run again with --reapply-changed to re-run them (they must be idempotent)."
+      );
+    }
+
+    if (pending.length === 0 && changed.length === 0) {
       console.log("no pending migrations");
       return;
     }
 
-    for (const migration of pending) {
+    for (const migration of migrations) {
+      const edited = changed.includes(migration);
+      if (!edited && applied.has(migration.name)) continue;
       if (baseline) {
         console.log(`baseline ${migration.name} (recorded, not executed)`);
       } else {
-        console.log(`applying ${migration.name}`);
+        console.log(`${edited ? "re-applying edited" : "applying"} ${migration.name}`);
         await client.query("BEGIN");
         try {
           await client.query(`SET LOCAL search_path TO "${SCHEMA}", public`);
@@ -85,15 +102,22 @@ async function main() {
         }
       }
 
-      await client.query(
-        `INSERT INTO "${SCHEMA}"."_prisma_migrations"
-           (id, checksum, migration_name, finished_at, applied_steps_count)
-         VALUES ($1, $2, $3, now(), 1)`,
-        [randomUUID(), migration.checksum, migration.name]
-      );
+      if (edited) {
+        await client.query(
+          `UPDATE "${SCHEMA}"."_prisma_migrations" SET checksum = $1 WHERE migration_name = $2 AND rolled_back_at IS NULL`,
+          [migration.checksum, migration.name]
+        );
+      } else {
+        await client.query(
+          `INSERT INTO "${SCHEMA}"."_prisma_migrations"
+             (id, checksum, migration_name, finished_at, applied_steps_count)
+           VALUES ($1, $2, $3, now(), 1)`,
+          [randomUUID(), migration.checksum, migration.name]
+        );
+      }
     }
 
-    console.log(`done: ${pending.length} migration(s)`);
+    console.log(`done: ${pending.length} new, ${changed.length} re-applied migration(s)`);
   } finally {
     await client.end();
   }

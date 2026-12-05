@@ -34,7 +34,6 @@ export default function AdminLogin() {
         return;
       }
 
-      // The cookie is set; re-render the route so the server sees it.
       router.refresh();
     } catch {
       setError("Could not reach the server");
@@ -74,6 +73,13 @@ export default function AdminLogin() {
         >
           {busy ? "Checking…" : "Sign in"}
         </button>
+        <p className="mt-6 text-xs font-medium text-white/30">
+          Managing themes? Theme admins sign in with Discord in the{" "}
+          <a href="/admin/themes" className="font-semibold text-white/60 underline-offset-2 hover:underline">
+            Themes section
+          </a>
+          ; the password does not grant it.
+        </p>
       </form>
     </div>
   );

@@ -1,14 +1,16 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { deliveryStatus } from "@/components/dash/sales/status";
 
 export const dynamic = "force-dynamic";
 
+const FORMULA_START = /(^|[;,\t\r\n|"'])([\s"']*)([=+\-@\t\r])/g;
+
 function cell(value) {
-  const s = value == null ? "" : String(value);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  const s = (value == null ? "" : String(value)).replace(FORMULA_START, "$1$2'$3");
+  return `"${s.replace(/"/g, '""')}"`;
 }
 
-/** Downloads the signed-in seller's sales as CSV. */
 export async function GET() {
   const session = await getSession();
   if (!session?.user?.id) return new Response("Not signed in", { status: 401 });
@@ -24,12 +26,35 @@ export async function GET() {
       currency: true,
       customerEmail: true,
       refundedAt: true,
+      discordUserId: true,
+      delivered: true,
+      deliveryCode: true,
+      deliveryError: true,
+      deliveryAttempts: true,
+      grantRoleId: true,
+      roleExpiresAt: true,
+      roleRemovedAt: true,
+      disputeId: true,
+      disputeOutcome: true,
       website: { select: { domain: true } },
       guild: { select: { name: true } },
     },
   });
 
-  const header = ["date", "source", "item", "amount", "currency", "customer_email", "channel", "refunded"];
+  const header = [
+    "date",
+    "source",
+    "item",
+    "amount",
+    "currency",
+    "customer_email",
+    "channel",
+    "refunded",
+    "delivery_status",
+    "role_expires_at",
+    "role_removed_at",
+    "dispute",
+  ];
   const rows = sales.map((s) =>
     [
       s.createdAt.toISOString(),
@@ -40,6 +65,10 @@ export async function GET() {
       s.customerEmail ?? "",
       s.source === "WEBSITE" ? s.website?.domain ?? "" : s.guild?.name ?? "",
       s.refundedAt ? "yes" : "no",
+      deliveryStatus(s) ?? "",
+      s.grantRoleId && s.roleExpiresAt ? s.roleExpiresAt.toISOString() : "",
+      s.grantRoleId && s.roleRemovedAt ? s.roleRemovedAt.toISOString() : "",
+      s.disputeOutcome ?? (s.disputeId ? "open" : ""),
     ]
       .map(cell)
       .join(",")
@@ -51,6 +80,7 @@ export async function GET() {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": 'attachment; filename="quickpay-sales.csv"',
+      "Cache-Control": "no-store",
     },
   });
 }

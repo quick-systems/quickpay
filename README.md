@@ -119,7 +119,36 @@ npm run dev               # http://localhost:3000
 Every environment variable is documented in [`.env.example`](.env.example). You
 need at minimum a Postgres URL, a Discord OAuth app, and Stripe test keys.
 
-`node scripts/migrate.mjs --status` lists applied and pending migrations.
+`node scripts/migrate.mjs --status` lists applied and pending migrations. An
+applied migration whose file was edited afterwards shows as `changed`, `--status`
+then exits 1, and a normal run refuses to apply anything while one exists. Once
+a migration has reached a shared database, ship a correction as a new
+migration. `--reapply-changed` re-runs edited migrations in order and records
+their new checksums; use it only on scratch databases or for migrations that
+were never deployed.
+
+## Deploying
+
+quickpay, quickshop and quickpay-bot share one database schema, so the order
+matters:
+
+1. Run `node scripts/migrate.mjs --status` against production. No migration may
+   show as `changed`.
+2. Set `DATABASE_SSL_CA` (the TLS rules are under Stripe webhooks below).
+3. Apply the migrations with `node scripts/migrate.mjs`.
+4. Run `node scripts/refresh-subscription-status.mjs`, check its dry run, then
+   run it again with `--commit`. It reads the status of every stored Pro
+   subscription that predates `stripeSubscriptionStatus`, so accounts that
+   cancelled Pro earlier are not blocked from deleting their account in
+   quickshop.
+5. Deploy quickpay and quickpay-bot together. quickpay holds every role
+   delivery until the bot has synced the server's roles, and only the new bot
+   syncs them (it does so for every server when it starts) and works through the
+   revocation and DM queues.
+6. Only then enable account deletion in quickshop. Deletion keeps a seller's
+   Stripe account and checkout buttons, and the previous quickpay release does
+   not check `deletedAt`, so while it is still live a deleted seller's website
+   buttons would keep taking payments.
 
 ## Stripe webhooks
 
@@ -129,7 +158,41 @@ separate signing secrets from `.env.example`:
 | Destination | Events |
 | --- | --- |
 | Your account (`STRIPE_WEBHOOK_SECRET`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted` |
-| Connected accounts (`STRIPE_WEBHOOK_SECRET_CONNECT`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded` |
+| Connected accounts (`STRIPE_WEBHOOK_SECRET_CONNECT`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed` |
+
+`STRIPE_CONNECT_APPLICATION_ID` is required. Sales are only recorded for
+payments your Connect application created. While it is empty, checkouts answer
+503 and sale events answer 500, so Stripe retries them once it is set.
+
+A dispute holds anything not yet delivered for that order and notifies the
+seller (the Disputes alert, on by default, and `payment.disputed` /
+`payment.dispute_closed` website webhooks). Access already delivered stays until
+the dispute closes. A lost dispute ends the order like a refund: its role is
+removed, nothing more is delivered, and a delivered code is recorded as kept by
+the buyer. A won dispute releases the hold. The hold is also enforced when the
+bot confirms a delivery: `/api/bot/deliveries/complete` rechecks the dispute
+under the sale's lock and answers 409 with `held` instead of marking a disputed
+sale delivered, so a dispute that lands mid delivery never releases its code. A
+lost dispute on a sale that was never confirmed is still queued for role
+removal, so a role the bot added before the hold is taken back.
+
+Payouts for a Discord server move only with explicit confirmation: the Discord
+server owner can claim them, or the account that receives them can hand them to
+someone who then accepts. Server managers can never move them. Every claim,
+offer, cancel, accept, decline and expiry is written to `guild_payout_events`
+in the same transaction as the change, both the previous and the new recipient
+get a DM from the bot (queued in `user_notices`), and the server's webhook is
+told as before. The last 20 changes show under Settings, Payouts for the
+receiving account and the Discord server owner only.
+
+Every database host except `localhost`, `127.0.0.1` and `::1` is reached over
+TLS with full certificate and hostname verification, whatever `sslmode` the URL
+names. Supabase certificates chain to Supabase's own CA, not a public root, so
+`DATABASE_SSL_CA` must be set before deploying, or every Prisma and
+`scripts/migrate.mjs` connection fails. It takes the PEM text itself (literal
+`\n` between lines is fine, which is how it is pasted on Vercel) or the path to a
+PEM file, the same as quickshop. `DATABASE_SSL=disable` turns TLS off on a
+trusted private network.
 
 Unpaid Checkout completions wait for delayed payment success before delivery.
 Only platform subscriptions can change Pro membership. Refund requests show as
@@ -144,6 +207,10 @@ npm run lint
 npm run build
 npm audit
 ```
+
+`tests/payout-events-pg.test.mjs` runs against a real Postgres only when
+`QUICKPAY_TEST_DATABASE_URL` points at a local scratch database with the
+migrations applied; it is skipped otherwise.
 
 The payment tests isolate Stripe, database and notification services and verify
 real Stripe signature validation with local test secrets. They do not make live

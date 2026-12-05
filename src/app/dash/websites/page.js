@@ -2,57 +2,115 @@ import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
+import { keptSales } from "@/lib/sales";
+import { relativeTime } from "@/lib/dash-stats";
+import { Badge } from "@/components/ui/controls";
+import { Empty, PageHeader, panelClass, primaryLinkClass } from "@/components/dash/ui";
+
+export const metadata = { title: "Websites" };
+
+async function loadWebsites(userId) {
+  const [websites, sales] = await Promise.all([
+    prisma.website.findMany({
+      where: { ownerId: userId },
+      orderBy: { domain: "asc" },
+      select: { id: true, domain: true, webhookUrl: true, _count: { select: { buttons: true } } },
+    }),
+    prisma.sale.groupBy({
+      by: ["websiteId"],
+      where: { ...keptSales(userId), source: "WEBSITE" },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    }),
+  ]);
+
+  return { websites, byWebsite: new Map(sales.map((row) => [row.websiteId, row])), now: Date.now() };
+}
 
 export default async function WebsitesPage() {
   const user = await requireUser();
-
-  const websites = await prisma.website.findMany({
-    where: { ownerId: user.id },
-    orderBy: { domain: "asc" },
-    select: { id: true, domain: true, _count: { select: { buttons: true } } },
-  });
+  const { websites, byWebsite, now } = await loadWebsites(user.id);
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs tracking-[0.3em] text-[#b66dff]">WEBSITES</p>
-          <h1 className="mt-3 text-3xl font-black text-white">Sell from your own site</h1>
-        </div>
-        <Link
-          href="/dash/websites/new"
-          className="rounded-xl bg-[#611aa8] px-4 py-2.5 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc]"
-        >
-          Add website
-        </Link>
-      </div>
-
-      <div className="grid gap-2">
-        {websites.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/10 px-6 py-14 text-center">
-            <p className="text-sm font-medium text-white/40">No websites yet.</p>
-            <p className="mx-auto mt-2 max-w-sm text-sm font-medium text-white/25">
-              Add a domain, create a checkout button, then paste one snippet into your page.
-            </p>
-          </div>
-        ) : (
-          websites.map((website) => (
-            <Link
-              key={website.id}
-              href={`/dash/websites/${website.id}`}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d0a12] p-5 duration-200 hover:border-[#b66dff]/40"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-bold text-white">{website.domain}</p>
-                <p className="mt-1 text-xs font-medium text-white/30">
-                  {website._count.buttons} checkout button{website._count.buttons === 1 ? "" : "s"}
-                </p>
-              </div>
-              <span className="text-sm font-bold text-white/40">Manage</span>
+      <PageHeader
+        eyebrow="WEBSITES"
+        title="Sell from your own site"
+        description="Register a domain, create checkout buttons and paste one snippet into your page."
+        actions={
+          websites.length > 0 && (
+            <Link href="/dash/websites/new" className={primaryLinkClass}>
+              Add website
             </Link>
-          ))
-        )}
-      </div>
+          )
+        }
+      />
+
+      {websites.length === 0 ? (
+        <Empty
+          title="No websites yet"
+          icon={
+            <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <circle cx="10" cy="10" r="7" />
+              <path d="M3 10h14M10 3c2 2.2 2.8 4.5 2.8 7S12 14.8 10 17M10 3C8 5.2 7.2 7.5 7.2 10S8 14.8 10 17" />
+            </svg>
+          }
+          action={
+            <Link href="/dash/websites/new" className={primaryLinkClass}>
+              Add your first website
+            </Link>
+          }
+        >
+          Add a domain, create a checkout button, then paste one snippet into your page.
+        </Empty>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {websites.map((website) => {
+            const stats = byWebsite.get(website.id);
+            const sold = stats?._count._all ?? 0;
+            const last = stats?._max.createdAt ?? null;
+            const live = website._count.buttons > 0;
+            return (
+              <li key={website.id} className="qp-dash-enter">
+                <Link
+                  href={`/dash/websites/${website.id}`}
+                  className={`${panelClass} group flex h-full flex-col gap-4 p-5 outline-none transition-colors duration-200 hover:border-[#b66dff]/40 focus-visible:border-[#b66dff]/60`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 truncate font-bold text-white">{website.domain}</p>
+                    <Badge tone={live ? "accent" : "warning"}>{live ? "Live" : "Needs a button"}</Badge>
+                  </div>
+                  <dl className="grid grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <dt className="font-medium text-white/45">Buttons</dt>
+                      <dd className="mt-1 text-base font-bold tabular-nums text-white">{website._count.buttons}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-medium text-white/45">Sales</dt>
+                      <dd className="mt-1 text-base font-bold tabular-nums text-white">{sold}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-medium text-white/45">Last sale</dt>
+                      <dd className="mt-1 truncate text-sm font-bold text-white/80">{last ? relativeTime(last, now) : "None yet"}</dd>
+                    </div>
+                  </dl>
+                  <div className="mt-auto flex items-center justify-between border-t border-white/5 pt-3 text-xs font-medium">
+                    <span className={website.webhookUrl ? "text-white/55" : "text-white/40"}>
+                      {website.webhookUrl ? "Webhook on" : "No webhook"}
+                    </span>
+                    <span className="font-bold text-white/55 transition-colors duration-200 group-hover:text-white">
+                      Manage
+                      <span aria-hidden="true" className="ml-1 inline-block transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none">
+                        &rarr;
+                      </span>
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

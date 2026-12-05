@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { isCurrency } from "@/lib/currencies";
 
+const CLOSED = Symbol("closed");
 
 export async function POST(request, { params }) {
   const session = await getSession();
@@ -27,16 +28,27 @@ export async function POST(request, { params }) {
 
   const price = Number(body?.price);
   if (!Number.isFinite(price) || price < 2) {
-    // Stripe's fixed fee makes anything smaller lose the seller money.
     return fail("Price must be at least 2.00");
   }
 
   const currency = isCurrency(body?.currency) ? String(body.currency).toUpperCase() : "PLN";
 
-  const button = await prisma.checkoutButton.create({
-    data: { websiteId: id, name, price, currency, redirectUrl: body?.redirectUrl?.trim() || null },
-    select: { id: true, name: true, price: true, currency: true },
+  const userId = session.user.id;
+  const button = await prisma.$transaction(async (tx) => {
+    const live = await tx.user.updateMany({
+      where: { id: userId, deletedAt: null, deletionRequestedAt: null },
+      data: { updatedAt: new Date() },
+    });
+    if (live.count === 0) return CLOSED;
+    const owned = await tx.website.findFirst({ where: { id, ownerId: userId }, select: { id: true } });
+    if (!owned) return null;
+    return tx.checkoutButton.create({
+      data: { websiteId: id, name, price, currency, redirectUrl: body?.redirectUrl?.trim() || null },
+      select: { id: true, name: true, price: true, currency: true },
+    });
   });
+  if (button === CLOSED) return fail("This account is being deleted", 409);
+  if (!button) return fail("Unknown website", 404);
 
   return ok({ button: { ...button, price: Number(button.price) } }, { status: 201 });
 }

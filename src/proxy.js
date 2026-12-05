@@ -5,8 +5,35 @@ const SESSION_COOKIES = [
   "__Secure-next-auth.session-token",
 ];
 
+const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+const CROSS_SITE_ROUTES = ["/api/auth/", "/api/bot/", "/api/webhooks/", "/api/checkout-session", "/api/checkout-button"];
+
+function sameSite(request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return request.headers.get("sec-fetch-site") !== "cross-site";
+  let host;
+  try {
+    host = new URL(origin).host;
+  } catch {
+    return false;
+  }
+  const allowed = [request.headers.get("x-forwarded-host"), request.headers.get("host"), request.nextUrl.host];
+  return allowed.some((value) => value && value.split(",")[0].trim() === host);
+}
+
 export function proxy(request) {
   const hasSession = SESSION_COOKIES.some((name) => request.cookies.has(name));
+  const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/api/")) {
+    const exempt = CROSS_SITE_ROUTES.some((prefix) => pathname.startsWith(prefix));
+    if (hasSession && !exempt && UNSAFE_METHODS.has(request.method) && !sameSite(request)) {
+      return NextResponse.json({ error: true, message: "Cross-site request blocked" }, { status: 403 });
+    }
+    return NextResponse.next();
+  }
+
   if (hasSession) return NextResponse.next();
 
   const signIn = new URL("/auth", request.url);
@@ -15,5 +42,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ["/dash/:path*"],
+  matcher: ["/dash/:path*", "/api/:path*"],
 };

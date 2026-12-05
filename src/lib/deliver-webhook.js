@@ -1,4 +1,89 @@
 import crypto from "crypto";
+import dns from "node:dns";
+import http from "node:http";
+import https from "node:https";
+import { lookup } from "node:dns/promises";
+import { BlockList, isIP } from "node:net";
+
+const PRIVATE_RANGES = new BlockList();
+for (const [address, prefix] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+]) {
+  PRIVATE_RANGES.addSubnet(address, prefix, "ipv4");
+}
+for (const [address, prefix] of [
+  ["192.0.2.0", 24],
+  ["192.88.99.0", 24],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+]) {
+  PRIVATE_RANGES.addSubnet(address, prefix, "ipv4");
+}
+
+function ipv6Groups(address) {
+  let value = address.toLowerCase().split("%")[0];
+  const tail = value.match(/^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (tail) {
+    const octets = tail[2].split(".").map(Number);
+    if (octets.some((octet) => octet > 255)) return null;
+    value = `${tail[1]}${((octets[0] << 8) | octets[1]).toString(16)}:${((octets[2] << 8) | octets[3]).toString(16)}`;
+  }
+  const halves = value.split("::");
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(":") : [];
+  const rest = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing = 8 - head.length - rest.length;
+  if (halves.length === 2 ? missing < 1 : missing !== 0) return null;
+  const groups = [...head, ...Array(halves.length === 2 ? missing : 0).fill("0"), ...rest];
+  if (!groups.every((group) => /^[0-9a-f]{1,4}$/.test(group))) return null;
+  return groups.map((group) => parseInt(group, 16));
+}
+
+const embeddedIpv4 = (high, low) => `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`;
+
+function isPrivateIpv6(address) {
+  const groups = ipv6Groups(address);
+  if (!groups) return true;
+  const [g0, g1] = groups;
+  if (groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff) {
+    return isPrivateAddress(embeddedIpv4(groups[6], groups[7]));
+  }
+  if ((g0 & 0xe000) !== 0x2000) return true;
+  if (g0 === 0x2001 && g1 < 0x0200) return true;
+  if (g0 === 0x2001 && g1 === 0x0db8) return true;
+  if (g0 === 0x2002) return true;
+  if (g0 === 0x3fff && g1 < 0x1000) return true;
+  return false;
+}
+
+export function isPrivateAddress(address) {
+  const version = isIP(String(address ?? "").split("%")[0]);
+  if (!version) return true;
+  if (version === 6) return isPrivateIpv6(String(address));
+  return PRIVATE_RANGES.check(address, "ipv4");
+}
+
+export async function resolvesPrivately(hostname, resolve = lookup) {
+  const host = String(hostname || "").replace(/^\[|\]$/g, "");
+  if (!host) return true;
+  if (isIP(host)) return isPrivateAddress(host);
+  try {
+    const records = await resolve(host, { all: true, verbatim: true });
+    return records.length === 0 || records.some((record) => isPrivateAddress(record.address));
+  } catch {
+    return true;
+  }
+}
 
 function isBlockedHost(hostname) {
   if (process.env.NODE_ENV !== "production") return false;
@@ -10,16 +95,76 @@ function isBlockedHost(hostname) {
   return false;
 }
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+export function webhookTarget(value) {
+  let target;
+  try {
+    target = new URL(String(value ?? "").trim());
+  } catch {
+    return null;
+  }
+  if (target.protocol === "https:") return target;
+  if (target.protocol === "http:" && process.env.NODE_ENV !== "production" && LOCAL_HOSTS.has(target.hostname)) {
+    return target;
+  }
+  return null;
+}
+
+export function publicOnlyLookup(hostname, options, callback, resolve = dns.lookup) {
+  const opts = typeof options === "object" && options !== null ? options : {};
+  resolve(hostname, { ...opts, all: true, verbatim: true }, (error, addresses) => {
+    if (error) return callback(error);
+    const list = Array.isArray(addresses) ? addresses : [];
+    if (!list.length || list.some((entry) => isPrivateAddress(entry.address))) {
+      return callback(Object.assign(new Error("blocked_host"), { code: "EBLOCKEDHOST" }));
+    }
+    if (opts.all) return callback(null, list);
+    return callback(null, list[0].address, list[0].family);
+  });
+}
+
+function post(target, headers, body, timeoutMs) {
+  const client = target.protocol === "https:" ? https : http;
+  const pinned = process.env.NODE_ENV === "production";
+  return new Promise((resolve, reject) => {
+    const request = client.request(
+      target,
+      {
+        method: "POST",
+        headers: { ...headers, "Content-Length": Buffer.byteLength(body) },
+        ...(pinned ? { lookup: publicOnlyLookup } : {}),
+        timeout: timeoutMs,
+      },
+      (response) => {
+        clearTimeout(deadline);
+        response.resume();
+        resolve(response.statusCode ?? 0);
+      }
+    );
+    const deadline = setTimeout(
+      () => request.destroy(Object.assign(new Error("timeout"), { name: "AbortError" })),
+      timeoutMs
+    );
+    request.on("timeout", () => request.destroy(Object.assign(new Error("timeout"), { name: "AbortError" })));
+    request.on("error", (error) => {
+      clearTimeout(deadline);
+      reject(error);
+    });
+    request.on("close", () => clearTimeout(deadline));
+    request.end(body);
+  });
+}
+
 export async function deliverWebhook(url, secret, event, data) {
   if (!url || !secret) return { ok: false, reason: "not_configured" };
 
-  let target;
-  try {
-    target = new URL(url);
-  } catch {
-    return { ok: false, reason: "invalid_url" };
-  }
+  const target = webhookTarget(url);
+  if (!target) return { ok: false, reason: "invalid_url" };
   if (isBlockedHost(target.hostname)) return { ok: false, reason: "blocked_host" };
+  if (process.env.NODE_ENV === "production" && (await resolvesPrivately(target.hostname))) {
+    return { ok: false, reason: "blocked_host" };
+  }
 
   const timestamp = Math.floor(Date.now() / 1000);
   const body = JSON.stringify({
@@ -31,12 +176,9 @@ export async function deliverWebhook(url, secret, event, data) {
   const signature = crypto.createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
 
   try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 5000);
-    const res = await fetch(url, {
-      method: "POST",
-      signal: ctrl.signal,
-      headers: {
+    const status = await post(
+      target,
+      {
         "Content-Type": "application/json",
         "User-Agent": "quickpay-webhooks/1",
         "X-Quickpay-Event": event,
@@ -44,10 +186,11 @@ export async function deliverWebhook(url, secret, event, data) {
         "X-Quickpay-Signature": `sha256=${signature}`,
       },
       body,
-    });
-    clearTimeout(timer);
-    return { ok: res.ok, status: res.status };
+      5000
+    );
+    return { ok: status >= 200 && status < 300, status };
   } catch (e) {
+    if (e?.code === "EBLOCKEDHOST") return { ok: false, reason: "blocked_host" };
     return { ok: false, reason: e?.name === "AbortError" ? "timeout" : "unreachable" };
   }
 }

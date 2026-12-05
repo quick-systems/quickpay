@@ -1,21 +1,23 @@
-/**
- * quickpay WebPayment Service v1
- * Copyright (c) 2023-2025 xKotelek
- *
- * Drop this on a page and every <quickpay-checkout-button> becomes a working
- * Stripe checkout:
- *
- *   <quickpay-checkout-button website-id="..." checkout-button-id="...">
- *   </quickpay-checkout-button>
- *   <script src="https://quickpay.kotelek.dev/quickpay.v1.js"></script>
- *
- * The element contract is unchanged from the previous version, so pages that
- * already embed it keep working.
- */
 (function () {
   "use strict";
 
-  const API = new URL(document.currentScript?.src || "https://quickpay.kotelek.dev/").origin;
+  const DEFAULT_API = "https://quickpay.kotelek.dev";
+
+  function apiOrigin() {
+    const self = document.currentScript;
+    if (typeof HTMLScriptElement !== "function" || !(self instanceof HTMLScriptElement) || !self.src) return DEFAULT_API;
+    let origin;
+    try {
+      origin = new URL(self.src).origin;
+    } catch {
+      return DEFAULT_API;
+    }
+    if (origin === DEFAULT_API) return origin;
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
+    return DEFAULT_API;
+  }
+
+  const API = apiOrigin();
   const STRIPE_JS = "https://js.stripe.com/v3/";
 
   let checkoutOpen = false;
@@ -57,8 +59,6 @@
       }
       .quickpay-overlay.open{opacity:1;pointer-events:auto}
 
-      /* Column layout so the header stays put and only the Stripe frame scrolls.
-         Checkout is taller than the viewport on most phones. */
       .quickpay-modal{
         position:relative;display:flex;flex-direction:column;
         width:100%;max-width:34rem;max-height:90vh;max-height:90dvh;overflow:hidden;
@@ -90,13 +90,17 @@
       .quickpay-close:hover{color:#fff;border-color:rgba(182,109,255,.4)}
       .quickpay-close:focus-visible{outline:2px solid #b66dff;outline-offset:2px}
 
-      /* Stripe paints its own surface edge to edge, so no background of our own
-         here - a white card underneath only showed as gutters around it. */
       .quickpay-body{
         flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
         margin:0 16px 16px;border-radius:12px;background:transparent;
       }
       .quickpay-frame{min-height:24rem}
+
+      .quickpay-legal{
+        flex:0 0 auto;margin:0 20px 14px;font-size:11px;line-height:1.5;color:rgba(255,255,255,.45);
+      }
+      .quickpay-legal a{color:rgba(255,255,255,.7);text-decoration:underline}
+      .quickpay-legal a:hover{color:#fff}
 
       .quickpay-loading{
         display:flex;align-items:center;justify-content:center;
@@ -117,7 +121,7 @@
   }
 
   function loadStripeJs() {
-    if (window.Stripe) return Promise.resolve();
+    if (typeof window.Stripe === "function") return Promise.resolve();
 
     return new Promise((resolve, reject) => {
       const existing = document.querySelector(`script[src="${STRIPE_JS}"]`);
@@ -166,6 +170,48 @@
     return overlay;
   }
 
+  function safeLink(value) {
+    if (typeof value !== "string" || value.length > 300) return null;
+    let url;
+    try {
+      url = new URL(value);
+    } catch {
+      return null;
+    }
+    if (url.username || url.password) return null;
+    if (url.protocol === "https:") return url.href;
+    if (url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1")) return url.href;
+    return null;
+  }
+
+  function legalLink(href, label) {
+    const link = document.createElement("a");
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = label;
+    return link;
+  }
+
+  function showLegal(overlay, legal) {
+    const previous = overlay.querySelector(".quickpay-legal");
+    if (previous) previous.remove();
+    if (!legal || typeof legal !== "object") return;
+    const terms = safeLink(legal.terms);
+    const privacy = safeLink(legal.privacy);
+    if (!terms || !privacy) return;
+    const notice = document.createElement("p");
+    notice.className = "quickpay-legal";
+    notice.append(
+      "You are buying from the seller of this site, who is responsible for this purchase and its delivery. quickpay runs the checkout. See the ",
+      legalLink(terms, "terms"),
+      " and the ",
+      legalLink(privacy, "privacy policy"),
+      "."
+    );
+    overlay.querySelector(".quickpay-modal").appendChild(notice);
+  }
+
   function showSpinner(overlay, visible) {
     const spinner = overlay.querySelector(".quickpay-loading");
     if (spinner) spinner.style.display = visible ? "flex" : "none";
@@ -176,17 +222,16 @@
     if (overlay) {
       overlay.classList.remove("open");
       showSpinner(overlay, true);
+      showLegal(overlay, null);
     }
     checkoutOpen = false;
 
-    // Hand the page its scrollbar back.
     document.body.style.overflow = previousBodyOverflow;
 
     if (activeCheckout) {
       try {
         activeCheckout.destroy();
       } catch {
-        // Already torn down by Stripe.
       }
       activeCheckout = null;
     }
@@ -200,7 +245,6 @@
     checkoutOpen = true;
     showSpinner(overlay, true);
 
-    // The modal scrolls on its own, so stop the page behind it scrolling too.
     previousBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -218,10 +262,10 @@
       const data = await response.json();
       if (data.error) throw new Error(data.message || "Checkout could not start");
       if (!data.publishable_key) throw new Error("Publishable key is not configured");
+      showLegal(overlay, data.legal);
 
       await loadStripeJs();
 
-      // Embedded Checkout for a direct charge runs against the connected account.
       const stripe = window.Stripe(data.publishable_key, { stripeAccount: data.stripe_account });
       activeCheckout = await stripe.initEmbeddedCheckout({ clientSecret: data.client_secret });
       activeCheckout.mount(overlay.querySelector(".quickpay-frame"));
@@ -284,7 +328,6 @@
     elements.forEach(hydrateButton);
     log(`initialised ${elements.length} checkout button(s)`);
 
-    // Stripe sends the buyer back with ?quickpay=paid once payment completes.
     const url = new URL(window.location.href);
     if (url.searchParams.get("quickpay") === "paid") {
       log("payment completed");

@@ -1,18 +1,41 @@
 import { prisma } from "@/lib/prisma";
 import { checkBotSecret } from "@/lib/bot-auth";
-import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
+import { getStripe, isStripeConfigured, getBaseUrl, platformApplicationId } from "@/lib/stripe";
 import { feePercentForUser, applicationFee } from "@/lib/fees";
 import { notifyGuild } from "@/lib/notify";
-import { createPayLink, newPayLinkId } from "@/lib/pay-link";
+import { createPayLink, markCheckout, newPayLinkId } from "@/lib/pay-link";
 import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies";
+import { guildSellerState } from "@/lib/guilds";
+import { reserveCode, releaseCode } from "@/lib/product-codes";
+import { rateLimit } from "@/lib/rate-limit";
+import { buyerLegalLinks } from "@/lib/legal-flag";
 
 export const dynamic = "force-dynamic";
+
+const CODE_CHECKOUT_TTL_S = 31 * 60;
+const CODE_HOLD_GRACE_MS = 10 * 60 * 1000;
+const MAX_OPEN_HOLDS = 3;
+
+const OWNER_SELECT = {
+  id: true,
+  stripeAccountId: true,
+  accountType: true,
+  feePercentOverride: true,
+  deletedAt: true,
+  deletionRequestedAt: true,
+};
+
+const SELLER_MESSAGES = {
+  no_owner: "This server's shop is not linked to a seller account yet.",
+  no_stripe: "This server's seller has not connected Stripe yet.",
+  stripe_incomplete: "This server's seller still has to finish Stripe setup.",
+};
 
 export async function POST(request) {
   if (!checkBotSecret(request)) {
     return Response.json({ error: true, message: "Unauthorized" }, { status: 401 });
   }
-  if (!isStripeConfigured()) {
+  if (!isStripeConfigured() || !platformApplicationId()) {
     return Response.json({ error: true, message: "Payments are not configured" }, { status: 503 });
   }
 
@@ -36,21 +59,46 @@ export async function POST(request) {
       name: true,
       price: true,
       currency: true,
+      active: true,
+      useCodes: true,
+      perUserLimit: true,
+      updatedAt: true,
       guild: {
         select: {
           id: true,
           name: true,
-          owner: { select: { stripeAccountId: true, accountType: true, feePercentOverride: true } },
+          owner: { select: OWNER_SELECT },
         },
       },
     },
   });
 
   if (!product) return Response.json({ error: true, message: "Unknown product" }, { status: 404 });
+  if (!product.active) {
+    return Response.json({ error: true, message: "This product is not on sale right now." }, { status: 409 });
+  }
 
-  const seller = product.guild.owner?.stripeAccountId;
-  if (!seller) {
-    return Response.json({ error: true, message: "This server cannot take payments yet" }, { status: 409 });
+  const sellerState = await guildSellerState(product.guild.owner);
+  if (sellerState !== "ready") {
+    return Response.json(
+      { error: true, message: SELLER_MESSAGES[sellerState] ?? "This server cannot take payments yet", reason: sellerState },
+      { status: 409 }
+    );
+  }
+  const buyerId = typeof discordUserId === "string" && /^\d{5,25}$/.test(discordUserId) ? discordUserId : null;
+
+  if ((product.useCodes || product.perUserLimit != null) && !buyerId) {
+    return Response.json({ error: true, message: "Could not identify your Discord account." }, { status: 422 });
+  }
+
+  if (buyerId) {
+    const limited = await rateLimit(`bot-checkout:${guildId}:${buyerId}`, { limit: 5, windowMs: 60_000 });
+    if (!limited.ok) {
+      return Response.json(
+        { error: true, message: "You are starting checkouts too quickly. Try again in a minute." },
+        { status: 429 }
+      );
+    }
   }
 
   const fullAmount = toMinorUnits(product.price, product.currency);
@@ -62,18 +110,194 @@ export async function POST(request) {
     );
   }
 
-  // Apply a discount code if one was given and is still valid.
+  const context = { product, buyerId, buyer, codeInput, guildId, fullAmount };
+  if (!buyerId) return startCheckout(context);
+
+  try {
+    return await withCheckoutSlot(() =>
+      prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`bot-checkout:${guildId}:${buyerId}`}))`;
+          return startCheckout(context);
+        },
+        { maxWait: 10_000, timeout: 55_000 }
+      )
+    );
+  } catch (error) {
+    console.error("bot checkout failed:", error);
+    return Response.json({ error: true, message: "Could not start checkout" }, { status: 503 });
+  }
+}
+
+const OWNER_CHANGED = "This server's payments changed just now. Run the command again.";
+
+const ownerChanged = () => Response.json({ error: true, message: OWNER_CHANGED }, { status: 409 });
+
+const PRODUCT_CHANGED = "This product changed just now. Run the command again.";
+
+const stamp = (value) => (typeof value?.getTime === "function" ? value.getTime() : value ?? null);
+
+async function productUnchanged(product, db) {
+  const current = await db.guildProduct.findFirst({
+    where: { id: product.id, guildId: product.guild.id },
+    select: { active: true, price: true, currency: true, updatedAt: true },
+  });
+  return (
+    Boolean(current?.active) &&
+    String(current.price) === String(product.price) &&
+    current.currency === product.currency &&
+    stamp(current.updatedAt) === stamp(product.updatedAt)
+  );
+}
+
+
+async function currentOwner(guildId, db) {
+  const guild = await db.guild.findUnique({ where: { id: guildId }, select: { owner: { select: OWNER_SELECT } } });
+  return guild?.owner ?? null;
+}
+
+const sameSeller = (a, b) =>
+  Boolean(a && b) && !a.deletedAt && !a.deletionRequestedAt && a.id === b.id && a.stripeAccountId === b.stripeAccountId;
+
+const STALE_GRACE_MS = 60 * 60 * 1000;
+const STRIPE_CALL = { timeout: 8_000, maxNetworkRetries: 1 };
+const MAX_QUEUED_CHECKOUTS = 100;
+
+const LOCKED_CHECKOUTS = Math.max(1, Math.floor(Math.max(2, Number(globalThis.process?.env?.DATABASE_POOL_MAX) || 10) / 2) - 1);
+let lockedCheckouts = 0;
+const checkoutQueue = [];
+
+async function withCheckoutSlot(run) {
+  if (lockedCheckouts < LOCKED_CHECKOUTS) lockedCheckouts += 1;
+  else if (checkoutQueue.length >= MAX_QUEUED_CHECKOUTS) throw new Error("checkout queue full");
+  else await new Promise((resolve) => checkoutQueue.push(resolve));
+  try {
+    return await run();
+  } finally {
+    const next = checkoutQueue.shift();
+    if (next) next();
+    else lockedCheckouts -= 1;
+  }
+}
+
+async function releaseStaleCheckouts(where, now, db) {
+  const stale = await db.payLink.findMany({
+    where: {
+      ...where,
+      status: { in: ["PENDING", "CANCELED"] },
+      expiresAt: { lte: new Date(now.getTime() - STALE_GRACE_MS) },
+    },
+    select: { id: true, sessionId: true, sellerId: true },
+    take: 3,
+  });
+  if (!stale.length) return;
+  const paid = await db.sale.findMany({
+    where: { payLinkId: { in: stale.map((link) => link.id) } },
+    select: { payLinkId: true },
+  });
+  const paidIds = new Set(paid.map((sale) => sale.payLinkId));
+  for (const link of stale) {
+    if (!paidIds.has(link.id) && link.sessionId && link.sellerId) await expireCheckout(link, null, db);
+  }
+}
+
+async function openCheckouts(where, now, db) {
+  await releaseStaleCheckouts(where, now, db);
+  const links = await db.payLink.findMany({
+    where: { ...where, status: { in: ["PENDING", "CANCELED"] }, expiresAt: { gt: now } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, sessionId: true, sellerId: true, discountCodeId: true },
+  });
+  if (!links.length) return links;
+  const paid = await db.sale.findMany({
+    where: { payLinkId: { in: links.map((link) => link.id) } },
+    select: { payLinkId: true },
+  });
+  const paidIds = new Set(paid.map((sale) => sale.payLinkId));
+  return links.filter((link) => !paidIds.has(link.id));
+}
+
+async function expireCheckout(link, fallbackAccount, db) {
+  let account = fallbackAccount;
+  if (link.sellerId) {
+    const owner = await db.user.findUnique({ where: { id: link.sellerId }, select: { stripeAccountId: true } });
+    if (owner?.stripeAccountId) account = owner.stripeAccountId;
+  }
+  if (!account) return false;
+
+  const stripe = getStripe();
+  try {
+    await stripe.checkout.sessions.expire(link.sessionId, {}, { stripeAccount: account, ...STRIPE_CALL });
+  } catch (error) {
+    const session = await stripe.checkout.sessions
+      .retrieve(link.sessionId, {}, { stripeAccount: account, ...STRIPE_CALL })
+      .catch(() => null);
+    if (session?.status !== "expired") {
+      console.error(`could not expire checkout ${link.id}:`, error?.message || error);
+      return false;
+    }
+  }
+  await markCheckout({ id: link.id }, "EXPIRED", db);
+  return true;
+}
+
+async function startCheckout({ product, buyerId, buyer, codeInput, guildId, fullAmount }, db = prisma) {
+  const owner = await currentOwner(product.guild.id, db);
+  if (!sameSeller(owner, product.guild.owner)) return ownerChanged();
+  const seller = owner.stripeAccountId;
+  const sellerId = owner.id;
+  const base = getBaseUrl();
+  const now = new Date();
+
   let discount = null;
-  let amount = fullAmount;
   if (codeInput) {
-    discount = await prisma.discountCode.findFirst({
+    discount = await db.discountCode.findFirst({
       where: { guildId, code: codeInput, active: true },
       select: { id: true, percentOff: true, maxUses: true, usedCount: true },
     });
     if (!discount) {
       return Response.json({ error: true, message: "That code is not valid." }, { status: 422 });
     }
-    const reserved = await prisma.discountCode.updateMany({
+  }
+
+  let owned = 0;
+  if (buyerId) {
+    if (product.perUserLimit != null) {
+      owned = await db.sale.count({
+        where: { productId: product.id, discordUserId: buyerId, refundedAt: null },
+      });
+      if (owned >= product.perUserLimit) return limitReached(product.perUserLimit);
+    }
+
+    const open = await openCheckouts({ productId: product.id, discordUserId: buyerId }, now, db);
+    const reusable = open.find(
+      (link) => (link.discountCodeId ?? null) === (discount?.id ?? null) && (!link.sellerId || link.sellerId === sellerId)
+    );
+    if (reusable) {
+      return Response.json({ error: false, url: `${base}/pay/${reusable.id}`, pay_link_id: reusable.id, ...legalField() });
+    }
+    for (const link of open) {
+      if (!(await expireCheckout(link, seller, db))) owned += 1;
+    }
+    if (product.perUserLimit != null && owned >= product.perUserLimit) return limitReached(product.perUserLimit);
+
+    if (product.useCodes) {
+      const holds = await openCheckouts({ guildId, discordUserId: buyerId, codeId: { not: null } }, now, db);
+      if (holds.length >= MAX_OPEN_HOLDS) {
+        return Response.json(
+          {
+            error: true,
+            message: "You have too many unpaid checkouts open. Pay for one or wait for it to expire, then try again.",
+          },
+          { status: 409 }
+        );
+      }
+    }
+  }
+
+  let amount = fullAmount;
+  if (discount) {
+    const reserved = await db.discountCode.updateMany({
       where: {
         id: discount.id,
         active: true,
@@ -86,12 +310,27 @@ export async function POST(request) {
     }
 
     amount = Math.round(fullAmount * (1 - discount.percentOff / 100));
-    // Stripe's floor still applies after the discount.
     if (amount < MIN_CHARGE_MINOR) amount = MIN_CHARGE_MINOR;
   }
 
-  const base = getBaseUrl();
   const payLinkId = newPayLinkId();
+
+  let codeId = null;
+  let expiresAt;
+  if (product.useCodes || product.perUserLimit != null) {
+    expiresAt = Math.floor(Date.now() / 1000) + CODE_CHECKOUT_TTL_S;
+  }
+  if (product.useCodes) {
+    codeId = await reserveCode(product.id, payLinkId, new Date(expiresAt * 1000 + CODE_HOLD_GRACE_MS), db);
+    if (!codeId) {
+      if (discount) {
+        await db.discountCode
+          .update({ where: { id: discount.id }, data: { usedCount: { decrement: 1 } } })
+          .catch(() => {});
+      }
+      return Response.json({ error: true, message: "This product is sold out." }, { status: 409 });
+    }
+  }
 
   try {
     const session = await getStripe().checkout.sessions.create(
@@ -108,22 +347,24 @@ export async function POST(request) {
           },
         ],
         payment_intent_data: {
-          application_fee_amount: applicationFee(amount, feePercentForUser(product.guild.owner)),
+          application_fee_amount: applicationFee(amount, feePercentForUser(owner)),
         },
         metadata: {
           guild_id: product.guild.id,
           product_id: product.id,
           product_name: product.name,
-          // The buyer's Discord id, so the bot can deliver the role + message.
-          discord_user_id: typeof discordUserId === "string" ? discordUserId : "",
+          discord_user_id: buyerId ?? "",
+          seller_id: sellerId,
+          pay_link_id: payLinkId,
+          code_id: codeId ?? "",
         },
-        success_url: `${base}/paid`,
+        ...(expiresAt ? { expires_at: expiresAt } : {}),
+        success_url: `${base}/paid?guild=${product.guild.id}`,
         cancel_url: `${base}/pay/${payLinkId}/canceled`,
       },
-      { stripeAccount: seller }
+      { stripeAccount: seller, ...STRIPE_CALL }
     );
 
-    // Fire-and-forget: a notification must not delay the buyer's link.
     notifyGuild(product.guild.id, "checkoutStarted", {
       title: "Checkout started",
       description:
@@ -138,19 +379,55 @@ export async function POST(request) {
       url: session.url,
       sessionId: session.id,
       guildId: product.guild.id,
-      discordUserId: typeof discordUserId === "string" ? discordUserId : null,
+      discordUserId: buyerId,
       productName: product.name,
+      codeId,
+      productId: product.id,
+      sellerId,
+      discountCodeId: discount?.id ?? null,
       expiresAt: session.expires_at,
+      db,
     });
 
-    return Response.json({ error: false, url });
+    const stored = url === `${base}/pay/${payLinkId}`;
+    const sellerKept = stored && sameSeller(await currentOwner(product.guild.id, db), owner);
+    const productKept = sellerKept && (await productUnchanged(product, db));
+    if (!productKept) {
+      await expireCheckout({ id: payLinkId, sessionId: session.id, sellerId }, seller, db);
+      if (stored) return sellerKept ? Response.json({ error: true, message: PRODUCT_CHANGED }, { status: 409 }) : ownerChanged();
+      if (codeId) await releaseCode(payLinkId, db).catch(() => {});
+      if (discount) {
+        await db.discountCode
+          .update({ where: { id: discount.id }, data: { usedCount: { decrement: 1 } } })
+          .catch(() => {});
+      }
+      return Response.json({ error: true, message: "Could not start checkout" }, { status: 502 });
+    }
+
+    return Response.json({ error: false, url, pay_link_id: payLinkId, ...legalField() });
   } catch (error) {
+    if (codeId) await releaseCode(payLinkId, db).catch(() => {});
     if (discount) {
-      await prisma.discountCode
+      await db.discountCode
         .update({ where: { id: discount.id }, data: { usedCount: { decrement: 1 } } })
         .catch(() => {});
     }
     console.error("bot checkout failed:", error);
     return Response.json({ error: true, message: "Could not start checkout" }, { status: 502 });
   }
+}
+
+function legalField() {
+  const legal = buyerLegalLinks();
+  return legal ? { legal } : {};
+}
+
+function limitReached(limit) {
+  return Response.json(
+    {
+      error: true,
+      message: limit === 1 ? "You already own this product." : `You can buy this product at most ${limit} times.`,
+    },
+    { status: 409 }
+  );
 }

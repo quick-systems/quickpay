@@ -7,8 +7,9 @@ const COLORS = {
 };
 
 function eventEnabled(flags, key) {
+  if (key === "payoutsChanged") return true;
   if (flags && typeof flags[key] === "boolean") return flags[key];
-  return key === "paymentSuccess";
+  return key === "paymentSuccess" || key === "disputes";
 }
 
 export async function notifyGuild(guildId, eventKey, { title, description, color = "info" }) {

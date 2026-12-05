@@ -4,8 +4,8 @@ import { ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { getProPriceId } from "@/lib/subscription";
 import { returnUrlFor } from "@/lib/origin";
+import { legalGate, PRO_DOCUMENTS } from "@/lib/legal";
 
-/** Starts Stripe Checkout for the Pro monthly subscription. */
 export async function POST(request) {
   const session = await getSession();
   if (!session?.user?.id) return fail("Not signed in", 401);
@@ -13,16 +13,18 @@ export async function POST(request) {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, email: true, accountType: true, stripeCustomerId: true },
+    select: { id: true, email: true, accountType: true, stripeCustomerId: true, deletedAt: true, deletionRequestedAt: true },
   });
   if (!user) return fail("Not signed in", 401);
+  if (user.deletedAt || user.deletionRequestedAt) return fail("This account is being deleted", 409);
   if (user.accountType === "PRO") return fail("You are already on Pro");
+  const gate = await legalGate(user.id, PRO_DOCUMENTS);
+  if (gate) return gate;
 
   const base = getBaseUrl();
 
   const body = await request.json().catch(() => null);
   const cancelUrl = returnUrlFor(body?.return_to, base, "/dash/account");
-  // ?pro=1 is what tells the page to show the welcome toast.
   const success = new URL(cancelUrl);
   success.searchParams.set("pro", "1");
 

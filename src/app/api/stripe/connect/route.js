@@ -3,8 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { getOrCreateAccount } from "@/lib/stripe-connect";
+import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
 
-/** Starts or resumes Stripe onboarding and returns the hosted link. */
 export async function POST() {
   const session = await getSession();
   if (!session?.user?.id) return fail("Not signed in", 401);
@@ -13,11 +13,13 @@ export async function POST() {
   try {
     const user = await prisma.user.findUnique({ where: { id: session.user.id } });
     if (!user) return fail("Not signed in", 401);
+    if (user.deletedAt || user.deletionRequestedAt) return fail("This account is being deleted", 409);
+    const gate = await legalGate(user.id, SELLER_DOCUMENTS);
+    if (gate) return gate;
 
     const accountId = await getOrCreateAccount(user);
     const baseUrl = getBaseUrl();
 
-    // Account links are single use and short lived, so one is minted per click.
     const link = await getStripe().accountLinks.create({
       account: accountId,
       refresh_url: `${baseUrl}/dash/payouts?stripe=refresh`,

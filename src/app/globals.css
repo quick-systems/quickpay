@@ -1,11 +1,5 @@
 @import "tailwindcss";
 
-/*
-  Same restrained system as quickshop: near-black surfaces, hairline borders,
-  purple used only as an accent. quickpay's own tell is the brighter violet
-  (#b66dff) carried over from the legacy site, plus a faint violet cast on the
-  card surface instead of quickshop's neutral grey.
-*/
 @theme {
   --color-void: #050008;
   --color-surface: #0d0a12;
@@ -27,7 +21,6 @@ body {
   color: #fff;
 }
 
-/* SELECTION */
 ::-moz-selection {
   background: #611aa8;
   color: #fff;
@@ -37,7 +30,6 @@ body {
   color: #fff;
 }
 
-/* SCROLLBAR */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -63,8 +55,6 @@ body {
   scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
 
-/* Chrome and Safari draw their own clear button inside type="search", which
-   ends up sitting next to ours. */
 input[type="search"]::-webkit-search-cancel-button,
 input[type="search"]::-webkit-search-decoration,
 input[type="search"]::-webkit-search-results-button,
@@ -74,8 +64,6 @@ input[type="search"]::-webkit-search-results-decoration {
   display: none;
 }
 
-/* Scroll area inside cards: the page scrollbar is subtle, this one sits on a
-   lighter surface so it needs its own treatment. */
 .qp-scroll {
   scrollbar-width: thin;
   scrollbar-color: rgba(182, 109, 255, 0.35) transparent;
@@ -114,8 +102,6 @@ input[type="search"]::-webkit-search-results-decoration {
 .rise-3 { animation-delay: 0.12s; }
 .rise-4 { animation-delay: 0.18s; }
 
-/* Homepage motion. Restrained and one-shot: the point is a sense of assembly,
-   not a page that keeps moving while people read it. */
 @keyframes qpFadeUp {
   from { opacity: 0; transform: translateY(18px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -124,7 +110,6 @@ input[type="search"]::-webkit-search-results-decoration {
   animation: qpFadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Scroll-driven reveal for anything below the fold. */
 @supports (animation-timeline: view()) {
   .on-scroll {
     animation: qpFadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -133,7 +118,6 @@ input[type="search"]::-webkit-search-results-decoration {
   }
 }
 
-/* Violet wash behind the hero: quickpay's own tell, quickshop has no equivalent. */
 .aurora {
   position: absolute;
   inset: 0;
@@ -171,7 +155,6 @@ input[type="search"]::-webkit-search-results-decoration {
   to { transform: translateX(-30%) translateY(-1.5rem); }
 }
 
-/* The payment line: a pulse travelling from checkout to payout. */
 .flow-line {
   position: relative;
   overflow: hidden;
@@ -210,8 +193,6 @@ input[type="search"]::-webkit-search-results-decoration {
   .lift:hover { transform: none; }
 }
 
-/* Cursor spotlight. The gradient follows --x/--y written by the Spotlight
-   component, so tracking the mouse costs no React renders. */
 .spotlight {
   position: relative;
   isolation: isolate;
@@ -235,7 +216,6 @@ input[type="search"]::-webkit-search-results-decoration {
   opacity: 1;
 }
 
-/* Light sweeping across a button on hover. */
 .shine {
   position: relative;
   overflow: hidden;
@@ -256,7 +236,6 @@ input[type="search"]::-webkit-search-results-decoration {
   left: 130%;
 }
 
-/* Headline word that slowly shifts through the brand violets. */
 .gradient-text {
   background: linear-gradient(100deg, #fff 20%, #b66dff 45%, #fff 70%);
   background-size: 220% auto;
@@ -269,8 +248,6 @@ input[type="search"]::-webkit-search-results-decoration {
   to { background-position: 220% center; }
 }
 
-/* Each lifecycle step lights up in turn, so the row reads as a sequence. */
-/* Each step arrives and lights as it scrolls into view. */
 @supports (animation-timeline: view()) {
   .step-scroll {
     animation: qpStepIn linear both;
@@ -298,8 +275,6 @@ input[type="search"]::-webkit-search-results-decoration {
   .spotlight::before { display: none; }
 }
 
-/* Faint grid behind the hero, fading out downward so it reads as depth rather
-   than decoration. */
 .grid-fade {
   position: absolute;
   inset: 0;
@@ -311,9 +286,6 @@ input[type="search"]::-webkit-search-results-decoration {
   mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 75%);
 }
 
-/* Soft violet bloom scoped to one element, for sections below the fold where
-   the page would otherwise go flat black. Unlike .aurora this is sized to its
-   container, so it survives being clipped inside a card. */
 .halo {
   position: relative;
   isolation: isolate;
@@ -329,8 +301,6 @@ input[type="search"]::-webkit-search-results-decoration {
   z-index: -1;
 }
 
-/* Currency strip. Two identical halves scrolling as one, so the loop is seamless
-   without measuring anything in JS. */
 .ticker {
   overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
@@ -348,8 +318,6 @@ input[type="search"]::-webkit-search-results-decoration {
   to { transform: translateX(-50%); }
 }
 
-/* Mock of a Components V2 message: the accent bar down the left edge is what
-   Discord draws for a container, so the preview matches what the bot sends. */
 .v2-card {
   border-left: 3px solid #b66dff;
   background: #131318;
@@ -360,7 +328,6 @@ input[type="search"]::-webkit-search-results-decoration {
   background: rgba(255, 255, 255, 0.09);
 }
 
-/* A caret that blinks at the end of the embed snippet. */
 .caret::after {
   content: "";
   display: inline-block;
@@ -380,10 +347,7 @@ input[type="search"]::-webkit-search-results-decoration {
   .caret::after { animation: none; }
 }
 
-/* --- Loading + feedback primitives (quickpay identity: violet on near-black,
-   deliberately different from quickshop's white-sheen / purple-ring set). --- */
 
-/* Conic violet spinner. Used only for auth / full-page loads. */
 .qp-loader {
   width: 34px;
   height: 34px;
@@ -395,7 +359,6 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 @keyframes qpSpin { to { transform: rotate(1turn); } }
 
-/* Skeleton: violet-tinted shimmer over a near-black base - for content fetches. */
 .qp-skeleton {
   position: relative;
   overflow: hidden;
@@ -412,7 +375,6 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 @keyframes qpSkeletonSheen { to { transform: translateX(100%); } }
 
-/* Toast slide-in from the right + draining timer bar. */
 @keyframes qpToastIn {
   from { transform: translateX(120%); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
@@ -428,4 +390,64 @@ input[type="search"]::-webkit-search-results-decoration {
 @media (prefers-reduced-motion: reduce) {
   .qp-loader { animation-duration: 1.6s; }
   .qp-skeleton::after { animation: none; }
+}
+
+.qp-dash :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not([class*="focus-visible:ring"]) {
+  outline: 2px solid rgba(182, 109, 255, 0.65);
+  outline-offset: 2px;
+}
+
+@keyframes qpDashEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.qp-dash-enter {
+  animation: qpDashEnter 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.qp-dash-enter:nth-child(2) { animation-delay: 40ms; }
+.qp-dash-enter:nth-child(3) { animation-delay: 80ms; }
+.qp-dash-enter:nth-child(4) { animation-delay: 120ms; }
+.qp-dash-enter:nth-child(n + 5) { animation-delay: 160ms; }
+
+@keyframes qpBarGrow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.qp-bar {
+  transform-origin: bottom;
+  animation: qpBarGrow 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes qpMenuIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.qp-menu-in {
+  animation: qpMenuIn 0.2s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qp-dash-enter,
+  .qp-bar,
+  .qp-menu-in {
+    animation: none;
+  }
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(182, 109, 255, 0.06);
+  border-radius: 0.5rem;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(182, 109, 255, 0.18), transparent);
+  animation: qpSkeletonSheen 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; }
 }

@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { assertGuildManager } from "@/lib/guilds";
 
-/** Settings for one server. Currently just the sale notification toggle. */
 export async function PATCH(request, { params }) {
   const session = await getSession();
   if (!session?.user?.id) return fail("Not signed in", 401);
@@ -29,12 +28,12 @@ export async function PATCH(request, { params }) {
   }
   if (body?.notifications !== undefined) {
     const n = body.notifications || {};
-    // Whitelist the flags so the column can only ever hold known booleans.
     data.notifications = {
       paymentSuccess: Boolean(n.paymentSuccess),
       paymentFailed: Boolean(n.paymentFailed),
       checkoutStarted: Boolean(n.checkoutStarted),
       refund: Boolean(n.refund),
+      disputes: n.disputes !== false,
     };
   }
 

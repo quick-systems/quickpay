@@ -5,7 +5,6 @@ import { deliverWebhook } from "@/lib/deliver-webhook";
 
 export const dynamic = "force-dynamic";
 
-/** Sends a signed test event to the website's configured webhook URL. */
 export async function POST(request, { params }) {
   const session = await getSession();
   if (!session?.user?.id) return fail("Not signed in", 401);
@@ -24,6 +23,9 @@ export async function POST(request, { params }) {
   });
 
   if (!result.ok) {
+    if (result.reason === "invalid_url") {
+      return fail("Webhook URLs must use https. Save an https URL and try again.", 422);
+    }
     if (result.reason === "blocked_host") {
       return fail("That host is not allowed - point the webhook at a public URL.", 422);
     }

@@ -2,8 +2,13 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { assertGuildManager } from "@/lib/guilds";
+import { rateLimit } from "@/lib/rate-limit";
 
-/** Posts a sample embed to the guild's webhook so sellers can verify setup. */
+const TEST_LIMITS = (userId, guildId) => [
+  [`webhook-test:user:${userId}`, 5, 60_000],
+  [`webhook-test:guild:${guildId}`, 10, 60 * 60_000],
+];
+
 export async function POST(request, { params }) {
   const session = await getSession();
   if (!session?.user?.id) return fail("Not signed in", 401);
@@ -21,9 +26,16 @@ export async function POST(request, { params }) {
     return fail("Add a Discord webhook URL and save it first.");
   }
 
+  for (const [key, limit, windowMs] of TEST_LIMITS(session.user.id, id)) {
+    const result = await rateLimit(key, { limit, windowMs, failClosed: true });
+    if (!result.ok) return fail("Too many test messages. Wait a few minutes and try again.", 429);
+  }
+
   try {
     const res = await fetch(url, {
       method: "POST",
+      signal: AbortSignal.timeout(8_000),
+      redirect: "error",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         username: "quickpay",

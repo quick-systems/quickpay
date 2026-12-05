@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/browser-state";
+import { formatMoney } from "@/lib/currencies";
 
-export default function CountUp({ value, decimals = 0, suffix = "", duration = 900, className }) {
+export default function CountUp({ value, decimals = 0, suffix = "", currency, duration = 900, className }) {
   const [display, setDisplay] = useState(0);
   const ref = useRef(null);
   const reduced = useReducedMotion();
@@ -22,7 +23,6 @@ export default function CountUp({ value, decimals = 0, suffix = "", duration = 9
         const start = performance.now();
         const tick = (now) => {
           const progress = duration <= 0 ? 1 : Math.min(1, (now - start) / duration);
-          // Ease out so it decelerates into the final number.
           setDisplay(value * (1 - Math.pow(1 - progress, 3)));
           if (progress < 1) frame = requestAnimationFrame(tick);
         };
@@ -38,10 +38,12 @@ export default function CountUp({ value, decimals = 0, suffix = "", duration = 9
     };
   }, [value, duration, reduced]);
 
+  const render = (amount) => (currency ? formatMoney(amount, currency) : `${Number(amount).toFixed(decimals)}${suffix}`);
+
   return (
-    <span ref={ref} className={className}>
-      {(reduced ? value : display).toFixed(decimals)}
-      {suffix}
+    <span ref={ref} className={`tabular-nums ${className ?? ""}`}>
+      <span className="sr-only">{render(value)}</span>
+      <span aria-hidden="true">{render(reduced ? value : display)}</span>
     </span>
   );
 }

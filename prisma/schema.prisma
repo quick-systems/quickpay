@@ -75,11 +75,15 @@ model User {
   stripeAccountId String?     @unique
   stripeCustomerId     String?
   stripeSubscriptionId String?
+  stripeSubscriptionStatus String?
   deleteToken     String?
   // Overrides the plan's default cut for this seller, when agreed separately.
   feePercentOverride Decimal? @db.Decimal(5, 2)
 
   discordUsername String?
+
+  deletionRequestedAt DateTime?
+  deletedAt           DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -96,6 +100,16 @@ model User {
   shopMemberships ShopMember[] @relation("ShopMemberships")
   membersInvited  ShopMember[] @relation("ShopMembersInvited")
   invitesSent     ShopInvite[] @relation("ShopInvitesSent")
+
+  legalAcceptances LegalAcceptance[]
+
+  themeDrafts ThemeDraft[]
+
+  githubConnection GithubConnection?
+  themeSlugs       ThemeSlug[]
+  themeSubmissions ThemeSubmission[]
+
+  adminRoles AdminRole[]
 
   @@index([discordUsername])
   @@map("users")
@@ -130,6 +144,7 @@ model Session {
   sessionToken String   @unique
   userId       String
   expires      DateTime
+  createdAt    DateTime @default(dbgenerated("now()")) @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -161,6 +176,7 @@ model Shop {
 
   networkIp    String?
   lastPluginAt DateTime?
+  motd         Json?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -310,11 +326,24 @@ model PromoCode {
 
   createdAt DateTime @default(now())
 
-  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shop         Shop                   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  reservations PromoCodeReservation[]
 
   @@unique([shopId, code])
   @@index([shopId])
   @@map("promo_codes")
+  @@schema("quicksystems")
+}
+
+model PromoCodeReservation {
+  sessionId String   @id
+  codeId    String
+  createdAt DateTime @default(now())
+
+  code PromoCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+
+  @@index([codeId, createdAt])
+  @@map("promo_code_reservations")
   @@schema("quicksystems")
 }
 
@@ -376,17 +405,57 @@ model Sale {
   delivered       Boolean   @default(false)
   deliveredAt     DateTime?
 
+  productId        String?
+  deliveryCode     String?
+  roleDurationDays Int?
+  roleExpiresAt    DateTime?
+  roleRemovedAt    DateTime?
+  deliveryError    String?
+  deliveryAttempts Int       @default(0)
+  nextAttemptAt    DateTime?
+  roleGranted      Boolean   @default(true)
+  payLinkId        String?
+
   refundedAt DateTime?
   createdAt  DateTime @default(now())
 
-  seller  User     @relation(fields: [sellerId], references: [id], onDelete: Cascade)
-  website Website? @relation(fields: [websiteId], references: [id], onDelete: SetNull)
-  guild   Guild?   @relation(fields: [guildId], references: [id], onDelete: SetNull)
+  disputeId       String?
+  disputeStatus   String?
+  disputeReason   String?
+  disputedAt      DateTime?
+  disputeClosedAt DateTime?
+  disputeOutcome  String?
+
+  seller   User          @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  website  Website?      @relation(fields: [websiteId], references: [id], onDelete: SetNull)
+  guild    Guild?        @relation(fields: [guildId], references: [id], onDelete: SetNull)
+  disputes SaleDispute[]
 
   @@index([sellerId])
   @@index([createdAt])
   @@index([delivered])
+  @@index([guildId, discordUserId])
+  @@index([productId, discordUserId])
+  @@index([roleExpiresAt])
+  @@index([disputeId])
   @@map("sales")
+  @@schema("quicksystems")
+}
+
+model SaleDispute {
+  id        String    @id
+  saleId    String
+  status    String?
+  reason    String?
+  outcome   String?
+  openedAt  DateTime  @default(now())
+  closedAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
+  @@map("sale_disputes")
   @@schema("quicksystems")
 }
 
@@ -403,8 +472,19 @@ model Theme {
   source   String?
   syncedAt DateTime?
 
+  status         String    @default("published")
+  visibility     String    @default("public")
+  version        String?
+  submissionId   String?
+  publishedAt    DateTime?
+  publishedBy    String?
+  publishMode    String?
+  premiumManaged Boolean   @default(false)
+  createdAt      DateTime? @default(now())
+
   updatedAt DateTime @updatedAt
 
+  @@index([status])
   @@map("themes")
   @@schema("quicksystems")
 }
@@ -463,10 +543,17 @@ model GuildProduct {
   grantRoleId     String?
   deliveryMessage String?
 
+  description      String?
+  active           Boolean @default(true)
+  useCodes         Boolean @default(false)
+  roleDurationDays Int?
+  perUserLimit     Int?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  guild Guild         @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  codes ProductCode[]
 
   @@index([guildId])
   @@map("guild_products")
@@ -485,6 +572,15 @@ model Guild {
   subscribed    Boolean @default(false)
   webhookUrl    String?
   notifications Json?
+
+  roles           Json?
+  botRolePosition Int?
+  rolesSyncedAt   DateTime?
+
+  previousOwnerId String?
+  ownerChangedAt  DateTime?
+  pendingOwnerId  String?
+  pendingOwnerAt  DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -518,6 +614,24 @@ model DiscountCode {
   @@schema("quicksystems")
 }
 
+model ProductCode {
+  id            String    @id @default(dbgenerated("('pcode_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  productId     String
+  code          String
+  saleId        String?   @unique
+  reservedBy    String?
+  reservedUntil DateTime?
+  soldAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  product GuildProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, code])
+  @@index([productId, saleId])
+  @@map("product_codes")
+  @@schema("quicksystems")
+}
+
 model PayLink {
   id            String         @id
   url           String
@@ -529,11 +643,17 @@ model PayLink {
   status        CheckoutStatus @default(PENDING)
   // Whether the bot has already updated the buyer's message for this status.
   announced     Boolean        @default(false)
+  codeId        String?
+  productId     String?
+  sellerId      String?
+  discountCodeId   String?
+  discountReleased Boolean     @default(false)
   expiresAt     DateTime
   createdAt     DateTime       @default(now())
 
   @@index([expiresAt])
   @@index([status, announced])
+  @@index([productId, discordUserId, status])
   @@map("pay_links")
   @@schema("quicksystems")
 }
@@ -552,5 +672,225 @@ model Category {
 
   @@index([shopId])
   @@map("categories")
+  @@schema("quicksystems")
+}
+
+model GuildPayoutEvent {
+  id         String   @id @default(dbgenerated("('gpev_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  guildId    String
+  action     String
+  actorId    String?
+  fromUserId String?
+  toUserId   String?
+  createdAt  DateTime @default(now())
+
+  @@index([guildId, createdAt])
+  @@index([actorId])
+  @@map("guild_payout_events")
+  @@schema("quicksystems")
+}
+
+model UserNotice {
+  id            String    @id @default(dbgenerated("('ntc_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  discordUserId String
+  kind          String
+  title         String
+  body          String
+  createdAt     DateTime  @default(now())
+  sentAt        DateTime?
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime?
+
+  @@index([sentAt, nextAttemptAt])
+  @@index([discordUserId])
+  @@map("user_notices")
+  @@schema("quicksystems")
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime @db.Timestamptz(6)
+
+  @@index([resetAt])
+  @@map("rate_limits")
+  @@schema("quicksystems")
+}
+
+model AccountDeletion {
+  id             String    @id @default(dbgenerated("('adel_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  userId         String
+  requestedVia   String
+  status         String    @default("requested")
+  blockers       Json?
+  discordRevoked Json?
+  error          String?
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+
+  @@index([userId, createdAt])
+  @@map("account_deletions")
+  @@schema("quicksystems")
+}
+
+model ThemeDraft {
+  id          String   @id @default(cuid())
+  ownerId     String
+  slug        String
+  name        String
+  data        Json
+  baseThemeId String?
+  status      String   @default("draft")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner       User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  submissions ThemeSubmission[]
+  events      ThemeEvent[]
+
+  @@unique([ownerId, slug])
+  @@index([ownerId])
+  @@map("theme_drafts")
+  @@schema("quicksystems")
+}
+
+model LegalAcceptance {
+  id         String   @id @default(dbgenerated("('lacc_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  userId     String
+  app        String
+  document   String
+  version    String
+  acceptedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, app, document, version])
+  @@index([userId])
+  @@map("legal_acceptances")
+  @@schema("quicksystems")
+}
+
+model GithubConnection {
+  userId          String    @id
+  githubUserId    String
+  githubLogin     String
+  tokenCiphertext String
+  tokenIv         String
+  tokenTag        String
+  keyVersion      Int
+  scopes          String    @default("")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  revokedAt       DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([githubUserId])
+  @@map("github_connections")
+  @@schema("quicksystems")
+}
+
+model ThemeSlug {
+  slug      String   @id
+  ownerId   String?
+  createdAt DateTime @default(now())
+
+  owner User? @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@map("theme_slugs")
+  @@schema("quicksystems")
+}
+
+model ThemeSubmission {
+  id           String    @id @default(cuid())
+  draftId      String?
+  ownerId      String
+  slug         String
+  version      String
+  status       String    @default("submitted")
+  validation   Json      @default("{}")
+  snapshot     Json
+  prNumber     Int?
+  prUrl        String?
+  prState      String?
+  prMergedAt   DateTime?
+  headSha      String?
+  branch       String?
+  forkFullName String?
+  lastSyncAt   DateTime?
+  lastError    String?
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  reviewNote     String?
+  mergeCommitSha String?
+  contentCheck   Json?
+  publishMode    String?
+  publishedAt    DateTime?
+  publishedBy    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  draft  ThemeDraft?  @relation(fields: [draftId], references: [id], onDelete: SetNull)
+  owner  User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  events ThemeEvent[]
+
+  @@index([ownerId, createdAt])
+  @@index([draftId])
+  @@index([slug])
+  @@index([status])
+  @@map("theme_submissions")
+  @@schema("quicksystems")
+}
+
+model ThemeEvent {
+  id           String   @id @default(cuid())
+  submissionId String?
+  draftId      String?
+  themeId      String?
+  actorId      String?
+  actorKind    String
+  action       String
+  detail       Json     @default("{}")
+  createdAt    DateTime @default(now())
+
+  submission ThemeSubmission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+  draft      ThemeDraft?      @relation(fields: [draftId], references: [id], onDelete: SetNull)
+
+  @@index([submissionId, createdAt])
+  @@index([themeId, createdAt])
+  @@index([actorId])
+  @@map("theme_events")
+  @@schema("quicksystems")
+}
+
+model AdminRole {
+  userId    String
+  role      String
+  grantedAt DateTime @default(now())
+  grantedBy String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, role])
+  @@index([role])
+  @@map("admin_roles")
+  @@schema("quicksystems")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  app        String
+  action     String
+  targetType String
+  targetId   String?
+  detail     Json     @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId])
+  @@index([targetType, targetId])
+  @@map("admin_audit_log")
   @@schema("quicksystems")
 }

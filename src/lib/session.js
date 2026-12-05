@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-/** Session for the current request, or null when signed out. */
 export function getSession() {
   return getServerSession(authOptions);
 }
@@ -21,8 +20,7 @@ export async function requireUser() {
     throw error;
   }
 
-  // The session row outlived its user (deleted account), so it is not valid.
-  if (!user) redirect("/auth");
+  if (!user || user.deletedAt) redirect("/auth");
 
   return user;
 }

@@ -15,7 +15,6 @@ export function OPTIONS() {
 }
 
 export async function GET(request) {
-  // Unauthenticated by design: this runs on customers' own sites.
   const limit = await rateLimit(`button:${clientIp(request)}`, { limit: 60, windowMs: 60_000 });
   if (!limit.ok) return tooManyRequests(limit.retryAfter, CORS);
 
@@ -35,15 +34,14 @@ export async function GET(request) {
       price: true,
       currency: true,
       website: {
-        select: { owner: { select: { stripeAccountId: true } } },
+        select: { owner: { select: { stripeAccountId: true, deletedAt: true } } },
       },
     },
   });
 
   if (!button) return json({ error: true, message: "Unknown button" }, 404);
 
-  // Selling only needs a connected Stripe account now.
-  const sellable = Boolean(button.website.owner.stripeAccountId);
+  const sellable = Boolean(button.website.owner.stripeAccountId) && !button.website.owner.deletedAt;
 
   return json({
     error: false,

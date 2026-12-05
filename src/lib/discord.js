@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { prisma } from "@/lib/prisma";
 
 const DISCORD_API = "https://discord.com/api/v10";
@@ -14,7 +16,6 @@ export function guildIconUrl(guild) {
   return `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.${ext}?size=128`;
 }
 
-/** Builds the bot invite, carrying the guild through so we can return to it. */
 export function botInviteUrl(guildId, returnUrl) {
   const params = new URLSearchParams({
     client_id: BOT_CLIENT_ID ?? "",
@@ -69,7 +70,6 @@ async function getAccessToken(userId) {
       where: { id: account.id },
       data: {
         access_token: data.access_token,
-        // Discord rotates refresh tokens, so keep whichever came back.
         refresh_token: data.refresh_token ?? account.refresh_token,
         expires_at: Math.floor(Date.now() / 1000) + (data.expires_in ?? 604800),
       },
@@ -82,22 +82,69 @@ async function getAccessToken(userId) {
   }
 }
 
-export async function getManageableGuilds(userId) {
+export const GUILD_LIST_MAX_AGE_MS = 60_000;
+const GUILD_LIST_CACHE_SIZE = 1000;
+const guildLists = new Map();
+
+const guildListKey = (userId, accessToken) =>
+  `${userId}:${createHash("sha256").update(String(accessToken)).digest("hex")}`;
+
+function cachedGuildList(key, now) {
+  const entry = guildLists.get(key);
+  if (!entry) return null;
+  if (now - entry.at > GUILD_LIST_MAX_AGE_MS || entry.at > now) {
+    guildLists.delete(key);
+    return null;
+  }
+  return entry.all;
+}
+
+function rememberGuildList(key, all, now) {
+  guildLists.delete(key);
+  if (guildLists.size >= GUILD_LIST_CACHE_SIZE) guildLists.delete(guildLists.keys().next().value);
+  guildLists.set(key, { at: now, all });
+}
+
+function forgetGuildLists(userId) {
+  for (const key of guildLists.keys()) {
+    if (key.startsWith(`${userId}:`)) guildLists.delete(key);
+  }
+}
+
+export async function getManageableGuilds(userId, { fresh = false } = {}) {
   const accessToken = await getAccessToken(userId);
-  if (!accessToken) return { guilds: [], reauthorise: true };
-
-  const response = await fetch(`${DISCORD_API}/users/@me/guilds`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    next: { revalidate: 60 },
-  });
-
-  if (!response.ok) {
-    // 401 means the stored token expired, so the user has to sign in again.
-    return { guilds: [], reauthorise: response.status === 401 };
+  if (!accessToken) {
+    forgetGuildLists(userId);
+    return { guilds: [], reauthorise: true };
   }
 
-  const all = await response.json();
-  if (!Array.isArray(all)) return { guilds: [], reauthorise: false };
+  const key = guildListKey(userId, accessToken);
+  let all = fresh ? null : cachedGuildList(key, Date.now());
+  if (!all) {
+    let response;
+    try {
+      response = await fetch(`${DISCORD_API}/users/@me/guilds`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      });
+    } catch (error) {
+      console.error("discord guild list failed:", error?.message || error);
+      forgetGuildLists(userId);
+      return { guilds: [], reauthorise: false };
+    }
+
+    if (!response.ok) {
+      forgetGuildLists(userId);
+      return { guilds: [], reauthorise: response.status === 401 };
+    }
+
+    all = await response.json();
+    if (!Array.isArray(all)) {
+      forgetGuildLists(userId);
+      return { guilds: [], reauthorise: false };
+    }
+    rememberGuildList(key, all, Date.now());
+  }
 
   const manageable = all.filter((guild) => {
     if (guild.owner) return true;
@@ -144,7 +191,6 @@ export async function getGuildsWithBotState(userId) {
           productCount: record?._count.products ?? 0,
         };
       })
-      // Servers that already run the bot are the ones people come back for.
       .sort((a, b) => Number(b.botAdded) - Number(a.botAdded) || a.name.localeCompare(b.name)),
   };
 }

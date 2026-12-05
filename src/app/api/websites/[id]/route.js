@@ -2,8 +2,10 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { normaliseOrigin } from "@/lib/origin";
+import { webhookTarget } from "@/lib/deliver-webhook";
 
-/** Loads a website only if the signed-in user owns it. */
+const CLOSED = Symbol("closed");
+
 async function ownedWebsite(id, userId) {
   return prisma.website.findFirst({ where: { id, ownerId: userId }, select: { id: true } });
 }
@@ -33,13 +35,9 @@ export async function PATCH(request, { params }) {
     if (!raw) {
       data.webhookUrl = null;
     } else {
-      try {
-        const u = new URL(raw);
-        if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("bad protocol");
-        data.webhookUrl = u.toString();
-      } catch {
-        return fail("Enter a valid http(s) webhook URL");
-      }
+      const target = webhookTarget(raw);
+      if (!target) return fail("Enter a valid https webhook URL");
+      data.webhookUrl = target.toString();
     }
   }
 
@@ -53,11 +51,22 @@ export async function PATCH(request, { params }) {
 
   if (Object.keys(data).length === 0) return fail("Nothing to update");
 
-  const website = await prisma.website.update({
-    where: { id },
-    data,
-    select: { id: true, domain: true, redirectUrl: true, webhookUrl: true },
+  const userId = session.user.id;
+  const website = await prisma.$transaction(async (tx) => {
+    const live = await tx.user.updateMany({
+      where: { id: userId, deletedAt: null, deletionRequestedAt: null },
+      data: { updatedAt: new Date() },
+    });
+    if (live.count === 0) return CLOSED;
+    const updated = await tx.website.updateMany({ where: { id, ownerId: userId }, data });
+    if (updated.count === 0) return null;
+    return tx.website.findUnique({
+      where: { id },
+      select: { id: true, domain: true, redirectUrl: true, webhookUrl: true },
+    });
   });
+  if (website === CLOSED) return fail("This account is being deleted", 409);
+  if (!website) return fail("Unknown website", 404);
 
   return ok({ website });
 }

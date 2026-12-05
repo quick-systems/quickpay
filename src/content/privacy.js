@@ -69,7 +69,7 @@ export const privacy = [
   },
   {
     "tag": "item",
-    "text": "delete your account yourself from the dashboard, which is the fastest route for erasure. quickpay and quickshop share one account, so deleting it from either dashboard erases your data on both: your websites, checkout buttons and sales history on quickpay, and your shops, products and orders on quickshop;"
+    "text": "delete your account yourself from the dashboard, which is the fastest route for erasure. quickpay and quickshop share one account, so deleting it from either dashboard closes both: your sign-in links, sessions, API keys, shop memberships and profile data (name, email, avatar, Discord username) are erased, while sales, orders, refunds, disputes, payout and withdrawal records are kept without your name or email, linked to an anonymous account number, for as long as accounting, tax and chargeback rules require. Before deleting you need to hand over Discord server payouts, delete your quickshop stores and end a Pro subscription, and open disputes and pending payouts must be finished;"
   },
   {
     "tag": "item",

@@ -23,3 +23,9 @@ export function normaliseOrigin(input) {
     return null;
   }
 }
+
+export function safeCallbackPath(raw, fallback = "/dash") {
+  if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return fallback;
+  if (/[\u0000-\u001f]/.test(raw)) return fallback;
+  return raw;
+}

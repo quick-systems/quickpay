@@ -1,134 +1,505 @@
+import Link from "next/link";
+
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { keptSales } from "@/lib/sales";
-import RefundButton from "@/components/dash/RefundButton";
+import { formatMoney } from "@/lib/currencies";
+import { Badge, EmptyState, Notice } from "@/components/ui/controls";
+import { comparePeriods, moneyByCurrency, periodWindows, relativeTime, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
+import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass } from "@/components/dash/ui";
+import SalesFilters from "@/components/dash/sales/SalesFilters";
+import SaleActions from "@/components/dash/sales/SaleActions";
+import { ATTENTION_STATUSES, SALE_STATUS, attentionWhere, saleStatus } from "@/components/dash/sales/status";
 
-function formatDate(date) {
-  return date.toISOString().slice(0, 16).replace("T", " ");
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Sales" };
+
+const PAGE_SIZE = 50;
+const MAX_QUERY = 100;
+const SOURCES = { discord: "GUILD", website: "WEBSITE" };
+const STATUSES = new Set(["all", "attention", "refunded"]);
+
+const first = (value) => (Array.isArray(value) ? value[0] : value);
+
+function readFilters(params) {
+  const source = first(params?.source);
+  const status = first(params?.status);
+  const page = Number.parseInt(first(params?.page), 10);
+  return {
+    source: Object.hasOwn(SOURCES, source ?? "") ? source : "all",
+    status: STATUSES.has(status) ? status : "all",
+    q: String(first(params?.q) ?? "").trim().slice(0, MAX_QUERY),
+    page: Number.isFinite(page) && page > 0 ? page : 1,
+  };
 }
 
-export default async function SalesPage() {
-  const user = await requireUser();
+function salesWhere(sellerId, { source, status, q }) {
+  const and = [{ sellerId }];
+  if (source !== "all") and.push({ source: SOURCES[source] });
+  if (status === "attention") and.push(attentionWhere(sellerId));
+  if (status === "refunded") and.push({ refundedAt: { not: null } });
+  if (q) {
+    const contains = { contains: q, mode: "insensitive" };
+    and.push({
+      OR: [{ itemName: contains }, { customerEmail: contains }, { discordUserId: contains }, { id: contains }],
+    });
+  }
+  return { AND: and };
+}
 
-  const [sales, totals, refunds] = await Promise.all([
-    prisma.sale.findMany({
-      where: { sellerId: user.id },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      select: {
-        id: true,
-        source: true,
-        itemName: true,
-        amount: true,
-        currency: true,
-        customerEmail: true,
-        refundedAt: true,
-        createdAt: true,
-        website: { select: { domain: true } },
-        guild: { select: { name: true } },
-      },
-    }),
-    prisma.sale.aggregate({
-      where: keptSales(user.id),
+function hrefFor(filters, page) {
+  const params = new URLSearchParams();
+  if (filters.source !== "all") params.set("source", filters.source);
+  if (filters.status !== "all") params.set("status", filters.status);
+  if (filters.q) params.set("q", filters.q);
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query ? `/dash/sales?${query}` : "/dash/sales";
+}
+
+const exactFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+const dayFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+
+function toRow(sale, now) {
+  const status = saleStatus(sale);
+  const amount = Number(sale.amount);
+  const buyer = { email: sale.customerEmail, discord: sale.discordUserId };
+  let role = null;
+  if (sale.source === "GUILD" && sale.delivered && sale.grantRoleId) {
+    if (sale.roleRemovedAt) role = "Role removed";
+    else if (sale.roleExpiresAt) role = `Role until ${dayFormat.format(sale.roleExpiresAt)}`;
+  }
+
+  return {
+    id: sale.id,
+    itemName: sale.itemName,
+    source: sale.source === "WEBSITE" ? sale.website?.domain ?? "Website" : sale.guild?.name ?? "Discord server",
+    guildId: sale.source === "GUILD" ? sale.guildId : null,
+    iso: sale.createdAt.toISOString(),
+    exact: `${exactFormat.format(sale.createdAt)} UTC`,
+    relative: relativeTime(sale.createdAt, now),
+    buyer,
+    amountLabel: formatMoney(amount, sale.currency),
+    refunded: Boolean(sale.refundedAt),
+    status,
+    attention: ATTENTION_STATUSES.has(status),
+    error: sale.deliveryError,
+    role,
+    canRetry: status === "retrying" || status === "failed",
+    canRefund: !sale.refundedAt && !sale.disputeId && Boolean(sale.paymentIntentId) && amount > 0,
+  };
+}
+
+async function loadSales(userId, filters) {
+  const where = salesWhere(userId, filters);
+
+  const { previousStart, start } = periodWindows(Date.now(), TREND_DAYS);
+  const recentGroup = (createdAt) =>
+    prisma.sale.groupBy({
+      by: ["currency"],
+      where: { ...keptSales(userId), createdAt },
       _sum: { amount: true },
-      _count: true,
-    }),
-    prisma.sale.aggregate({
-      where: { sellerId: user.id, refundedAt: { not: null } },
+      _count: { _all: true },
+    });
+
+  const [kept, refunded, allCount, attentionCount, filteredCount, current, previous] = await Promise.all([
+    prisma.sale.groupBy({ by: ["currency"], where: keptSales(userId), _sum: { amount: true }, _count: { _all: true } }),
+    prisma.sale.groupBy({
+      by: ["currency"],
+      where: { sellerId: userId, refundedAt: { not: null } },
       _sum: { amount: true },
-      _count: true,
+      _count: { _all: true },
     }),
+    prisma.sale.count({ where: { sellerId: userId } }),
+    prisma.sale.count({ where: attentionWhere(userId) }),
+    prisma.sale.count({ where }),
+    recentGroup({ gte: start }),
+    recentGroup({ gte: previousStart, lt: start }),
   ]);
 
-  const refundedCount = refunds._count ?? 0;
+  const pages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
+  const page = Math.min(filters.page, pages);
+
+  const sales =
+    filteredCount === 0
+      ? []
+      : await prisma.sale.findMany({
+          where,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          skip: (page - 1) * PAGE_SIZE,
+          take: PAGE_SIZE,
+          select: {
+            id: true,
+            source: true,
+            itemName: true,
+            amount: true,
+            currency: true,
+            customerEmail: true,
+            discordUserId: true,
+            paymentIntentId: true,
+            guildId: true,
+            delivered: true,
+            deliveryCode: true,
+            deliveryError: true,
+            deliveryAttempts: true,
+            grantRoleId: true,
+            roleExpiresAt: true,
+            roleRemovedAt: true,
+            refundedAt: true,
+            disputeId: true,
+            disputeClosedAt: true,
+            disputeOutcome: true,
+            createdAt: true,
+            website: { select: { domain: true } },
+            guild: { select: { name: true } },
+          },
+        });
+
+  const now = Date.now();
+
+  return {
+    earned: moneyByCurrency(kept),
+    refunds: moneyByCurrency(refunded),
+    period: comparePeriods(current, previous),
+    countNow: totalCount(moneyByCurrency(current)),
+    countBefore: totalCount(moneyByCurrency(previous)),
+    totalCount: allCount,
+    attentionCount,
+    filteredCount,
+    page,
+    pages,
+    rows: sales.map((sale) => toRow(sale, now)),
+  };
+}
+
+function Buyer({ buyer, compact = false }) {
+  if (!buyer.email && !buyer.discord) return <span className="text-white/35">No buyer details</span>;
+  return (
+    <span className={`flex min-w-0 flex-col ${compact ? "gap-0" : "gap-0.5"}`}>
+      {buyer.email && <span className="truncate text-white/75">{buyer.email}</span>}
+      {buyer.discord && <span className="truncate font-mono text-[11px] text-white/40">Discord {buyer.discord}</span>}
+    </span>
+  );
+}
+
+function Problem({ sale }) {
+  if (!(sale.attention && sale.error)) return null;
+  const waitingForCodes = sale.status === "waiting_for_codes";
+  return (
+    <p className={`mt-1.5 break-words text-xs font-medium ${sale.status === "failed" ? "text-red-300" : "text-amber-300"}`}>
+      {waitingForCodes
+        ? "Out of codes. Add more to this product and the order is delivered automatically."
+        : sale.error}
+      {waitingForCodes && sale.guildId && (
+        <>
+          {" "}
+          <Link
+            href={`/dash/guilds/${sale.guildId}`}
+            className="rounded font-bold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white"
+          >
+            Add codes
+          </Link>
+        </>
+      )}
+    </p>
+  );
+}
+
+function Amount({ sale }) {
+  return (
+    <span className={`font-bold tabular-nums ${sale.refunded ? "text-white/40 line-through" : "text-white"}`}>
+      {sale.amountLabel}
+    </span>
+  );
+}
+
+function Actions({ sale }) {
+  return (
+    <SaleActions
+      saleId={sale.id}
+      itemName={sale.itemName}
+      amountLabel={sale.amountLabel}
+      canRetry={sale.canRetry}
+      canRefund={sale.canRefund}
+    />
+  );
+}
+
+function SaleCard({ sale }) {
+  const meta = SALE_STATUS[sale.status] ?? SALE_STATUS.paid;
+  const hasActions = sale.canRetry || sale.canRefund;
+
+  return (
+    <li
+      className={`rounded-2xl border bg-[#0d0a12] p-4 transition-colors duration-200 ${
+        sale.attention ? "border-amber-300/25" : "border-white/10"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className={`min-w-0 flex-1 ${sale.refunded ? "opacity-60" : ""}`}>
+          <p className="truncate font-bold text-white">{sale.itemName}</p>
+          <p className="mt-0.5 truncate text-xs font-medium text-white/50">
+            {sale.source} <span aria-hidden="true">·</span>{" "}
+            <time dateTime={sale.iso} title={sale.exact}>
+              {sale.relative}
+            </time>
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <Amount sale={sale} />
+          <Badge tone={meta.tone}>{meta.label}</Badge>
+        </div>
+      </div>
+      <div className="mt-2 text-xs font-medium">
+        <Buyer buyer={sale.buyer} compact />
+        {sale.role && <p className="mt-1 text-[11px] text-white/40">{sale.role}</p>}
+      </div>
+      <Problem sale={sale} />
+      {hasActions && (
+        <div className="mt-3 flex justify-end border-t border-white/5 pt-3">
+          <Actions sale={sale} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+const TH = "sticky top-0 z-10 border-b border-white/10 bg-[#0d0a12]/95 px-4 py-3 font-mono text-[10px] font-medium tracking-[0.2em] text-white/45 backdrop-blur";
+
+function SalesTable({ rows }) {
+  return (
+    <div className="hidden rounded-2xl border border-white/10 bg-[#0d0a12] md:block">
+      <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm">
+        <caption className="sr-only">Sales</caption>
+        <colgroup>
+          <col className="w-[31%]" />
+          <col className="w-[22%]" />
+          <col className="w-[12%]" />
+          <col className="w-[15%]" />
+          <col className="w-[20%]" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col" className={`${TH} rounded-tl-2xl`}>
+              ITEM
+            </th>
+            <th scope="col" className={TH}>
+              BUYER
+            </th>
+            <th scope="col" className={TH}>
+              DATE
+            </th>
+            <th scope="col" className={TH}>
+              STATUS
+            </th>
+            <th scope="col" className={`${TH} rounded-tr-2xl text-right`}>
+              AMOUNT
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((sale, index) => {
+            const meta = SALE_STATUS[sale.status] ?? SALE_STATUS.paid;
+            const last = index === rows.length - 1;
+            const cell = `px-4 py-3.5 align-top ${last ? "" : "border-b border-white/5"}`;
+            return (
+              <tr
+                key={sale.id}
+                className={`transition-colors duration-150 hover:bg-white/[0.025] ${sale.attention ? "bg-amber-300/[0.03]" : ""}`}
+              >
+                <td className={`${cell} ${sale.attention ? "shadow-[inset_2px_0_0_rgba(252,211,77,0.6)]" : ""}`}>
+                  <div className={sale.refunded ? "opacity-60" : ""}>
+                    <p className="truncate font-bold text-white" title={sale.itemName}>
+                      {sale.itemName}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs font-medium text-white/50" title={sale.source}>
+                      {sale.source}
+                    </p>
+                    {sale.role && <p className="mt-0.5 text-[11px] font-medium text-white/40">{sale.role}</p>}
+                  </div>
+                  <Problem sale={sale} />
+                </td>
+                <td className={`${cell} text-xs font-medium`}>
+                  <Buyer buyer={sale.buyer} />
+                </td>
+                <td className={`${cell} text-xs font-medium text-white/60`}>
+                  <time dateTime={sale.iso} title={sale.exact}>
+                    {sale.relative}
+                  </time>
+                </td>
+                <td className={cell}>
+                  <Badge tone={meta.tone}>{meta.label}</Badge>
+                </td>
+                <td className={`${cell} text-right`}>
+                  <Amount sale={sale} />
+                  {(sale.canRetry || sale.canRefund) && (
+                    <div className="mt-2 flex justify-end">
+                      <Actions sale={sale} />
+                    </div>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function PageLink({ href, label, children }) {
+  const base = "rounded-xl border px-4 py-2 text-sm font-bold transition-colors duration-200";
+  if (!href) {
+    return (
+      <span aria-disabled="true" className={`${base} cursor-not-allowed border-white/5 text-white/25`}>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      className={`${base} border-white/10 bg-white/5 text-white/80 outline-none hover:border-[#b66dff]/40 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+export default async function SalesPage({ searchParams }) {
+  const user = await requireUser();
+  const filters = readFilters(await searchParams);
+  const data = await loadSales(user.id, filters);
+
+  const filtered = filters.source !== "all" || filters.status !== "all" || Boolean(filters.q);
+  const onlyAttention = filters.status === "attention" && filters.source === "all" && !filters.q;
+  const keptCount = totalCount(data.earned);
+  const refundedCount = totalCount(data.refunds);
+  const from = (data.page - 1) * PAGE_SIZE + 1;
+  const to = from + data.rows.length - 1;
+  const single = data.attentionCount === 1;
+  const primary = data.period[0] ?? null;
+  const otherPeriod = data.period.slice(1).filter((line) => line.amount > 0);
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs tracking-[0.3em] text-[#b66dff]">SALES</p>
-          <h1 className="mt-3 text-3xl font-black text-white">What you have sold</h1>
-        </div>
-        {sales.length > 0 && (
-          <a
-            href="/api/sales/export"
-            className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 duration-200 hover:border-[#b66dff]/40 hover:text-white"
-          >
-            Export CSV
-          </a>
-        )}
-      </div>
+      <PageHeader
+        eyebrow="SALES"
+        title="Sales"
+        description="Every payment from your Discord servers and websites, newest first."
+        actions={
+          data.totalCount > 0 && (
+            <a href="/api/sales/export" download className={linkButtonClass}>
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Export CSV
+            </a>
+          )
+        }
+      />
 
-      <div
-        className={`grid grid-cols-1 gap-4 ${refundedCount > 0 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
-      >
-        <div className="rounded-2xl border border-white/10 bg-[#0d0a12] p-6">
-          <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">PAYMENTS KEPT</p>
-          <p className="mt-4 text-3xl font-black text-white">{totals._count}</p>
-        </div>
-        <div className="rounded-2xl border border-white/10 bg-[#0d0a12] p-6">
-          <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">TOTAL EARNED</p>
-          <p className="mt-4 text-3xl font-black text-white">
-            {Number(totals._sum.amount ?? 0).toFixed(2)}
-          </p>
-        </div>
+      <StatGrid label="Totals" columns={refundedCount > 0 ? 4 : 3}>
+        <StatCard
+          label={`REVENUE, ${TREND_DAYS} DAYS`}
+          trend={primary?.trend}
+          hint={otherPeriod.length > 0 ? `Also ${otherPeriod.map((line) => formatMoney(line.amount, line.currency)).join(", ")}` : null}
+        >
+          {formatMoney(primary?.amount ?? 0, primary?.currency ?? data.earned[0]?.currency ?? "PLN")}
+        </StatCard>
+        <StatCard label={`SALES, ${TREND_DAYS} DAYS`} trend={trend(data.countNow, data.countBefore)}>
+          {data.countNow}
+        </StatCard>
+        <StatCard label="EARNED, ALL TIME" hint={`${keptCount} payment${keptCount === 1 ? "" : "s"} kept`}>
+          <MoneyLines lines={data.earned} />
+        </StatCard>
         {refundedCount > 0 && (
-          <div className="rounded-2xl border border-white/10 bg-[#0d0a12] p-6">
-            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">REFUNDED</p>
-            <p className="mt-4 text-3xl font-black text-white/40">
-              -{Number(refunds._sum.amount ?? 0).toFixed(2)}
-            </p>
-            <p className="mt-2 text-xs font-medium text-white/25">
-              {refundedCount} payment{refundedCount === 1 ? "" : "s"} handed back
-            </p>
-          </div>
+          <StatCard label="REFUNDED" tone="muted" hint={`${refundedCount} payment${refundedCount === 1 ? "" : "s"} handed back`}>
+            <MoneyLines lines={data.refunds} negative />
+          </StatCard>
         )}
-      </div>
+      </StatGrid>
 
-      <div className="grid gap-2">
-        {sales.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/10 px-6 py-14 text-center">
-            <p className="text-sm font-medium text-white/40">No sales yet.</p>
-            <p className="mx-auto mt-2 max-w-sm text-sm font-medium text-white/25">
-              Payments show up here the moment Stripe confirms them.
-            </p>
-          </div>
-        ) : (
-          sales.map((sale) => (
-            <div
-              key={sale.id}
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0d0a12] p-5 ${
-                sale.refundedAt ? "opacity-60" : ""
-              }`}
+      {data.totalCount === 0 ? (
+        <EmptyState
+          title="No sales yet"
+          action={
+            <Link href="/dash" className={linkButtonClass}>
+              Back to overview
+            </Link>
+          }
+        >
+          Payments show up here the moment Stripe confirms them. Add the bot to a server or embed a checkout button to
+          start selling.
+        </EmptyState>
+      ) : (
+        <>
+          {data.attentionCount > 0 && filters.status !== "attention" && (
+            <Notice
+              tone="warning"
+              title={`${data.attentionCount} Discord order${single ? " needs" : "s need"} attention`}
+              action={
+                <Link href={hrefFor({ ...filters, status: "attention" }, 1)} className={linkButtonClass}>
+                  Show {single ? "it" : "them"}
+                </Link>
+              }
             >
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 truncate font-bold text-white">
-                  {sale.itemName}
-                  {sale.refundedAt && (
-                    <span className="shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-[10px] font-bold text-white/40">
-                      REFUNDED
-                    </span>
-                  )}
-                </p>
-                <p className="mt-1 truncate font-mono text-xs text-white/30">
-                  {formatDate(sale.createdAt)}
-                  {" • "}
-                  {sale.source === "WEBSITE" ? sale.website?.domain ?? "website" : sale.guild?.name ?? "server"}
-                  {sale.customerEmail ? ` • ${sale.customerEmail}` : ""}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <span
-                  className={`font-bold ${sale.refundedAt ? "text-white/40 line-through" : "text-white"}`}
-                >
-                  {Number(sale.amount).toFixed(2)} {sale.currency}
-                </span>
-                {!sale.refundedAt && <RefundButton saleId={sale.id} />}
-              </div>
+              The bot could not deliver {single ? "it" : "them"} yet. Retry, or add codes if the product ran out.
+            </Notice>
+          )}
+
+          <SalesFilters
+            source={filters.source}
+            status={filters.status}
+            q={filters.q}
+            attentionCount={data.attentionCount}
+            refundedCount={refundedCount}
+          />
+
+          {data.rows.length === 0 ? (
+            <EmptyState
+              title={onlyAttention ? "Nothing needs attention" : "No sales match"}
+              action={
+                filtered && (
+                  <Link href="/dash/sales" className={linkButtonClass}>
+                    Clear filters
+                  </Link>
+                )
+              }
+            >
+              {onlyAttention
+                ? "Every Discord order is delivered or on its way."
+                : "Try another search, or clear the filters to see every sale."}
+            </EmptyState>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <p className="text-xs font-medium text-white/50" aria-live="polite">
+                {data.filteredCount === 1 ? "1 sale" : `Showing ${from} to ${to} of ${data.filteredCount} sales`}
+              </p>
+              <SalesTable rows={data.rows} />
+              <ul className="grid gap-2 md:hidden">
+                {data.rows.map((sale) => (
+                  <SaleCard key={sale.id} sale={sale} />
+                ))}
+              </ul>
+              {data.pages > 1 && (
+                <nav aria-label="Pages" className="flex items-center justify-between gap-3 pt-2">
+                  <PageLink href={data.page > 1 ? hrefFor(filters, data.page - 1) : null} label="Previous page">
+                    Previous
+                  </PageLink>
+                  <span className="text-xs font-medium text-white/50">
+                    Page {data.page} of {data.pages}
+                  </span>
+                  <PageLink href={data.page < data.pages ? hrefFor(filters, data.page + 1) : null} label="Next page">
+                    Next
+                  </PageLink>
+                </nav>
+              )}
             </div>
-          ))
-        )}
-      </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

@@ -1,9 +1,10 @@
 import { prisma } from "@/lib/prisma";
-import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { getStripe, isStripeConfigured, platformApplicationId } from "@/lib/stripe";
 import { feePercentForUser, applicationFee } from "@/lib/fees";
-import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit";
+import { rateLimit, clientIp, networkKey, tooManyRequests } from "@/lib/rate-limit";
 import { normaliseOrigin } from "@/lib/origin";
 import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies";
+import { buyerLegalLinks } from "@/lib/legal-flag";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -13,16 +14,54 @@ const CORS = {
 
 const json = (body, status = 200) => Response.json(body, { status, headers: CORS });
 
+export const SITE_CLIENT_LIMIT = 5;
+export const SITE_NETWORK_LIMIT = 60;
+export const SITE_MAX_CLIENTS = 3000;
+export const SELLER_SESSION_LIMIT = 1200;
+export const SELLER_NETWORK_LIMIT = 120;
+
+async function siteAllows(websiteId, client) {
+  const window = { windowMs: 60_000 };
+  const own = await rateLimit(`session-site:${websiteId}:${client}`, { ...window, limit: SITE_CLIENT_LIMIT });
+  if (!own.ok) return own;
+  const network = networkKey(client);
+  if (network === client) {
+    if (own.count !== 1) return own;
+  } else {
+    const shared = await rateLimit(`session-site:${websiteId}:${network}`, { ...window, limit: SITE_NETWORK_LIMIT });
+    if (!shared.ok) return shared;
+    if (shared.count !== 1) return own;
+  }
+  const clients = await rateLimit(`session-site:${websiteId}`, { ...window, limit: SITE_MAX_CLIENTS });
+  if (clients.count === SITE_MAX_CLIENTS + 1) {
+    console.error(`checkout sessions for website ${websiteId} hit the safety cap of ${SITE_MAX_CLIENTS} clients a minute`);
+  }
+  return clients;
+}
+
+async function sellerAllows(sellerAccount, client) {
+  const window = { windowMs: 60_000 };
+  const share = await rateLimit(`session-seller:${sellerAccount}:${networkKey(client)}`, { ...window, limit: SELLER_NETWORK_LIMIT });
+  if (!share.ok) return share;
+  const seller = await rateLimit(`session-seller:${sellerAccount}`, { ...window, limit: SELLER_SESSION_LIMIT });
+  if (seller.count === SELLER_SESSION_LIMIT + 1) {
+    console.error(`checkout sessions for seller ${sellerAccount} passed ${SELLER_SESSION_LIMIT} a minute`);
+  }
+  return share;
+}
+
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS });
 }
 
 export async function POST(request) {
-  // Every call here creates a Stripe object, so it is the expensive one.
-  const limit = await rateLimit(`session:${clientIp(request)}`, { limit: 10, windowMs: 60_000 });
+  const client = clientIp(request);
+  const limit = await rateLimit(`session:${client}`, { limit: 10, windowMs: 60_000 });
   if (!limit.ok) return tooManyRequests(limit.retryAfter, CORS);
 
-  if (!isStripeConfigured()) return json({ error: true, message: "Payments are not configured" }, 503);
+  if (!isStripeConfigured() || !platformApplicationId()) {
+    return json({ error: true, message: "Payments are not configured" }, 503);
+  }
 
   let body;
   try {
@@ -32,7 +71,13 @@ export async function POST(request) {
   }
 
   const { website_id: websiteId, button_id: buttonId, return_url: returnUrl } = body ?? {};
-  if (!websiteId || !buttonId) {
+  if (
+    typeof websiteId !== "string" ||
+    typeof buttonId !== "string" ||
+    !websiteId ||
+    !buttonId ||
+    (returnUrl !== undefined && returnUrl !== null && typeof returnUrl !== "string")
+  ) {
     return json({ error: true, message: "website_id and button_id are required" }, 400);
   }
 
@@ -48,7 +93,7 @@ export async function POST(request) {
         select: {
           domain: true,
           redirectUrl: true,
-          owner: { select: { stripeAccountId: true, accountType: true, feePercentOverride: true } },
+          owner: { select: { stripeAccountId: true, accountType: true, feePercentOverride: true, deletedAt: true } },
         },
       },
     },
@@ -56,8 +101,11 @@ export async function POST(request) {
 
   if (!button) return json({ error: true, message: "Unknown button" }, 404);
 
+  const siteLimit = await siteAllows(websiteId, client);
+  if (!siteLimit.ok) return tooManyRequests(siteLimit.retryAfter, CORS);
+
   const sellerAccount = button.website.owner.stripeAccountId;
-  if (!sellerAccount) {
+  if (!sellerAccount || button.website.owner.deletedAt) {
     return json({ error: true, message: "This website cannot take payments yet" }, 409);
   }
 
@@ -67,6 +115,9 @@ export async function POST(request) {
     return json({ error: true, message: `Minimum order value is ${floor} ${button.currency}` }, 422);
   }
 
+  const sellerLimit = await sellerAllows(sellerAccount, client);
+  if (!sellerLimit.ok) return tooManyRequests(sellerLimit.retryAfter, CORS);
+
   const siteOrigin = normaliseOrigin(button.website.domain);
   const fallback = button.redirectUrl || button.website.redirectUrl || siteOrigin;
   let destination = fallback;
@@ -75,7 +126,6 @@ export async function POST(request) {
       const candidate = new URL(returnUrl);
       if (candidate.origin === siteOrigin) destination = candidate.toString();
     } catch {
-      // Malformed return_url: keep the configured fallback.
     }
   }
 
@@ -103,12 +153,13 @@ export async function POST(request) {
       { stripeAccount: sellerAccount }
     );
 
+    const legal = buyerLegalLinks();
     return json({
       error: false,
       client_secret: session.client_secret,
-      // Embedded Checkout on a connected account needs both of these.
       publishable_key: process.env.STRIPE_PUBLISHABLE_KEY ?? null,
       stripe_account: sellerAccount,
+      ...(legal ? { legal } : {}),
     });
   } catch (error) {
     console.error("checkout session failed:", error);

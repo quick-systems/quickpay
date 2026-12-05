@@ -25,12 +25,23 @@ export async function getOrCreateAccount(user) {
     metadata: { quickpay_user: user.id },
   });
 
-  await prisma.user.update({
-    where: { id: user.id },
+  const saved = await prisma.user.updateMany({
+    where: { id: user.id, stripeAccountId: null, deletedAt: null, deletionRequestedAt: null },
     data: { stripeAccountId: account.id },
   });
+  if (saved.count > 0) return account.id;
 
-  return account.id;
+  await stripe.accounts
+    .update(account.id, { metadata: { quickpay_user: "" } })
+    .catch((error) => console.error("could not clear an unused Stripe account:", error?.message || error));
+  const current = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { stripeAccountId: true, deletedAt: true, deletionRequestedAt: true },
+  });
+  if (!current?.stripeAccountId || current.deletedAt || current.deletionRequestedAt) {
+    throw new Error("the account was closed while Stripe onboarding started");
+  }
+  return current.stripeAccountId;
 }
 
 export async function getAccountStatus(accountId) {
