@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { after, before, test } from "node:test";
 
@@ -75,8 +75,9 @@ async function seed() {
   await session("d", "d", now);
 
   await q(`INSERT INTO quicksystems.verification_tokens (identifier, token, expires) VALUES ($1, $2, now() + interval '1 day')`, [EMAIL.a, `vt_${tag}_a`]);
-  await q(`INSERT INTO quicksystems.credentials (id, "userId", value, label) VALUES ($1, $2, $3, 'server'), ($4, $5, $6, 'b'), ($7, $8, $9, 'c')`,
-    [id("cred", "a"), U.a, SECRETS.credential, id("cred", "b"), U.b, `key_${tag}_b`, id("cred", "c"), U.c, `key_${tag}_c`]);
+  const keyHash = (key) => createHash("sha256").update(key, "utf8").digest("hex");
+  await q(`INSERT INTO quicksystems.credentials (id, "userId", "keyHash", "keyPrefix", label) VALUES ($1, $2, $3, $4, 'server'), ($5, $6, $7, $8, 'b'), ($9, $10, $11, $12, 'c')`,
+    [id("cred", "a"), U.a, keyHash(SECRETS.credential), SECRETS.credential.slice(0, 8), id("cred", "b"), U.b, keyHash(`key_${tag}_b`), "key_b", id("cred", "c"), U.c, keyHash(`key_${tag}_c`), "key_c"]);
   await q(`INSERT INTO quicksystems.withdrawals (id, "userId", amount, status) VALUES ($1, $2, 50.00, 'PAID'), ($3, $2, 10.00, 'PENDING'), ($4, $5, 20.00, 'PAID'), ($6, $7, 5.00, 'PAID')`,
     [id("with", "a1"), U.a, id("with", "a2"), id("with", "b1"), U.b, id("with", "c1"), U.c]);
 
@@ -258,7 +259,7 @@ async function userFootprint(key) {
   return {
     sessions: await q(`SELECT id FROM quicksystems.sessions WHERE "userId" = $1 ORDER BY id`, [user]),
     accounts: await q(`SELECT id, refresh_token, access_token FROM quicksystems.accounts WHERE "userId" = $1 OR "providerAccountId" = $2 ORDER BY id`, [user, discord]),
-    credentials: await q(`SELECT id, value FROM quicksystems.credentials WHERE "userId" = $1 ORDER BY id`, [user]),
+    credentials: await q(`SELECT id, "keyHash" FROM quicksystems.credentials WHERE "userId" = $1 ORDER BY id`, [user]),
     verification: await q(`SELECT token FROM quicksystems.verification_tokens WHERE lower(identifier) = lower($1)`, [EMAIL[key]]),
     memberships: await q(`SELECT id FROM quicksystems.shop_members WHERE "userId" = $1 ORDER BY id`, [user]),
     invites: await q(`SELECT id FROM quicksystems.shop_invites WHERE lower(email) = lower($1) OR lower("discordUsername") = lower($2) ORDER BY id`, [EMAIL[key], HANDLE[key]]),

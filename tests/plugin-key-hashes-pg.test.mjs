@@ -17,6 +17,7 @@ const skip = !url ? "set QUICKPAY_TEST_DATABASE_URL to a local scratch database 
 const SCRIPT = fileURLToPath(new URL("../scripts/migrate.mjs", import.meta.url));
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MIGRATION = "20261205100000_plugin_key_hashes";
+const LATER = (name) => name > MIGRATION;
 const NAME = `qp_keys_${process.pid}`;
 const LEGACY_KEY = "a".repeat(32) + "0123456789abcdef0123456789abcdef";
 
@@ -58,7 +59,7 @@ before(async () => {
   try {
     await cp(join(ROOT, "prisma", "migrations"), join(dir, "prisma", "migrations"), {
       recursive: true,
-      filter: (source) => !source.includes(MIGRATION),
+      filter: (source) => !source.includes(MIGRATION) && !LATER(source.split("/").find((part) => /^\d{14}_/.test(part)) ?? ""),
     });
     const before = await run(dir);
     assert.equal(before.code, 0, before.stdout + before.stderr);
@@ -72,9 +73,18 @@ before(async () => {
     await client.query(`INSERT INTO quicksystems.credentials (id, "userId", value) VALUES ('cred_legacy', 'user_keys', $1)`, [LEGACY_KEY]);
   });
 
-  const applied = await run(ROOT);
-  assert.equal(applied.code, 0, applied.stdout + applied.stderr);
-  assert.match(applied.stdout, new RegExp(`applying ${MIGRATION}`));
+  const upTo = await mkdtemp(join(tmpdir(), "qp-keys-upto-"));
+  try {
+    await cp(join(ROOT, "prisma", "migrations"), join(upTo, "prisma", "migrations"), {
+      recursive: true,
+      filter: (source) => !LATER(source.split("/").find((part) => /^\d{14}_/.test(part)) ?? ""),
+    });
+    const applied = await run(upTo);
+    assert.equal(applied.code, 0, applied.stdout + applied.stderr);
+    assert.match(applied.stdout, new RegExp(`applying ${MIGRATION}`));
+  } finally {
+    await rm(upTo, { recursive: true, force: true });
+  }
 });
 
 after(async () => {
