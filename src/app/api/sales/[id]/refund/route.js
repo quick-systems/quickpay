@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { logRefundFailure, refundAlreadyDone, refundFailureMessage, refundPayment } from "@/lib/refunds";
 
 export const dynamic = "force-dynamic";
 
@@ -30,13 +31,16 @@ export async function POST(request, { params }) {
   if (!seller?.stripeAccountId) return fail("No connected Stripe account", 409);
 
   try {
-    await getStripe().refunds.create(
-      { payment_intent: sale.paymentIntentId, refund_application_fee: true },
-      { stripeAccount: seller.stripeAccountId, idempotencyKey: `sale-refund-${sale.id}` }
-    );
+    await refundPayment(getStripe(), {
+      paymentIntentId: sale.paymentIntentId,
+      stripeAccount: seller.stripeAccountId,
+      idempotencyKey: `sale-refund-${sale.id}`,
+    });
   } catch (e) {
-    console.error("refund failed:", e);
-    return fail("Stripe could not process the refund", 502);
+    if (!refundAlreadyDone(e)) {
+      logRefundFailure(e, sale.id);
+      return fail(refundFailureMessage(e), 502);
+    }
   }
 
   // charge.refunded records completion and sends notifications after Stripe confirms it.
