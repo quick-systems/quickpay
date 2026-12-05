@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { writeAudit } from "@/lib/theme-admin";
 import { checkCustomCss } from "@/lib/theme-css";
 import { publicPreviews } from "@/lib/theme-previews";
+import { REQUIRED_CHECK } from "@/lib/theme-github-app";
 import { formatThemeErrors, storedThemeData, themeFromData, validateTheme } from "@/lib/theme-schema";
 
 export const DEFAULT_THEMES_REPO = "quick-systems/quickshop-themes";
@@ -11,11 +12,12 @@ export const THEME_VISIBILITIES = ["public", "unlisted", "hidden"];
 
 export const SUBMISSION_TRANSITIONS = {
   start_review: { from: ["submitted"], to: "in_review", event: "review_started" },
-  approve: { from: ["in_review"], to: "approved", event: "approved" },
-  reject: { from: ["submitted", "in_review", "approved"], to: "rejected", event: "rejected" },
-  publish: { from: ["approved"], to: "published", event: "published" },
+  reject: { from: ["submitted", "in_review", "approved", "merge_failed"], to: "rejected", event: "rejected" },
 };
-export const SUBMISSION_TASKS = ["refresh"];
+export const SUBMISSION_TASKS = ["refresh", "approve_merge", "publish"];
+export const MERGE_FROM = Object.freeze(["submitted", "in_review", "approved", "merge_failed"]);
+export const PUBLISH_FROM = Object.freeze(["merged", "publish_failed", "approved", "merge_failed"]);
+export const OPERATION_LOCK_MS = 120_000;
 
 export const THEME_TRANSITIONS = {
   hide: { from: ["published"], to: "hidden", event: "theme_hidden" },
@@ -32,7 +34,7 @@ export const REVIEW_LIMITS = { reasonMin: 3, reasonMax: 1000, name: 100, descrip
 
 const LOCKED_DRAFT = ["submitted", "in_review", "approved"];
 const DRAFT_STATUS = { in_review: "in_review", approved: "approved", rejected: "rejected", published: "draft" };
-const OPEN_STATUSES = ["submitted", "in_review"];
+const OPEN_STATUSES = ["submitted", "in_review", "merge_failed"];
 
 const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
 const SHA = /^[0-9a-f]{40}$/;
@@ -271,6 +273,13 @@ export function githubReader({ token = null, fetchImpl, apiBase = "https://api.g
       return { files, complete: false };
     },
 
+    async checkRuns(repo, sha) {
+      const path = repoPath(repo);
+      if (!SHA.test(String(sha))) throw readerError("Invalid commit sha", "invalid");
+      const data = await getJson(`${apiBase}/repos/${path}/commits/${sha}/check-runs?check_name=${encodeURIComponent(REQUIRED_CHECK)}&filter=latest&per_page=50`);
+      return Array.isArray(data?.check_runs) ? data.check_runs : [];
+    },
+
     async readFile(repo, commit, file) {
       const path = repoPath(repo);
       if (!SHA.test(String(commit))) throw readerError("Invalid commit sha", "invalid");
@@ -368,10 +377,10 @@ export function themeStatus(row) {
   return THEME_STATUSES.includes(row?.status) ? row.status : "published";
 }
 
-export function publishReadiness(submission, { slugOwnerId = null, existing = null, input = {} } = {}) {
+export function publishReadiness(submission, { slugOwnerId = null, existing = null, statuses = PUBLISH_FROM } = {}) {
   const problems = [];
   const canonical = canonicalTheme(submission.snapshot);
-  if (submission.status !== "approved") problems.push({ code: "not_approved", message: "Approve the submission before publishing it" });
+  if (!statuses.includes(submission.status)) problems.push({ code: "not_approved", message: "Use Approve & Merge before publishing" });
   if (!canonical.ok) {
     problems.push({ code: "invalid", message: "The approved snapshot no longer passes validation", errors: [...canonical.errors, ...canonical.cssErrors] });
   }
@@ -393,16 +402,10 @@ export function publishReadiness(submission, { slugOwnerId = null, existing = nu
     SHA.test(String(submission.mergeCommitSha)) &&
     check.commit === submission.mergeCommitSha;
   let mode = null;
-  if (input.confirmManual === true) {
-    if (!canonical.ok || input.snapshotHash !== canonical.hash) {
-      problems.push({ code: "manual_hash", message: "The confirmed snapshot is not the approved snapshot" });
-    } else {
-      mode = "manual";
-    }
-  } else if (verified) {
+  if (verified) {
     mode = "merged";
   } else if (!merged) {
-    problems.push({ code: "not_merged", message: "The pull request is not merged. Merge it on GitHub, or confirm a manual publish of the approved snapshot" });
+    problems.push({ code: "not_merged", message: "The pull request is not merged yet" });
   } else if (check?.status === "mismatch") {
     problems.push({ code: "content_mismatch", message: "The merged files differ from the approved snapshot", mismatches: check.mismatches ?? [] });
   } else {
@@ -414,7 +417,6 @@ export function publishReadiness(submission, { slugOwnerId = null, existing = nu
     problems,
     hash: canonical.ok ? canonical.hash : null,
     theme: canonical.ok ? canonical.theme : null,
-    manualAvailable: submission.status === "approved" && canonical.ok && !problems.some((problem) => problem.code === "outside_files" || problem.code === "files_unchecked"),
   };
 }
 
@@ -439,13 +441,12 @@ export function parseSubmissionInput(body) {
     }
     input.reason = reason;
   }
-  if (action === "publish") {
-    if (body.confirmManual !== undefined && typeof body.confirmManual !== "boolean") return { error: "confirmManual must be true or false" };
-    input.confirmManual = body.confirmManual === true;
-    if (input.confirmManual) {
-      if (typeof body.snapshotHash !== "string" || !HASH.test(body.snapshotHash)) return { error: "Confirm the exact snapshot hash for a manual publish" };
-      input.snapshotHash = body.snapshotHash;
-    }
+  if (action === "publish" && body.confirmManual !== undefined) return { error: "Publishing without a verified merge is not available" };
+  if (action === "approve_merge") {
+    if (typeof body.headSha !== "string" || !SHA.test(body.headSha)) return { error: "The reviewed pull request commit is missing. Reload the submission." };
+    if (typeof body.snapshotHash !== "string" || !HASH.test(body.snapshotHash)) return { error: "The reviewed snapshot is missing. Reload the submission." };
+    input.headSha = body.headSha;
+    input.snapshotHash = body.snapshotHash;
   }
   return { input };
 }
@@ -519,10 +520,6 @@ function audit(db, admin, app, { action, targetType, targetId = null, detail = {
   return writeAudit(db, { actorId: admin.id, app, action, targetType, targetId, detail: { ...detail, adminSource: admin.source ?? null } });
 }
 
-export function selfReviewBlocked(env = process.env) {
-  return /^(1|true|yes|on)$/i.test(String(env.THEME_REVIEW_NO_SELF_APPROVAL ?? "").trim());
-}
-
 function adminEvent({ submissionId = null, draftId = null, themeId = null, admin, action, detail = {} }) {
   return { submissionId, draftId, themeId, actorId: admin.id, actorKind: "admin", action, detail };
 }
@@ -540,6 +537,23 @@ function publicCheck(check) {
     snapshotHash: typeof check.snapshotHash === "string" ? check.snapshotHash : null,
     errors: Array.isArray(check.errors) ? check.errors.map(String).slice(0, 20) : [],
     mismatches: Array.isArray(check.mismatches) ? check.mismatches.map(String).slice(0, 40) : [],
+  };
+}
+
+function publicOperation(value) {
+  if (!isPlain(value)) return null;
+  const text = (item, max = 64) => (typeof item === "string" ? item.slice(0, max) : null);
+  return {
+    kind: text(value.kind, 16),
+    result: text(value.result, 32),
+    code: text(value.code, 40),
+    message: text(value.message, 300),
+    startedAt: text(value.startedAt, 40),
+    finishedAt: text(value.finishedAt, 40),
+    headSha: text(value.headSha, 40),
+    mergeCommitSha: text(value.mergeCommitSha, 40),
+    checks: text(value.checks, 32),
+    review: text(value.review, 40),
   };
 }
 
@@ -574,7 +588,9 @@ export function adminSubmission(row) {
       nearestPremium: publicNearest(validation.nearestPremium),
       outsideFiles: isPlain(validation.prFiles) && Array.isArray(validation.prFiles.outside) ? validation.prFiles.outside.map(String).slice(0, 20) : [],
     },
+    headSha: SHA.test(String(row.headSha)) ? row.headSha : null,
     headChanged: validation.headChanged === true,
+    operation: publicOperation(validation.operation),
     lastSyncAt: row.lastSyncAt ?? null,
     lastError: row.lastError ?? null,
     reviewNote: row.reviewNote ?? null,
@@ -644,7 +660,23 @@ function previousDefinition(row) {
   return themeFromData(row.data);
 }
 
-export async function submissionDetail(prisma, id) {
+export function checksSummary(runs) {
+  const relevant = (Array.isArray(runs) ? runs : []).filter((run) => run?.name === REQUIRED_CHECK);
+  if (!relevant.length) return "missing";
+  if (relevant.some((run) => run.status !== "completed")) return "pending";
+  return relevant.every((run) => run.conclusion === "success") ? "success" : "failure";
+}
+
+async function liveChecks(row, reader, repo) {
+  if (!reader?.checkRuns || !repo || !SHA.test(String(row.headSha)) || !MERGE_FROM.includes(row.status)) return null;
+  try {
+    return checksSummary(await reader.checkRuns(repo, row.headSha));
+  } catch {
+    return "unknown";
+  }
+}
+
+export async function submissionDetail(prisma, id, { mergeConfigured = false, reader = null, repo = null, now = new Date() } = {}) {
   const row = await prisma.themeSubmission.findUnique({ where: { id }, select: ADMIN_SUBMISSION_SELECT });
   if (!row) return null;
   const [events, previous, slug] = await Promise.all([
@@ -667,8 +699,15 @@ export async function submissionDetail(prisma, id) {
       mode: readiness.mode,
       problems: readiness.problems.map(({ code, message, mismatches }) => ({ code, message, mismatches: mismatches ?? [] })),
       snapshotHash: readiness.hash,
-      manualAvailable: readiness.manualAvailable,
     },
+    approveMerge: {
+      available: MERGE_FROM.includes(row.status) || staleLock(row, "merging", now),
+      configured: mergeConfigured,
+      headSha: SHA.test(String(row.headSha)) ? row.headSha : null,
+      snapshotHash: current.ok ? current.hash : null,
+      checks: await liveChecks(row, reader, repo),
+    },
+    retryPublish: PUBLISH_FROM.includes(row.status) || staleLock(row, "publishing", now),
     previewPath: `/shop/theme-preview/submission/${row.id}`,
   };
 }
@@ -773,25 +812,293 @@ async function refreshSubmission({ prisma, admin, app, row, reader, repo, now })
   return reloadSubmission(prisma, row.id);
 }
 
-async function publishSubmission({ prisma, admin, app, row, input, now }) {
+function staleLock(row, status, now = new Date()) {
+  if (row?.status !== status) return false;
+  const since = row.updatedAt instanceof Date ? row.updatedAt : new Date(row.updatedAt ?? 0);
+  return Number.isFinite(since.getTime()) && now.getTime() - since.getTime() >= OPERATION_LOCK_MS;
+}
+
+function claimWhere(row, statuses, lockStatus, now) {
+  if (staleLock(row, lockStatus, now)) return { id: row.id, status: lockStatus, updatedAt: row.updatedAt };
+  return statuses.includes(row.status) ? { id: row.id, status: row.status } : null;
+}
+
+const sameRepo = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
+
+class MergeStop extends Error {
+  constructor(status, code, message, extra = {}) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.extra = extra;
+  }
+}
+
+const GITHUB_STATUS = { rate_limited: 429, network: 502, upstream: 502, not_found: 502, unauthorized: 503, forbidden: 503, app_missing: 503, app_access: 503, app_permissions: 503, invalid: 400 };
+
+function githubStop(error, fallback = "github_error") {
+  if (error instanceof MergeStop) return error;
+  const code = typeof error?.code === "string" ? error.code : fallback;
+  return new MergeStop(GITHUB_STATUS[code] ?? 502, code === "network" || code === "upstream" ? fallback : code, String(error?.message ?? "GitHub could not be reached").slice(0, 300));
+}
+
+function operationRecord(kind, admin, now, extra = {}) {
+  return { kind, by: admin.id, startedAt: now.toISOString(), ...extra };
+}
+
+async function recordOperation(prisma, row, { status, from, operation, data = {}, event, eventDetail = {}, admin, app, auditAction, auditDetail }) {
+  const current = await prisma.themeSubmission.findUnique({ where: { id: row.id }, select: { validation: true } });
+  const validation = isPlain(current?.validation) ? { ...current.validation } : {};
+  validation.operation = operation;
+  await prisma.$transaction(async (tx) => {
+    const where = from ? { id: row.id, status: from } : { id: row.id };
+    await tx.themeSubmission.updateMany({ where, data: { ...data, ...(status ? { status } : {}), validation } });
+    if (event) await tx.themeEvent.create({ data: adminEvent({ submissionId: row.id, draftId: row.draftId, admin, action: event, detail: eventDetail }) });
+    await audit(tx, admin, app, { action: auditAction, targetType: "theme_submission", targetId: row.id, detail: auditDetail });
+  });
+}
+
+async function verifyPull({ row, pull, repo, previous }) {
+  if (!isPlain(pull)) throw new MergeStop(502, "github_error", "GitHub returned an unreadable pull request");
+  if (pull.number !== row.prNumber || !sameRepo(pull.base?.repo?.full_name, repo)) {
+    throw new MergeStop(409, "pr_mismatch", "The pull request is not in the themes repository this panel manages");
+  }
+  const defaultBranch = typeof pull.base?.repo?.default_branch === "string" ? pull.base.repo.default_branch : "main";
+  if (pull.base?.ref !== defaultBranch) throw new MergeStop(409, "pr_mismatch", `The pull request does not target ${defaultBranch}`);
+  if ((row.forkFullName && !sameRepo(pull.head?.repo?.full_name, row.forkFullName)) || (row.branch && pull.head?.ref !== row.branch)) {
+    throw new MergeStop(409, "pr_mismatch", "The pull request does not come from this submission's branch");
+  }
+  const merged = pull.merged === true || Boolean(pull.merged_at);
+  if (merged) {
+    const ours = isPlain(previous) && previous.kind === "merge" && previous.headSha === pull.head?.sha;
+    if (!ours) throw new MergeStop(409, "already_merged", "The pull request was already merged on GitHub. Refresh from GitHub, then use Retry publish.");
+    return { merged: true, defaultBranch };
+  }
+  if (pull.state !== "open") throw new MergeStop(409, "pr_closed", "The pull request is closed on GitHub");
+  return { merged: false, defaultBranch };
+}
+
+async function mergeChecks({ row, pull, input, writer, reader, current, defaultBranch }) {
+  const validation = isPlain(row.validation) ? row.validation : {};
+  const head = pull.head?.sha;
+  const submitted = validation.submittedHeadSha ?? row.headSha;
+  if (head !== input.headSha || validation.headChanged === true || (submitted && head !== submitted)) {
+    throw new MergeStop(409, "head_changed", "The pull request has commits you did not review. Refresh from GitHub and review it again.");
+  }
+  const files = pullFilesCheck(await writer.listPullFiles(row.prNumber), row.slug);
+  if (files.outside.length) throw new MergeStop(409, "outside_files", `The pull request changes files outside themes/${row.slug}/`, { mismatches: files.outside });
+  let proposed;
+  try {
+    proposed = await readMergedTheme({ reader, repo: row.forkFullName, commit: head, slug: row.slug });
+  } catch (error) {
+    throw new MergeStop(502, "content_unreadable", String(error?.message ?? "The pull request files could not be read").slice(0, 300));
+  }
+  if (proposed.status !== "ok") throw new MergeStop(409, "content_invalid", proposed.errors?.[0] ?? "The pull request files are not a valid theme");
+  if (proposed.hash !== current.hash) throw new MergeStop(409, "content_mismatch", "The pull request files differ from the snapshot you reviewed");
+  const checks = checksSummary(await writer.checkRuns(head));
+  if (checks === "missing") {
+    throw new MergeStop(409, "checks_missing", "GitHub Actions validate has not run on this commit. For a first-time contributor, approve the workflow run on GitHub first.");
+  }
+  if (checks === "pending") throw new MergeStop(409, "checks_pending", "GitHub Actions validate is still running. Try again when it finishes.");
+  if (checks !== "success") throw new MergeStop(409, "checks_failed", "GitHub Actions validate failed on this pull request");
+  if (pull.mergeable === null || pull.mergeable === undefined) throw new MergeStop(409, "mergeability_pending", "GitHub is still checking whether the pull request can be merged. Try again in a few seconds.");
+  if (pull.mergeable === false || pull.mergeable_state === "dirty") throw new MergeStop(409, "conflict", "The pull request has merge conflicts with the main branch");
+  if (pull.mergeable_state === "behind") throw new MergeStop(409, "branch_behind", "The pull request branch is behind the main branch. Update the branch on GitHub first.");
+  const main = await writer.branchHead(defaultBranch);
+  const compared = await writer.compare(main, head);
+  if (!Number.isFinite(compared.behindBy)) throw new MergeStop(502, "branch_unchecked", "GitHub did not say whether the branch is up to date");
+  if (compared.behindBy > 0) throw new MergeStop(409, "branch_behind", "The pull request branch is behind the main branch. Update the branch on GitHub first.");
+  return head;
+}
+
+async function approveAndMerge({ prisma, admin, app, row, input, reader, writer, repo, now }) {
+  const where = claimWhere(row, MERGE_FROM, "merging", now);
+  const refuse = async (status, code, message) => {
+    await audit(prisma, admin, app, { action: "submission_approve_merge_refused", targetType: "theme_submission", targetId: row.id, detail: { code, status: row.status, prNumber: row.prNumber ?? null, at: now.toISOString() } });
+    return failure(status, message, { code });
+  };
+  if (!where) {
+    if (row.status === "merging") return refuse(409, "in_progress", "Approve & Merge is already running for this submission");
+    if (["merged", "publishing", "publish_failed", "published"].includes(row.status)) return refuse(409, "already_merged", "This submission is already merged. It is never merged twice.");
+    return refuse(409, "status", `A submission that is ${row.status.replace("_", " ")} cannot be approved`);
+  }
+  const current = canonicalTheme(row.snapshot);
+  if (!current.ok) return refuse(422, "invalid_snapshot", "The snapshot no longer passes validation");
+  if (current.hash !== input.snapshotHash) return refuse(409, "snapshot_changed", "The submission changed after you opened it. Reload and review it again.");
+  if (!row.prNumber) return refuse(409, "no_pull", "This submission has no pull request");
+  if (!repo || !reader) return refuse(503, "repo_config", "The themes repository is not configured");
+  if (!writer) {
+    return refuse(503, "app_missing", "The GitHub App for theme merges is not configured. Set THEME_GITHUB_APP_ID, THEME_GITHUB_APP_INSTALLATION_ID and THEME_GITHUB_APP_PRIVATE_KEY.");
+  }
+
+  const previous = isPlain(row.validation) ? row.validation.operation : null;
+  const started = operationRecord("merge", admin, now, { headSha: input.headSha, snapshotHash: input.snapshotHash, result: "running" });
+  const validation = isPlain(row.validation) ? { ...row.validation, operation: started } : { operation: started };
+  const claimed = await prisma.themeSubmission.updateMany({ where, data: { status: "merging", reviewedBy: admin.id, reviewedAt: now, lastError: null, validation } });
+  if (!claimed.count) return refuse(409, "in_progress", "Approve & Merge is already running for this submission");
+  await prisma.themeEvent.create({ data: adminEvent({ submissionId: row.id, draftId: row.draftId, admin, action: "merge_started", detail: { prNumber: row.prNumber, headSha: input.headSha } }) });
+
+  let pull;
+  let review = "skipped";
+  let mergeSha = null;
+  try {
+    try {
+      pull = await writer.getPull(row.prNumber);
+    } catch (error) {
+      throw githubStop(error);
+    }
+    const state = await verifyPull({ row, pull, repo, previous });
+    if (!state.merged) {
+      let head;
+      try {
+        head = await mergeChecks({ row, pull, input, writer, reader, current, defaultBranch: state.defaultBranch });
+      } catch (error) {
+        throw githubStop(error);
+      }
+      try {
+        await writer.approve(row.prNumber, head, `Approved in quickshop Themes Admin. Snapshot ${current.hash.slice(0, 12)}.`);
+        review = "approved";
+      } catch (error) {
+        review = `review_${String(error?.code ?? "error").slice(0, 30)}`;
+      }
+      try {
+        const result = await writer.merge(row.prNumber, { sha: head, title: `Add theme ${row.slug} (#${row.prNumber})` });
+        if (result?.merged === true && SHA.test(String(result.sha))) mergeSha = result.sha;
+      } catch (error) {
+        let after = null;
+        try {
+          after = await writer.getPull(row.prNumber);
+        } catch {
+          after = null;
+        }
+        if (!(after && (after.merged === true || after.merged_at) && after.head?.sha === head)) {
+          const code = error?.code === "not_mergeable" ? "merge_refused" : error?.code === "conflict" ? "head_changed" : error?.code;
+          throw githubStop(Object.assign(error, { code }), "merge_error");
+        }
+        pull = after;
+      }
+    }
+    let confirmed = null;
+    try {
+      confirmed = await writer.getPull(row.prNumber);
+    } catch {
+      confirmed = null;
+    }
+    const summary = confirmed ? pullSummary(confirmed) : null;
+    if (summary && summary.prState !== "merged") throw new MergeStop(502, "merge_unconfirmed", "GitHub does not show the pull request as merged");
+    mergeSha = summary?.mergeCommitSha ?? mergeSha ?? pullSummary(pull).mergeCommitSha;
+    if (!mergeSha) throw new MergeStop(502, "merge_unconfirmed", "GitHub did not return the merge commit");
+    const merged = {
+      prState: "merged",
+      prMergedAt: summary?.prMergedAt ?? now,
+      mergeCommitSha: mergeSha,
+      headSha: input.headSha,
+      lastSyncAt: now,
+      lastError: null,
+    };
+    const operation = { ...started, result: "merged", review, checks: "success", mergeCommitSha: mergeSha, finishedAt: new Date().toISOString() };
+    await recordOperation(prisma, row, {
+      status: "merged",
+      from: "merging",
+      operation,
+      data: merged,
+      event: "merged",
+      eventDetail: { prNumber: row.prNumber, mergeCommitSha: mergeSha, method: "squash" },
+      admin,
+      app,
+      auditAction: "submission_approve_merge",
+      auditDetail: { result: "merged", prNumber: row.prNumber, headSha: input.headSha, mergeCommitSha: mergeSha, review, snapshotHash: current.hash, at: now.toISOString() },
+    });
+  } catch (error) {
+    const stop = githubStop(error, "merge_error");
+    const operation = { ...started, result: "failed", code: stop.code, message: stop.message, review, finishedAt: new Date().toISOString() };
+    await recordOperation(prisma, row, {
+      status: "merge_failed",
+      from: "merging",
+      operation,
+      data: { lastError: stop.message.slice(0, 500), lastSyncAt: now },
+      event: "merge_failed",
+      eventDetail: { code: stop.code },
+      admin,
+      app,
+      auditAction: "submission_approve_merge",
+      auditDetail: { result: "failed", code: stop.code, prNumber: row.prNumber, headSha: input.headSha, at: now.toISOString() },
+    });
+    return failure(stop.status, stop.message, { code: stop.code, ...stop.extra });
+  }
+  const fresh = await prisma.themeSubmission.findUnique({ where: { id: row.id }, select: ADMIN_SUBMISSION_SELECT });
+  return publishSubmission({ prisma, admin, app, row: fresh, reader, repo, now, afterMerge: true });
+}
+
+async function publishSubmission({ prisma, admin, app, row, reader, repo, now, afterMerge = false }) {
+  const where = claimWhere(row, PUBLISH_FROM, "publishing", now);
+  if (!where) {
+    await audit(prisma, admin, app, { action: "submission_publish_refused", targetType: "theme_submission", targetId: row.id, detail: { problems: ["status"], status: row.status, at: now.toISOString() } });
+    if (row.status === "publishing") return failure(409, "Publishing is already running for this submission", { code: "in_progress" });
+    return failure(409, `A submission that is ${row.status.replace("_", " ")} cannot be published`, { code: "status" });
+  }
+  const started = operationRecord("publish", admin, now, { result: "running", afterMerge });
+  const validation = isPlain(row.validation) ? { ...row.validation, operation: started } : { operation: started };
+  const claimed = await prisma.themeSubmission.updateMany({ where, data: { status: "publishing", validation } });
+  if (!claimed.count) return failure(409, "Publishing is already running for this submission", { code: "in_progress" });
+  const back = PUBLISH_FROM.includes(row.status) ? row.status : "merged";
+
+  const stop = async (status, code, message, { failedStatus = "publish_failed", extra = {} } = {}) => {
+    const operation = { ...started, result: "failed", code, message, finishedAt: new Date().toISOString() };
+    await recordOperation(prisma, row, {
+      status: failedStatus,
+      from: "publishing",
+      operation,
+      data: { lastError: message.slice(0, 500) },
+      event: "publish_failed",
+      eventDetail: { code },
+      admin,
+      app,
+      auditAction: "submission_publish",
+      auditDetail: { result: "failed", code, prNumber: row.prNumber ?? null, mergeCommitSha: row.mergeCommitSha ?? null, at: now.toISOString() },
+    });
+    return failure(status, message, { code, merged: failedStatus === "publish_failed", ...extra });
+  };
+
+  if (!reader || !repo) return stop(503, "repo_config", "The themes repository is not configured");
+  let state = row;
+  if (row.prState !== "merged" || !SHA.test(String(row.mergeCommitSha))) {
+    let pull;
+    try {
+      pull = await reader.getPull(repo, row.prNumber);
+    } catch (error) {
+      return stop(502, "github_error", String(error?.message ?? "GitHub could not be reached").slice(0, 300), { failedStatus: back });
+    }
+    const summary = pullSummary(pull);
+    if (summary.prState !== "merged" || !summary.mergeCommitSha) {
+      return stop(409, "not_merged", "The pull request is not merged, so the theme cannot be published", { failedStatus: back === "publish_failed" ? "merge_failed" : back });
+    }
+    state = { ...row, prState: "merged", prMergedAt: summary.prMergedAt, mergeCommitSha: summary.mergeCommitSha };
+    await prisma.themeSubmission.updateMany({ where: { id: row.id, status: "publishing" }, data: { prState: "merged", prMergedAt: summary.prMergedAt, mergeCommitSha: summary.mergeCommitSha, lastSyncAt: now } });
+  }
+
+  const check = await checkMergedContent({ submission: state, reader, repo, now });
+  await prisma.themeSubmission.updateMany({ where: { id: row.id, status: "publishing" }, data: { contentCheck: check } });
+  state = { ...state, contentCheck: check, status: "publishing" };
+  if (check.status !== "match") {
+    const message =
+      check.status === "mismatch"
+        ? "The merged files differ from the approved snapshot, so the theme was not published"
+        : `The merged files could not be verified yet (${check.errors?.[0] ?? check.status}). The pull request stays merged; use Retry publish.`;
+    return stop(check.status === "mismatch" || check.status === "invalid" ? 409 : 502, `content_${check.status}`, message);
+  }
+
   const [slug, existing] = await Promise.all([
     prisma.themeSlug.findUnique({ where: { slug: row.slug }, select: { ownerId: true } }),
     prisma.theme.findUnique({ where: { id: row.slug }, select: ADMIN_THEME_SELECT }),
   ]);
-  const ready = publishReadiness(row, { slugOwnerId: slug?.ownerId ?? null, existing, input });
+  const ready = publishReadiness(state, { slugOwnerId: slug?.ownerId ?? null, existing, statuses: ["publishing"] });
   if (!ready.ok) {
     const first = ready.problems[0];
-    await audit(prisma, admin, app, {
-      action: "submission_publish_refused",
-      targetType: "theme_submission",
-      targetId: row.id,
-      detail: { problems: ready.problems.map(({ code }) => code), confirmManual: input.confirmManual === true },
-    });
-    return failure(first.code === "invalid" ? 422 : 409, first.message, { problems: ready.problems.map(({ code, message }) => ({ code, message })) });
+    return stop(first.code === "invalid" ? 422 : 409, first.code, first.message, { extra: { problems: ready.problems.map(({ code, message }) => ({ code, message })) } });
   }
   const theme = ready.theme;
-  const extra = { submissionId: row.id, publishMode: ready.mode, snapshotHash: ready.hash };
-  if (ready.mode === "merged") extra.commit = row.mergeCommitSha;
+  const extra = { submissionId: row.id, publishMode: ready.mode, snapshotHash: ready.hash, commit: state.mergeCommitSha };
   const fields = {
     name: theme.meta.name || row.slug,
     author: theme.meta.author ?? null,
@@ -805,10 +1112,13 @@ async function publishSubmission({ prisma, admin, app, row, input, now }) {
     publishedBy: admin.id,
     publishMode: ready.mode,
   };
+  const operation = { ...started, result: "published", mergeCommitSha: state.mergeCommitSha, finishedAt: new Date().toISOString() };
   const conflict = await commit(prisma, async (tx) => {
+    const current = await tx.themeSubmission.findUnique({ where: { id: row.id }, select: { validation: true } });
+    const stored = isPlain(current?.validation) ? { ...current.validation, operation } : { operation };
     const moved = await tx.themeSubmission.updateMany({
-      where: { id: row.id, status: "approved" },
-      data: { status: "published", publishMode: ready.mode, publishedAt: now, publishedBy: admin.id },
+      where: { id: row.id, status: "publishing" },
+      data: { status: "published", publishMode: ready.mode, publishedAt: now, publishedBy: admin.id, lastError: null, validation: stored },
     });
     if (!moved.count) throw new ReviewConflict("The submission changed while publishing. Reload and try again.");
     await tx.theme.upsert({
@@ -816,35 +1126,34 @@ async function publishSubmission({ prisma, admin, app, row, input, now }) {
       create: { id: row.slug, ...fields, visibility: "public", proOnly: false, createdAt: now },
       update: fields,
     });
+    const live = await tx.theme.findUnique({ where: { id: row.slug }, select: { submissionId: true, status: true, data: true } });
+    if (live?.submissionId !== row.id || live.status !== "published" || live.data?.snapshotHash !== ready.hash) {
+      throw new ReviewConflict("The published theme could not be confirmed in quickshop");
+    }
     if (row.draftId) await tx.themeDraft.updateMany({ where: { id: row.draftId, status: { in: LOCKED_DRAFT } }, data: { status: DRAFT_STATUS.published } });
-    const detail = { mode: ready.mode, snapshotHash: ready.hash, commit: extra.commit ?? null, version: fields.version, previousSubmissionId: existing?.submissionId ?? null };
+    const detail = { mode: ready.mode, snapshotHash: ready.hash, commit: state.mergeCommitSha, version: fields.version, previousSubmissionId: existing?.submissionId ?? null };
     await tx.themeEvent.create({ data: adminEvent({ submissionId: row.id, draftId: row.draftId, themeId: row.slug, admin, action: "published", detail }) });
-    await audit(tx, admin, app, { action: "submission_publish", targetType: "theme_submission", targetId: row.id, detail: { themeId: row.slug, ...detail } });
+    await audit(tx, admin, app, {
+      action: "submission_publish",
+      targetType: "theme_submission",
+      targetId: row.id,
+      detail: { result: "published", themeId: row.slug, prNumber: row.prNumber ?? null, afterMerge, at: now.toISOString(), ...detail },
+    });
   });
-  if (conflict) return conflict;
+  if (conflict) return stop(409, "publish_unconfirmed", conflict.message);
   return reloadSubmission(prisma, row.id);
 }
 
-export async function runSubmissionAction({ prisma, admin, app, id, input, reader = null, repo = null, now = new Date(), env = process.env }) {
+export async function runSubmissionAction({ prisma, admin, app, id, input, reader = null, writer = null, repo = null, now = new Date() }) {
   const row = await prisma.themeSubmission.findUnique({ where: { id }, select: ADMIN_SUBMISSION_SELECT });
   if (!row) return failure(404, "Submission not found");
   if (input.action === "refresh") return refreshSubmission({ prisma, admin, app, row, reader, repo, now });
+  if (input.action === "approve_merge") return approveAndMerge({ prisma, admin, app, row, input, reader, writer, repo, now });
+  if (input.action === "publish") return publishSubmission({ prisma, admin, app, row, reader, repo, now });
 
   const rule = SUBMISSION_TRANSITIONS[input.action];
   if (!rule.from.includes(row.status)) {
-    if (input.action === "publish") {
-      await audit(prisma, admin, app, { action: "submission_publish_refused", targetType: "theme_submission", targetId: row.id, detail: { problems: ["status"], status: row.status } });
-    }
     return failure(409, `A submission that is ${row.status.replace("_", " ")} cannot be moved with ${input.action.replace("_", " ")}`);
-  }
-  if ((input.action === "approve" || input.action === "publish") && row.ownerId === admin.id && selfReviewBlocked(env)) {
-    await audit(prisma, admin, app, { action: "submission_self_review_refused", targetType: "theme_submission", targetId: row.id, detail: { requested: input.action } });
-    return failure(403, "Another theme admin has to approve and publish your own submission");
-  }
-  if (input.action === "publish") return publishSubmission({ prisma, admin, app, row, input, now });
-  if (input.action === "approve") {
-    const current = canonicalTheme(row.snapshot);
-    if (!current.ok) return failure(422, "The snapshot no longer passes validation", { errors: [...current.errors, ...current.cssErrors] });
   }
 
   const data = { status: rule.to, reviewedBy: admin.id, reviewedAt: now };
@@ -924,7 +1233,7 @@ export async function runThemeAction({ prisma, admin, app, id, input }) {
 export const SLUG_ACTIONS = ["release_slug", "transfer_slug"];
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const USER_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const SLUG_BLOCKING = ["submitted", "in_review", "approved"];
+const SLUG_BLOCKING = ["submitted", "in_review", "approved", "merging", "merged", "merge_failed", "publishing", "publish_failed"];
 
 export function validSlug(slug) {
   return typeof slug === "string" && SLUG.test(slug);
