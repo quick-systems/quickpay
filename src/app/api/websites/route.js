@@ -4,6 +4,10 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { normaliseOrigin } from "@/lib/origin";
+import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
+
+const CLOSED = Symbol("closed");
+const TAKEN = Symbol("taken");
 
 export async function GET() {
   const session = await getSession();
@@ -32,25 +36,31 @@ export async function POST(request) {
   const domain = normaliseOrigin(body?.domain);
   if (!domain) return fail("Enter a valid website URL, for example https://shop.example.com");
 
-  const existing = await prisma.website.findUnique({ where: { domain }, select: { ownerId: true } });
-  if (existing) {
-    return fail(
-      existing.ownerId === session.user.id
-        ? "You have already added this website"
-        : "This website is already registered",
-      409
-    );
-  }
+  const userId = session.user.id;
+  const gate = await legalGate(userId, SELLER_DOCUMENTS);
+  if (gate) return gate;
 
-  const website = await prisma.website.create({
-    data: {
-      ownerId: session.user.id,
-      domain,
-      redirectUrl: body?.redirectUrl || null,
-      webhookSecret: `whsec_${crypto.randomBytes(24).toString("hex")}`,
-    },
-    select: { id: true, domain: true },
+  const website = await prisma.$transaction(async (tx) => {
+    const live = await tx.user.updateMany({
+      where: { id: userId, deletedAt: null, deletionRequestedAt: null },
+      data: { updatedAt: new Date() },
+    });
+    if (live.count === 0) return CLOSED;
+    const existing = await tx.website.findUnique({ where: { domain }, select: { ownerId: true } });
+    if (existing) return existing.ownerId === userId ? null : TAKEN;
+    return tx.website.create({
+      data: {
+        ownerId: userId,
+        domain,
+        redirectUrl: body?.redirectUrl || null,
+        webhookSecret: `whsec_${crypto.randomBytes(24).toString("hex")}`,
+      },
+      select: { id: true, domain: true },
+    });
   });
+  if (website === CLOSED) return fail("This account is being deleted", 409);
+  if (website === TAKEN) return fail("This website is already registered", 409);
+  if (!website) return fail("You have already added this website", 409);
 
   return ok({ website }, { status: 201 });
 }

@@ -15,7 +15,7 @@ export async function POST(request) {
     return Response.json({ error: true, message: "Body must be JSON" }, { status: 400 });
   }
 
-  const id = body?.pay_link_id;
+  const id = typeof body?.pay_link_id === "string" ? body.pay_link_id : null;
   if (typeof id !== "string" || !id) {
     return Response.json({ error: true, message: "pay_link_id required" }, { status: 400 });
   }

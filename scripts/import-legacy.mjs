@@ -3,6 +3,22 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import "dotenv/config";
 
+import { databaseConfig } from "../src/lib/database-config.mjs";
+import {
+  foldEmail,
+  guildPlan,
+  legacyOwnerId,
+  ownersByName,
+  rows as parseRows,
+  statements,
+  toOrigin,
+  validEmail,
+  validGuildId,
+  validUserId,
+  userPlan,
+  websitePlan,
+} from "./legacy-dump.mjs";
+
 const file = process.argv[2];
 const COMMIT = process.argv.includes("--commit");
 
@@ -13,119 +29,8 @@ if (!file) {
 
 const sql = readFileSync(file, "utf8");
 
-/* ------------------------------------------------------------ SQL parsing */
-
-/** Splits a VALUES blob into row tuples, respecting quotes and escapes. */
-function splitTuples(blob) {
-  const rows = [];
-  let depth = 0;
-  let cur = [];
-  let quote = null;
-  let esc = false;
-
-  for (const ch of blob) {
-    if (esc) {
-      cur.push(ch);
-      esc = false;
-      continue;
-    }
-    if (ch === "\\") {
-      cur.push(ch);
-      esc = true;
-      continue;
-    }
-    if (quote) {
-      cur.push(ch);
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === "'" || ch === '"') {
-      quote = ch;
-      cur.push(ch);
-      continue;
-    }
-    if (ch === "(") {
-      depth += 1;
-      if (depth === 1) {
-        cur = [];
-        continue;
-      }
-    }
-    if (ch === ")") {
-      depth -= 1;
-      if (depth === 0) {
-        rows.push(cur.join(""));
-        continue;
-      }
-    }
-    if (depth) cur.push(ch);
-  }
-  return rows;
-}
-
-/** Splits one tuple into its column values, unescaping as it goes. */
-function splitFields(row) {
-  const out = [];
-  let cur = [];
-  let quote = null;
-  let esc = false;
-
-  for (const ch of row) {
-    if (esc) {
-      // MySQL escapes \" \' \\ and \n inside quoted strings.
-      cur.push(ch === "n" ? "\n" : ch);
-      esc = false;
-      continue;
-    }
-    if (ch === "\\") {
-      esc = true;
-      continue;
-    }
-    if (quote) {
-      if (ch === quote) quote = null;
-      else cur.push(ch);
-      continue;
-    }
-    if (ch === "'" || ch === '"') {
-      quote = ch;
-      continue;
-    }
-    if (ch === ",") {
-      out.push(cur.join("").trim());
-      cur = [];
-      continue;
-    }
-    cur.push(ch);
-  }
-  out.push(cur.join("").trim());
-  return out;
-}
-
-function columns(table) {
-  const create = new RegExp("CREATE TABLE `?" + table + "`?\\s*\\(([\\s\\S]*?)\\n\\)", "m").exec(sql);
-  if (!create) return [];
-  return [...create[1].matchAll(/^\s*`([^`]+)`\s+[a-z]/gm)].map((m) => m[1]);
-}
-
-/** Every row of a table, as objects keyed by column name. */
-function rows(table) {
-  const cols = columns(table);
-  const out = [];
-  const re = new RegExp("INSERT INTO `?" + table + "`?[^;]*?VALUES\\s*([\\s\\S]*?);", "g");
-
-  for (const ins of sql.matchAll(re)) {
-    for (const tuple of splitTuples(ins[1])) {
-      const values = splitFields(tuple);
-      const row = {};
-      cols.forEach((c, i) => {
-        const v = values[i];
-        row[c] = v === "NULL" || v === undefined ? null : v;
-      });
-      out.push(row);
-    }
-  }
-  return out;
-}
+const dump = statements(sql);
+const rows = (table) => parseRows(dump, table);
 
 const json = (value) => {
   if (!value) return null;
@@ -136,7 +41,6 @@ const json = (value) => {
   }
 };
 
-/* ------------------------------------------------------------------ mapping */
 
 function mapNotifications(legacy) {
   if (!legacy) return null;
@@ -147,22 +51,9 @@ function mapNotifications(legacy) {
   };
 }
 
-/** The new code stores a full origin; the old site stored a bare hostname. */
-function toOrigin(domain) {
-  if (!domain) return null;
-  const trimmed = String(domain).trim();
-  if (!trimmed) return null;
-  try {
-    return new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`).origin;
-  } catch {
-    return null;
-  }
-}
-
-/* ------------------------------------------------------------------- import */
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaPg(databaseConfig(process.env.DATABASE_URL)),
 });
 
 const log = [];
@@ -171,6 +62,39 @@ const note = (line) => {
   console.log(line);
 };
 
+const skipped = new Map();
+const skip = (stage, reason, line) => {
+  const key = `${stage} ${reason}`;
+  skipped.set(key, (skipped.get(key) ?? 0) + 1);
+  note(line);
+};
+
+const SKIP_REASON = {
+  ambiguous: "several accounts in the new app share this email ignoring case; resolve by hand",
+  deleted: "this account was deleted in the new app; never restored",
+  taken: "the legacy id belongs to another account in the new app; resolve by hand",
+  maybe_deleted: "no account with this email exists and account deletions have run, so it may have been erased; not recreated",
+};
+
+async function usersByEmail(email) {
+  const folded = foldEmail(email);
+  if (!folded) return [];
+  return prisma.$queryRaw`
+    SELECT "id", "accountType", "name", "deletedAt", "deletionRequestedAt"
+    FROM "quicksystems"."users"
+    WHERE lower(btrim("email")) = ${folded}
+    LIMIT 2`;
+}
+
+async function deletionsExist() {
+  const found = await prisma.$queryRaw`
+    SELECT 1 AS "found" FROM "quicksystems"."account_deletions" WHERE "status" = 'completed' LIMIT 1`;
+  return found.length > 0;
+}
+
+let deletionsChecked = null;
+const erased = async () => (deletionsChecked ??= await deletionsExist());
+
 async function importUsers() {
   const legacy = rows("users");
   note(`\n=== users (${legacy.length} in dump) ===`);
@@ -178,22 +102,36 @@ async function importUsers() {
   let updated = 0;
 
   for (const u of legacy) {
-    if (!u.email) continue;
+    if (!u.email) {
+      skip("users", "no_email", `  SKIP    user id=${String(u.id).slice(0, 40)} - no email, so it cannot be matched to a sign-in`);
+      continue;
+    }
+    if (!validEmail(u.email) || !validUserId(u.id)) {
+      skip("users", "malformed", `  SKIP    user id=${String(u.id).slice(0, 40)} - id or email is malformed`);
+      continue;
+    }
 
-    const existing = await prisma.user.findUnique({
-      where: { email: u.email },
-      select: { id: true, accountType: true, name: true },
-    });
+    const matches = await usersByEmail(u.email);
+    const byId = matches.length
+      ? null
+      : await prisma.user.findUnique({ where: { id: u.id }, select: { id: true, deletedAt: true, deletionRequestedAt: true } });
+    const plan = userPlan(matches, byId, { deletionsExist: await erased() });
+    const existing = matches[0];
 
     const balance = Number(u.balance || 0);
     const sold = Number(u.products_sold || 0);
 
-    if (existing) {
+    if (SKIP_REASON[plan]) {
+      skip("users", plan, `  SKIP    user id=${u.id} - ${SKIP_REASON[plan]}`);
+      continue;
+    }
+
+    if (plan === "update") {
       note(`  update  ${u.email}  (keeps plan ${existing.accountType})`);
       updated += 1;
       if (COMMIT) {
-        await prisma.user.update({
-          where: { id: existing.id },
+        await prisma.user.updateMany({
+          where: { id: existing.id, deletedAt: null, deletionRequestedAt: null },
           data: {
             name: existing.name ?? u.name ?? null,
             balance,
@@ -208,7 +146,7 @@ async function importUsers() {
         await prisma.user.create({
           data: {
             id: u.id,
-            email: u.email,
+            email: foldEmail(u.email),
             name: u.name || null,
             image: u.avatar || null,
             accountType: String(u.account_type).toUpperCase() === "PRO" ? "PRO" : "BASIC",
@@ -230,9 +168,12 @@ async function importGuilds() {
 
   for (const g of legacy) {
     if (!g.guild_id) continue;
+    if (!validGuildId(g.guild_id)) {
+      skip("guilds", "malformed", `  SKIP    guild ${String(g.guild_id).slice(0, 40)} - not a Discord id`);
+      continue;
+    }
 
     const conf = json(g.webhook_notifications);
-    // One legacy row spells it "webhhok_url". Read both rather than losing it.
     const webhookUrl = conf?.webhook_url || conf?.webhhok_url || null;
     const sd = stripe.get(g.guild_id);
 
@@ -254,12 +195,22 @@ async function importGuilds() {
         ` notify=${data.notifyOnSale}${data.webhookUrl ? " +webhook" : ""}`,
     );
 
+    const existing = await prisma.guild.findUnique({ where: { id: g.guild_id }, select: { id: true, name: true } });
+    const plan = guildPlan(existing);
+    if (plan === "keep") {
+      skip("guilds", "exists", `  SKIP    ${g.guild_id} - already set up in the new app; its settings are newer than the dump`);
+      continue;
+    }
+    if (plan === "fill") {
+      note(`  fill    ${g.guild_id}  name only; every other setting in the new app is kept`);
+      if (COMMIT && data.name) {
+        await prisma.guild.updateMany({ where: { id: g.guild_id, name: null }, data: { name: data.name } });
+      }
+      continue;
+    }
+
     if (COMMIT) {
-      await prisma.guild.upsert({
-        where: { id: g.guild_id },
-        update: data,
-        create: { id: g.guild_id, ...data },
-      });
+      await prisma.guild.createMany({ data: [{ id: g.guild_id, ...data }], skipDuplicates: true });
     }
   }
   note("  -> owners left unset; each is claimed when its owner re-adds the bot");
@@ -267,8 +218,7 @@ async function importGuilds() {
 
 async function importWebsites() {
   const legacy = rows("websites");
-  const byName = new Map();
-  for (const u of rows("users")) if (u.name) byName.set(u.name, u.email);
+  const ownerOf = ownersByName(rows("users"));
 
   note(`\n=== websites (${legacy.length} in dump) ===`);
   const orphanedButtons = [];
@@ -276,17 +226,45 @@ async function importWebsites() {
   for (const w of legacy) {
     const origin = toOrigin(w.domain);
     if (!origin) {
-      note(`  SKIP    id=${w.id} - domain "${w.domain}" is not parseable`);
+      skip("websites", "malformed", `  SKIP    id=${String(w.id).slice(0, 40)} - domain "${String(w.domain).slice(0, 80)}" is not parseable`);
       continue;
     }
 
-    const email = byName.get(w.owner_name);
-    const owner = email
-      ? await prisma.user.findUnique({ where: { email }, select: { id: true } })
-      : null;
+    const { email, ambiguous } = ownerOf(w.owner_name, legacyOwnerId(w));
+    if (ambiguous) {
+      skip("websites", "ambiguous", `  SKIP    ${origin} - several legacy users are named "${w.owner_name}"; assign it by hand`);
+      continue;
+    }
+    const owners = email ? await usersByEmail(email) : [];
+    const owner = owners.length === 1 ? owners[0] : null;
 
+    if (owners.length > 1) {
+      skip("websites", "ambiguous", `  SKIP    ${origin} - several accounts share the owner's email ignoring case; assign it by hand`);
+      continue;
+    }
+    if (owner && (owner.deletedAt || owner.deletionRequestedAt)) {
+      skip("websites", "deleted", `  SKIP    ${origin} - its owner deleted their account; never restored`);
+      continue;
+    }
+    if (!owner && email && (await erased())) {
+      skip("websites", "maybe_deleted", `  SKIP    ${origin} - its owner has no account and account deletions have run, so it may have been erased; not recreated`);
+      continue;
+    }
     if (!owner) {
-      note(`  SKIP    ${origin} - owner "${w.owner_name}" not found; import users first`);
+      skip("websites", "no_owner", `  SKIP    ${origin} - owner "${w.owner_name}" not found; import users first`);
+      continue;
+    }
+
+    const all = await prisma.website.findMany({
+      select: { id: true, ownerId: true, domain: true, redirectUrl: true, subscriptionId: true },
+    });
+    const existing = all.find((row) => toOrigin(row.domain) === origin);
+    const plan = websitePlan(existing, owner.id);
+
+    if (plan === "conflict") {
+      note(
+        `  CONFLICT ${origin} - held by user ${existing.ownerId} in the new app, legacy owner ${email}; not changed, resolve by hand`,
+      );
       continue;
     }
 
@@ -297,21 +275,15 @@ async function importWebsites() {
       }
     }
 
-    const all = await prisma.website.findMany({
-      select: { id: true, domain: true, redirectUrl: true, subscriptionId: true },
-    });
-    const existing = all.find((row) => toOrigin(row.domain) === origin);
-
     const data = {
       ownerId: owner.id,
       domain: origin,
-      // Only fill gaps. A value set in the new app is newer than the dump.
       redirectUrl: existing?.redirectUrl ?? w.redirect_url ?? null,
       subscribed: w.has_subscribed === "1",
       subscriptionId: existing?.subscriptionId ?? w.subscription_id ?? null,
     };
 
-    if (existing) {
+    if (plan === "update") {
       const rename = existing.domain !== origin ? `  (normalising "${existing.domain}")` : "";
       note(`  update  ${origin}  owner=${email} sub=${data.subscribed}${rename}`);
       if (COMMIT) await prisma.website.update({ where: { id: existing.id }, data });
@@ -331,7 +303,6 @@ async function importWebsites() {
   }
 }
 
-/* ---------------------------------------------------------------------- run */
 
 console.log(COMMIT ? "MODE: COMMIT (writing)" : "MODE: DRY RUN (nothing written)");
 console.log(`source: ${file}`);
@@ -340,6 +311,9 @@ try {
   await importUsers();
   await importGuilds();
   await importWebsites();
+
+  const summary = [...skipped].map(([key, count]) => `${key} ${count}`).join(", ");
+  note(`\n=== skipped: ${summary || "nothing"} ===`);
 
   note("\n=== not imported, on purpose ===");
   note("  stripe_data.api_secret / websites.stripe_api_key");
@@ -351,7 +325,9 @@ try {
   note("    quickshop tables. Import them from that repo.");
 
   console.log(
-    COMMIT ? "\nDone. Re-run any time; it is idempotent." : "\nDry run only. Add --commit to write.",
+    COMMIT
+      ? "\nDone. A re-run skips rows already imported and never restores a deleted account."
+      : "\nDry run only. Add --commit to write.",
   );
 } finally {
   await prisma.$disconnect();

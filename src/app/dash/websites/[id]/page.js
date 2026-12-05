@@ -4,9 +4,28 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { getBaseUrl } from "@/lib/stripe";
+import { keptSales } from "@/lib/sales";
+import { comparePeriods, moneyByCurrency, periodWindows, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
+import { formatMoney } from "@/lib/currencies";
 import WebsiteButtons from "@/components/dash/WebsiteButtons";
 import WebsiteSettings from "@/components/dash/WebsiteSettings";
 import WebsiteWebhook from "@/components/dash/WebsiteWebhook";
+import { Notice } from "@/components/ui/controls";
+import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, primaryLinkClass } from "@/components/dash/ui";
+
+export const dynamic = "force-dynamic";
+
+async function loadWebsiteSales(userId, websiteId) {
+  const { previousStart, start } = periodWindows(Date.now(), TREND_DAYS);
+  const where = { ...keptSales(userId), websiteId, source: "WEBSITE" };
+  const group = (extra) =>
+    prisma.sale.groupBy({ by: ["currency"], where: { ...where, ...extra }, _sum: { amount: true }, _count: { _all: true } });
+  return Promise.all([
+    group({}),
+    group({ createdAt: { gte: start } }),
+    group({ createdAt: { gte: previousStart, lt: start } }),
+  ]);
+}
 
 export default async function WebsitePage({ params }) {
   const user = await requireUser();
@@ -28,47 +47,61 @@ export default async function WebsitePage({ params }) {
 
   if (!website) redirect("/dash/websites");
 
+  const [allTime, current, previous] = await loadWebsiteSales(user.id, website.id);
+
+  const period = comparePeriods(current, previous);
+  const primary = period[0] ?? null;
+  const earned = moneyByCurrency(allTime);
+  const sold = totalCount(earned);
   const buttons = website.buttons.map((button) => ({ ...button, price: Number(button.price) }));
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="font-mono text-xs tracking-[0.3em] text-[#b66dff]">WEBSITE</p>
-          <h1 className="mt-3 truncate text-3xl font-black text-white">{website.domain}</h1>
-        </div>
-        <Link
-          href="/dash/websites"
-          className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 duration-200 hover:border-[#b66dff]/40 hover:text-white"
-        >
-          All websites
-        </Link>
-      </div>
+      <PageHeader
+        back={{ href: "/dash/websites", label: "WEBSITES" }}
+        title={website.domain}
+        description={`${buttons.length} checkout button${buttons.length === 1 ? "" : "s"}`}
+        actions={
+          sold > 0 && (
+            <Link href="/dash/sales?source=website" className={linkButtonClass}>
+              Website sales
+            </Link>
+          )
+        }
+      />
 
       {!user.stripeAccountId && (
-        <Link
-          href="/dash/payouts"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#b66dff]/40 bg-[#0d0a12] p-6 duration-200 hover:border-[#b66dff]"
+        <Notice
+          tone="accent"
+          title="Connect Stripe before you embed"
+          action={
+            <Link href="/dash/payouts" className={primaryLinkClass}>
+              Set up payouts
+            </Link>
+          }
         >
-          <div>
-            <p className="font-bold text-white">Connect Stripe before you embed</p>
-            <p className="mt-1 text-sm font-medium text-white/50">
-              Buttons render as disabled until payments can reach your account.
-            </p>
-          </div>
-          <span className="text-sm font-bold text-[#b66dff]">Set up payouts</span>
-        </Link>
+          Buttons render as disabled until payments can reach your account.
+        </Notice>
       )}
+
+      <StatGrid label="Website numbers" columns={3}>
+        <StatCard label={`REVENUE, ${TREND_DAYS} DAYS`} trend={primary?.trend}>
+          {formatMoney(primary?.amount ?? 0, primary?.currency ?? buttons[0]?.currency ?? "PLN")}
+        </StatCard>
+        <StatCard label={`SALES, ${TREND_DAYS} DAYS`} trend={trend(totalCount(moneyByCurrency(current)), totalCount(moneyByCurrency(previous)))}>
+          {totalCount(moneyByCurrency(current))}
+        </StatCard>
+        <StatCard label="EARNED, ALL TIME" hint={`${sold} payment${sold === 1 ? "" : "s"} kept`}>
+          <MoneyLines lines={earned} empty={buttons[0]?.currency ?? "PLN"} />
+        </StatCard>
+      </StatGrid>
 
       <WebsiteButtons websiteId={website.id} buttons={buttons} origin={getBaseUrl()} />
 
-      <WebsiteSettings websiteId={website.id} initialDomain={website.domain} />
-
-      <WebsiteWebhook
-        websiteId={website.id}
-        initialUrl={website.webhookUrl || ""}
-        secret={website.webhookSecret || ""}
-      />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <WebsiteSettings websiteId={website.id} initialDomain={website.domain} />
+        <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={website.webhookSecret || ""} />
+      </div>
     </div>
   );
 }

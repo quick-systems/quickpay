@@ -5,14 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safeCallbackPath } from "@/lib/origin";
 
 export default function SignInClient() {
   const { data: session } = useSession();
   const router = useRouter();
   const params = useSearchParams();
   const error = params.get("error");
-  // Set by the middleware so a bounced visitor returns where they were going.
-  const callbackUrl = params.get("callbackUrl") || "/dash";
+  const callbackUrl = safeCallbackPath(params.get("callbackUrl"));
 
   useEffect(() => {
     if (session) router.push(callbackUrl);

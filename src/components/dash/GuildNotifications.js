@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ToastContext";
 
 const EVENTS = [
@@ -8,6 +9,7 @@ const EVENTS = [
   { key: "paymentFailed", label: "Failed payment", desc: "A payment was declined or errored." },
   { key: "checkoutStarted", label: "Checkout started", desc: "A customer opened checkout." },
   { key: "refund", label: "Refund issued", desc: "You refunded a payment." },
+  { key: "disputes", label: "Disputes", desc: "A buyer disputed a payment, or a dispute closed." },
 ];
 
 const DEFAULT_EVENTS = {
@@ -15,6 +17,7 @@ const DEFAULT_EVENTS = {
   paymentFailed: false,
   checkoutStarted: false,
   refund: false,
+  disputes: true,
 };
 
 function Switch({ on, onClick, disabled }) {
@@ -43,9 +46,11 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState(false);
   const { toast } = useToast();
+  const router = useRouter();
 
   const patch = async (body, successMsg) => {
     setBusy(true);
+    let saved = false;
     try {
       const response = await fetch(`/api/guilds/${guildId}`, {
         method: "PATCH",
@@ -53,18 +58,24 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
         body: JSON.stringify(body),
       });
       const data = await response.json();
-      if (data.error) toast("Couldn't save", data.message, { type: "error" });
-      else if (successMsg) toast(successMsg);
+      if (data.error) {
+        toast("Couldn't save", data.message, { type: "error" });
+      } else {
+        saved = true;
+        if (successMsg) toast(successMsg);
+        router.refresh();
+      }
     } catch {
       toast("Couldn't save", "Please try again.", { type: "error" });
     }
     setBusy(false);
+    return saved;
   };
 
-  const toggleMaster = () => {
+  const toggleMaster = async () => {
     const next = !enabled;
     setEnabled(next);
-    patch({ notifyOnSale: next }, next ? "Sale alerts on" : "Sale alerts off");
+    if (!(await patch({ notifyOnSale: next }, next ? "Sale alerts on" : "Sale alerts off"))) setEnabled(!next);
   };
 
   const toggleEvent = (key) => {

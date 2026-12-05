@@ -1,9 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { checkBotSecret } from "@/lib/bot-auth";
+import { guildSellerState } from "@/lib/guilds";
+import { codeStock } from "@/lib/product-codes";
 
 export const dynamic = "force-dynamic";
 
-/** Products the bot can offer in a guild. GET /api/bot/products?guild_id=... */
 export async function GET(request) {
   if (!checkBotSecret(request)) {
     return Response.json({ error: true, message: "Unauthorized" }, { status: 401 });
@@ -15,23 +16,41 @@ export async function GET(request) {
   const guild = await prisma.guild.findUnique({
     where: { id: guildId },
     select: {
-      owner: { select: { stripeAccountId: true } },
+      owner: { select: { stripeAccountId: true, deletedAt: true, deletionRequestedAt: true } },
       products: {
+        where: { active: true },
         orderBy: { createdAt: "asc" },
-        select: { id: true, name: true, price: true, currency: true },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          price: true,
+          currency: true,
+          useCodes: true,
+          grantRoleId: true,
+          roleDurationDays: true,
+        },
       },
     },
   });
 
+  const status = await guildSellerState(guild?.owner ?? null);
+  const products = guild?.products ?? [];
+  const stock = await codeStock(products.filter((p) => p.useCodes).map((p) => p.id));
+
   return Response.json({
     error: false,
-    // The seller must have connected Stripe before anything can be bought.
-    can_sell: Boolean(guild?.owner?.stripeAccountId),
-    products: (guild?.products ?? []).map((p) => ({
+    can_sell: status === "ready",
+    status,
+    products: products.map((p) => ({
       id: p.id,
       name: p.name,
+      description: p.description,
       price: Number(p.price),
       currency: p.currency,
+      grants_role: Boolean(p.grantRoleId),
+      role_duration_days: p.roleDurationDays,
+      stock: p.useCodes ? stock.get(p.id)?.available ?? 0 : null,
     })),
   });
 }

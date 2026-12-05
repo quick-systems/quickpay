@@ -2,8 +2,7 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { assertGuildManager } from "@/lib/guilds";
-import { isCurrency } from "@/lib/currencies";
-
+import { parseProductInput, PRODUCT_SELECT, serialiseProduct } from "@/lib/product-input";
 
 export async function POST(request, { params }) {
   const session = await getSession();
@@ -19,35 +18,20 @@ export async function POST(request, { params }) {
     return fail("Body must be JSON");
   }
 
-  const name = typeof body?.name === "string" ? body.name.trim() : "";
-  if (!name) return fail("Give the product a name");
-
-  const price = Number(body?.price);
-  if (!Number.isFinite(price) || price < 2) return fail("Price must be at least 2.00");
-
-  const currency = isCurrency(body?.currency) ? String(body.currency).toUpperCase() : "PLN";
-
-  const grantRoleId = typeof body?.grantRoleId === "string" ? body.grantRoleId.trim() || null : null;
-  const deliveryMessage =
-    typeof body?.deliveryMessage === "string" ? body.deliveryMessage.trim().slice(0, 1500) || null : null;
-  if (!grantRoleId && !deliveryMessage) {
-    return fail("Give the product a role to grant, a delivery message, or both");
-  }
-
-  const product = await prisma.guildProduct.create({
-    data: {
-      guildId: id,
-      name,
-      price,
-      currency,
-      grantRoleId,
-      deliveryMessage,
-    },
-    select: { id: true, name: true, price: true, currency: true, grantRoleId: true, deliveryMessage: true },
+  const guild = await prisma.guild.findUnique({
+    where: { id },
+    select: { id: true, roles: true, botRolePosition: true },
   });
 
-  // The first product is what makes a server actually usable.
+  const parsed = parseProductInput(body, guild);
+  if (parsed.error) return fail(parsed.error);
+
+  const product = await prisma.guildProduct.create({
+    data: { guildId: id, ...parsed.data },
+    select: PRODUCT_SELECT,
+  });
+
   await prisma.guild.update({ where: { id }, data: { setupCompleted: true } });
 
-  return ok({ product: { ...product, price: Number(product.price) } }, { status: 201 });
+  return ok({ product: serialiseProduct(product) }, { status: 201 });
 }

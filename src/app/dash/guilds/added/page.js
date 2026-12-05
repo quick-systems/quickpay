@@ -17,8 +17,8 @@ export default async function BotAdded({ searchParams }) {
 
   await prisma.guild.upsert({
     where: { id: guild.id },
-    update: { name: guild.name, botAdded: true, ownerId: user.id },
-    create: { id: guild.id, name: guild.name, botAdded: true, ownerId: user.id },
+    update: { name: guild.name, botAdded: true },
+    create: { id: guild.id, name: guild.name, botAdded: true },
   });
 
   redirect(`/dash/guilds/${guild.id}`);

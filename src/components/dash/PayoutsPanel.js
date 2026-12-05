@@ -1,30 +1,76 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { legalFetch } from "@/lib/legal-client";
 import { Skeleton } from "@/components/Skeleton";
+import { Badge, Button } from "@/components/ui/controls";
 import { useToast } from "@/components/ToastContext";
+import { payoutState } from "@/lib/dash-stats";
+
+const STATES = {
+  ready: {
+    title: "Connected",
+    badge: { tone: "success", label: "Ready to sell" },
+    body: "Payments go straight to your own Stripe account and Stripe pays out to your bank on its normal schedule.",
+  },
+  review: {
+    title: "In review",
+    badge: { tone: "accent", label: "Stripe is reviewing" },
+    body: "Your details are in and Stripe is reviewing them. This usually clears within a day and there is nothing more for you to do. Test mode accounts sometimes stay here until switched to live.",
+  },
+  incomplete: {
+    title: "Setup unfinished",
+    badge: { tone: "warning", label: "Action needed" },
+    body: "Stripe still needs a few details before it can accept payments or pay you out.",
+  },
+  disconnected: {
+    title: "Not connected",
+    badge: { tone: "warning", label: "Action needed" },
+    body: "Connect a Stripe account to start selling. quickpay never sees your card details or API keys.",
+  },
+  unconfigured: {
+    title: "Not available",
+    badge: { tone: "neutral", label: "Unavailable" },
+    body: "Payments are not configured on this instance yet.",
+  },
+};
 
 export default function PayoutsPanel() {
   const { toast } = useToast();
   const [status, setStatus] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const hasStatus = useRef(false);
 
-  const load = useCallback(() => fetch("/api/stripe/status")
-    .then((response) => {
-      if (!response.ok) throw new Error("Could not load Stripe status");
-      return response.json();
-    })
-    .then(setStatus)
-    .catch(() => setStatus({ configured: false, connected: false }))
-    .finally(() => setLoading(false)), []);
+  const load = useCallback(
+    () =>
+      fetch("/api/stripe/status", { cache: "no-store" })
+        .then(async (response) => {
+          const data = await response.json().catch(() => null);
+          if (!response.ok || !data || data.error) throw new Error("status");
+          return data;
+        })
+        .then((data) => {
+          hasStatus.current = true;
+          setStatus(data);
+          setFailed(false);
+        })
+        .catch(() => {
+          if (!hasStatus.current) setFailed(true);
+        })
+        .finally(() => setChecking(false)),
+    []
+  );
 
   useEffect(() => {
     load();
   }, [load]);
 
   useEffect(() => {
-    const onFocus = () => load();
+    const onFocus = () => {
+      if (document.visibilityState === "visible") load();
+    };
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onFocus);
 
@@ -50,108 +96,97 @@ export default function PayoutsPanel() {
     setBusy(true);
 
     try {
-      const response = await fetch(endpoint, { method: "POST" });
+      const response = await legalFetch(endpoint, { method: "POST" });
       const data = await response.json();
       if (data.url) {
         window.location.href = data.url;
         return;
       }
-      toast("Couldn't open Stripe", data.message || "Please try again.", { type: "error" });
+      toast("Could not open Stripe", data.message || "Try again in a moment.", { type: "error" });
     } catch {
-      toast("Couldn't open Stripe", "Please try again.", { type: "error" });
+      toast("Could not open Stripe", "Check your connection and try again.", { type: "error" });
     }
     setBusy(false);
   };
 
-  const connected = status?.connected;
-  const ready = status?.ready;
-  const pendingReview = status?.pendingReview;
+  const state = payoutState(status);
+  const meta = STATES[state];
+
+  if (failed && !status) {
+    return (
+      <section aria-labelledby="stripe-title" className="rounded-2xl border border-red-500/25 bg-[#0d0a12] p-6 sm:p-8">
+        <p className="font-mono text-[10px] tracking-[0.3em] text-white/45">STRIPE ACCOUNT</p>
+        <h2 id="stripe-title" className="mt-3 text-xl font-bold text-white">
+          Could not check your Stripe account
+        </h2>
+        <p className="mt-2 text-sm font-medium text-white/55" role="alert">
+          Stripe did not answer just now. Your account and payouts are not affected.
+        </p>
+        <Button
+          variant="secondary"
+          className="mt-6"
+          busy={checking}
+          onClick={() => {
+            setChecking(true);
+            load();
+          }}
+        >
+          {checking ? "Checking..." : "Try again"}
+        </Button>
+      </section>
+    );
+  }
 
   return (
-    <div
-      className={`rounded-2xl border bg-[#0d0a12] p-8 ${ready ? "border-[#b66dff]/40" : "border-white/10"}`}
+    <section
+      aria-labelledby="stripe-title"
+      aria-busy={state === "loading" || undefined}
+      className={`rounded-2xl border bg-[#0d0a12] p-6 transition-colors duration-300 sm:p-8 ${
+        state === "ready" ? "border-[#b66dff]/40" : state === "incomplete" || state === "disconnected" ? "border-amber-300/25" : "border-white/10"
+      }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">STRIPE ACCOUNT</p>
-          <h2 className="mt-3 text-xl font-bold text-white">
-            {loading
-              ? "Checking..."
-              : ready
-              ? "Connected"
-              : pendingReview
-              ? "In review"
-              : connected
-              ? "Setup unfinished"
-              : "Not connected"}
+          <p className="font-mono text-[10px] tracking-[0.3em] text-white/45">STRIPE ACCOUNT</p>
+          <h2 id="stripe-title" className="mt-3 text-xl font-bold text-white">
+            {meta ? meta.title : "Checking your account"}
           </h2>
         </div>
-
-        {!loading && status?.configured !== false && (
-          <span
-            className={`rounded-full border px-3 py-1 text-xs font-bold ${
-              ready || pendingReview ? "border-[#b66dff]/40 text-[#b66dff]" : "border-white/10 text-white/40"
-            }`}
-          >
-            {ready ? "Ready to sell" : pendingReview ? "Reviewing" : "Action needed"}
-          </span>
-        )}
+        {meta && <Badge tone={meta.badge.tone}>{meta.badge.label}</Badge>}
       </div>
 
-      {loading ? (
-        <div className="mt-6">
+      {state === "loading" ? (
+        <div className="mt-5" aria-hidden="true">
           <Skeleton className="h-4 w-3/4 rounded" />
           <Skeleton className="mt-3 h-4 w-1/2 rounded" />
           <Skeleton className="mt-6 h-11 w-40 rounded-xl" />
         </div>
-      ) : status?.configured === false ? (
-        <p className="mt-6 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white/50">
-          Payments are not configured on this instance yet.
-        </p>
       ) : (
         <>
-          <p className="mt-6 text-sm font-medium text-white/50">
-            {ready
-              ? "Payments go straight to your own Stripe account and Stripe pays out to your bank on its normal schedule."
-              : pendingReview
-              ? "Your details are in and Stripe is reviewing them. This usually clears within a day, and there is nothing more for you to do. Test-mode accounts sometimes stay here until switched to live."
-              : connected
-              ? "Stripe still needs a few details before it can accept payments or pay you out."
-              : "Connect a Stripe account to start selling. quickpay never sees your card details or API keys."}
-          </p>
+          <p className="mt-3 max-w-2xl text-sm font-medium text-white/55">{meta.body}</p>
 
-          {connected && !ready && !pendingReview && status?.requirementsCount > 0 && (
-            <p className="mt-3 text-xs font-medium text-white/30">
+          {state === "incomplete" && status?.requirementsCount > 0 && (
+            <p className="mt-3 text-xs font-medium text-amber-200/80">
               {status.requirementsCount} item{status.requirementsCount === 1 ? "" : "s"} still required by Stripe.
             </p>
           )}
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            {/* The onboarding button only appears when there is actually
-                something to do. Once ready (or while Stripe reviews), sending
-                the seller back through onboarding just loops them out and back. */}
-            {!ready && !pendingReview && (
-              <button
-                onClick={() => open("/api/stripe/connect")}
-                disabled={busy}
-                className="cursor-pointer rounded-xl bg-[#611aa8] px-6 py-3 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {connected ? "Finish Stripe setup" : "Connect Stripe"}
-              </button>
-            )}
-
-            {connected && (
-              <button
-                onClick={() => open("/api/stripe/dashboard")}
-                disabled={busy}
-                className="cursor-pointer rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-bold text-white/80 duration-200 hover:border-[#b66dff]/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Stripe dashboard
-              </button>
-            )}
-          </div>
+          {state !== "unconfigured" && (
+            <div className="mt-6 flex flex-wrap gap-3">
+              {(state === "incomplete" || state === "disconnected") && (
+                <Button variant="primary" busy={busy} onClick={() => open("/api/stripe/connect")}>
+                  {state === "incomplete" ? "Finish Stripe setup" : "Connect Stripe"}
+                </Button>
+              )}
+              {status?.connected && (
+                <Button variant="secondary" disabled={busy} onClick={() => open("/api/stripe/dashboard")}>
+                  Open Stripe dashboard
+                </Button>
+              )}
+            </div>
+          )}
         </>
       )}
-    </div>
+    </section>
   );
 }
