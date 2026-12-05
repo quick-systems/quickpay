@@ -3,6 +3,12 @@ import { open } from "@/lib/secret-box";
 const GRANT_API = "https://api.github.com/applications";
 const ROW_SELECT = { userId: true, tokenCiphertext: true, tokenIv: true, tokenTag: true, keyVersion: true, revokedAt: true };
 
+const REVOKED = new Set([204, 404, 422]);
+const RETRY_DELAYS_MS = [200, 800];
+
+const transient = (status) => status === 429 || status >= 500;
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export const GITHUB_REVOKE_ENV = ["GITHUB_OAUTH_CLIENT_ID", "GITHUB_OAUTH_CLIENT_SECRET", "THEME_TOKEN_KEY", "THEME_TOKEN_KEY_PREVIOUS"];
 
 export function revokeCredentials(env = process.env) {
@@ -19,9 +25,9 @@ export function openGithubToken(row, env = process.env) {
   );
 }
 
-export async function revokeGithubToken(accessToken, { env = process.env, fetchImpl } = {}) {
+async function grantStatus(accessToken, { env = process.env, fetchImpl } = {}) {
   const credentials = revokeCredentials(env);
-  if (!credentials || typeof accessToken !== "string" || !accessToken) return false;
+  if (!credentials || typeof accessToken !== "string" || !accessToken) return null;
   const send = fetchImpl ?? fetch;
   const res = await send(`${GRANT_API}/${encodeURIComponent(credentials.clientId)}/grant`, {
     method: "DELETE",
@@ -36,7 +42,11 @@ export async function revokeGithubToken(accessToken, { env = process.env, fetchI
     redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
-  return res.status === 204 || res.status === 404 || res.status === 422;
+  return res.status;
+}
+
+export async function revokeGithubToken(accessToken, options = {}) {
+  return REVOKED.has(await grantStatus(accessToken, options));
 }
 
 export async function prepareGithubRevoke(prisma, userId, env = process.env) {
@@ -54,10 +64,21 @@ export async function prepareGithubRevoke(prisma, userId, env = process.env) {
 
 export async function finishGithubRevoke(pending, options = {}) {
   if (pending?.status !== "pending") return pending?.status ?? "none";
-  try {
-    return (await revokeGithubToken(pending.token, options)) ? "revoked" : "failed";
-  } catch (error) {
-    console.error(`GitHub grant revoke after deletion failed: ${error?.name ?? "error"}`);
-    return "failed";
+  const delays = options.retryDelays ?? RETRY_DELAYS_MS;
+  let failure = "error";
+  let attempts = 0;
+  while (attempts <= delays.length) {
+    if (attempts) await pause(delays[attempts - 1]);
+    attempts += 1;
+    try {
+      const status = await grantStatus(pending.token, options);
+      if (REVOKED.has(status)) return "revoked";
+      failure = status === null ? "not configured" : `HTTP ${status}`;
+      if (status === null || !transient(status)) break;
+    } catch (error) {
+      failure = error?.name ?? "error";
+    }
   }
+  console.warn(`GitHub grant revoke after deletion failed (${failure}) after ${attempts} attempt(s); the grant stays until it is removed on GitHub`);
+  return "failed";
 }

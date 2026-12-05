@@ -1,0 +1,13 @@
+ALTER TABLE "quicksystems"."sales" ADD COLUMN IF NOT EXISTS "discordUserId" TEXT;
+ALTER TABLE "quicksystems"."sales" ADD COLUMN IF NOT EXISTS "grantRoleId" TEXT;
+ALTER TABLE "quicksystems"."sales" ADD COLUMN IF NOT EXISTS "delivered" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "quicksystems"."sales" ADD COLUMN IF NOT EXISTS "deliveredAt" TIMESTAMP(3);
+ALTER TABLE "quicksystems"."sales" ADD COLUMN IF NOT EXISTS "deliveryMessage" TEXT;
+ALTER TABLE "quicksystems"."guild_products" ADD COLUMN IF NOT EXISTS "deliveryMessage" TEXT;
+ALTER TABLE "quicksystems"."websites" ADD COLUMN IF NOT EXISTS "webhookUrl" TEXT;
+ALTER TABLE "quicksystems"."websites" ADD COLUMN IF NOT EXISTS "webhookSecret" TEXT;
+ALTER TABLE "quicksystems"."categories" ADD COLUMN IF NOT EXISTS "internalIp" TEXT;
+ALTER TABLE "quicksystems"."orders" ADD COLUMN IF NOT EXISTS "serverIp" TEXT;
+ALTER TABLE "quicksystems"."guilds" ALTER COLUMN "subscribed" SET DEFAULT false;
+ALTER TABLE "quicksystems"."websites" ALTER COLUMN "subscribed" SET DEFAULT false;
+CREATE INDEX IF NOT EXISTS "sales_delivered_idx" ON "quicksystems"."sales"("delivered");

@@ -1,10 +1,10 @@
-const M = "OWNER CONFIRMATION REQUIRED";
+import { OWNER } from "./owner.js";
 
-const PROVIDER = [
-  "Usługodawcą i stroną umów zawieranych w ramach serwisów jest Karolina Kotecka, osoba fizyczna, ul. Szparagowa 1, 91-211 Łódź, Polska, e-mail: business@kotelek.dev, telefon: +48 692 137 420.",
-  `${M}: forma prawna działalności Usługodawcy (zarejestrowana działalność gospodarcza, działalność nierejestrowana albo osoba prywatna) oraz dane rejestrowe (NIP, REGON, wpis do CEIDG), jeżeli istnieją.`,
-  "„quick systems” to nazwa marki, pod którą działają serwisy. Nie jest to firma, spółka ani inny podmiot prawny.",
-];
+const IDENTITY = `${OWNER.name}, miejsce zamieszkania i adres: ${OWNER.address.pl}, e-mail: ${OWNER.email}, telefon: ${OWNER.phone}`;
+const CONTACT = `e-mail ${OWNER.email}, telefon ${OWNER.phone} albo pisemnie na adres: ${OWNER.address.pl}`;
+const BRAND = "„quick systems” to nazwa marki, pod którą działają serwisy. Nie jest to firma, spółka ani zarejestrowana działalność gospodarcza.";
+const FORM = "Usługodawca prowadzi działalność nierejestrowaną w rozumieniu art. 5 ustawy z dnia 6 marca 2018 r. Prawo przedsiębiorców i nie posiada wpisu do CEIDG, numeru NIP nadanego dla tej działalności ani numeru REGON.";
+const RETENTION_YEARS = "6 lat od końca roku kalendarzowego, w którym nastąpiło dane zdarzenie";
 
 export const pl = {
   privacy: {
@@ -27,30 +27,21 @@ export const pl = {
         id: "controller",
         heading: "2. Administrator danych",
         body: [
-          "Administratorem Twoich danych osobowych jest Karolina Kotecka, osoba fizyczna, ul. Szparagowa 1, 91-211 Łódź, Polska.",
-          "Kontakt w sprawach danych osobowych: business@kotelek.dev, telefon +48 692 137 420, albo pisemnie na adres administratora.",
-          `${M}: forma prawna działalności administratora oraz dane rejestrowe (NIP, REGON, wpis do CEIDG), jeżeli istnieją.`,
-          "Administrator nie wyznaczył inspektora ochrony danych.",
-          "„quick systems” to nazwa marki, a nie podmiot prawny. Za przetwarzanie danych odpowiada administrator wskazany powyżej.",
-        ],
-      },
-      {
-        id: "operations",
-        heading: "3. Obsługa techniczna serwisów",
-        body: [
-          "Bieżącą obsługę techniczną serwisów (utrzymanie kodu, wdrożenia, bazy danych, serwera bota) wykonuje w imieniu administratora osoba przez nią upoważniona, która ma dostęp do systemów i zapisanych w nich danych w zakresie potrzebnym do tej obsługi. Odpowiedzialność administratora za przetwarzanie danych pozostaje bez zmian.",
-          `${M}: podstawa prawna współpracy administratora z osobą wykonującą obsługę techniczną (np. umowa, upoważnienie do przetwarzania danych, zobowiązanie do poufności).`,
+          `Administratorem Twoich danych osobowych jest ${IDENTITY}. Administrator samodzielnie prowadzi i utrzymuje serwisy, jest stroną umów z użytkownikami i właścicielem konta platformy w Stripe.`,
+          `Kontakt w sprawach danych osobowych: ${CONTACT}.`,
+          "Administrator nie wyznaczył inspektora ochrony danych. Nie jest to wymagane przez art. 37 RODO, ponieważ główna działalność administratora nie polega na regularnym i systematycznym monitorowaniu osób na dużą skalę ani na przetwarzaniu na dużą skalę szczególnych kategorii danych lub danych dotyczących wyroków skazujących.",
+          BRAND,
         ],
       },
       {
         id: "account_data",
-        heading: "4. Dane posiadaczy konta (sprzedawców i członków zespołów)",
+        heading: "3. Dane posiadaczy konta (sprzedawców i członków zespołów)",
         body: [
           "Dane pochodzą od Ciebie, z Discord (logowanie OAuth) i ze Stripe:",
           [
             "z Discord: identyfikator użytkownika, nazwa wyświetlana, nazwa użytkownika, adres awatara, adres e-mail; w quickpay także lista Twoich serwerów Discord i uprawnień na nich (zakresy identify, email, guilds, guilds.members.read), w quickshop zakresy identify i email,",
             "tokeny dostępu i odświeżania Discord oraz rekord sesji logowania,",
-            "konfiguracja usług: sklepy, produkty, kategorie, kody promocyjne, vouchery, adresy serwerów gry, strony internetowe z przyciskami płatności, adresy webhooków, ustawienia serwerów Discord,",
+            "konfiguracja usług: sklepy, produkty, kategorie, kody promocyjne, vouchery, adresy serwerów gry, strony internetowe z przyciskami płatności, adresy webhooków, ustawienia serwerów Discord, historia przekazania odbioru płatności serwera Discord,",
             "klucze API wtyczki Minecraft (z etykietą i datą ostatniego użycia),",
             "dane rozliczeniowe: identyfikator połączonego konta Stripe, identyfikator klienta i subskrypcji Stripe, plan (Basic albo Pro), indywidualna stawka prowizji, historia sprzedaży, zamówień, zwrotów i sporów,",
             "grafiki przesłane do quickshop (logo sklepu, ikony produktów i kategorii); nazwy plików zawierają identyfikator konta,",
@@ -59,7 +50,17 @@ export const pl = {
             "zapis akceptacji regulaminu, warunków dla sprzedawców i umowy powierzenia (dokument, wersja, data akceptacji, bez adresu IP).",
           ],
           "Nie przetwarzamy danych kart płatniczych. Dane kart i dane potrzebne do weryfikacji sprzedawcy zbiera i przetwarza Stripe.",
-          "Zgłaszanie motywów (quickshop): połączenie konta GitHub jest dobrowolne i służy wyłącznie do zgłaszania motywów do publicznego repozytorium quick-systems/quickshop-themes. Logujesz się w GitHub (OAuth, zakres public_repo). Token dostępu GitHub przechowujemy zaszyfrowany, odszyfrowujemy go wyłącznie na serwerze tuż przed wywołaniem GitHub i nie pokazujemy go w panelu ani w eksporcie danych. Przy zgłoszeniu serwis w Twoim imieniu tworzy na Twoim koncie GitHub fork repozytorium motywów, gałąź z plikami motywu i pull request; Twój login GitHub jest wpisany jako autor motywu. Fork, pull request i jego treść są publiczne w GitHub i podlegają zasadom GitHub. Zgłoszenie przegląda administrator; motyw jest publikowany wyłącznie po tym przeglądzie. Połączenie możesz odłączyć w ustawieniach konta: usuwamy wtedy token i próbujemy unieważnić dostęp w GitHub.",
+          "Zgłaszanie motywów (quickshop): połączenie konta GitHub jest dobrowolne i służy wyłącznie do zgłaszania motywów do publicznego repozytorium quick-systems/quickshop-themes. Logujesz się w GitHub (OAuth, zakres public_repo). Token dostępu GitHub przechowujemy zaszyfrowany, odszyfrowujemy go wyłącznie na serwerze tuż przed wywołaniem GitHub i nie pokazujemy go w panelu ani w eksporcie danych. Przy zgłoszeniu serwis w Twoim imieniu tworzy na Twoim koncie GitHub fork repozytorium motywów, gałąź z plikami motywu i pull request; Twój login GitHub jest wpisany jako autor motywu. Fork, pull request i jego treść są publiczne w GitHub i podlegają zasadom GitHub. Zgłoszenie przegląda administrator motywów; motyw jest publikowany wyłącznie po tym przeglądzie. Połączenie możesz odłączyć w ustawieniach konta: usuwamy wtedy token i próbujemy unieważnić dostęp w GitHub.",
+        ],
+      },
+      {
+        id: "admin_log",
+        heading: "4. Administratorzy motywów i dziennik działań administratorów",
+        body: [
+          "Konta z rolą administratora motywów mogą przeglądać, zatwierdzać, odrzucać i publikować zgłoszenia motywów oraz zarządzać nazwami motywów. Przy takim koncie zapisujemy rolę, datę jej nadania i konto, które ją nadało.",
+          "Każde działanie administratora motywów jest zapisywane w dzienniku działań administratorów: identyfikator konta administratora, serwis, rodzaj działania, identyfikator zgłoszenia, motywu lub nazwy motywu, którego dotyczy, szczegóły działania (np. zmiana statusu, podany powód, identyfikatory kont poprzedniego i nowego właściciela nazwy motywu) oraz data. Wpisy pośrednio dotyczą także autora motywu, którego zgłoszenie było przeglądane.",
+          "Celem dziennika jest bezpieczeństwo serwisów i rozliczalność działań administratorów, w tym możliwość wyjaśnienia sporów o publikację motywu. Podstawą jest prawnie uzasadniony interes administratora danych (art. 6 ust. 1 lit. f RODO). Baza danych nie pozwala zmieniać ani usuwać wpisów w zwykłym trybie, aby dziennik był wiarygodny.",
+          "Usunięcie konta nie usuwa wpisów dziennika. Wpisy przechowujemy przez okres wskazany w punkcie 10, ponieważ są potrzebne do ustalania, dochodzenia lub obrony roszczeń (art. 17 ust. 3 lit. e RODO). Możesz wnieść sprzeciw; rozpatrzymy go, ważąc Twoją sytuację z celem dziennika.",
         ],
       },
       {
@@ -72,144 +73,134 @@ export const pl = {
             "zakup przez bota quickpay: identyfikator i nazwa użytkownika Discord, serwer, produkt, kwota, waluta, identyfikator płatności, przyznana rola i termin jej wygaśnięcia, przekazany kod lub wiadomość, status dostawy, adres e-mail ze Stripe Checkout, zwrot i spór,",
             "zakup w quickshop: nick w grze, adres e-mail ze Stripe Checkout, zakupione przedmioty i polecenia dla serwera gry, kwota, waluta, identyfikator płatności, status dostawy, wykorzystany voucher, zwrot i spór.",
           ],
-          "Płatność odbywa się na koncie Stripe sprzedawcy. Sprzedawca jest stroną sprzedaży. Zasady podziału ról między sprzedawcą a administratorem opisuje punkt 9.",
+          "Płatność odbywa się na koncie Stripe sprzedawcy. Sprzedawca jest stroną sprzedaży. Zasady podziału ról między sprzedawcą a administratorem danych opisuje punkt 8.",
         ],
       },
       {
         id: "discord_members",
         heading: "6. Członkowie serwerów Discord i odwiedzający",
         body: [
-          "Gdy korzystasz z poleceń bota quickpay na serwerze Discord, przetwarzamy Twój identyfikator i nazwę użytkownika Discord, serwer, wybrany produkt i kod rabatowy oraz link do płatności przypisany do Twojego identyfikatora. Bot korzysta wyłącznie z intencji Guilds i nie czyta treści wiadomości. Bot wysyła kupującym wiadomości prywatne dotyczące zakupu.",
+          "Gdy korzystasz z poleceń bota quickpay na serwerze Discord, przetwarzamy Twój identyfikator i nazwę użytkownika Discord, serwer, wybrany produkt i kod rabatowy oraz link do płatności przypisany do Twojego identyfikatora. Bot korzysta wyłącznie z intencji Guilds i nie czyta treści wiadomości. Bot wysyła kupującym i sprzedawcom wiadomości prywatne dotyczące zakupu, dostawy, zwrotu i odbioru płatności; wiadomości czekające na wysłanie są zapisywane w bazie danych.",
           "Na kanale sprzedawcy bot może opublikować informację, że dany użytkownik rozpoczął płatność.",
-          "Odwiedzający strony serwisów: adres IP i dane żądania w dziennikach hostingu, wpisy ograniczania liczby żądań, statystyki Vercel Analytics oraz zapisy w pamięci przeglądarki opisane w Polityce cookies.",
+          "Odwiedzający strony serwisów: adres IP i dane żądania w dziennikach hostingu Vercel, wpisy ograniczania liczby żądań, statystyki Vercel Analytics wyłącznie po wyrażeniu zgody oraz zapisy w pamięci przeglądarki opisane w Polityce cookies.",
         ],
       },
       {
         id: "purposes",
         heading: "7. Cele i podstawy prawne",
         body: [
-          "Przetwarzamy dane w następujących celach. Wskazane podstawy są propozycją do potwierdzenia przez prawnika.",
+          "Przetwarzamy dane w następujących celach:",
           [
-            "założenie i prowadzenie konta, logowanie przez Discord, świadczenie usług quickpay i quickshop: proponowana podstawa art. 6 ust. 1 lit. b RODO,",
-            "obsługa płatności kupujących i dostawa produktów (rola Discord, kod, przedmiot w grze), wiadomości bota, potwierdzenie zakupu e-mailem w quickshop: w zakresie powierzonym przez sprzedawcę na podstawie umowy powierzenia, a w pozostałym zakresie proponowana podstawa art. 6 ust. 1 lit. b albo f RODO,",
-            "subskrypcja Pro i jej rozliczenie: proponowana podstawa art. 6 ust. 1 lit. b RODO,",
-            "prowizja platformy, dokumentacja rozliczeń i obowiązki podatkowe: proponowana podstawa art. 6 ust. 1 lit. c RODO,",
-            "zwroty, spory płatnicze, ustalenie, dochodzenie i obrona roszczeń: proponowana podstawa art. 6 ust. 1 lit. f RODO,",
-            "bezpieczeństwo, ograniczanie liczby żądań, zapobieganie nadużyciom: proponowana podstawa art. 6 ust. 1 lit. f RODO,",
-            "statystyki odwiedzin Vercel Analytics: zgoda wyrażona w banerze cookies (art. 6 ust. 1 lit. a RODO), analityka nie jest wczytywana przed zgodą,",
-            "połączenie konta GitHub, zgłaszanie motywów (utworzenie forka, gałęzi i pull requesta w imieniu użytkownika) i przegląd zgłoszeń: proponowana podstawa art. 6 ust. 1 lit. b RODO,",
-            "zapis akceptacji dokumentów i realizacja praw osób, których dane dotyczą: proponowana podstawa art. 6 ust. 1 lit. c i f RODO.",
+            "założenie i prowadzenie konta, logowanie przez Discord, świadczenie usług quickpay i quickshop, wiadomości e-mail i wiadomości bota związane z kontem: wykonanie umowy (art. 6 ust. 1 lit. b RODO),",
+            "obsługa sprzedaży sprzedawców (płatność, zapis sprzedaży, dostawa roli, kodu lub przedmiotu w grze, potwierdzenie zakupu e-mailem w quickshop, udostępnienie danych sprzedawcy): w imieniu sprzedawcy na podstawie umowy powierzenia; podstawę prawną określa sprzedawca jako administrator,",
+            "subskrypcja Pro i jej rozliczenie: wykonanie umowy (art. 6 ust. 1 lit. b RODO),",
+            "dokumentacja przychodu z prowizji platformy i subskrypcji Pro oraz obowiązki podatkowe: obowiązek prawny (art. 6 ust. 1 lit. c RODO w związku z przepisami podatkowymi),",
+            "dokumentacja sprzedaży, od której pobrano prowizję, zwroty, spory płatnicze, ustalenie, dochodzenie i obrona roszczeń: prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO),",
+            "bezpieczeństwo, ograniczanie liczby żądań, zapobieganie nadużyciom, dziennik działań administratorów: prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO),",
+            "statystyki odwiedzin Vercel Analytics: zgoda wyrażona w banerze cookies (art. 6 ust. 1 lit. a RODO i art. 399 ustawy Prawo komunikacji elektronicznej); analityka nie jest wczytywana bez zgody,",
+            "połączenie konta GitHub, zgłaszanie motywów (utworzenie forka, gałęzi i pull requesta w imieniu użytkownika) i przegląd zgłoszeń: wykonanie umowy (art. 6 ust. 1 lit. b RODO),",
+            "zapis akceptacji dokumentów: prawnie uzasadniony interes w wykazaniu zawarcia umowy i treści zaakceptowanych warunków (art. 6 ust. 1 lit. f RODO); realizacja Twoich praw: obowiązek prawny (art. 6 ust. 1 lit. c RODO w związku z art. 12 do 22 RODO).",
           ],
-          `${M}: potwierdzenie podstaw prawnych przez prawnika.`,
-          "Nie wysyłamy wiadomości marketingowych, nie sprzedajemy danych i nie profilujemy użytkowników.",
+          "Nie wysyłamy wiadomości marketingowych, nie sprzedajemy danych, nie profilujemy użytkowników i nie podejmujemy decyzji opartych wyłącznie na zautomatyzowanym przetwarzaniu, które wywoływałyby wobec Ciebie skutki prawne.",
           "Podanie danych jest dobrowolne, ale bez logowania przez Discord nie można założyć konta, a bez danych płatności nie można dokonać zakupu.",
         ],
       },
       {
+        id: "seller_role",
+        heading: "8. Sprzedawcy i dane ich kupujących",
+        body: [
+          "Sprzedawca sprzedaje własne produkty i jest stroną sprzedaży (merchant of record). Wobec danych swoich kupujących sprzedawca jest administratorem: to on decyduje, co, komu i na jakich warunkach sprzedaje. Administrator serwisów przetwarza te dane w imieniu sprzedawcy na podstawie Umowy powierzenia, a we własnych celach (prowizja, dokumentacja rozliczeń, bezpieczeństwo, spory, polecenie /purchases w bocie) jako odrębny administrator.",
+          "Sprzedawca otrzymuje dane kupujących w panelu i eksportach (adres e-mail, w quickshop także nick), w webhookach wysyłanych na adres wskazany przez sprzedawcę (quickpay, w tym adres e-mail kupującego), w powiadomieniach na kanale Discord sprzedawcy (w tym nazwa użytkownika Discord) oraz przez wtyczkę Minecraft (nick i polecenia do wykonania). Członkowie zespołu sklepu widzą zamówienia sklepu.",
+          "Publiczna witryna sklepu quickshop może pokazywać nicki pięciu kupujących z największymi wydatkami wraz z awatarem postaci, jeżeli sprzedawca wybrał motyw z tą sekcją. O publikacji tej listy decyduje sprzedawca i odpowiada za jej podstawę prawną; administrator serwisów wyświetla ją w imieniu sprzedawcy. Awatar pobiera nasz serwer z mc-heads.net na podstawie nicku, więc przeglądarka odwiedzającego nie łączy się z mc-heads.net.",
+        ],
+      },
+      {
         id: "recipients",
-        heading: "8. Odbiorcy danych",
+        heading: "9. Odbiorcy danych i przekazywanie poza EOG",
         body: [
           "Dane przekazujemy wyłącznie w zakresie potrzebnym do działania serwisów:",
           [
-            "Stripe (Stripe Connect i Stripe Checkout): płatności, konta sprzedawców, subskrypcja Pro; Stripe przetwarza dane płatnicze jako odrębny administrator na własnych zasadach,",
-            "Discord: logowanie OAuth, bot, wiadomości do kupujących, przyznawanie ról, powiadomienia na kanałach sprzedawców; Discord działa jako odrębny administrator,",
-            "Vercel: hosting aplikacji, dzienniki i Vercel Analytics,",
-            "serwer bazy danych PostgreSQL (samodzielnie utrzymywany Supabase): wszystkie dane zapisane w serwisach,",
-            "dostawca serwera, na którym działa bot Discord,",
-            "Cloudflare R2: przechowywanie grafik quickshop,",
-            "dostawca poczty SMTP: wysyłka wiadomości e-mail quickshop (potwierdzenia zakupu, zaproszenia, powitanie, eksport danych, usunięcie konta, powiadomienia o zwrotach i sporach),",
-            "GitHub: połączenie konta GitHub (OAuth) i zgłoszenia motywów; login autora, fork i pull request są publiczne w GitHub; GitHub działa jako odrębny administrator,",
-            "sprzedawcy: dane ich kupujących (punkt 9),",
+            "Vercel (Vercel Inc.): hosting aplikacji, dzienniki serwera i, po wyrażeniu zgody, Vercel Analytics; przetwarza dane w naszym imieniu na swoich warunkach,",
+            "własny serwer administratora: baza danych PostgreSQL ze wszystkimi danymi zapisanymi w serwisach; dane nie są tam przekazywane innemu podmiotowi,",
+            "Cloudflare R2 (Cloudflare, Inc.): przechowywanie grafik quickshop, które przeglądarki pobierają bezpośrednio z adresu magazynu; przetwarza dane w naszym imieniu na swoich warunkach,",
+            "Purelymail (purelymail.com): wysyłka wiadomości e-mail quickshop przez SMTP (potwierdzenia zakupu, zaproszenia, powitanie, eksport danych, usunięcie konta, powiadomienia o zwrotach i sporach); przetwarza dane w naszym imieniu na swoich warunkach,",
+            "Stripe: płatności, konta sprzedawców, subskrypcja Pro; Stripe przetwarza dane płatnicze i dane weryfikacyjne sprzedawców jako odrębny administrator na swoich zasadach,",
+            "Discord: logowanie OAuth, bot, wiadomości do kupujących i sprzedawców, przyznawanie ról, powiadomienia na kanałach sprzedawców; Discord działa jako odrębny administrator na swoich zasadach,",
+            "GitHub: połączenie konta GitHub (OAuth), zgłoszenia motywów i pobieranie opublikowanych motywów; login autora, fork i pull request są publiczne w GitHub; GitHub działa jako odrębny administrator na swoich zasadach,",
+            "mc-heads.net: nasz serwer przekazuje nick gracza z listy kupujących, aby pobrać awatar postaci; adres IP odwiedzającego nie jest przekazywany,",
+            "sprzedawcy: dane ich kupujących (punkt 8),",
             "organy publiczne: wyłącznie na podstawie przepisów prawa.",
           ],
-          `${M}: nazwa i lokalizacja dostawcy SMTP, dostawca i lokalizacja serwera bota, właściciel i lokalizacja serwera bazy danych, rola każdego dostawcy (podmiot przetwarzający albo odrębny administrator) i status umów powierzenia z dostawcami.`,
-          "Usługi pomocnicze, którym nie przekazujemy danych kont: GitHub (pobieranie opublikowanych motywów sklepów przez serwer, poza opisanym wyżej zgłaszaniem motywów), api.mcsrvstat.us (sprawdzanie stanu serwera gry na podstawie jego adresu), api.frankfurter.app (kursy walut). Przeglądarka odwiedzającego łączy się bezpośrednio z Google Fonts (quickshop), mc-heads.net (awatary graczy w witrynach sklepów quickshop), Stripe i serwerami Discord (obrazy), co ujawnia tym dostawcom adres IP. Szczegóły w Polityce cookies.",
-        ],
-      },
-      {
-        id: "seller_role",
-        heading: "9. Sprzedawcy i dane ich kupujących",
-        body: [
-          "Sprzedawca sprzedaje własne produkty i jest stroną sprzedaży (merchant of record). Wobec danych swoich kupujących sprzedawca jest administratorem. Administrator serwisów przetwarza te dane w imieniu sprzedawcy na podstawie Umowy powierzenia, a we własnych celach (prowizja, rozliczenia, bezpieczeństwo, spory, polecenie /purchases w bocie) jako odrębny administrator.",
-          `${M}: przyjęty model ról wymaga potwierdzenia przez prawnika.`,
-          "Sprzedawca otrzymuje dane kupujących w panelu i eksportach (adres e-mail, w quickshop także nick), w webhookach wysyłanych na adres wskazany przez sprzedawcę (quickpay, w tym adres e-mail kupującego), w powiadomieniach na kanale Discord sprzedawcy (w tym nazwa użytkownika Discord) oraz przez wtyczkę Minecraft (nick i polecenia do wykonania). Członkowie zespołu sklepu widzą zamówienia sklepu.",
-          "Publiczna witryna sklepu quickshop może pokazywać nicki pięciu kupujących z największymi wydatkami wraz z awatarem postaci z mc-heads.net, jeżeli motyw sklepu zawiera tę sekcję.",
-          `${M}: podstawa prawna publicznej listy kupujących i podział odpowiedzialności za nią między sprzedawcą a administratorem.`,
-        ],
-      },
-      {
-        id: "transfers",
-        heading: "10. Przekazywanie danych poza Europejski Obszar Gospodarczy",
-        body: [
-          "Część dostawców ma siedzibę lub przetwarza dane poza EOG, w szczególności w Stanach Zjednoczonych: Stripe, Discord, Vercel, Cloudflare, GitHub, Google (Google Fonts) oraz, zależnie od wyboru, dostawca SMTP, dostawca serwera bota i mc-heads.net.",
-          `${M}: mechanizm przekazania dla każdego dostawcy (np. decyzja stwierdzająca odpowiedni stopień ochrony w ramach EU-U.S. Data Privacy Framework albo standardowe klauzule umowne), po sprawdzeniu aktualnych umów i certyfikacji.`,
+          "Usługi pomocnicze bez danych kont: api.mcsrvstat.us (sprawdzanie stanu serwera gry na podstawie jego adresu) i api.frankfurter.app (kursy walut). Zasoby wczytywane w przeglądarce opisuje Polityka cookies.",
+          "Vercel, Cloudflare, Stripe, Discord, GitHub i Purelymail mają siedzibę lub przetwarzają dane także poza Europejskim Obszarem Gospodarczym, w szczególności w Stanach Zjednoczonych. Przekazanie odbywa się na podstawie mechanizmu stosowanego przez danego dostawcę w jego warunkach, w szczególności decyzji Komisji Europejskiej stwierdzającej odpowiedni stopień ochrony w ramach EU-US Data Privacy Framework (wobec dostawców, którzy uzyskali certyfikację) albo standardowych klauzul umownych przyjętych przez Komisję Europejską. Informacje o tych zabezpieczeniach przekażemy na prośbę wysłaną na adres kontaktowy.",
         ],
       },
       {
         id: "retention",
-        heading: "11. Okres przechowywania",
+        heading: "10. Okres przechowywania",
         body: [
-          "Okresy wynikające z działania serwisów:",
+          "Przechowujemy dane przez następujące okresy:",
           [
             "sesje logowania: do wylogowania, najdłużej 30 dni; usuwane natychmiast przy usunięciu konta,",
             "linki do płatności tworzone przez bota: usuwane po upływie 30 dni od wygaśnięcia linku,",
             "wpisy ograniczania liczby żądań (adres IP lub jego skrócona postać, identyfikatory): usuwane okresowo, po około 1 godzinie od końca okna limitu,",
-            "lokalny stan bota na jego serwerze: zapisy przyznanych ról do 30 dni, zapisy powiadomień do 7 dni,",
-            "dane konta: do usunięcia konta; przy usunięciu są usuwane lub zastępowane identyfikatorem technicznym (punkt 13),",
-            "połączenie z GitHub (login, zakresy, zaszyfrowany token): do odłączenia albo usunięcia konta; przy usunięciu konta próbujemy unieważnić dostęp w GitHub, a dane połączenia usuwamy; projekty motywów: usuwane przy usunięciu konta,",
-            "zgłoszenia motywów (kopia motywu, wynik walidacji, dane pull requesta) i dziennik zdarzeń zgłoszeń: zachowywane po usunięciu konta; fork i pull request w GitHub pozostają na Twoim koncie GitHub i w publicznej historii repozytorium motywów, a opublikowany motyw może nadal wskazywać Twój login GitHub jako autora,",
-            "dokumentacja sprzedaży, zamówień, zwrotów, sporów i prowizji oraz zapis akceptacji dokumentów: zachowywane po usunięciu konta jako dokumentacja rozliczeń i zawartych umów.",
+            "lokalny stan bota na jego serwerze: zapisy przyznanych ról do 30 dni, zapisy powiadomień do 7 dni, kolejka ponownych prób odebrania ról do 30 dni (wpisy, których nie da się już przypisać do sprzedaży, do 60 dni),",
+            "wiadomości bota zapisane w bazie danych: jak dokumentacja sprzedaży, której dotyczą; usuwane wcześniej, gdy osoba, do której są adresowane, usunie konto,",
+            "dane konta: do usunięcia konta; przy usunięciu są usuwane lub zastępowane identyfikatorem technicznym (punkt 12),",
+            "połączenie z GitHub (login, zakresy, zaszyfrowany token): do odłączenia albo usunięcia konta; projekty motywów: do ich usunięcia albo usunięcia konta,",
+            `zgłoszenia motywów i dziennik ich zdarzeń: przez czas publikacji motywu w galerii, a następnie ${RETENTION_YEARS}; fork i pull request w GitHub pozostają na Twoim koncie GitHub i w publicznej historii repozytorium motywów,`,
+            `dokumentacja sprzedaży, zamówień, zwrotów, sporów, prowizji i subskrypcji Pro, historia przekazania odbioru płatności, zapisy akceptacji dokumentów, dziennik usunięć kont oraz dziennik działań administratorów: ${RETENTION_YEARS}; okres ten obejmuje przedawnienie zobowiązań podatkowych i roszczeń cywilnych, a w razie toczącego się sporu przechowujemy dane do jego zakończenia,`,
+            "dzienniki hostingu i dane Vercel Analytics: przez okres ustalony przez Vercel dla tych usług.",
           ],
-          `${M}: okres przechowywania dokumentacji rozliczeń, danych kupujących w tej dokumentacji, zapisów akceptacji dokumentów, dziennika usunięć kont, kopii zapasowych bazy danych oraz dzienników dostawców.`,
-          `${M}: okres przechowywania zgłoszeń motywów i dziennika zdarzeń zgłoszeń po usunięciu konta, podstawa ich zachowania oraz zasady usuwania loginu autora z opublikowanych motywów na żądanie.`,
+          "Po upływie tych okresów dane usuwamy albo anonimizujemy.",
         ],
       },
       {
         id: "rights",
-        heading: "12. Twoje prawa",
+        heading: "11. Twoje prawa",
         body: [
           "Masz prawo dostępu do danych i otrzymania ich kopii, sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia danych, sprzeciwu wobec przetwarzania opartego na prawnie uzasadnionym interesie oraz cofnięcia zgody w dowolnym momencie (bez wpływu na przetwarzanie przed jej cofnięciem).",
           "Masz prawo wniesienia skargi do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa).",
-          "Żądania wyślij na business@kotelek.dev. Możemy poprosić o potwierdzenie tożsamości, np. przez zalogowanie się na konto albo odpowiedź z adresu e-mail, którego dotyczy żądanie.",
+          `Żądania wyślij na ${OWNER.email}. Odpowiemy bez zbędnej zwłoki, najpóźniej w ciągu miesiąca. Możemy poprosić o potwierdzenie tożsamości, np. przez zalogowanie się na konto albo odpowiedź z adresu e-mail, którego dotyczy żądanie. Żądanie kupującego dotyczące danych, których administratorem jest sprzedawca, przekażemy sprzedawcy i pomożemy mu je zrealizować.`,
           "Kupujący przez bota może sprawdzić swoje zakupy na danym serwerze poleceniem /purchases.",
         ],
       },
       {
         id: "export_deletion",
-        heading: "13. Eksport danych i usunięcie konta",
+        heading: "12. Eksport danych i usunięcie konta",
         body: [
           "Eksport: w quickpay plik JSON pobierany z panelu konta (oraz eksport sprzedaży CSV), w quickshop plik JSON wysyłany na adres e-mail konta (najwyżej 2 razy na godzinę). Eksport obejmuje dane z obu serwisów, w tym zapisy akceptacji dokumentów, projekty i zgłoszenia motywów oraz login połączonego konta GitHub (bez tokenu).",
           "Usunięcie konta wykonasz samodzielnie w panelu quickpay albo quickshop. Usunięcie jest wstrzymane, dopóki trzeba zakończyć sprawy dotyczące pieniędzy innych osób: odbiór płatności serwera Discord, na którym jest bot, istniejące sklepy, aktywna subskrypcja Pro, otwarte spory płatnicze i oczekujące wypłaty.",
-          "Po usunięciu: usuwamy sesje, powiązanie z Discord wraz z tokenami (i unieważniamy dostęp w Discord, jeśli to możliwe), połączenie z GitHub wraz z tokenem (i unieważniamy dostęp w GitHub, jeśli to możliwe), projekty motywów, klucze API, członkostwa i zaproszenia w zespołach oraz powiadomienia; usuwamy domeny, adresy i webhooki stron; usuwamy nazwę, awatar i nazwę użytkownika, a adres e-mail zastępujemy adresem technicznym.",
-          "Zachowujemy rekord konta w formie technicznej (bez danych kontaktowych), identyfikatory Stripe, dokumentację sprzedaży i zamówień (w tym dane kupujących w tych rekordach), dziennik usunięcia, zapisy akceptacji dokumentów oraz zgłoszenia motywów z dziennikiem ich zdarzeń. Rekord konta nie może zostać usunięty z bazy.",
-          `${M}: okres i podstawa zachowania tych danych po usunięciu konta.`,
+          "Po usunięciu: usuwamy sesje, powiązanie z Discord wraz z tokenami (i unieważniamy dostęp w Discord, jeśli to możliwe), połączenie z GitHub wraz z tokenem (i unieważniamy dostęp w GitHub, jeśli to możliwe), projekty motywów, klucze API, członkostwa i zaproszenia w zespołach oraz wiadomości bota adresowane do Ciebie; usuwamy domeny, adresy i webhooki stron; usuwamy nazwę, awatar i nazwę użytkownika, a adres e-mail zastępujemy adresem technicznym.",
+          "Zachowujemy rekord konta w formie technicznej (bez danych kontaktowych), identyfikatory Stripe, dokumentację sprzedaży i zamówień (w tym dane kupujących w tych rekordach), dziennik usunięcia, zapisy akceptacji dokumentów, zgłoszenia motywów z dziennikiem ich zdarzeń oraz wpisy dziennika działań administratorów. Te dane przechowujemy wyłącznie w celach i przez okresy opisane w punktach 7 i 10.",
         ],
       },
       {
         id: "cookies",
-        heading: "14. Pliki cookie i pamięć przeglądarki",
+        heading: "13. Pliki cookie i pamięć przeglądarki",
         body: [
           "Pliki cookie, pamięć przeglądarki, analitykę i zasoby zewnętrzne opisuje Polityka cookies.",
         ],
       },
       {
         id: "security",
-        heading: "15. Bezpieczeństwo",
+        heading: "14. Bezpieczeństwo",
         body: [
-          "Stosujemy m.in. połączenia HTTPS, sesje zapisane po stronie serwera, weryfikację podpisów webhooków Stripe, podpisy webhooków wysyłanych do sprzedawców, ochronę przed żądaniami z innych stron i ograniczanie liczby żądań.",
+          "Stosujemy m.in. połączenia HTTPS, sesje zapisane po stronie serwera, szyfrowanie tokenów GitHub, weryfikację podpisów webhooków Stripe, podpisy webhooków wysyłanych do sprzedawców, ochronę przed żądaniami z innych stron, ograniczanie liczby żądań i dziennik działań administratorów.",
         ],
       },
       {
         id: "age",
-        heading: "16. Wiek użytkowników",
-        body: [`${M}: minimalny wiek sprzedawców i kupujących oraz postępowanie wobec osób niepełnoletnich.`],
+        heading: "15. Wiek użytkowników",
+        body: [
+          "Konto zakłada się przez Discord, który określa własny minimalny wiek użytkowników. Sprzedaż wymaga konta Stripe, które podlega wymaganiom Stripe, w tym co do wieku. Zgodę na analitykę osoba poniżej 16 lat może wyrazić tylko za zgodą rodzica lub opiekuna. Jeżeli dowiemy się, że przetwarzamy dane dziecka bez wymaganej zgody, usuniemy je, o ile przepisy nie wymagają ich zachowania.",
+        ],
       },
       {
         id: "changes",
-        heading: "17. Zmiany polityki",
+        heading: "16. Zmiany polityki",
         body: [
-          "Każda wersja polityki ma identyfikator wersji i datę. O istotnych zmianach informujemy w serwisach.",
-          `${M}: sposób i termin powiadamiania o zmianach oraz archiwum poprzednich wersji.`,
+          "Każda wersja polityki ma identyfikator wersji i datę. O istotnych zmianach informujemy w serwisach przed ich wejściem w życie. Poprzednie wersje udostępniamy na prośbę wysłaną na adres kontaktowy.",
         ],
       },
     ],
@@ -222,7 +213,11 @@ export const pl = {
       {
         id: "provider",
         heading: "1. Usługodawca",
-        body: PROVIDER,
+        body: [
+          `Usługodawcą i stroną umów zawieranych w ramach Serwisów jest ${IDENTITY}.`,
+          FORM,
+          BRAND,
+        ],
       },
       {
         id: "definitions",
@@ -233,6 +228,7 @@ export const pl = {
             "Użytkownik: osoba korzystająca z Serwisów, w szczególności posiadacz konta,",
             "Sprzedawca: Użytkownik, który sprzedaje własne produkty przez Serwisy,",
             "Kupujący: osoba, która płaci Sprzedawcy przez Serwisy; Kupujący nie musi mieć konta,",
+            "Konsument: konsument w rozumieniu art. 22¹ Kodeksu cywilnego; postanowienia o Konsumentach stosuje się także do osoby fizycznej zawierającej umowę bezpośrednio związaną z jej działalnością gospodarczą, gdy umowa nie ma dla niej charakteru zawodowego (art. 38a ustawy o prawach konsumenta),",
             "Konto: wspólne konto Użytkownika w quickpay i quickshop zakładane przez logowanie Discord.",
           ],
         ],
@@ -243,82 +239,94 @@ export const pl = {
         body: [
           "Usługodawca świadczy drogą elektroniczną następujące usługi:",
           [
-            "prowadzenie Konta i panelu,",
+            "prowadzenie Konta i panelu (bezpłatnie),",
             "quickpay: przyciski płatności na stronach internetowych Sprzedawców, sprzedaż ról i kodów na serwerach Discord przez bota, powiadomienia i webhooki dla Sprzedawców,",
-            "quickshop: sklepy dla serwerów Minecraft, publiczne witryny sklepów, dostawa zamówień przez wtyczkę Minecraft, zespoły sklepów,",
+            "quickshop: sklepy dla serwerów Minecraft, publiczne witryny sklepów, dostawa zamówień przez wtyczkę Minecraft, zespoły sklepów, motywy sklepów,",
             "subskrypcja Pro (płatna, miesięczna) zmieniająca prowizję i limity.",
           ],
-          "Płatności obsługuje Stripe. Usługodawca nie jest stroną sprzedaży między Sprzedawcą a Kupującym i nie przyjmuje pieniędzy Kupujących. Zasady sprzedaży określają Warunki dla sprzedawców.",
+          "Korzystanie z Serwisów przez Sprzedawcę jest odpłatne wyłącznie w formie prowizji platformy od sprzedaży i opcjonalnej subskrypcji Pro (Warunki dla sprzedawców i punkt 8).",
+        ],
+      },
+      {
+        id: "buyers",
+        heading: "4. Informacje dla Kupujących",
+        body: [
+          "Kupując przez przycisk quickpay, bota quickpay albo sklep quickshop, zawierasz umowę ze Sprzedawcą, a nie z Usługodawcą. Usługodawca udostępnia Sprzedawcy technologię sprzedaży, nie jest stroną sprzedaży i nie przyjmuje Twoich pieniędzy: płatność trafia na konto Stripe Sprzedawcy.",
+          "Za produkt, jego opis, cenę, dostawę, reklamacje, odstąpienie od umowy i zwroty odpowiada Sprzedawca. Usługodawca nie sprawdza, czy Sprzedawca jest przedsiębiorcą. Jeżeli Sprzedawca nie jest przedsiębiorcą, przepisy o prawach konsumenta nie mają zastosowania do umowy między Tobą a Sprzedawcą.",
+          `Jeżeli nie możesz skontaktować się ze Sprzedawcą albo produkt narusza prawo lub Regulamin, napisz na ${OWNER.email}.`,
         ],
       },
       {
         id: "requirements",
-        heading: "4. Wymagania techniczne",
+        heading: "5. Wymagania techniczne",
         body: [
           "Do korzystania z Serwisów potrzebne są: urządzenie z dostępem do internetu, aktualna przeglądarka z włączoną obsługą JavaScript i plików cookie oraz konto Discord. Bot wymaga dodania go do serwera Discord z uprawnieniem do zarządzania rolami. Dostawa w quickshop wymaga serwera Minecraft z zainstalowaną wtyczką.",
         ],
       },
       {
         id: "account",
-        heading: "5. Konto",
+        heading: "6. Konto",
         body: [
-          "Konto zakłada się przez logowanie Discord. To samo Konto działa w quickpay i quickshop. Użytkownik odpowiada za bezpieczeństwo swojego konta Discord i kluczy API.",
-          `${M}: minimalny wiek Użytkowników i zasady dotyczące osób bez pełnej zdolności do czynności prawnych.`,
+          "Umowa o prowadzenie Konta zostaje zawarta na czas nieoznaczony z chwilą pierwszego zalogowania przez Discord. To samo Konto działa w quickpay i quickshop. Użytkownik odpowiada za bezpieczeństwo swojego konta Discord i kluczy API.",
+          "Osoba niepełnoletnia może korzystać z Serwisów tylko w zakresie dozwolonym przez prawo, a do zawarcia umów wymagających pełnej zdolności do czynności prawnych potrzebuje zgody przedstawiciela ustawowego. Discord i Stripe stosują własne wymagania co do wieku.",
           "Przed rozpoczęciem sprzedaży (połączenie Stripe, utworzenie sklepu, strony z przyciskami płatności lub odbioru płatności serwera Discord) oraz przed zakupem Pro Użytkownik akceptuje aktualną wersję Regulaminu, Warunków dla sprzedawców i Umowy powierzenia. Po zmianie wersji tych dokumentów Serwisy poproszą o ponowną akceptację przed kolejną taką czynnością. Odczyt danych, eksport danych i usunięcie Konta nigdy nie wymagają akceptacji.",
         ],
       },
       {
         id: "rules",
-        heading: "6. Zasady korzystania",
+        heading: "7. Zasady korzystania",
         body: [
           "Zabronione jest dostarczanie treści o charakterze bezprawnym, sprzedaż produktów niezgodnych z prawem, z regulaminem Discord, z zasadami Stripe lub z zasadami gry, a także działania zakłócające pracę Serwisów, w tym obchodzenie limitów i zabezpieczeń.",
-          `${M}: zasady i tryb zawieszania lub blokowania Kont i sklepów w razie naruszeń.`,
+          "W razie naruszenia Usługodawca wzywa Użytkownika do jego usunięcia. Jeżeli naruszenie trwa, Usługodawca może ograniczyć lub zawiesić korzystanie z danej funkcji albo wypowiedzieć umowę, podając uzasadnienie na adres e-mail Konta. Wypowiedzenie następuje z 30-dniowym okresem wypowiedzenia, chyba że przepisy prawa wymagają natychmiastowego działania albo naruszenie jest rażące lub powtarzające się; wtedy ze skutkiem natychmiastowym. Użytkownik może odpowiedzieć na uzasadnienie w trybie reklamacji (punkt 9).",
         ],
       },
       {
         id: "pro",
-        heading: "7. Subskrypcja Pro",
+        heading: "8. Subskrypcja Pro",
         body: [
-          "Pro to subskrypcja miesięczna płatna przez Stripe na rzecz Usługodawcy. Cena jest pokazywana przed zapłatą. Subskrypcję można anulować w portalu rozliczeń Stripe; anulowanie działa na koniec opłaconego okresu. Plan Pro jest wspólny dla quickpay i quickshop.",
-          `${M}: prawo odstąpienia od umowy dla konsumentów, zwroty za niewykorzystany okres oraz dokumenty sprzedaży wystawiane za Pro.`,
+          "Pro to subskrypcja miesięczna płatna przez Stripe na rzecz Usługodawcy. Cena i waluta są pokazywane na stronie płatności Stripe przed zapłatą. Subskrypcja odnawia się automatycznie co miesiąc, a opłata jest pobierana z podanej metody płatności, dopóki subskrypcja nie zostanie anulowana. Plan Pro jest wspólny dla quickpay i quickshop.",
+          "Subskrypcję można anulować w każdej chwili w portalu rozliczeń Stripe dostępnym w ustawieniach Konta; anulowanie działa na koniec opłaconego okresu. W portalu dostępna jest historia płatności. Na żądanie Usługodawca wystawia rachunek.",
+          `Konsument może odstąpić od umowy subskrypcji Pro bez podania przyczyny w terminie 14 dni od jej zawarcia, wysyłając oświadczenie na ${OWNER.email} albo pisemnie na adres Usługodawcy. Można skorzystać z wzoru formularza stanowiącego załącznik nr 2 do ustawy o prawach konsumenta, ale nie jest to obowiązkowe. Usługodawca zwraca całą zapłaconą kwotę za pierwszy okres w ciągu 14 dni od otrzymania oświadczenia, tym samym sposobem płatności, a subskrypcja zostaje zakończona.`,
         ],
       },
       {
         id: "complaints",
-        heading: "8. Reklamacje",
+        heading: "9. Reklamacje i rozwiązywanie sporów",
         body: [
-          "Reklamacje dotyczące Serwisów można składać na business@kotelek.dev lub pisemnie na adres Usługodawcy. Reklamacja powinna zawierać opis problemu i dane kontaktowe. Reklamacje dotyczące produktu kupionego od Sprzedawcy Kupujący kieruje do Sprzedawcy.",
-          `${M}: termin rozpatrzenia reklamacji i pozasądowe sposoby rozwiązywania sporów.`,
+          `Reklamacje dotyczące Serwisów, w tym braku zgodności usługi z umową, można składać na ${OWNER.email} lub pisemnie na adres Usługodawcy. Reklamacja powinna zawierać opis problemu i dane kontaktowe. Usługodawca odpowiada w ciągu 14 dni od otrzymania reklamacji. Konsumentowi przysługują uprawnienia z tytułu braku zgodności usługi cyfrowej z umową określone w ustawie o prawach konsumenta.`,
+          "Reklamacje dotyczące produktu kupionego od Sprzedawcy Kupujący kieruje do Sprzedawcy.",
+          "Konsument może skorzystać z pozasądowych sposobów rozpatrywania reklamacji i dochodzenia roszczeń, np. z pomocy miejskiego lub powiatowego rzecznika konsumentów albo wojewódzkiego inspektoratu Inspekcji Handlowej; informacje są dostępne na stronie prawakonsumenta.uokik.gov.pl. Usługodawca nie zobowiązał się do korzystania z określonego podmiotu pozasądowego rozwiązywania sporów; decyzję o udziale w takim postępowaniu podejmuje w konkretnej sprawie.",
         ],
       },
       {
         id: "liability",
-        heading: "9. Odpowiedzialność",
-        body: [`${M}: zakres odpowiedzialności Usługodawcy wymaga ustalenia z prawnikiem; ten projekt nie zawiera żadnych wyłączeń odpowiedzialności.`],
+        heading: "10. Odpowiedzialność",
+        body: [
+          "Usługodawca odpowiada za należyte świadczenie swoich usług na zasadach określonych w przepisach prawa. Regulamin nie wyłącza ani nie ogranicza odpowiedzialności, której przepisy nie pozwalają wyłączyć lub ograniczyć, w szczególności wobec Konsumentów.",
+          "Usługodawca nie jest stroną umów między Sprzedawcami a Kupującymi i nie odpowiada za ich wykonanie. Usługodawca nie odpowiada za działanie usług Stripe, Discord, GitHub i serwerów gry, na które nie ma wpływu, w zakresie, w jakim przerwa lub błąd nie wynika z jego działania lub zaniechania.",
+        ],
       },
       {
         id: "termination",
-        heading: "10. Zakończenie korzystania i usunięcie Konta",
+        heading: "11. Zakończenie korzystania i usunięcie Konta",
         body: [
-          "Użytkownik może w każdej chwili usunąć Konto w panelu. Usunięcie jest wstrzymane, dopóki trzeba zakończyć sprawy dotyczące pieniędzy innych osób (odbiór płatności serwera Discord z botem, istniejące sklepy, aktywna subskrypcja Pro, otwarte spory, oczekujące wypłaty).",
-          "Usunięcie Konta kończy dostęp, usuwa dane kontaktowe i powiązania z Discord. Historia sprzedaży, zamówień, zwrotów i sporów oraz zapisy akceptacji dokumentów nie są usuwane: pozostają w formie, w której nie zawierają danych kontaktowych Sprzedawcy, jako dokumentacja rozliczeń i zawartych umów. Szczegóły opisuje Polityka prywatności.",
-          `${M}: okres przechowywania tej dokumentacji.`,
+          "Użytkownik może w każdej chwili usunąć Konto w panelu, co oznacza wypowiedzenie umowy ze skutkiem natychmiastowym. Usunięcie jest wstrzymane, dopóki trzeba zakończyć sprawy dotyczące pieniędzy innych osób (odbiór płatności serwera Discord z botem, istniejące sklepy, aktywna subskrypcja Pro, otwarte spory, oczekujące wypłaty).",
+          `Usunięcie Konta kończy dostęp, usuwa dane kontaktowe i powiązania z Discord. Historia sprzedaży, zamówień, zwrotów i sporów oraz zapisy akceptacji dokumentów nie są usuwane: pozostają w formie, w której nie zawierają danych kontaktowych Sprzedawcy, jako dokumentacja rozliczeń i zawartych umów, przez ${RETENTION_YEARS}. Szczegóły opisuje Polityka prywatności.`,
         ],
       },
       {
         id: "changes",
-        heading: "11. Zmiany Regulaminu",
+        heading: "12. Zmiany Regulaminu",
         body: [
-          "Każda wersja Regulaminu ma identyfikator wersji i datę.",
-          `${M}: sposób i termin powiadamiania o zmianach oraz skutki braku akceptacji nowej wersji.`,
+          "Każda wersja Regulaminu ma identyfikator wersji i datę. Usługodawca może zmienić Regulamin z ważnych przyczyn, w szczególności zmiany przepisów, zmiany usług, zmiany zasad Stripe lub Discord albo potrzeby zwiększenia bezpieczeństwa.",
+          "O zmianie Usługodawca informuje w Serwisach i na adres e-mail Konta co najmniej 15 dni przed jej wejściem w życie, chyba że zmiana wynika z przepisów prawa lub dotyczy wyłącznie nowych funkcji. Użytkownik, który nie akceptuje zmiany, może przed tym dniem usunąć Konto. Przed kolejną czynnością sprzedaży albo zakupem Pro Serwisy poproszą o akceptację nowej wersji.",
         ],
       },
       {
         id: "law",
-        heading: "12. Prawo właściwe",
+        heading: "13. Prawo właściwe",
         body: [
-          "Regulamin podlega prawu polskiemu.",
-          `${M}: zakres ochrony konsumentów z innych państw i sąd właściwy.`,
+          "Regulamin podlega prawu polskiemu. Wybór prawa nie pozbawia Konsumenta ochrony przyznanej mu przez bezwzględnie obowiązujące przepisy państwa jego zwykłego pobytu. Spory rozstrzygają sądy właściwe według przepisów ogólnych.",
         ],
       },
     ],
@@ -332,14 +340,14 @@ export const pl = {
         id: "scope",
         heading: "1. Zakres",
         body: [
-          "Warunki dotyczą Użytkowników, którzy sprzedają przez quickpay (przyciski płatności na stronach internetowych, bot Discord) lub przez quickshop (sklepy). Uzupełniają Regulamin. Usługodawcą jest Karolina Kotecka (dane w Regulaminie); „quick systems” to nazwa marki, a nie podmiot prawny.",
+          `Warunki dotyczą Użytkowników, którzy sprzedają przez quickpay (przyciski płatności na stronach internetowych, bot Discord) lub przez quickshop (sklepy). Uzupełniają Regulamin. Usługodawcą i stroną tych warunków jest ${IDENTITY}. ${FORM} „quick systems” to nazwa marki, a nie podmiot prawny.`,
         ],
       },
       {
         id: "merchant",
         heading: "2. Sprzedawca jako strona sprzedaży",
         body: [
-          "Sprzedawca jest stroną sprzedaży (merchant of record). Płatność Kupującego jest obciążeniem bezpośrednim na koncie Stripe Sprzedawcy. Usługodawca nie jest stroną sprzedaży, nie przyjmuje pieniędzy Kupujących i ich nie przechowuje.",
+          "Sprzedawca jest stroną sprzedaży (merchant of record). Płatność Kupującego jest obciążeniem bezpośrednim (direct charge) na koncie Stripe Sprzedawcy. Usługodawca nie jest stroną sprzedaży, nie przyjmuje pieniędzy Kupujących i ich nie przechowuje.",
           "Sprzedawca odpowiada za produkt, jego opis, cenę, dostawę, reklamacje, prawa konsumentów, podatki i dokumenty sprzedaży.",
         ],
       },
@@ -347,15 +355,15 @@ export const pl = {
         id: "stripe",
         heading: "3. Konto Stripe",
         body: [
-          "Sprzedaż wymaga połączenia konta Stripe (Stripe Connect). Weryfikację Sprzedawcy przeprowadza Stripe w swoim formularzu, a Sprzedawca zawiera umowę ze Stripe na warunkach Stripe. Opłaty Stripe za przetwarzanie płatności są pobierane z konta Sprzedawcy.",
+          "Sprzedaż wymaga połączenia konta Stripe (Stripe Connect). Weryfikację Sprzedawcy przeprowadza Stripe w swoim formularzu, a Sprzedawca zawiera umowę ze Stripe na warunkach Stripe i ma dostęp do pełnego panelu Stripe. Opłaty Stripe za przetwarzanie płatności są pobierane z konta Sprzedawcy.",
         ],
       },
       {
         id: "fees",
         heading: "4. Prowizja platformy",
         body: [
-          "Od każdej płatności Stripe pobiera na rzecz Usługodawcy prowizję platformy (application fee), naliczaną procentowo od kwoty płatności. Domyślna konfiguracja serwisów: 5% w planie Basic i 0% w planie Pro. Usługodawca może uzgodnić ze Sprzedawcą indywidualną stawkę.",
-          `${M}: wiążąca tabela prowizji i cena Pro w środowisku produkcyjnym (wartości mogą być ustawione inaczej niż domyślne), sposób informowania o zmianie stawek oraz forma uzgadniania indywidualnych stawek.`,
+          "Od każdej płatności Stripe pobiera na rzecz Usługodawcy prowizję platformy (application fee), naliczaną procentowo od kwoty płatności. Stawka obowiązująca dla Konta jest widoczna w panelu konta quickpay i zależy od planu (Basic albo Pro). Usługodawca może uzgodnić ze Sprzedawcą indywidualną stawkę w wiadomości e-mail; obowiązuje ona od dnia wskazanego w tym uzgodnieniu.",
+          "O zmianie stawek albo ceny Pro Usługodawca informuje w Serwisach i na adres e-mail Konta co najmniej 15 dni wcześniej. Nowa stawka dotyczy płatności rozpoczętych po dniu zmiany.",
         ],
       },
       {
@@ -363,8 +371,7 @@ export const pl = {
         heading: "5. Wypłaty",
         body: [
           "Środki ze sprzedaży wypłaca Stripe na rachunek bankowy Sprzedawcy według harmonogramu Stripe. Usługodawca nie realizuje wypłat. W quickpay odbiorcą płatności serwera Discord jest konto, które je odebrało albo przyjęło ich przekazanie; płatności opłacone wcześniej zostają u poprzedniego odbiorcy.",
-          "Historyczne salda i wypłaty z poprzedniej wersji serwisów są pokazywane wyłącznie do odczytu.",
-          `${M}: czy historyczne salda (users.balance) i wypłaty są nadal należne i jak zostaną rozliczone.`,
+          `Historyczne salda i wypłaty z poprzedniej wersji serwisów są pokazywane wyłącznie do odczytu. W sprawie takiego salda Sprzedawca może skontaktować się z Usługodawcą: ${OWNER.email}.`,
         ],
       },
       {
@@ -372,7 +379,7 @@ export const pl = {
         heading: "6. Zwroty",
         body: [
           "Zwrot zleca Sprzedawca. Zwrot zlecony z panelu quickpay lub quickshop zwraca też odpowiednią część prowizji platformy. Po zwrocie dostawa jest cofana: bot odbiera przyznaną rolę, a zamówienie quickshop nie jest dostarczane, jeżeli nie zostało jeszcze dostarczone.",
-          `${M}: zasady zwrotu prowizji przy zwrocie zleconym bezpośrednio w panelu Stripe.`,
+          "Zwrot zlecony bezpośrednio w panelu Stripe nie zwraca automatycznie prowizji platformy. Sprzedawca może poprosić Usługodawcę o jej zwrot w trybie reklamacji.",
         ],
       },
       {
@@ -385,8 +392,7 @@ export const pl = {
             "spór przegrany przez Sprzedawcę jest traktowany jak zwrot: dostawa jest cofana tak samo jak po zwrocie,",
             "spór wygrany przez Sprzedawcę niczego nie cofa, a wstrzymana dostawa zostaje zwolniona.",
           ],
-          "Na spór odpowiada Sprzedawca w panelu Stripe. Kwotę sporu i opłaty za spór pobiera Stripe zgodnie z umową Sprzedawcy ze Stripe.",
-          `${M}: czy prowizja platformy jest zwracana przy przegranym sporze.`,
+          "Na spór odpowiada Sprzedawca w panelu Stripe. Kwotę sporu i opłaty za spór pobiera Stripe zgodnie z umową Sprzedawcy ze Stripe. Przegrany spór nie zwraca automatycznie prowizji platformy.",
         ],
       },
       {
@@ -394,12 +400,12 @@ export const pl = {
         heading: "8. Obowiązki Sprzedawcy wobec Kupujących",
         body: [
           [
-            "przekazanie Kupującym informacji wymaganych prawem, w tym danych Sprzedawcy, ceny i zasad zwrotów,",
-            "realizacja praw konsumentów, w tym obowiązków dotyczących treści i usług cyfrowych,",
+            "przekazanie Kupującym informacji wymaganych prawem, w tym danych Sprzedawcy, ceny, zasad zwrotów i prawa odstąpienia od umowy,",
+            "realizacja praw konsumentów, w tym obowiązków dotyczących treści i usług cyfrowych; Serwisy dostarczają produkty automatycznie zaraz po płatności, ale nie zbierają w imieniu Sprzedawcy oświadczenia Kupującego o żądaniu natychmiastowego dostarczenia i utracie prawa odstąpienia (art. 38 ust. 1 pkt 1 i 13 ustawy o prawach konsumenta), więc Sprzedawca, który chce się na nie powołać, musi je uzyskać sam, a w przeciwnym razie uwzględnia odstąpienie w terminie 14 dni i zleca zwrot,",
             "rozpatrywanie reklamacji dotyczących produktów,",
             "sprzedaż wyłącznie produktów zgodnych z prawem, z zasadami Stripe, z regulaminem Discord i z zasadami gry,",
             "rozliczenie podatków i wystawianie dokumentów sprzedaży,",
-            "przetwarzanie danych Kupujących zgodnie z prawem jako ich administrator (Umowa powierzenia).",
+            "przetwarzanie danych Kupujących zgodnie z prawem jako ich administrator (Umowa powierzenia), w tym zapewnienie podstawy prawnej publicznej listy kupujących, jeżeli Sprzedawca ją włączył.",
           ],
         ],
       },
@@ -415,7 +421,7 @@ export const pl = {
         heading: "10. Zakończenie sprzedaży",
         body: [
           "Sprzedawca może w każdej chwili zakończyć sprzedaż. Usunięcie Konta jest wstrzymane, dopóki trzeba zakończyć sprawy dotyczące pieniędzy innych osób (odbiór płatności serwera Discord z botem, istniejące sklepy, otwarte spory, oczekujące wypłaty, aktywna subskrypcja Pro). Dokumentacja sprzedaży pozostaje po usunięciu Konta.",
-          `${M}: zasady zawieszenia Sprzedawcy przez Usługodawcę i okres wypowiedzenia.`,
+          "Usługodawca może ograniczyć, zawiesić albo zakończyć sprzedaż Sprzedawcy wyłącznie na zasadach punktu 7 Regulaminu, z uzasadnieniem przesłanym na adres e-mail Konta i z 30-dniowym okresem wypowiedzenia, poza przypadkami opisanymi tam jako wymagające natychmiastowego działania.",
         ],
       },
     ],
@@ -436,7 +442,7 @@ export const pl = {
             "qs_github_oauth (quickshop, HttpOnly, wysyłany tylko do /api/github): ochrona łączenia konta GitHub do zgłaszania motywów przed sfałszowanymi żądaniami, najdłużej 10 minut, usuwany po połączeniu,",
             "qp_admin (quickpay) i qs_admin (quickshop): dostęp do panelu administracyjnego, tylko dla obsługi serwisów, 8 godzin.",
           ],
-          "Te pliki są niezbędne do działania serwisów i nie wymagają zgody.",
+          "Te pliki są niezbędne do świadczenia usługi, o którą prosisz, i nie wymagają zgody (art. 399 ust. 3 ustawy Prawo komunikacji elektronicznej).",
         ],
       },
       {
@@ -445,18 +451,18 @@ export const pl = {
         body: [
           [
             "qp-cookie-consent i qs-cookie-consent: zapamiętanie zamknięcia informacji o plikach cookie,",
-            "qp-cookie-choice i qs-cookie-choice: zapamiętanie wyboru dotyczącego analityki wraz z wersją polityki,",
+            "qp-cookie-choice i qs-cookie-choice: zapamiętanie wyboru dotyczącego analityki wraz z wersją tej polityki i datą wyboru,",
             "qp-migration-notice-dismissed (quickpay): zapamiętanie zamknięcia komunikatu w panelu.",
           ],
-          "Zapisy pozostają do czasu wyczyszczenia danych przeglądarki.",
+          "Zapisy pozostają do czasu wyczyszczenia danych przeglądarki. Służą wyłącznie zapamiętaniu Twoich wyborów i nie wymagają zgody.",
         ],
       },
       {
         id: "analytics",
         heading: "3. Analityka (Vercel Analytics)",
         body: [
-          "Oba serwisy korzystają z Vercel Analytics do statystyk odwiedzin (np. adres strony, źródło wejścia, kraj, typ urządzenia). Skrypt analityki jest wczytywany dopiero po kliknięciu „Akceptuję analitykę” w banerze. Po odrzuceniu analityka nie jest wczytywana. Wybór można zmienić w każdej chwili przyciskiem „Ustawienia cookies” na tej stronie.",
-          `${M}: czy w użytej konfiguracji Vercel Analytics zgoda jest prawnie wymagana (pytanie do prawnika).`,
+          "Oba serwisy mogą korzystać z Vercel Analytics do statystyk odwiedzin (np. adres strony, źródło wejścia, kraj, typ przeglądarki i urządzenia). Traktujemy to narzędzie jako wymagające zgody. Skrypt analityki jest wczytywany dopiero po kliknięciu „Accept analytics” w banerze; bez wyboru albo po odrzuceniu analityka nie jest wczytywana. Gdy zmienia się wersja tej polityki, baner pyta ponownie.",
+          "Zgodę możesz cofnąć w każdej chwili: przycisk „Ustawienia cookies” na tej stronie ponownie otwiera baner, w którym wybierasz „Reject analytics”. Od kliknięcia przycisku zdarzenia analityki nie są wysyłane, a po odrzuceniu strona przeładowuje się bez skryptu analityki.",
         ],
       },
       {
@@ -465,18 +471,18 @@ export const pl = {
         body: [
           [
             "Stripe: strony płatności Stripe Checkout oraz osadzony formularz płatności (js.stripe.com) w przyciskach quickpay na stronach sprzedawców; Stripe stosuje własne pliki cookie na zasadach swojej polityki,",
-            "Google Fonts (quickshop): przeglądarka pobiera czcionki z fonts.googleapis.com i fonts.gstatic.com, co ujawnia Google adres IP,",
-            "mc-heads.net (witryny sklepów quickshop): przeglądarka pobiera awatary postaci, przekazując w adresie nick gracza, co ujawnia temu serwisowi adres IP,",
-            "Discord: obrazy (awatary, ikony serwerów) z cdn.discordapp.com w panelu quickpay.",
+            "Discord: awatary i ikony serwerów z cdn.discordapp.com w panelach quickpay i quickshop, widoczne dla zalogowanych użytkowników,",
+            "GitHub: podglądy motywów z raw.githubusercontent.com w galerii motywów w panelu quickshop i w panelach administracyjnych, widoczne dla zalogowanych użytkowników,",
+            "Cloudflare R2: logo sklepów oraz ikony produktów i kategorii w witrynach sklepów quickshop są pobierane z adresu magazynu, który utrzymujemy w Cloudflare R2.",
           ],
-          `${M}: zasady i lokalizacja przetwarzania przez mc-heads.net oraz ocena, czy zasoby zewnętrzne powinny być ładowane dopiero po zgodzie.`,
+          "Przeglądarka, pobierając te zasoby, przekazuje danemu dostawcy swój adres IP. Czcionki są serwowane z naszych serwerów. Awatary graczy w witrynach sklepów pobiera nasz serwer (adres /api/avatar), więc przeglądarka odwiedzającego nie łączy się z mc-heads.net.",
         ],
       },
       {
         id: "control",
         heading: "5. Zarządzanie",
         body: [
-          "Pliki cookie i pamięć przeglądarki można usunąć w ustawieniach przeglądarki. Usunięcie niezbędnych plików cookie wylogowuje z serwisu.",
+          "Pliki cookie i pamięć przeglądarki można usunąć w ustawieniach przeglądarki. Usunięcie niezbędnych plików cookie wylogowuje z serwisu, a usunięcie zapisu wyboru powoduje ponowne wyświetlenie banera.",
         ],
       },
     ],
@@ -484,22 +490,22 @@ export const pl = {
 
   dpa: {
     title: "Umowa powierzenia przetwarzania danych osobowych",
-    summary: "Umowa między Sprzedawcą (administratorem danych Kupujących) a Usługodawcą (podmiotem przetwarzającym).",
+    summary: "Umowa między Sprzedawcą (administratorem danych Kupujących) a Usługodawcą (podmiotem przetwarzającym), zawierana na podstawie art. 28 RODO.",
     sections: [
       {
         id: "parties",
-        heading: "1. Strony",
+        heading: "1. Strony i zawarcie",
         body: [
           "Administrator: Sprzedawca, który akceptuje tę umowę w serwisie quickpay lub quickshop.",
-          "Podmiot przetwarzający: Karolina Kotecka, osoba fizyczna, ul. Szparagowa 1, 91-211 Łódź, Polska, e-mail: business@kotelek.dev, telefon: +48 692 137 420. „quick systems” to nazwa marki, a nie podmiot prawny.",
-          `${M}: forma prawna działalności podmiotu przetwarzającego i dane rejestrowe; czy akceptacja w serwisie jest wystarczającą formą zawarcia tej umowy (pytanie do prawnika).`,
+          `Podmiot przetwarzający: ${IDENTITY}. ${BRAND}`,
+          "Umowę zawiera się w formie elektronicznej przez jej akceptację w Serwisie przed rozpoczęciem sprzedaży. Akceptacja jest zapisywana z wersją i datą.",
         ],
       },
       {
         id: "subject",
         heading: "2. Przedmiot, charakter i cel",
         body: [
-          "Podmiot przetwarzający przetwarza dane Kupujących Administratora wyłącznie w celu obsługi sprzedaży Administratora przez serwisy: utworzenia płatności w Stripe, zapisania sprzedaży lub zamówienia, dostawy produktu (rola Discord, kod, wiadomość bota, przedmiot w grze przez wtyczkę), powiadomień i webhooków dla Administratora, potwierdzeń zakupu e-mailem w quickshop oraz udostępnienia danych w panelu i eksportach Administratora.",
+          "Podmiot przetwarzający przetwarza dane Kupujących Administratora wyłącznie w celu obsługi sprzedaży Administratora przez Serwisy: utworzenia płatności w Stripe, zapisania sprzedaży lub zamówienia, dostawy produktu (rola Discord, kod, wiadomość bota, przedmiot w grze przez wtyczkę), powiadomień i webhooków dla Administratora, potwierdzeń zakupu e-mailem w quickshop, publicznej listy kupujących, jeżeli Administrator ją włączył, oraz udostępnienia danych w panelu i eksportach Administratora.",
         ],
       },
       {
@@ -507,15 +513,15 @@ export const pl = {
         heading: "3. Rodzaje danych i kategorie osób",
         body: [
           "Kategorie osób: Kupujący Administratora oraz członkowie serwerów Discord korzystający z bota na serwerze Administratora.",
-          "Rodzaje danych: adres e-mail, identyfikator i nazwa użytkownika Discord, nick w grze, zakupione produkty, kwoty, waluty, identyfikatory płatności, przekazane kody i wiadomości, status dostawy, zwroty i spory.",
+          "Rodzaje danych: adres e-mail, identyfikator i nazwa użytkownika Discord, nick w grze, zakupione produkty, kwoty, waluty, identyfikatory płatności, przekazane kody i wiadomości, status dostawy, zwroty i spory. Umowa nie obejmuje szczególnych kategorii danych.",
         ],
       },
       {
         id: "duration",
-        heading: "4. Czas trwania",
+        heading: "4. Czas trwania i koniec umowy",
         body: [
-          "Umowa obowiązuje przez czas korzystania przez Administratora z serwisów. Po jej zakończeniu dane sprzedaży pozostają w dokumentacji rozliczeń w zakresie opisanym w Polityce prywatności.",
-          `${M}: okres przechowywania danych Kupujących po zakończeniu umowy i zasady ich usunięcia albo zwrotu.`,
+          "Umowa obowiązuje przez czas korzystania przez Administratora z Serwisów. Przed usunięciem Konta Administrator może pobrać dane swoich Kupujących w eksporcie.",
+          "Po zakończeniu umowy Podmiot przetwarzający przestaje przetwarzać dane w imieniu Administratora. Dane sprzedaży pozostają wyłącznie jako dokumentacja rozliczeń Podmiotu przetwarzającego, przetwarzana przez niego jako odrębnego administratora w celach i przez okresy opisane w Polityce prywatności; pozostałe dane są usuwane.",
         ],
       },
       {
@@ -524,15 +530,14 @@ export const pl = {
         body: [
           "Podmiot przetwarzający:",
           [
-            "przetwarza dane wyłącznie na udokumentowane polecenie Administratora, którym jest konfiguracja sprzedaży w serwisach i ta umowa,",
-            "zapewnia, że osoby upoważnione do przetwarzania zobowiązały się do zachowania poufności,",
-            "stosuje środki bezpieczeństwa opisane w Polityce prywatności,",
-            "korzysta z dalszych podmiotów przetwarzających wymienionych w punkcie 6,",
-            "pomaga Administratorowi w realizacji praw Kupujących i obowiązków dotyczących bezpieczeństwa,",
-            "zawiadamia Administratora o naruszeniu ochrony danych,",
-            "udostępnia informacje potrzebne do wykazania spełnienia obowiązków i umożliwia audyty.",
+            "przetwarza dane wyłącznie na udokumentowane polecenie Administratora, którym jest konfiguracja sprzedaży w Serwisach i ta umowa; inne polecenia Administrator może przesłać e-mailem; Podmiot przetwarzający informuje, jeżeli polecenie jego zdaniem narusza prawo,",
+            "przetwarza dane osobiście i nie upoważnia innych osób do dostępu do nich; jeżeli to zmieni, zobowiąże te osoby do zachowania poufności,",
+            "stosuje środki bezpieczeństwa opisane w Polityce prywatności, odpowiednie do ryzyka (art. 32 RODO),",
+            "korzysta z dalszych podmiotów przetwarzających wyłącznie na zasadach punktu 6,",
+            "pomaga Administratorowi w realizacji praw Kupujących oraz obowiązków z art. 32 do 36 RODO, przekazując mu bez zbędnej zwłoki otrzymane żądania,",
+            "zawiadamia Administratora o naruszeniu ochrony danych jego Kupujących bez zbędnej zwłoki po jego stwierdzeniu, przekazując informacje potrzebne do zgłoszenia naruszenia,",
+            "udostępnia informacje potrzebne do wykazania spełnienia obowiązków i umożliwia audyty, przede wszystkim przez odpowiedź na pisemne pytania; inspekcja na miejscu wymaga uzgodnienia terminu i nie może obejmować danych innych Sprzedawców.",
           ],
-          `${M}: termin zawiadomienia o naruszeniu, zasady i koszty audytów oraz sposób wydawania poleceń poza konfiguracją serwisów.`,
         ],
       },
       {
@@ -540,21 +545,19 @@ export const pl = {
         heading: "6. Dalsze podmioty przetwarzające",
         body: [
           [
-            "Vercel: hosting aplikacji i dzienniki,",
-            "dostawca serwera bazy danych PostgreSQL,",
-            "dostawca serwera bota Discord,",
-            "dostawca poczty SMTP (potwierdzenia zakupu w quickshop).",
+            "Vercel Inc.: hosting aplikacji i dzienniki serwera,",
+            "Purelymail (purelymail.com): wysyłka potwierdzeń zakupu e-mailem w quickshop,",
+            "mc-heads.net: pobranie awatara postaci na podstawie nicku, jeżeli Administrator włączył publiczną listę kupujących.",
           ],
+          "Baza danych działa na własnym serwerze Podmiotu przetwarzającego. Administrator udziela ogólnej zgody na powyższe podmioty. O zamiarze dodania albo zmiany dalszego podmiotu Podmiot przetwarzający informuje w Serwisach i na adres e-mail Konta co najmniej 14 dni wcześniej; Administrator może wnieść sprzeciw, a jeżeli nie zostanie on uwzględniony, może zakończyć umowę przez usunięcie Konta. Przekazywanie danych poza EOG opisuje Polityka prywatności.",
           "Stripe i Discord przetwarzają dane Kupujących jako odrębni administratorzy na podstawie własnych umów z Kupującymi i Administratorem.",
-          `${M}: nazwy i lokalizacje dostawców bazy danych, serwera bota i SMTP, zasady informowania o zmianie dalszych podmiotów i prawo sprzeciwu Administratora, mechanizmy przekazania poza EOG.`,
         ],
       },
       {
         id: "own_purposes",
         heading: "7. Przetwarzanie we własnych celach",
         body: [
-          "W zakresie prowizji platformy, rozliczeń, bezpieczeństwa i zapobiegania nadużyciom, obsługi sporów płatniczych oraz polecenia /purchases w bocie Usługodawca przetwarza dane Kupujących jako odrębny administrator na zasadach Polityki prywatności.",
-          `${M}: potwierdzenie podziału ról przez prawnika.`,
+          "W zakresie prowizji platformy, dokumentacji rozliczeń, bezpieczeństwa i zapobiegania nadużyciom, obsługi sporów płatniczych oraz polecenia /purchases w bocie Usługodawca przetwarza dane Kupujących jako odrębny administrator na zasadach Polityki prywatności.",
         ],
       },
     ],

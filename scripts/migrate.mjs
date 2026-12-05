@@ -53,6 +53,11 @@ async function main() {
   try {
     await ensureMigrationsTable(client);
 
+    if (!statusOnly) {
+      const { rows: lock } = await client.query("SELECT pg_try_advisory_lock(hashtext($1)) AS locked", [`${SCHEMA}.migrate`]);
+      if (!lock[0].locked) throw new Error("another migration run holds the lock; wait for it to finish and run again");
+    }
+
     const { rows } = await client.query(
       `SELECT migration_name, checksum FROM "${SCHEMA}"."_prisma_migrations"
        WHERE rolled_back_at IS NULL ORDER BY started_at`
@@ -87,33 +92,31 @@ async function main() {
     for (const migration of migrations) {
       const edited = changed.includes(migration);
       if (!edited && applied.has(migration.name)) continue;
-      if (baseline) {
-        console.log(`baseline ${migration.name} (recorded, not executed)`);
-      } else {
-        console.log(`${edited ? "re-applying edited" : "applying"} ${migration.name}`);
-        await client.query("BEGIN");
-        try {
+      if (baseline) console.log(`baseline ${migration.name} (recorded, not executed)`);
+      else console.log(`${edited ? "re-applying edited" : "applying"} ${migration.name}`);
+      await client.query("BEGIN");
+      try {
+        if (!baseline) {
           await client.query(`SET LOCAL search_path TO "${SCHEMA}", public`);
           await client.query(migration.sql);
-          await client.query("COMMIT");
-        } catch (error) {
-          await client.query("ROLLBACK");
-          throw new Error(`${migration.name} failed: ${error.message}`);
         }
-      }
-
-      if (edited) {
-        await client.query(
-          `UPDATE "${SCHEMA}"."_prisma_migrations" SET checksum = $1 WHERE migration_name = $2 AND rolled_back_at IS NULL`,
-          [migration.checksum, migration.name]
-        );
-      } else {
-        await client.query(
-          `INSERT INTO "${SCHEMA}"."_prisma_migrations"
-             (id, checksum, migration_name, finished_at, applied_steps_count)
-           VALUES ($1, $2, $3, now(), 1)`,
-          [randomUUID(), migration.checksum, migration.name]
-        );
+        if (edited) {
+          await client.query(
+            `UPDATE "${SCHEMA}"."_prisma_migrations" SET checksum = $1 WHERE migration_name = $2 AND rolled_back_at IS NULL`,
+            [migration.checksum, migration.name]
+          );
+        } else {
+          await client.query(
+            `INSERT INTO "${SCHEMA}"."_prisma_migrations"
+               (id, checksum, migration_name, finished_at, applied_steps_count)
+             VALUES ($1, $2, $3, now(), 1)`,
+            [randomUUID(), migration.checksum, migration.name]
+          );
+        }
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw new Error(`${migration.name} failed: ${error.message}`);
       }
     }
 

@@ -7,7 +7,7 @@ export const DEFAULT_LANGUAGE = "pl";
 
 const TEXT = { pl, en };
 
-const RELEASE = { version: "2026-12-01", date: "2026-12-01", status: "DRAFT" };
+const RELEASE = { version: "2026-12-05", date: "2026-12-05", status: "FINAL" };
 
 export const DOCUMENTS = {
   privacy: { id: "privacy", slug: "privacy", ...RELEASE },

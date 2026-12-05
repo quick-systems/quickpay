@@ -115,14 +115,15 @@ test("with the flag on every route renders v2 in Polish by default and in Englis
   for (const [page, slug, pl, en] of cases) {
     const polish = await render(page.default({ searchParams: query() }));
     assert.ok(texts(polish).includes(pl), slug);
-    assert.match(texts(polish), /PROJEKT: dokument nie jest jeszcze obowiązujący/);
-    assert.match(texts(polish), /Wersja\s*:\s*2026-12-01/);
+    assert.doesNotMatch(texts(polish), /PROJEKT: dokument nie jest jeszcze obowiązujący/);
+    assert.match(texts(polish), /Wersja\s*:\s*2026-12-05/);
     assert.ok(hrefs(polish).includes(`/${slug}?lang=en`), slug);
     assert.ok(hrefs(polish).includes("/seller-terms?lang=pl"), slug);
 
     const english = await render(page.default({ searchParams: query({ lang: "en" }) }));
     assert.ok(texts(english).includes(en), slug);
-    assert.match(texts(english), /Version\s*:\s*2026-12-01/);
+    assert.doesNotMatch(texts(english), /DRAFT: this document is not in force yet/);
+    assert.match(texts(english), /Version\s*:\s*2026-12-05/);
     assert.ok(hrefs(english).includes(`/${slug}?lang=pl`), slug);
 
     const unknown = await render(page.default({ searchParams: query({ lang: "de" }) }));
@@ -130,7 +131,7 @@ test("with the flag on every route renders v2 in Polish by default and in Englis
 
     const metadata = await page.generateMetadata({ searchParams: query({ lang: "en" }) });
     assert.equal(metadata.title, `${en} • quickpay`);
-    assert.deepEqual(JSON.parse(JSON.stringify(metadata.robots)), { index: false, follow: false });
+    assert.equal(metadata.robots, undefined);
   }
   const cookies = await render(p.cookies.default({ searchParams: query() }));
   assert.ok(texts(cookies).includes("cookie-settings"));
@@ -160,8 +161,14 @@ test("the pay page shows a plain buyer notice with links only when the flag is o
 
 test("in production the flag cannot publish documents that are still DRAFT or carry the owner marker, unless overridden", async () => {
   const errors = [];
-  const flag = await loadModuleWithConsole({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }, errors);
-  assert.ok(flag.legalDraftReasons().length > 0);
+  const ready = await legalContent();
+  const draft = {
+    ...ready,
+    DOCUMENTS: Object.fromEntries(Object.entries(ready.DOCUMENTS).map(([id, doc]) => [id, { ...doc, status: "DRAFT" }])),
+    legalText: () => ({ privacy: { title: `OWNER CONFIRMATION REQUIRED: address` } }),
+  };
+  const flag = await loadModuleWithConsole({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }, errors, draft);
+  assert.equal(flag.legalDraftReasons().length, 2);
   assert.equal(flag.legalDraftBlocked({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), true);
   assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), false);
   assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), false);
@@ -172,16 +179,21 @@ test("in production the flag cannot publish documents that are still DRAFT or ca
   assert.equal(flag.legalPublished({ NODE_ENV: "production", LEGAL_V2_ALLOW_DRAFT: "1" }), false);
   assert.equal(flag.buyerLegalLinks({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), null);
 
-  const ready = await legalContent();
-  const published = { ...ready, DOCUMENTS: Object.fromEntries(Object.entries(ready.DOCUMENTS).map(([id, doc]) => [id, { ...doc, status: "PUBLISHED" }])), legalText: () => ({ privacy: { title: "ok" } }) };
-  const clean = await (await import("./helpers.mjs")).loadModule("src/lib/legal-flag.js", { "@/content/legal-v2": published }, { process: { env: {} }, console: { error: (m) => errors.push(m) } });
-  assert.equal(clean.legalPublished({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), true);
+  const marked = await loadModuleWithConsole({}, errors, { ...ready, legalText: (lang) => (lang === "en" ? { x: "OWNER CONFIRMATION REQUIRED: x" } : ready.legalText(lang)) });
+  assert.deepEqual(Array.from(marked.legalDraftReasons()), ["documents still contain OWNER CONFIRMATION REQUIRED"]);
+
+  const real = await loadModuleWithConsole({}, errors);
+  assert.deepEqual(Array.from(real.legalDraftReasons()), []);
+  assert.equal(real.legalDraftBlocked({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), false);
+  assert.equal(real.legalPublished({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), true);
+  assert.equal(real.legalPublished({ NODE_ENV: "production" }), false);
+  assert.equal(errors.length, 1);
 
   const pages = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../.env.example", import.meta.url), "utf8"));
   assert.match(pages, /^LEGAL_V2_ALLOW_DRAFT=/m);
 });
 
-async function loadModuleWithConsole(env, errors) {
+async function loadModuleWithConsole(env, errors, content = null) {
   const { loadModule } = await import("./helpers.mjs");
-  return loadModule("src/lib/legal-flag.js", { "@/content/legal-v2": await legalContent() }, { process: { env }, console: { error: (message) => errors.push(String(message)) } });
+  return loadModule("src/lib/legal-flag.js", { "@/content/legal-v2": content ?? (await legalContent()) }, { process: { env }, console: { error: (message) => errors.push(String(message)) } });
 }

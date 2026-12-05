@@ -13,6 +13,7 @@ import {
   executeDeletion,
   recentLogin,
   recordDeletionFailure,
+  recordDiscordRevocation,
   refreshSubscriptionStatus,
   revokeDiscordTokens,
 } from "@/lib/account-deletion";
@@ -30,6 +31,16 @@ async function signedInUser() {
     where: { id: session.user.id },
     select: { id: true, email: true, discordUsername: true, stripeAccountId: true, deletedAt: true },
   });
+}
+
+async function revokeAfterDeletion(accounts, readError) {
+  const failed = (cause) => ({ at: new Date().toISOString(), results: [{ status: "failed", reason: String(cause?.name || "error").slice(0, 60) }] });
+  if (readError) return failed(readError);
+  try {
+    return await revokeDiscordTokens(accounts, discordApps());
+  } catch (cause) {
+    return failed(cause);
+  }
 }
 
 export async function GET() {
@@ -66,21 +77,22 @@ export async function POST(request) {
   const blockers = await deletionBlockers(user.id);
   if (blockers.length) return Response.json({ error: true, message: BLOCKED, blockers }, { status: 409 });
 
-  let discord = null;
+  let discordAccounts = null;
+  let discordReadError = null;
   try {
-    discord = await revokeDiscordTokens(await discordAccountsFor(user.id), discordApps());
+    discordAccounts = await discordAccountsFor(user.id);
   } catch (error) {
-    discord = { at: new Date().toISOString(), results: [{ status: "failed", reason: String(error?.name || "error").slice(0, 60) }] };
+    discordReadError = error;
   }
 
   const githubRevoke = await prepareGithubRevoke(prisma, user.id);
 
   let result;
   try {
-    result = await executeDeletion(user.id, VIA, discord);
+    result = await executeDeletion(user.id, VIA, { at: new Date().toISOString(), status: "pending" });
   } catch (error) {
     console.error("account deletion failed:", error?.message || error);
-    await recordDeletionFailure(user.id, VIA, error, discord);
+    await recordDeletionFailure(user.id, VIA, error, null);
     return fail("Your account could not be deleted. Nothing was removed, please try again.", 500);
   }
 
@@ -88,6 +100,8 @@ export async function POST(request) {
     return Response.json({ error: true, message: BLOCKED, blockers: result.blockers ?? [] }, { status: 409 });
   }
   if (result?.status === "ok" || result?.status === "already_deleted") {
+    const discord = await revokeAfterDeletion(discordAccounts, discordReadError);
+    if (result.deletionId) await recordDiscordRevocation(result.deletionId, discord);
     const github = await finishGithubRevoke(githubRevoke);
     const stripe = result.status === "ok" && isStripeConfigured()
       ? await detachStripeAccount(user.stripeAccountId, getStripe())

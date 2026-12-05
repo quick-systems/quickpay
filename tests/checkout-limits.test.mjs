@@ -26,7 +26,7 @@ function memoryLimits() {
 }
 
 async function limiterWith(prisma) {
-  return loadModule("src/lib/rate-limit.js", { "node:crypto": await import("node:crypto"), "@/lib/prisma": { prisma } }, { Math });
+  return loadModule("src/lib/rate-limit.js", { "node:crypto": await import("node:crypto"), "@/lib/housekeeping": await import("../src/lib/housekeeping.js"), "@/lib/prisma": { prisma } }, { Math });
 }
 
 async function checkoutRoute() {

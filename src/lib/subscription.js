@@ -4,6 +4,15 @@ import { PRO_PRICE_MONTHLY } from "@/lib/fees";
 const LOOKUP_KEY = "quickpay_pro_monthly";
 let cachedPriceId = null;
 
+export const LIVE_SUBSCRIPTION = new Set(["active", "trialing", "past_due"]);
+
+export function isQuickpayPro(subscription) {
+  const pinned = process.env.STRIPE_PRO_PRICE_ID;
+  return (subscription?.items?.data ?? []).some(
+    (item) => item?.price?.lookup_key === LOOKUP_KEY || (pinned && item?.price?.id === pinned)
+  );
+}
+
 export async function getProPriceId() {
   if (process.env.STRIPE_PRO_PRICE_ID) return process.env.STRIPE_PRO_PRICE_ID;
   if (cachedPriceId) return cachedPriceId;

@@ -5,8 +5,9 @@ import vm from "node:vm";
 import { loadModule } from "./helpers.mjs";
 
 export async function legalContent() {
-  const pl = await loadModule("src/content/legal-v2/pl.js", {});
-  const en = await loadModule("src/content/legal-v2/en.js", {});
+  const owner = await loadModule("src/content/legal-v2/owner.js", {});
+  const pl = await loadModule("src/content/legal-v2/pl.js", { "./owner.js": owner });
+  const en = await loadModule("src/content/legal-v2/en.js", { "./owner.js": owner });
   return loadModule("src/content/legal-v2/index.js", { "./pl.js": pl, "./en.js": en });
 }
 

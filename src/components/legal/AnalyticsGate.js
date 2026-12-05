@@ -34,6 +34,6 @@ function ConsentedAnalytics({ version }) {
 }
 
 export default function AnalyticsGate({ choice, version }) {
-  if (!choice) return <Analytics />;
+  if (!choice) return null;
   return <ConsentedAnalytics version={version} />;
 }

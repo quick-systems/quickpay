@@ -85,8 +85,10 @@ async function gate(store) {
 
 const loaded = async (module, props) => (await render(module.default(props))).some((node) => node.type === "analytics");
 
-test("with the flag off analytics loads as before, with the flag on only after acceptance of the current version", async () => {
-  assert.equal(await loaded(await gate(storage()), { choice: false, version: VERSION }), true);
+test("analytics never loads without consent: nothing with the flag off, and with the flag on only after acceptance of the current version", async () => {
+  assert.equal(await loaded(await gate(storage()), { choice: false, version: VERSION }), false);
+  const acceptedEarlier = storage({ "qp-cookie-choice": JSON.stringify({ version: VERSION, analytics: true }) });
+  assert.equal(await loaded(await gate(acceptedEarlier), { choice: false, version: VERSION }), false);
   assert.equal(await loaded(await gate(storage()), { choice: true, version: VERSION }), false);
   assert.equal(await loaded(await gate(blocked), { choice: true, version: VERSION }), false);
 
@@ -143,5 +145,6 @@ test("withdrawing analytics consent stops events at once and reloads the page to
   assert.equal(reloads.length, 1);
   const source = await (await import("node:fs/promises")).readFile(new URL("../src/components/legal/AnalyticsGate.js", import.meta.url), "utf8");
   assert.match(source, /<Analytics beforeSend=\{consentedEvent\} \/>/);
+  assert.doesNotMatch(source, /<Analytics \/>/);
   assert.equal(source, await (await import("node:fs/promises")).readFile(new URL("../../quickshop/src/components/legal/AnalyticsGate.js", import.meta.url), "utf8"));
 });

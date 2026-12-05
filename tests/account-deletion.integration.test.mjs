@@ -198,7 +198,7 @@ const globals = (app = "quickpay") => ({
 
 async function quickpayRoute(userId) {
   const lib = await loadModule("src/lib/account-deletion.js", { "@/lib/prisma": { prisma } }, globals());
-  const limiter = await loadModule("src/lib/rate-limit.js", { "node:crypto": await import("node:crypto"), "@/lib/prisma": { prisma } }, globals());
+  const limiter = await loadModule("src/lib/rate-limit.js", { "node:crypto": await import("node:crypto"), "@/lib/housekeeping": await import("../src/lib/housekeeping.js"), "@/lib/prisma": { prisma } }, globals());
   const secretBox = await loadModule("src/lib/secret-box.js", { "node:crypto": await import("node:crypto") }, { ...globals(), Buffer });
   const githubRevoke = await loadModule("src/lib/github-revoke.js", { "@/lib/secret-box": secretBox }, { ...globals(), Buffer, console });
   return loadModule("src/app/api/account/deletion/route.js", {
