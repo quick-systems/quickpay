@@ -1,4 +1,4 @@
-import { adminFail, adminOk, readAdminBody, themeAdminGithub, themeAdminRequest, themeMergeConfigured } from "@/lib/theme-admin-server";
+import { adminFail, adminOk, readAdminBody, themeAdminGithub, themeAdminRequest, themeAppConfigProblems, themeMergeConfigured } from "@/lib/theme-admin-server";
 import { parseSubmissionInput, runSubmissionAction, submissionDetail, validReviewSubmissionId } from "@/lib/theme-review";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ export async function GET(request, { params }) {
   const guard = await themeAdminRequest(request);
   if (guard.error) return guard.error;
   const { id } = await params;
-  const detail = validReviewSubmissionId(id) ? await submissionDetail(guard.prisma, id, { mergeConfigured: themeMergeConfigured(), ...themeAdminGithub() }) : null;
+  const detail = validReviewSubmissionId(id) ? await submissionDetail(guard.prisma, id, { mergeConfigured: themeMergeConfigured(), configProblems: themeAppConfigProblems(), ...themeAdminGithub() }) : null;
   if (!detail) return adminFail("Submission not found", 404);
   return adminOk(detail);
 }

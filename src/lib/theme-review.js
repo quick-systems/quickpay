@@ -16,7 +16,7 @@ export const SUBMISSION_TRANSITIONS = {
 };
 export const SUBMISSION_TASKS = ["refresh", "approve_merge", "publish"];
 export const MERGE_FROM = Object.freeze(["submitted", "in_review", "approved", "merge_failed"]);
-export const PUBLISH_FROM = Object.freeze(["merged", "publish_failed", "approved", "merge_failed"]);
+export const PUBLISH_FROM = Object.freeze(["merged", "publish_failed", "approved", "merge_failed", "submitted", "in_review"]);
 export const OPERATION_LOCK_MS = 120_000;
 
 export const THEME_TRANSITIONS = {
@@ -676,7 +676,7 @@ async function liveChecks(row, reader, repo) {
   }
 }
 
-export async function submissionDetail(prisma, id, { mergeConfigured = false, reader = null, repo = null, now = new Date() } = {}) {
+export async function submissionDetail(prisma, id, { mergeConfigured = false, configProblems = [], reader = null, repo = null, now = new Date() } = {}) {
   const row = await prisma.themeSubmission.findUnique({ where: { id }, select: ADMIN_SUBMISSION_SELECT });
   if (!row) return null;
   const [events, previous, slug] = await Promise.all([
@@ -701,13 +701,14 @@ export async function submissionDetail(prisma, id, { mergeConfigured = false, re
       snapshotHash: readiness.hash,
     },
     approveMerge: {
-      available: MERGE_FROM.includes(row.status) || staleLock(row, "merging", now),
+      available: row.prState !== "merged" && (MERGE_FROM.includes(row.status) || staleLock(row, "merging", now)),
       configured: mergeConfigured,
+      configProblems: mergeConfigured ? [] : configProblems.map((problem) => String(problem?.message ?? "").slice(0, 200)).filter(Boolean),
       headSha: SHA.test(String(row.headSha)) ? row.headSha : null,
       snapshotHash: current.ok ? current.hash : null,
       checks: await liveChecks(row, reader, repo),
     },
-    retryPublish: PUBLISH_FROM.includes(row.status) || staleLock(row, "publishing", now),
+    retryPublish: (PUBLISH_FROM.includes(row.status) && (row.prState === "merged" || !["submitted", "in_review"].includes(row.status))) || staleLock(row, "publishing", now),
     previewPath: `/shop/theme-preview/submission/${row.id}`,
   };
 }
@@ -871,7 +872,7 @@ async function verifyPull({ row, pull, repo, previous }) {
   const merged = pull.merged === true || Boolean(pull.merged_at);
   if (merged) {
     const ours = isPlain(previous) && previous.kind === "merge" && previous.headSha === pull.head?.sha;
-    if (!ours) throw new MergeStop(409, "already_merged", "The pull request was already merged on GitHub. Refresh from GitHub, then use Retry publish.");
+    if (!ours) throw new MergeStop(409, "already_merged", "The pull request was already merged on GitHub. Use Publish merged theme; it checks the merged files first.");
     return { merged: true, defaultBranch };
   }
   if (pull.state !== "open") throw new MergeStop(409, "pr_closed", "The pull request is closed on GitHub");
@@ -922,6 +923,7 @@ async function approveAndMerge({ prisma, admin, app, row, input, reader, writer,
     if (["merged", "publishing", "publish_failed", "published"].includes(row.status)) return refuse(409, "already_merged", "This submission is already merged. It is never merged twice.");
     return refuse(409, "status", `A submission that is ${row.status.replace("_", " ")} cannot be approved`);
   }
+  if (row.prState === "merged") return refuse(409, "already_merged", "The pull request is already merged on GitHub. Use Publish merged theme; it checks the merged files first.");
   const current = canonicalTheme(row.snapshot);
   if (!current.ok) return refuse(422, "invalid_snapshot", "The snapshot no longer passes validation");
   if (current.hash !== input.snapshotHash) return refuse(409, "snapshot_changed", "The submission changed after you opened it. Reload and review it again.");

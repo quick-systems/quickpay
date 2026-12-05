@@ -19,25 +19,61 @@ export class GithubWriteError extends Error {
   }
 }
 
-function privateKey(value) {
-  let text = String(value ?? "").trim();
-  if (!text) return null;
-  if (!text.includes("-----BEGIN")) text = Buffer.from(text, "base64").toString("utf8").trim();
-  text = text.replace(/\\n/g, "\n");
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const PEM = /^-----BEGIN (RSA PRIVATE KEY|PRIVATE KEY)-----\n[A-Za-z0-9+/=\n]+\n-----END (RSA PRIVATE KEY|PRIVATE KEY)-----\n$/;
+
+export const APP_CONFIG_MESSAGES = Object.freeze({
+  app_id_missing: "THEME_GITHUB_APP_ID is not set",
+  app_id_invalid: "THEME_GITHUB_APP_ID must be the numeric App ID",
+  installation_missing: "THEME_GITHUB_APP_INSTALLATION_ID is not set",
+  installation_invalid: "THEME_GITHUB_APP_INSTALLATION_ID must be the numeric installation ID",
+  key_missing: "THEME_GITHUB_APP_PRIVATE_KEY is not set",
+  key_not_base64: "THEME_GITHUB_APP_PRIVATE_KEY is not valid single line Base64",
+  key_not_pem: "THEME_GITHUB_APP_PRIVATE_KEY does not decode to a PEM private key",
+  key_invalid: "THEME_GITHUB_APP_PRIVATE_KEY decodes to a PEM file that is not a usable RSA private key",
+});
+
+export function decodePrivateKey(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return { error: "key_missing" };
+  if (!BASE64.test(text) || text.length % 4 === 1) return { error: "key_not_base64" };
+  const padded = text.includes("=") ? text : text.padEnd(text.length + ((4 - (text.length % 4)) % 4), "=");
+  if (padded.length % 4 !== 0) return { error: "key_not_base64" };
+  const bytes = Buffer.from(padded, "base64");
+  if (!bytes.length || bytes.toString("base64") !== padded) return { error: "key_not_base64" };
+  let pem;
   try {
-    const key = createPrivateKey(text);
-    return key.asymmetricKeyType === "rsa" ? key : null;
+    pem = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    return null;
+    return { error: "key_not_pem" };
+  }
+  pem = `${pem.replace(/\r\n/g, "\n").trim()}\n`;
+  const match = PEM.exec(pem);
+  if (!match || match[1] !== match[2]) return { error: "key_not_pem" };
+  try {
+    const key = createPrivateKey(pem);
+    return key.asymmetricKeyType === "rsa" ? { key } : { error: "key_invalid" };
+  } catch {
+    return { error: "key_invalid" };
   }
 }
 
-export function githubAppConfig(env = process.env) {
+export function githubAppConfigCheck(env = process.env) {
+  const problems = [];
   const appId = String(env.THEME_GITHUB_APP_ID ?? "").trim();
   const installationId = String(env.THEME_GITHUB_APP_INSTALLATION_ID ?? "").trim();
-  if (!APP_ID.test(appId) || !INSTALLATION_ID.test(installationId)) return null;
-  const key = privateKey(env.THEME_GITHUB_APP_PRIVATE_KEY);
-  return key ? { appId, installationId, key } : null;
+  if (!appId) problems.push("app_id_missing");
+  else if (!APP_ID.test(appId)) problems.push("app_id_invalid");
+  if (!installationId) problems.push("installation_missing");
+  else if (!INSTALLATION_ID.test(installationId)) problems.push("installation_invalid");
+  const decoded = decodePrivateKey(env.THEME_GITHUB_APP_PRIVATE_KEY);
+  if (decoded.error) problems.push(decoded.error);
+  if (problems.length) return { ok: false, problems: problems.map((code) => ({ code, message: APP_CONFIG_MESSAGES[code] })) };
+  return { ok: true, problems: [], config: { appId, installationId, key: decoded.key } };
+}
+
+export function githubAppConfig(env = process.env) {
+  return githubAppConfigCheck(env).config ?? null;
 }
 
 export function appJwt({ appId, key }, nowMs = Date.now()) {
@@ -138,6 +174,11 @@ export function githubWriter({ config, repo, fetchImpl, apiBase = API, timeoutMs
 
   return {
     repo,
+    async checkAccess() {
+      await installationToken();
+      const data = await api("GET", "");
+      return { repository: typeof data?.full_name === "string" ? data.full_name : null };
+    },
     async getPull(number) {
       return api("GET", `/pulls/${pullNumber(number)}`);
     },

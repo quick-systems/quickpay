@@ -31,6 +31,7 @@ const SHARED = [
   "src/app/api/admin/themes/route.js",
   "src/app/api/admin/themes/[id]/route.js",
   "src/app/api/admin/theme-submissions/[id]/route.js",
+  "src/app/api/admin/theme-app/route.js",
 ];
 
 const FINANCE_MODELS = [
