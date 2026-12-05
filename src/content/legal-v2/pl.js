@@ -111,7 +111,7 @@ export const pl = {
         body: [
           "Sprzedawca sprzedaje własne produkty i jest stroną sprzedaży (merchant of record). Wobec danych swoich kupujących sprzedawca jest administratorem: to on decyduje, co, komu i na jakich warunkach sprzedaje. Administrator serwisów przetwarza te dane w imieniu sprzedawcy na podstawie Umowy powierzenia, a we własnych celach (prowizja, dokumentacja rozliczeń, bezpieczeństwo, spory, polecenie /purchases w bocie) jako odrębny administrator.",
           "Sprzedawca otrzymuje dane kupujących w panelu i eksportach (adres e-mail, w quickshop także nick), w webhookach wysyłanych na adres wskazany przez sprzedawcę (quickpay, w tym adres e-mail kupującego), w powiadomieniach na kanale Discord sprzedawcy (w tym nazwa użytkownika Discord) oraz przez wtyczkę Minecraft (nick i polecenia do wykonania). Członkowie zespołu sklepu widzą zamówienia sklepu.",
-          "Publiczna witryna sklepu quickshop może pokazywać nicki pięciu kupujących z największymi wydatkami wraz z awatarem postaci, jeżeli sprzedawca wybrał motyw z tą sekcją. O publikacji tej listy decyduje sprzedawca i odpowiada za jej podstawę prawną; administrator serwisów wyświetla ją w imieniu sprzedawcy. Awatar pobiera nasz serwer z mc-heads.net na podstawie nicku, więc przeglądarka odwiedzającego nie łączy się z mc-heads.net.",
+          "Publiczna witryna sklepu quickshop może pokazywać nicki pięciu kupujących z największymi wydatkami wraz z awatarem postaci, jeżeli sprzedawca wybrał motyw z tą sekcją. O publikacji tej listy decyduje sprzedawca i odpowiada za jej podstawę prawną; administrator serwisów wyświetla ją w imieniu sprzedawcy. Awatar pobiera nasz serwer z mc-heads.net na podstawie nicku, więc przeglądarka odwiedzającego nie łączy się z mc-heads.net ani z minotar.net.",
         ],
       },
       {
@@ -127,7 +127,7 @@ export const pl = {
             "Stripe: płatności, konta sprzedawców, subskrypcja Pro; Stripe przetwarza dane płatnicze i dane weryfikacyjne sprzedawców jako odrębny administrator na swoich zasadach,",
             "Discord: logowanie OAuth, bot, wiadomości do kupujących i sprzedawców, przyznawanie ról, powiadomienia na kanałach sprzedawców; Discord działa jako odrębny administrator na swoich zasadach,",
             "GitHub: połączenie konta GitHub (OAuth), zgłoszenia motywów i pobieranie opublikowanych motywów; login autora, fork i pull request są publiczne w GitHub; GitHub działa jako odrębny administrator na swoich zasadach,",
-            "mc-heads.net: nasz serwer przekazuje nick gracza z listy kupujących, aby pobrać awatar postaci; adres IP odwiedzającego nie jest przekazywany,",
+            "mc-heads.net oraz zapasowo minotar.net: nasz serwer przekazuje nick gracza z listy kupujących, aby pobrać awatar postaci; adres IP odwiedzającego nie jest przekazywany,",
             "sprzedawcy: dane ich kupujących (punkt 8),",
             "organy publiczne: wyłącznie na podstawie przepisów prawa.",
           ],
@@ -475,7 +475,7 @@ export const pl = {
             "GitHub: podglądy motywów z raw.githubusercontent.com w galerii motywów w panelu quickshop i w panelach administracyjnych, widoczne dla zalogowanych użytkowników,",
             "Cloudflare R2: logo sklepów oraz ikony produktów i kategorii w witrynach sklepów quickshop są pobierane z adresu magazynu, który utrzymujemy w Cloudflare R2.",
           ],
-          "Przeglądarka, pobierając te zasoby, przekazuje danemu dostawcy swój adres IP. Czcionki są serwowane z naszych serwerów. Awatary graczy w witrynach sklepów pobiera nasz serwer (adres /api/avatar), więc przeglądarka odwiedzającego nie łączy się z mc-heads.net.",
+          "Przeglądarka, pobierając te zasoby, przekazuje danemu dostawcy swój adres IP. Czcionki są serwowane z naszych serwerów. Awatary graczy w witrynach sklepów pobiera nasz serwer (adres /api/avatar), więc przeglądarka odwiedzającego nie łączy się z mc-heads.net ani z minotar.net.",
         ],
       },
       {
@@ -547,7 +547,7 @@ export const pl = {
           [
             "Vercel Inc.: hosting aplikacji i dzienniki serwera,",
             "Purelymail (purelymail.com): wysyłka potwierdzeń zakupu e-mailem w quickshop,",
-            "mc-heads.net: pobranie awatara postaci na podstawie nicku, jeżeli Administrator włączył publiczną listę kupujących.",
+            "mc-heads.net oraz zapasowo minotar.net: pobranie awatara postaci na podstawie nicku, jeżeli Administrator włączył publiczną listę kupujących.",
           ],
           "Baza danych działa na własnym serwerze Podmiotu przetwarzającego. Administrator udziela ogólnej zgody na powyższe podmioty. O zamiarze dodania albo zmiany dalszego podmiotu Podmiot przetwarzający informuje w Serwisach i na adres e-mail Konta co najmniej 14 dni wcześniej; Administrator może wnieść sprzeciw, a jeżeli nie zostanie on uwzględniony, może zakończyć umowę przez usunięcie Konta. Przekazywanie danych poza EOG opisuje Polityka prywatności.",
           "Stripe i Discord przetwarzają dane Kupujących jako odrębni administratorzy na podstawie własnych umów z Kupującymi i Administratorem.",

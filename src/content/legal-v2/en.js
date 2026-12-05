@@ -111,7 +111,7 @@ export const en = {
         body: [
           "A seller sells their own products and is the party to the sale (merchant of record). For their buyers' data the seller is the controller: the seller decides what to sell, to whom and on which terms. The operator of the services processes that data on the seller's behalf under the data processing agreement, and for its own purposes (platform fee, billing records, security, disputes, the /purchases bot command) as a separate controller.",
           "The seller receives buyers' data in the dashboard and exports (email address, and in quickshop also the nickname), in webhooks sent to the URL the seller sets (quickpay, including the buyer's email address), in notifications in the seller's Discord channel (including the Discord username) and through the Minecraft plugin (nickname and commands to run). Shop team members see the shop's orders.",
-          "A quickshop public storefront may show the nicknames of the five buyers who spent the most, with a character avatar, if the seller chose a theme with that section. The seller decides to publish this list and is responsible for its legal basis; the operator of the services displays it on the seller's behalf. Our server fetches the avatar from mc-heads.net using the nickname, so the visitor's browser does not connect to mc-heads.net.",
+          "A quickshop public storefront may show the nicknames of the five buyers who spent the most, with a character avatar, if the seller chose a theme with that section. The seller decides to publish this list and is responsible for its legal basis; the operator of the services displays it on the seller's behalf. Our server fetches the avatar from mc-heads.net using the nickname, so the visitor's browser does not connect to mc-heads.net or minotar.net.",
         ],
       },
       {
@@ -127,7 +127,7 @@ export const en = {
             "Stripe: payments, seller accounts, the Pro subscription; Stripe processes payment data and sellers' verification data as a separate controller under its own rules,",
             "Discord: OAuth sign in, the bot, messages to buyers and sellers, granting roles, notifications in sellers' channels; Discord acts as a separate controller under its own rules,",
             "GitHub: GitHub account connection (OAuth), theme submissions and fetching published themes; the author's login, the fork and the pull request are public on GitHub; GitHub acts as a separate controller under its own rules,",
-            "mc-heads.net: our server sends the player nickname from the buyer list to fetch the character avatar; the visitor's IP address is not sent,",
+            "mc-heads.net and, as a fallback, minotar.net: our server sends the player nickname from the buyer list to fetch the character avatar; the visitor's IP address is not sent,",
             "sellers: their buyers' data (section 8),",
             "public authorities: only where the law requires it.",
           ],
@@ -475,7 +475,7 @@ export const en = {
             "GitHub: theme previews from raw.githubusercontent.com in the theme gallery of the quickshop dashboard and in the admin panels, shown to signed in users,",
             "Cloudflare R2: shop logos and product and category icons on quickshop storefronts are loaded from the storage address we run at Cloudflare R2.",
           ],
-          "When loading these resources, the browser sends its IP address to the provider concerned. Fonts are served from our own servers. Player avatars on storefronts are fetched by our server (the /api/avatar address), so the visitor's browser does not connect to mc-heads.net.",
+          "When loading these resources, the browser sends its IP address to the provider concerned. Fonts are served from our own servers. Player avatars on storefronts are fetched by our server (the /api/avatar address), so the visitor's browser does not connect to mc-heads.net or minotar.net.",
         ],
       },
       {
@@ -547,7 +547,7 @@ export const en = {
           [
             "Vercel Inc.: application hosting and server logs,",
             "Purelymail (purelymail.com): sending purchase confirmation emails in quickshop,",
-            "mc-heads.net: fetching a character avatar from the nickname, if the Controller enabled the public buyer list.",
+            "mc-heads.net and, as a fallback, minotar.net: fetching a character avatar from the nickname, if the Controller enabled the public buyer list.",
           ],
           "The database runs on the Processor's own server. The Controller gives general authorisation for the entities above. The Processor announces an intended addition or replacement of a sub-processor in the Services and to the Account's email address at least 14 days in advance; the Controller may object, and if the objection is not accommodated, may end the agreement by deleting the Account. Transfers outside the EEA are described in the privacy policy.",
           "Stripe and Discord process Buyers' data as separate controllers under their own contracts with Buyers and with the Controller.",
