@@ -7,8 +7,17 @@ import { useCookieChoice } from "@/components/legal/useCookieChoice";
 
 const consent = { allowed: false, granted: false };
 
+const PRIVATE_PATHS = ["/shop/theme-preview/"];
+
 export function consentedEvent(event) {
-  return consent.allowed ? event : null;
+  if (!consent.allowed) return null;
+  let path = "";
+  try {
+    path = new URL(event?.url ?? "", "http://localhost").pathname;
+  } catch {
+    return null;
+  }
+  return PRIVATE_PATHS.some((prefix) => path.startsWith(prefix)) ? null : event;
 }
 
 export function applyConsent(choice, reload) {
