@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as crypto from "node:crypto";
-import { loadModule } from "./helpers.mjs";
+import { checkoutThemeModule, loadModule } from "./helpers.mjs";
 
 const USER = { id: "user_alice", email: "alice@example.com", discordUsername: "alice", stripeAccountId: "acct_alice", deletedAt: null };
 const PHRASE = "DELETE alice";
@@ -394,6 +394,7 @@ test("website buttons of a deleted seller stop selling", async () => {
   const route = await loadModule("src/app/api/checkout-button/route.js", {
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "Rank", price: 5, currency: "PLN", website: { owner } }) } } },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => null },
+    "@/lib/checkout-theme": await checkoutThemeModule(),
   });
   const url = new URL("https://quickpay.example/api/checkout-button?website_id=web_1&button_id=btn_1");
   const request = Object.assign(new Request(url), { nextUrl: url });

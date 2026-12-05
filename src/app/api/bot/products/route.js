@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { checkBotSecret } from "@/lib/bot-auth";
 import { guildSellerState } from "@/lib/guilds";
 import { codeStock } from "@/lib/product-codes";
+import { publicBotTheme } from "@/lib/bot-theme";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export async function GET(request) {
   const guild = await prisma.guild.findUnique({
     where: { id: guildId },
     select: {
+      botTheme: true,
       owner: { select: { stripeAccountId: true, deletedAt: true, deletionRequestedAt: true } },
       products: {
         where: { active: true },
@@ -42,6 +44,7 @@ export async function GET(request) {
     error: false,
     can_sell: status === "ready",
     status,
+    theme: publicBotTheme(guild?.botTheme ?? null),
     products: products.map((p) => ({
       id: p.id,
       name: p.name,

@@ -90,12 +90,6 @@ export default function AdminPanel({ stats }) {
           </p>
         </div>
         <div className="flex gap-2">
-          <a
-            href="/admin/themes"
-            className="rounded-lg border border-white/10 px-4 py-2 text-sm font-semibold text-white/70 transition-colors duration-200 hover:border-[#b66dff]/40 hover:text-white"
-          >
-            Quickshop themes
-          </a>
           <button
             onClick={() => router.refresh()}
             className="rounded-lg border border-white/10 px-4 py-2 text-sm font-semibold text-white/70 transition-colors duration-200 hover:border-[#b66dff]/40 hover:text-white"

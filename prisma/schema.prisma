@@ -508,6 +508,11 @@ model Website {
   subscribed     Boolean @default(false)
   subscriptionId String?
 
+  checkoutTheme            Json?
+  checkoutThemeDraft       Json?
+  checkoutThemeVariants    Json?
+  checkoutThemePublishedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -587,6 +592,11 @@ model Guild {
   ownerChangedAt  DateTime?
   pendingOwnerId  String?
   pendingOwnerAt  DateTime?
+
+  botTheme            Json?
+  botThemeDraft       Json?
+  botThemeVariants    Json?
+  botThemePublishedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

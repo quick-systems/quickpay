@@ -16,3 +16,8 @@ export async function loadModule(path, dependencies, globals = {}) {
   await sourceModule.evaluate();
   return sourceModule.namespace;
 }
+
+export async function checkoutThemeModule(globals = {}) {
+  const color = await loadModule("src/lib/color.js", {}, globals);
+  return loadModule("src/lib/checkout-theme.js", { "@/lib/color": color }, { URL, ...globals });
+}

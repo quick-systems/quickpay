@@ -62,11 +62,16 @@ export default async function WebsitePage({ params }) {
         title={website.domain}
         description={`${buttons.length} checkout button${buttons.length === 1 ? "" : "s"}`}
         actions={
-          sold > 0 && (
-            <Link href="/dash/sales?source=website" className={linkButtonClass}>
-              Website sales
+          <>
+            <Link href={`/dash/websites/${website.id}/popup`} className={linkButtonClass}>
+              Popup design
             </Link>
-          )
+            {sold > 0 && (
+              <Link href="/dash/sales?source=website" className={linkButtonClass}>
+                Website sales
+              </Link>
+            )}
+          </>
         }
       />
 

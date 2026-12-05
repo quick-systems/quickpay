@@ -76,7 +76,7 @@ export default function RootLayout({ children }) {
   const cookieVersion = DOCUMENTS.cookies.version;
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className="antialiased bg-[#090013] text-white">
+      <body className="qs-ui antialiased bg-[#090013] text-white">
         <SessionWrapper>
           <ToastProvider>
             <PopupProvider>

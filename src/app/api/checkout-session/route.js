@@ -5,6 +5,7 @@ import { rateLimit, clientIp, networkKey, tooManyRequests } from "@/lib/rate-lim
 import { normaliseOrigin } from "@/lib/origin";
 import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies";
 import { buyerLegalLinks } from "@/lib/legal-flag";
+import { stripeBranding } from "@/lib/checkout-theme";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -93,6 +94,7 @@ export async function POST(request) {
         select: {
           domain: true,
           redirectUrl: true,
+          checkoutTheme: true,
           owner: { select: { stripeAccountId: true, accountType: true, feePercentOverride: true, deletedAt: true } },
         },
       },
@@ -130,7 +132,7 @@ export async function POST(request) {
   }
 
   try {
-    const session = await getStripe().checkout.sessions.create(
+    const params =
       {
         ui_mode: "embedded_page",
         mode: "payment",
@@ -149,9 +151,16 @@ export async function POST(request) {
         },
         metadata: { website_id: websiteId, button_id: button.id, button_name: button.name },
         return_url: `${destination}${destination.includes("?") ? "&" : "?"}quickpay=paid`,
-      },
-      { stripeAccount: sellerAccount }
-    );
+      };
+    const branding = stripeBranding(button.website.checkoutTheme);
+    let session;
+    try {
+      session = await getStripe().checkout.sessions.create(branding ? { ...params, branding_settings: branding } : params, { stripeAccount: sellerAccount });
+    } catch (error) {
+      if (!branding || error?.type !== "StripeInvalidRequestError" || !String(error?.param ?? "").startsWith("branding_settings")) throw error;
+      console.error("checkout branding refused, retrying without it:", error?.code ?? null, error?.param ?? null);
+      session = await getStripe().checkout.sessions.create(params, { stripeAccount: sellerAccount });
+    }
 
     const legal = buyerLegalLinks();
     return json({

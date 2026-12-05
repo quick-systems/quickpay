@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadModule } from "./helpers.mjs";
+import { checkoutThemeModule, loadModule } from "./helpers.mjs";
 
 function memoryLimits() {
   const rows = new Map();
@@ -53,6 +53,7 @@ async function checkoutRoute() {
     "@/lib/origin": { normaliseOrigin: (value) => value },
     "@/lib/currencies": { toMinorUnits: (a) => Math.round(a * 100), fromMinorUnits: (a) => a / 100, MIN_CHARGE_MINOR: 200 },
     "@/lib/legal-flag": { buyerLegalLinks: () => null },
+    "@/lib/checkout-theme": await checkoutThemeModule(),
   }, { process: { env: {} }, URL, Math });
   const post = (ip, websiteId = "web_v") => route.POST(new Request("https://quickpay.example/api/checkout-session", {
     method: "POST",

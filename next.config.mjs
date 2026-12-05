@@ -7,7 +7,7 @@ export const contentSecurityPolicy = [
   "img-src 'self' data: blob: https://cdn.discordapp.com https://*.stripe.com https://raw.githubusercontent.com",
   "font-src 'self' data:",
   `connect-src 'self' https://api.stripe.com https://va.vercel-scripts.com${isDev ? " ws: wss:" : ""}`,
-  "frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
+  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
   "form-action 'self' https://discord.com https://checkout.stripe.com",
   "frame-ancestors 'self'",
   "base-uri 'self'",
