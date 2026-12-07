@@ -6,7 +6,18 @@ export const LOCALES = Object.freeze([
   Object.freeze({ code: "es", label: "Español", english: "Spanish", stripe: "es", html: "es", legal: "en" }),
   Object.freeze({ code: "it", label: "Italiano", english: "Italian", stripe: "it", html: "it", legal: "en" }),
   Object.freeze({ code: "pt", label: "Português (Brasil)", english: "Portuguese (Brazil)", stripe: "pt-BR", html: "pt-BR", legal: "en" }),
+  Object.freeze({ code: "nl", label: "Nederlands", english: "Dutch", stripe: "nl", html: "nl", legal: "en" }),
+  Object.freeze({ code: "sv", label: "Svenska", english: "Swedish", stripe: "sv", html: "sv", legal: "en" }),
+  Object.freeze({ code: "nb", label: "Norsk (bokmål)", english: "Norwegian", stripe: "nb", html: "nb", legal: "en" }),
+  Object.freeze({ code: "da", label: "Dansk", english: "Danish", stripe: "da", html: "da", legal: "en" }),
+  Object.freeze({ code: "fi", label: "Suomi", english: "Finnish", stripe: "fi", html: "fi", legal: "en" }),
   Object.freeze({ code: "cs", label: "Čeština", english: "Czech", stripe: "cs", html: "cs", legal: "en" }),
+  Object.freeze({ code: "sk", label: "Slovenčina", english: "Slovak", stripe: "sk", html: "sk", legal: "en" }),
+  Object.freeze({ code: "hu", label: "Magyar", english: "Hungarian", stripe: "hu", html: "hu", legal: "en" }),
+  Object.freeze({ code: "ro", label: "Română", english: "Romanian", stripe: "ro", html: "ro", legal: "en" }),
+  Object.freeze({ code: "tr", label: "Türkçe", english: "Turkish", stripe: "tr", html: "tr", legal: "en" }),
+  Object.freeze({ code: "uk", label: "Українська", english: "Ukrainian", stripe: "auto", html: "uk", legal: "en" }),
+  Object.freeze({ code: "ja", label: "日本語", english: "Japanese", stripe: "ja", html: "ja", legal: "en" }),
 ]);
 
 export const DEFAULT_LOCALE = "en";
