@@ -295,6 +295,8 @@ test("bot themes: the bot's module is generated from quickpay's and renders the 
     return;
   }
   assert.equal(await readFile(botPath, "utf8"), toCommonJs(source), "run node scripts/sync-bot-theme.mjs");
+  const i18nSource = await readFile(new URL("../src/lib/bot-i18n.js", import.meta.url), "utf8");
+  assert.equal(await readFile(new URL("../../quickpay-bot/src/i18n.js", import.meta.url), "utf8"), toCommonJs(i18nSource), "run node scripts/sync-bot-theme.mjs");
   const require = createRequire(import.meta.url);
   const botTheme = require(botPath.pathname);
   const now = Date.UTC(2026, 11, 6);

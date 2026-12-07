@@ -32,8 +32,9 @@ export function legalPath(id, published) {
   return published ? `/${slug}` : `/legal/preview/${slug}`;
 }
 
-export function buyerLegalLinks(env = process.env) {
+export function buyerLegalLinks(env = process.env, locale = "en") {
   if (!legalPublished(env)) return null;
   const base = String(env?.NEXTAUTH_URL || "http://localhost:3000").replace(/\/+$/, "");
-  return { terms: `${base}/terms?lang=en`, privacy: `${base}/privacy?lang=en` };
+  const lang = locale === "pl" ? "pl" : "en";
+  return { terms: `${base}/terms?lang=${lang}`, privacy: `${base}/privacy?lang=${lang}` };
 }

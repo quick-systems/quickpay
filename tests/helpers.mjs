@@ -1,13 +1,23 @@
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
+export const PURE_MODULES = {
+  "@/lib/locales": "src/lib/locales.js",
+  "./locales.js": "src/lib/locales.js",
+  "@/lib/pay-i18n": "src/lib/pay-i18n.js",
+  "@/lib/bot-i18n": "src/lib/bot-i18n.js",
+  "./bot-i18n.js": "src/lib/bot-i18n.js",
+  "@/lib/currencies": "src/lib/currencies.js",
+};
+
 // Execute the real route with isolated service dependencies; no Stripe/DB writes.
 export async function loadModule(path, dependencies, globals = {}) {
   const context = vm.createContext({ Response, Request, console, Date, ...globals });
   const source = await readFile(new URL(`../${path}`, import.meta.url), "utf8");
   const sourceModule = new vm.SourceTextModule(source, { context });
-  await sourceModule.link((specifier) => {
-    const exports = dependencies[specifier];
+  await sourceModule.link(async (specifier) => {
+    let exports = dependencies[specifier];
+    if (!exports && PURE_MODULES[specifier]) exports = await loadModule(PURE_MODULES[specifier], {}, { Intl, Math, JSON, URL, ...globals });
     if (!exports) throw new Error(`Missing test dependency: ${specifier}`);
     return new vm.SyntheticModule(Object.keys(exports), function () {
       for (const [name, value] of Object.entries(exports)) this.setExport(name, value);

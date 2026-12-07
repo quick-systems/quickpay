@@ -10,6 +10,7 @@ import OrdersPanel from "@/components/dash/guild/OrdersPanel";
 import DiscountsPanel from "@/components/dash/guild/DiscountsPanel";
 import PaymentsCard from "@/components/dash/guild/PaymentsCard";
 import GuildNotifications from "@/components/dash/GuildNotifications";
+import GuildRegion from "@/components/dash/guild/GuildRegion";
 import BotThemeEditor from "@/components/personalise/BotThemeEditor";
 import { GuildAvatar } from "@/components/dash/GuildCard";
 import CountUp from "@/components/CountUp";
@@ -119,7 +120,7 @@ function PaymentBanner({ payments, onOpenSettings }) {
   );
 }
 
-export default function GuildWorkspace({ initialTab, guild, payments, revenue, products, roles, orders, codes, notifications }) {
+export default function GuildWorkspace({ initialTab, guild, payments, revenue, products, roles, orders, codes, notifications, region = { locale: "en", currency: "PLN" } }) {
   const [tab, setTab] = useState(TABS.some((t) => t.key === initialTab) ? initialTab : "products");
 
   const select = useCallback((key) => {
@@ -236,7 +237,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
 
         <div key={tab} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="qp-dash-enter pt-6">
           {tab === "products" && (
-            <ProductsPanel guildId={guild.id} guildName={guild.name} products={products} roles={roles} rolesSynced={guild.rolesSynced} />
+            <ProductsPanel guildId={guild.id} guildName={guild.name} products={products} roles={roles} rolesSynced={guild.rolesSynced} defaultCurrency={region.currency} />
           )}
           {tab === "orders" && <OrdersPanel orders={orders} />}
           {tab === "discounts" && <DiscountsPanel guildId={guild.id} initialCodes={codes} />}
@@ -244,6 +245,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
           {tab === "settings" && (
             <div className="flex flex-col gap-6">
               <PaymentsCard guildId={guild.id} payments={payments} />
+              <GuildRegion guildId={guild.id} locale={region.locale} currency={region.currency} />
               <GuildNotifications
                 guildId={guild.id}
                 notifyOnSale={notifications.notifyOnSale}

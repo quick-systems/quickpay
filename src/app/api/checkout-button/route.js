@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit";
 import { publicCheckoutTheme } from "@/lib/checkout-theme";
+import { normaliseLocale } from "@/lib/locales";
+import { popupLabels } from "@/lib/pay-i18n";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -35,7 +37,7 @@ export async function GET(request) {
       price: true,
       currency: true,
       website: {
-        select: { checkoutTheme: true, owner: { select: { stripeAccountId: true, deletedAt: true } } },
+        select: { checkoutTheme: true, locale: true, owner: { select: { stripeAccountId: true, deletedAt: true } } },
       },
     },
   });
@@ -54,5 +56,7 @@ export async function GET(request) {
       sellable,
     },
     theme: publicCheckoutTheme(button.website.checkoutTheme),
+    locale: normaliseLocale(button.website.locale),
+    labels: popupLabels(button.website.locale),
   });
 }

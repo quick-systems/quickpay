@@ -15,11 +15,12 @@ export default async function BotAdded({ searchParams }) {
   const guild = guilds.find((candidate) => candidate.id === guildId);
   if (!guild) redirect("/dash");
 
-  await prisma.guild.upsert({
+  const saved = await prisma.guild.upsert({
     where: { id: guild.id },
     update: { name: guild.name, botAdded: true },
     create: { id: guild.id, name: guild.name, botAdded: true },
+    select: { setupCompleted: true },
   });
 
-  redirect(`/dash/guilds/${guild.id}`);
+  redirect(saved.setupCompleted ? `/dash/guilds/${guild.id}` : `/dash/guilds/${guild.id}/welcome`);
 }

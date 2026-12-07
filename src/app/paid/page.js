@@ -1,10 +1,12 @@
 import PayShell, { discordUrl, primaryLinkClass } from "@/components/pay/PayShell";
 import CloseTabButton from "@/components/pay/CloseTabButton";
+import { htmlLang, normaliseLocale } from "@/lib/locales";
+import { payStrings } from "@/lib/pay-i18n";
 
 const TITLES = {
-  paid: "Payment received",
-  canceled: "Checkout canceled",
-  expired: "Payment link expired",
+  paid: "paidTitle",
+  canceled: "canceledTitle",
+  expired: "expiredTitle",
 };
 
 function readState(params) {
@@ -16,7 +18,7 @@ function readState(params) {
 export async function generateMetadata({ searchParams }) {
   const params = (await searchParams) || {};
   return {
-    title: TITLES[readState(params)],
+    title: payStrings(normaliseLocale(params.lang))(TITLES[readState(params)]),
     robots: { index: false, follow: false },
   };
 }
@@ -26,43 +28,45 @@ export default async function PaidPage({ searchParams }) {
   const state = readState(params);
   const guild = typeof params.guild === "string" ? params.guild : null;
   const discord = discordUrl(guild);
+  const locale = normaliseLocale(params.lang);
+  const t = payStrings(locale);
 
   if (state === "paid") {
     return (
-      <PayShell>
+      <PayShell lang={htmlLang(locale)}>
         <SuccessMark />
-        <h1 className="mt-6 text-2xl font-black text-white">{TITLES.paid}</h1>
+        <h1 className="mt-6 text-2xl font-black text-white">{t(TITLES.paid)}</h1>
         <p className="mt-3 text-sm font-medium leading-relaxed text-white/50">
-          Your purchase is being delivered in Discord. It usually takes a few seconds and the bot will DM you.
+          {t("paidText")}
         </p>
 
         <div className="mt-6 flex items-center gap-3 rounded-xl border border-[#b66dff]/30 bg-[#b66dff]/[0.06] px-4 py-3 text-left">
           <DiscordIcon className="h-5 w-5 shrink-0 text-[#b66dff]" />
-          <p className="text-sm font-bold text-white">You can close this tab and go back to Discord.</p>
+          <p className="text-sm font-bold text-white">{t("closeTabHint")}</p>
         </div>
 
         <div className="mt-6 flex flex-col gap-3">
           <a href={discord} className={primaryLinkClass}>
             <DiscordIcon className="h-4 w-4" />
-            Open Discord
+            {t("openDiscord")}
           </a>
-          <CloseTabButton />
+          <CloseTabButton labels={{ close: t("closeTab"), kept: t("keptOpen") }} />
         </div>
       </PayShell>
     );
   }
 
   return (
-    <PayShell>
+    <PayShell lang={htmlLang(locale)}>
       <MutedMark />
-      <h1 className="mt-6 text-2xl font-black text-white">{TITLES[state]}</h1>
-      <p className="mt-3 text-sm font-bold text-white/80">No charge was made</p>
+      <h1 className="mt-6 text-2xl font-black text-white">{t(TITLES[state])}</h1>
+      <p className="mt-3 text-sm font-bold text-white/80">{t("noCharge")}</p>
       <p className="mt-1 text-sm font-medium leading-relaxed text-white/50">
-        Run <span className="font-mono text-white/80">/buy</span> in Discord whenever you are ready.
+        {t("runBuyBefore")} <span className="font-mono text-white/80">/buy</span> {t("runBuyAfter")}
       </p>
       <a href={discord} className={`${primaryLinkClass} mt-8`}>
         <DiscordIcon className="h-4 w-4" />
-        Open Discord
+        {t("openDiscord")}
       </a>
     </PayShell>
   );

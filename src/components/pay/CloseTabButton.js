@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { secondaryLinkClass } from "@/components/pay/PayShell";
 
-export default function CloseTabButton() {
+const DEFAULT_LABELS = { close: "Close this tab", kept: "Your browser kept the tab open. You can close it yourself." };
+
+export default function CloseTabButton({ labels = DEFAULT_LABELS }) {
   const [kept, setKept] = useState(false);
   const timer = useRef(null);
 
@@ -22,10 +24,10 @@ export default function CloseTabButton() {
   return (
     <div>
       <button type="button" onClick={close} className={secondaryLinkClass}>
-        Close this tab
+        {labels.close}
       </button>
       <p className="mt-3 min-h-4 text-xs font-medium text-white/40" role="status" aria-live="polite">
-        {kept ? "Your browser kept the tab open. You can close it yourself." : ""}
+        {kept ? labels.kept : ""}
       </p>
     </div>
   );

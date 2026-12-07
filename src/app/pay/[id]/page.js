@@ -4,13 +4,19 @@ import { prisma } from "@/lib/prisma";
 import PayShell, { LockIcon, discordUrl, primaryLinkClass, secondaryLinkClass } from "@/components/pay/PayShell";
 import PayRedirect from "@/components/pay/PayRedirect";
 import { legalPublished } from "@/lib/legal-flag";
+import { htmlLang, legalLanguage, normaliseLocale } from "@/lib/locales";
+import { payStrings, payText } from "@/lib/pay-i18n";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Redirecting to payment",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  const { link } = await loadLink(id);
+  return {
+    title: payText(link?.locale, "metaRedirect"),
+    robots: { index: false, follow: false },
+  };
+}
 
 function safeCheckoutUrl(value) {
   try {
@@ -32,10 +38,12 @@ async function loadLink(id) {
       select: { id: true, url: true, expiresAt: true, status: true, productName: true, guildId: true, sellerId: true },
     });
     if (link?.guildId && link.sellerId) {
-      const guild = await prisma.guild.findUnique({ where: { id: link.guildId }, select: { ownerId: true } });
-      if (guild?.ownerId !== link.sellerId) return { link: { ...link, status: "EXPIRED" } };
+      const guild = await prisma.guild.findUnique({ where: { id: link.guildId }, select: { ownerId: true, locale: true } });
+      const locale = normaliseLocale(guild?.locale);
+      if (guild?.ownerId !== link.sellerId) return { link: { ...link, locale, status: "EXPIRED" } };
+      return { link: { ...link, locale } };
     }
-    return { link };
+    return { link: link ? { ...link, locale: "en" } : link };
   } catch (error) {
     console.error("could not load pay link:", error);
     return { failed: true };
@@ -45,17 +53,19 @@ async function loadLink(id) {
 export default async function PayPage({ params }) {
   const { id } = await params;
   const { link, failed } = await loadLink(id);
+  const locale = link?.locale ?? "en";
+  const t = payStrings(locale);
 
   if (failed) {
     return (
-      <PayShell>
+      <PayShell lang={htmlLang(locale)}>
         <StateIcon kind="alert" />
-        <h1 className="mt-6 text-2xl font-black text-white">Could not load this payment</h1>
+        <h1 className="mt-6 text-2xl font-black text-white">{t("loadFailedTitle")}</h1>
         <p className="mt-3 text-sm font-medium leading-relaxed text-white/50">
-          Something went wrong on our side. Try again in a moment.
+          {t("loadFailedText")}
         </p>
         <a href={`/pay/${encodeURIComponent(id)}`} className={`${primaryLinkClass} mt-8`}>
-          Try again
+          {t("tryAgain")}
         </a>
       </PayShell>
     );
@@ -66,23 +76,23 @@ export default async function PayPage({ params }) {
 
   if (!link || !target || expired) {
     return (
-      <PayShell>
+      <PayShell lang={htmlLang(locale)}>
         <StateIcon kind={expired ? "clock" : "alert"} />
         <h1 className="mt-6 text-2xl font-black text-white">
-          {expired ? "This payment link has expired" : "This payment link is not valid"}
+          {expired ? t("expiredLinkTitle") : t("invalidLinkTitle")}
         </h1>
         <p className="mt-3 text-sm font-medium leading-relaxed text-white/50">
-          No charge was made. Run <span className="font-mono text-white/80">/buy</span> in Discord to get a new one.
+          {t("noChargeBefore")} <span className="font-mono text-white/80">/buy</span> {t("noChargeAfter")}
         </p>
         <a href={discordUrl(link?.guildId)} className={`${secondaryLinkClass} mt-8`}>
-          Open Discord
+          {t("openDiscord")}
         </a>
       </PayShell>
     );
   }
 
   return (
-    <PayShell>
+    <PayShell lang={htmlLang(locale)}>
       <noscript>
         <meta httpEquiv="refresh" content={`0;url=${target}`} />
       </noscript>
@@ -97,43 +107,44 @@ export default async function PayPage({ params }) {
         </span>
       </div>
 
-      <p className="mt-6 font-mono text-[10px] tracking-[0.25em] text-white/40">SECURE CHECKOUT</p>
-      <h1 className="mt-3 text-2xl font-black text-white">Taking you to secure checkout</h1>
+      <p className="mt-6 font-mono text-[10px] tracking-[0.25em] text-white/40">{t("secureCheckout")}</p>
+      <h1 className="mt-3 text-2xl font-black text-white">{t("takingYou")}</h1>
       {link.productName && (
         <p className="mt-3 break-words text-sm font-medium text-white/50">
-          Paying for <span className="font-bold text-white">{link.productName}</span>
+          {t("payingFor")} <span className="font-bold text-white">{link.productName}</span>
         </p>
       )}
 
       {link.status === "CANCELED" && (
         <p className="mt-5 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white/60">
-          You closed checkout earlier. You can continue where you left off.
+          {t("canceledEarlier")}
         </p>
       )}
 
-      <PayRedirect url={target} />
+      <PayRedirect url={target} labels={{ redirecting: t("redirecting"), opening: t("openingStripe"), continue: t("continueToPayment") }} />
 
       <p className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-white/40">
         <LockIcon />
-        Payments are processed by Stripe
+        {t("processedByStripe")}
       </p>
 
-      {legalPublished() && <BuyerNotice />}
+      {legalPublished() && <BuyerNotice locale={locale} />}
     </PayShell>
   );
 }
 
-function BuyerNotice() {
+function BuyerNotice({ locale }) {
+  const t = payStrings(locale);
+  const lang = legalLanguage(locale);
   return (
     <p className="mt-4 text-xs font-medium leading-relaxed text-white/40">
-      You are buying from the seller, who is responsible for this purchase and its delivery. quickpay runs the checkout. See
-      the{" "}
-      <a href="/terms?lang=en" target="_blank" rel="noreferrer" className="font-bold text-white/60 underline hover:text-white">
-        terms
+      {t("noticeBefore")}{" "}
+      <a href={`/terms?lang=${lang}`} target="_blank" rel="noreferrer" className="font-bold text-white/60 underline hover:text-white">
+        {t("noticeTerms")}
       </a>{" "}
-      and the{" "}
-      <a href="/privacy?lang=en" target="_blank" rel="noreferrer" className="font-bold text-white/60 underline hover:text-white">
-        privacy policy
+      {t("noticeAnd")}{" "}
+      <a href={`/privacy?lang=${lang}`} target="_blank" rel="noreferrer" className="font-bold text-white/60 underline hover:text-white">
+        {t("noticePrivacy")}
       </a>
       .
     </p>

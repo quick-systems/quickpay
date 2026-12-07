@@ -24,9 +24,9 @@ const MOTION_CSS = `
 }
 `;
 
-export default function PayShell({ children }) {
+export default function PayShell({ children, lang }) {
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#050008] px-4 py-12">
+    <main lang={lang} className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#050008] px-4 py-12">
       <style>{MOTION_CSS}</style>
       <div
         aria-hidden="true"

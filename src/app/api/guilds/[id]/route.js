@@ -2,6 +2,8 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { assertGuildManager } from "@/lib/guilds";
+import { isLocale } from "@/lib/locales";
+import { isCurrency } from "@/lib/currencies";
 
 export async function PATCH(request, { params }) {
   const session = await getSession();
@@ -37,12 +39,22 @@ export async function PATCH(request, { params }) {
     };
   }
 
+  if (body?.locale !== undefined) {
+    if (!isLocale(body.locale)) return fail("Unsupported language");
+    data.locale = body.locale;
+  }
+  if (body?.currency !== undefined) {
+    const currency = String(body.currency).toUpperCase();
+    if (!isCurrency(currency)) return fail("Unsupported currency");
+    data.currency = currency;
+  }
+
   if (Object.keys(data).length === 0) return fail("Nothing to update");
 
   const guild = await prisma.guild.update({
     where: { id },
     data,
-    select: { id: true, notifyOnSale: true, webhookUrl: true, notifications: true },
+    select: { id: true, notifyOnSale: true, webhookUrl: true, notifications: true, locale: true, currency: true },
   });
 
   return ok({ guild });
