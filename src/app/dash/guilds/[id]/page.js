@@ -80,6 +80,8 @@ export default async function GuildPage({ params, searchParams }) {
     where: { id },
     select: {
       id: true,
+      locale: true,
+      currency: true,
       notifyOnSale: true,
       webhookUrl: true,
       notifications: true,
@@ -222,6 +224,7 @@ export default async function GuildPage({ params, searchParams }) {
       roles={roles}
       orders={orders}
       codes={guild.discountCodes}
+      region={{ locale: guild.locale ?? "en", currency: guild.currency ?? "PLN" }}
       notifications={{
         notifyOnSale: guild.notifyOnSale ?? true,
         webhookUrl: guild.webhookUrl ?? "",

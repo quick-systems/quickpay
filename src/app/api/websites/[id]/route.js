@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { normaliseOrigin } from "@/lib/origin";
 import { webhookTarget } from "@/lib/deliver-webhook";
+import { isLocale } from "@/lib/locales";
 
 const CLOSED = Symbol("closed");
 
@@ -49,6 +50,11 @@ export async function PATCH(request, { params }) {
     data.domain = origin;
   }
 
+  if ("locale" in (body || {})) {
+    if (!isLocale(body.locale)) return fail("Unsupported language");
+    data.locale = body.locale;
+  }
+
   if (Object.keys(data).length === 0) return fail("Nothing to update");
 
   const userId = session.user.id;
@@ -62,7 +68,7 @@ export async function PATCH(request, { params }) {
     if (updated.count === 0) return null;
     return tx.website.findUnique({
       where: { id },
-      select: { id: true, domain: true, redirectUrl: true, webhookUrl: true },
+      select: { id: true, domain: true, redirectUrl: true, webhookUrl: true, locale: true },
     });
   });
   if (website === CLOSED) return fail("This account is being deleted", 409);

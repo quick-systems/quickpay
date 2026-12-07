@@ -18,6 +18,7 @@ export async function GET(request) {
     where: { id: guildId },
     select: {
       botTheme: true,
+      locale: true,
       owner: { select: { stripeAccountId: true, deletedAt: true, deletionRequestedAt: true } },
       products: {
         where: { active: true },
@@ -45,6 +46,7 @@ export async function GET(request) {
     can_sell: status === "ready",
     status,
     theme: publicBotTheme(guild?.botTheme ?? null),
+    locale: guild?.locale ?? "en",
     products: products.map((p) => ({
       id: p.id,
       name: p.name,

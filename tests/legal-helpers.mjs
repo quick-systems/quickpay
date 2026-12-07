@@ -1,3 +1,4 @@
+import { PURE_MODULES, loadModule as loadPureModule } from "./helpers.mjs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import vm from "node:vm";
@@ -49,8 +50,9 @@ export async function loadJsx(path, dependencies, globals = {}) {
   const source = await compileJsx(await readFile(new URL(`../${path}`, import.meta.url), "utf8"));
   const sourceModule = new vm.SourceTextModule(source, { context });
   const all = { "react/jsx-runtime": jsxRuntime(), ...dependencies };
-  await sourceModule.link((specifier) => {
-    const exports = all[specifier];
+  await sourceModule.link(async (specifier) => {
+    let exports = all[specifier];
+    if (!exports && PURE_MODULES[specifier]) exports = await loadPureModule(PURE_MODULES[specifier], {}, { Intl, Math, JSON });
     if (!exports) throw new Error(`Missing test dependency: ${specifier}`);
     return new vm.SyntheticModule(Object.keys(exports), function () {
       for (const [name, value] of Object.entries(exports)) this.setExport(name, value);

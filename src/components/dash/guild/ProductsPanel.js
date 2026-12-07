@@ -26,7 +26,7 @@ function StockBadge({ stock }) {
   return <Badge>{stock.available} codes left</Badge>;
 }
 
-export default function ProductsPanel({ guildId, guildName, products, roles, rolesSynced }) {
+export default function ProductsPanel({ guildId, guildName, products, roles, rolesSynced, defaultCurrency = "PLN" }) {
   const router = useRouter();
   const { confirm } = usePopup();
   const { toast } = useToast();
@@ -120,7 +120,7 @@ export default function ProductsPanel({ guildId, guildName, products, roles, rol
             </button>
           ))}
         </div>
-        <Button variant="primary" onClick={() => setEditing({})}>
+        <Button variant="primary" onClick={() => setEditing({ currency: defaultCurrency })}>
           <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
             <path d="M10 4v12M4 10h12" strokeLinecap="round" />
           </svg>
@@ -134,7 +134,7 @@ export default function ProductsPanel({ guildId, guildName, products, roles, rol
         <EmptyState
           title="Nothing for sale yet"
           action={
-            <Button variant="primary" onClick={() => setEditing({})}>
+            <Button variant="primary" onClick={() => setEditing({ currency: defaultCurrency })}>
               Create your first product
             </Button>
           }

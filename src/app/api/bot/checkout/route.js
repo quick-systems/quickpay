@@ -9,6 +9,7 @@ import { guildSellerState } from "@/lib/guilds";
 import { reserveCode, releaseCode } from "@/lib/product-codes";
 import { rateLimit } from "@/lib/rate-limit";
 import { buyerLegalLinks } from "@/lib/legal-flag";
+import { isLocale, stripeLocale } from "@/lib/locales";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,7 @@ export async function POST(request) {
         select: {
           id: true,
           name: true,
+          locale: true,
           owner: { select: OWNER_SELECT },
         },
       },
@@ -274,7 +276,7 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
       (link) => (link.discountCodeId ?? null) === (discount?.id ?? null) && (!link.sellerId || link.sellerId === sellerId)
     );
     if (reusable) {
-      return Response.json({ error: false, url: `${base}/pay/${reusable.id}`, pay_link_id: reusable.id, ...legalField() });
+      return Response.json({ error: false, url: `${base}/pay/${reusable.id}`, pay_link_id: reusable.id, ...legalField(product.guild.locale) });
     }
     for (const link of open) {
       if (!(await expireCheckout(link, seller, db))) owned += 1;
@@ -336,6 +338,7 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
     const session = await getStripe().checkout.sessions.create(
       {
         mode: "payment",
+        locale: stripeLocale(product.guild.locale),
         line_items: [
           {
             quantity: 1,
@@ -359,7 +362,7 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
           code_id: codeId ?? "",
         },
         ...(expiresAt ? { expires_at: expiresAt } : {}),
-        success_url: `${base}/paid?guild=${product.guild.id}`,
+        success_url: `${base}/paid?guild=${product.guild.id}${isLocale(product.guild.locale) && product.guild.locale !== "en" ? `&lang=${product.guild.locale}` : ""}`,
         cancel_url: `${base}/pay/${payLinkId}/canceled`,
       },
       { stripeAccount: seller, ...STRIPE_CALL }
@@ -404,7 +407,7 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
       return Response.json({ error: true, message: "Could not start checkout" }, { status: 502 });
     }
 
-    return Response.json({ error: false, url, pay_link_id: payLinkId, ...legalField() });
+    return Response.json({ error: false, url, pay_link_id: payLinkId, ...legalField(product.guild.locale) });
   } catch (error) {
     if (codeId) await releaseCode(payLinkId, db).catch(() => {});
     if (discount) {
@@ -417,8 +420,8 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
   }
 }
 
-function legalField() {
-  const legal = buyerLegalLinks();
+function legalField(locale = "en") {
+  const legal = buyerLegalLinks(undefined, locale);
   return legal ? { legal } : {};
 }
 

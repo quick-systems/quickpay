@@ -32,6 +32,31 @@
       }
     })();
 
+  const DEFAULT_LABELS = {
+    buy: "Buy {name} - {price} {currency}",
+    cannotPay: "This shop cannot take payments right now",
+    close: "Close checkout",
+    logo: "Shop logo",
+    noticeBefore: "You are buying from the seller of this site, who is responsible for this purchase and its delivery. quickpay runs the checkout. See the",
+    noticeTerms: "terms",
+    noticeAnd: "and the",
+    noticePrivacy: "privacy policy",
+  };
+  let labels = DEFAULT_LABELS;
+
+  function applyLabels(value) {
+    if (!value || typeof value !== "object") return;
+    const next = { ...DEFAULT_LABELS };
+    for (const key of Object.keys(DEFAULT_LABELS)) {
+      if (typeof value[key] === "string" && value[key].trim() && value[key].length <= 400) next[key] = value[key].replace(/[\u0000-\u001f\u007f]/g, " ");
+    }
+    labels = next;
+  }
+
+  function fillLabel(template, vars) {
+    return template.replace(/\{(name|price|currency)\}/g, (match, key) => (vars[key] === undefined ? match : String(vars[key])));
+  }
+
   let checkoutOpen = false;
   let activeCheckout = null;
   let previousBodyOverflow = "";
@@ -287,7 +312,7 @@
       const identity = element("div", "quickpay-identity");
       if (branding.logoUrl) {
         const logo = element("img", "quickpay-logo");
-        logo.alt = branding.shopName || "Shop logo";
+        logo.alt = branding.shopName || labels.logo;
         logo.referrerPolicy = "no-referrer";
         logo.src = branding.logoUrl;
         identity.appendChild(logo);
@@ -304,7 +329,7 @@
     }
     const close = element("button", "quickpay-close", "×");
     close.type = "button";
-    close.setAttribute("aria-label", "Close checkout");
+    close.setAttribute("aria-label", labels.close);
     close.addEventListener("click", closeCheckout);
     head.appendChild(close);
   }
@@ -387,10 +412,10 @@
     const notice = document.createElement("p");
     notice.className = "quickpay-legal";
     notice.append(
-      "You are buying from the seller of this site, who is responsible for this purchase and its delivery. quickpay runs the checkout. See the ",
-      legalLink(terms, "terms"),
-      " and the ",
-      legalLink(privacy, "privacy policy"),
+      `${labels.noticeBefore} `,
+      legalLink(terms, labels.noticeTerms),
+      ` ${labels.noticeAnd} `,
+      legalLink(privacy, labels.noticePrivacy),
       "."
     );
     overlay.querySelector(".quickpay-modal").appendChild(notice);
@@ -469,11 +494,11 @@
     applyTheme(button, theme);
 
     const price = Number(data.button.price).toFixed(2);
-    button.textContent = element.getAttribute("label") || `Buy ${data.button.name} - ${price} ${data.button.currency}`;
+    button.textContent = element.getAttribute("label") || fillLabel(labels.buy, { name: data.button.name, price, currency: data.button.currency });
 
     if (!data.button.sellable) {
       button.disabled = true;
-      button.title = "This shop cannot take payments right now";
+      button.title = labels.cannotPay;
     } else {
       button.addEventListener("click", onClick);
     }
@@ -501,6 +526,7 @@
         return;
       }
 
+      applyLabels(data.labels);
       const theme = cleanTheme(data.theme);
       themes.set(websiteId, theme);
       const product = { name: String(data.button.name), price: Number(data.button.price), currency: String(data.button.currency) };
@@ -511,6 +537,7 @@
   }
 
   function renderPreview(message) {
+    applyLabels(message.labels);
     const theme = cleanTheme(message.theme);
     const sample = message.button && typeof message.button === "object" ? message.button : {};
     const product = {

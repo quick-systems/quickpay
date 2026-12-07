@@ -6,6 +6,7 @@ import { normaliseOrigin } from "@/lib/origin";
 import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies";
 import { buyerLegalLinks } from "@/lib/legal-flag";
 import { stripeBranding } from "@/lib/checkout-theme";
+import { stripeLocale } from "@/lib/locales";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -95,6 +96,7 @@ export async function POST(request) {
           domain: true,
           redirectUrl: true,
           checkoutTheme: true,
+          locale: true,
           owner: { select: { stripeAccountId: true, accountType: true, feePercentOverride: true, deletedAt: true } },
         },
       },
@@ -136,6 +138,7 @@ export async function POST(request) {
       {
         ui_mode: "embedded_page",
         mode: "payment",
+        locale: stripeLocale(button.website.locale),
         line_items: [
           {
             quantity: 1,
@@ -162,7 +165,7 @@ export async function POST(request) {
       session = await getStripe().checkout.sessions.create(params, { stripeAccount: sellerAccount });
     }
 
-    const legal = buyerLegalLinks();
+    const legal = buyerLegalLinks(undefined, button.website.locale);
     return json({
       error: false,
       client_secret: session.client_secret,

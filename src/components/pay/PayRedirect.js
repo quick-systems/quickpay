@@ -7,7 +7,9 @@ import { primaryLinkClass } from "@/components/pay/PayShell";
 const DELAY_MS = 1400;
 const REDUCED_DELAY_MS = 250;
 
-export default function PayRedirect({ url }) {
+const DEFAULT_LABELS = { redirecting: "Redirecting in a moment", opening: "Opening Stripe...", continue: "Continue to payment" };
+
+export default function PayRedirect({ url, labels = DEFAULT_LABELS }) {
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
@@ -28,11 +30,11 @@ export default function PayRedirect({ url }) {
         />
       </div>
       <p className="mt-3 text-xs font-medium text-white/40" role="status" aria-live="polite">
-        {leaving ? "Opening Stripe..." : "Redirecting in a moment"}
+        {leaving ? labels.opening : labels.redirecting}
       </p>
 
       <a href={url} rel="noreferrer" className={`${primaryLinkClass} mt-6`}>
-        Continue to payment
+        {labels.continue}
       </a>
     </div>
   );

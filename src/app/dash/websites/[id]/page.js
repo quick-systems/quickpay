@@ -12,6 +12,7 @@ import WebsiteSettings from "@/components/dash/WebsiteSettings";
 import WebsiteWebhook from "@/components/dash/WebsiteWebhook";
 import { Notice } from "@/components/ui/controls";
 import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, primaryLinkClass } from "@/components/dash/ui";
+import WebsiteLanguage from "@/components/dash/WebsiteLanguage";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export default async function WebsitePage({ params }) {
     select: {
       id: true,
       domain: true,
+      locale: true,
       webhookUrl: true,
       webhookSecret: true,
       buttons: {
@@ -105,6 +107,7 @@ export default async function WebsitePage({ params }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <WebsiteSettings websiteId={website.id} initialDomain={website.domain} />
+        <WebsiteLanguage websiteId={website.id} initialLocale={website.locale ?? "en"} />
         <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={website.webhookSecret || ""} />
       </div>
     </div>
