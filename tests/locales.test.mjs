@@ -13,8 +13,10 @@ const legal = await legalFlag({ LEGAL_V2_PUBLISHED: "true", NEXTAUTH_URL: "https
 
 const placeholders = (text) => (String(text).match(/\{\w+\}/g) ?? []).sort();
 
-test("the eight languages map to Stripe, html and legal languages, and anything else falls back to English", () => {
-  assert.deepEqual([...locales.LOCALE_CODES], ["en", "pl", "de", "fr", "es", "it", "pt", "cs"]);
+test("every language maps to Stripe, html and legal languages, and anything else falls back to English", () => {
+  assert.deepEqual([...locales.LOCALE_CODES], ["en", "pl", "de", "fr", "es", "it", "pt", "nl", "sv", "nb", "da", "fi", "cs", "sk", "hu", "ro", "tr", "uk", "ja"]);
+  assert.equal(locales.stripeLocale("uk"), "auto");
+  assert.equal(locales.stripeLocale("nb"), "nb");
   assert.equal(locales.stripeLocale("pt"), "pt-BR");
   assert.equal(locales.stripeLocale("cs"), "cs");
   assert.equal(locales.htmlLang("pt"), "pt-BR");
@@ -110,7 +112,7 @@ test("bot translations keep every placeholder and cover every Discord command de
   const descriptions = ["Buy a product from this server", "Discount code (optional)", "See what you bought in this server", "Learn how quickpay works", "Get your quickpay dashboard link"];
   for (const english of descriptions) {
     const map = bot.discordLocalizations(english);
-    assert.equal(Object.keys(map).length, 7, english);
+    assert.equal(Object.keys(map).length, 17, english);
     for (const value of Object.values(map)) assert.ok(value.length <= 100, english);
   }
   for (const code of bot.BOT_LOCALES) {
