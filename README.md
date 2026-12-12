@@ -67,15 +67,21 @@ returning to a success page. A buyer closing the tab cannot lose an order.
 
 | | |
 |---|---|
-| **Discord shops** | Products with a price, a role to grant and a DM delivery message. Buyers use `/buy`. |
-| **Website checkout** | One custom element plus one script tag renders an embedded Stripe checkout modal. |
-| **Signed webhooks** | HMAC-SHA256 over `timestamp.body` on `payment.completed` and `payment.refunded`, with a test sender in the dashboard. |
-| **Discount codes** | Percentage off with usage limits. The last redemption is claimed atomically, so it cannot be double spent. |
-| **Refunds** | One click, on the seller's connected account, application fee returned. |
-| **Notifications** | Per event Discord channel messages for checkout started, sale, failure and refund. |
-| **Plans** | Free takes a per sale cut. Pro is a flat monthly subscription that removes it. |
+| **Discord shops** | Products that grant a role (permanent or for 1 to 3650 days), DM a message, hand out a unique code from a pool, or any mix. Per buyer limits, pause, duplicate. Buyers use `/buy` and `/purchases`. |
+| **Website checkout** | One custom element plus one script tag renders an embedded Stripe checkout popup, with a published design per website. |
+| **Signed webhooks** | HMAC-SHA256 over `timestamp.body` on `payment.completed`, `payment.refunded`, `payment.disputed` and `payment.dispute_closed`, with a test sender and secret rotation in the dashboard. |
+| **Discount codes** | Percentage off with usage limits, for Discord. The last redemption is claimed atomically, so it cannot be double spent. |
+| **Refunds and disputes** | One click refunds on the seller's connected account (the platform fee is returned when the payment carried one). Disputes hold undelivered goods; a lost dispute ends the order like a refund. |
+| **Payout ownership** | Each server has one payout account. The Discord server owner claims it, the payout account can hand it over with explicit acceptance, and every change is logged. |
+| **Notifications** | Per event Discord channel messages for new sale, failed payment, checkout started, refund, disputes and payout changes. |
+| **Personalisation** | Bot design editor per server (presets, colors, style, images, 23 texts) and checkout popup editor per website, both with drafts, variants and live previews. |
+| **19 languages** | Per server and per website: the bot, payment pages and Stripe Checkout. The dashboard itself is English. |
+| **Plans** | Free takes a per sale cut. Pro is a flat monthly subscription that removes it, shared with quickshop. |
 | **13 currencies** | Including zero decimal JPY, handled correctly in Stripe's minor units. |
-| **Data export** | Sales as CSV, the whole account as JSON. |
+| **Data export and deletion** | Sales as CSV, the whole quickpay and quickshop account as JSON, and self service account deletion with blockers. |
+
+The seller and buyer documentation lives in [`src/content/docs.js`](src/content/docs.js) and is served at
+[`/docs`](https://quickpay.kotelek.dev/docs); every page has its own address (`/docs#payment-webhooks`).
 
 ## Stack
 
@@ -92,20 +98,32 @@ img/banner.png       repo banner
 prisma/
   migrations/        plain SQL, applied by scripts/migrate.mjs
   schema.prisma      shared with quickshop
-scripts/migrate.mjs  migration runner (apply / --status)
+scripts/             migrate.mjs and the operational scripts below
 public/
   quickpay.v1.js     the embeddable checkout button widget
 src/
+  proxy.js           session gate for /dash and same-origin check for dashboard API calls
   app/
     api/             route handlers
       bot/           server to server, guarded by BOT_SECRET
       webhooks/      Stripe webhook, where sales are recorded
-    dash/            the seller dashboard, auth gated by middleware
+    dash/            the seller dashboard
+    admin/           platform admin panel (ADMIN_PASSWORD)
     docs/            public documentation
-  components/        UI, split into dash/ and shared
+  components/        UI, split into dash/, personalise/, legal/ and shared
   content/           docs, terms and privacy copy as data
-  lib/               stripe, fees, currencies, auth, rate limiting, webhooks
+  lib/               stripe, fees, currencies, auth, rate limiting, webhooks, bot theme and i18n
+tests/               node:test suites, run with npm test
 ```
+
+| Script | What it does |
+|---|---|
+| `node scripts/migrate.mjs [--status] [--reapply-changed]` | Applies pending migrations, or lists them. See below. |
+| `node scripts/refresh-subscription-status.mjs [--commit]` | Fills `stripeSubscriptionStatus` for Pro subscriptions stored before that column existed. Dry run without `--commit`. |
+| `node scripts/stripe-webhook-reconcile.mjs --since <date> [--until <date>]` | Read only. Lists Stripe events (last 30 days at most) that quickpay did not record and says which to resend from the Stripe Dashboard. |
+| `DATABASE_URL=... node scripts/grant-admin-role.mjs <discord-user-id> [--role themes_admin] [--revoke] [--commit] [--yes-production]` | Grants or revokes an admin role in the shared database (Themes Admin lives in quickshop). Dry run without `--commit`. |
+| `node scripts/sync-bot-theme.mjs` | Regenerates `quickpay-bot/src/theme.js` and `src/i18n.js` from `src/lib/bot-theme.js` and `src/lib/bot-i18n.js`. A test fails while they differ. |
+| `node scripts/import-legacy.mjs <dump.sql> [--commit]` | One-off import of the pre Stripe Connect data. |
 
 ## Running locally
 
@@ -116,8 +134,27 @@ node scripts/migrate.mjs  # apply migrations
 npm run dev               # http://localhost:3000
 ```
 
-Every environment variable is documented in [`.env.example`](.env.example). You
-need at minimum a Postgres URL, a Discord OAuth app, and Stripe test keys.
+Every environment variable is documented in [`.env.example`](.env.example), and a
+test fails when the app reads a variable that is not there or the file lists one
+nothing reads. You need at minimum a Postgres URL, a Discord OAuth app, and
+Stripe test keys.
+
+| Group | Variables | Notes |
+|---|---|---|
+| Database | `DATABASE_URL`, `DIRECT_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `DATABASE_POOL_MAX` | TLS rules under [Database TLS](#database-tls). Pool default 10. |
+| Auth | `NEXTAUTH_URL`, `NEXTAUTH_SECRET` | `NEXTAUTH_URL` is also the base of every Stripe return URL. |
+| Discord | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_CLIENT_ID`, `DISCORD_BOT_PERMISSIONS` | Redirect URLs: `<NEXTAUTH_URL>/api/auth/callback/discord` on the OAuth app and `<NEXTAUTH_URL>/dash/guilds/added` on the bot application. |
+| Stripe | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_CONNECT`, `STRIPE_CONNECT_APPLICATION_ID`, `STRIPE_PRO_PRICE_ID`, `STRIPE_PORTAL_CONFIG_ID` | See [Stripe webhooks](#stripe-webhooks). |
+| Fees | `FREE_FEE_PERCENT` (5), `PRO_FEE_PERCENT` (0), `PRO_PRICE_MONTHLY` (4.99), `LEGACY_CUTOFF` | A per-account `feePercentOverride` wins over both rates. |
+| Admin | `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` | Empty password = `/admin` answers 404. |
+| Bot | `BOT_SECRET` | Must equal the bot's `BOT_SECRET`. |
+| quickshop | `QUICKSHOP_DISCORD_CLIENT_ID`, `QUICKSHOP_DISCORD_CLIENT_SECRET`, `NEXT_PUBLIC_QUICKSHOP_URL`, `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `THEME_TOKEN_KEY`, `THEME_TOKEN_KEY_PREVIOUS` | Used by account deletion to revoke the quickshop grants. |
+| Legal | `LEGAL_V2_PUBLISHED`, `LEGAL_V2_ALLOW_DRAFT`, `LEGAL_PREVIEW_USER_IDS` | |
+
+The embed script only talks to `https://quickpay.kotelek.dev` (or to
+`http://localhost` / `127.0.0.1` when it is loaded from there), whatever host
+serves it, so a page cannot point it at another API. Another deployment has to
+change `DEFAULT_API` in `public/quickpay.v1.js`.
 
 `node scripts/migrate.mjs --status` lists applied and pending migrations. An
 applied migration whose file was edited afterwards shows as `changed`, `--status`
@@ -134,7 +171,7 @@ matters:
 
 1. Run `node scripts/migrate.mjs --status` against production. No migration may
    show as `changed`.
-2. Set `DATABASE_SSL_CA` (the TLS rules are under Stripe webhooks below).
+2. Set `DATABASE_SSL_CA` (see [Database TLS](#database-tls)).
 3. Apply the migrations with `node scripts/migrate.mjs`.
 4. Run `node scripts/refresh-subscription-status.mjs`, check its dry run, then
    run it again with `--commit`. It reads the status of every stored Pro
@@ -185,15 +222,6 @@ get a DM from the bot (queued in `user_notices`), and the server's webhook is
 told as before. The last 20 changes show under Settings, Payouts for the
 receiving account and the Discord server owner only.
 
-Every database host except `localhost`, `127.0.0.1` and `::1` is reached over
-TLS with full certificate and hostname verification, whatever `sslmode` the URL
-names. Supabase certificates chain to Supabase's own CA, not a public root, so
-`DATABASE_SSL_CA` must be set before deploying, or every Prisma and
-`scripts/migrate.mjs` connection fails. It takes the PEM text itself (literal
-`\n` between lines is fine, which is how it is pasted on Vercel) or the path to a
-PEM file, the same as quickshop. `DATABASE_SSL=disable` turns TLS off on a
-trusted private network.
-
 Unpaid Checkout completions wait for delayed payment success before delivery.
 Only platform subscriptions can change Pro membership. A Pro checkout always
 runs on the account's own Stripe customer and is refused while that customer
@@ -202,6 +230,17 @@ subscription still gets paid (two checkout tabs), the webhook cancels it at once
 without proration and refunds its latest paid invoice, once. Refund requests show as
 pending until Stripe confirms a full refund through the webhook; partial refunds
 do not mark an entire sale refunded.
+
+## Database TLS
+
+Every database host except `localhost`, `127.0.0.1` and `::1` is reached over
+TLS with full certificate and hostname verification, whatever `sslmode` the URL
+names. Supabase certificates chain to Supabase's own CA, not a public root, so
+`DATABASE_SSL_CA` must be set before deploying, or every Prisma and
+`scripts/migrate.mjs` connection fails. It takes the PEM text itself (literal
+`\n` between lines is fine, which is how it is pasted on Vercel) or the path to a
+PEM file, the same as quickshop. `DATABASE_SSL=disable` turns TLS off on a
+trusted private network.
 
 ## Monitoring
 
@@ -220,9 +259,12 @@ npm run build
 npm audit
 ```
 
-`tests/payout-events-pg.test.mjs` runs against a real Postgres only when
-`QUICKPAY_TEST_DATABASE_URL` points at a local scratch database with the
-migrations applied; it is skipped otherwise.
+The `*-pg` and integration suites run against a real Postgres only when
+`QUICKPAY_TEST_DATABASE_URL` (migrations, payout events, dispute holds, plugin
+keys, theme palettes, webhook reconcile, admin roles, legacy import) or
+`QP_TEST_DATABASE_URL` (account deletion, creation guards, legal acceptances,
+theme export) points at a local scratch database with every migration applied.
+They refuse any non-local host and are skipped when the variable is unset.
 
 The payment tests isolate Stripe, database and notification services and verify
 real Stripe signature validation with local test secrets. They do not make live

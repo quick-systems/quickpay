@@ -1,10 +1,92 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+
+// `text` in backticks renders as inline code.
+function Inline({ text }) {
+  const parts = String(text ?? "").split("`");
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <code key={i} className="rounded bg-white/10 px-1 py-px font-mono text-[0.85em] text-white/80">
+        {part}
+      </code>
+    ) : (
+      part
+    )
+  );
+}
+
+function blockText(block) {
+  return [block.text, ...(block.items ?? []), ...(block.head ?? []), ...(block.rows ?? []).flat()].filter(Boolean).join(" ");
+}
+
+function subscribeToHash(onChange) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+function readHash() {
+  try {
+    return decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return "";
+  }
+}
+
+// Every page has its own address (/docs#slug), so links into the docs land on the right page.
+function open(slug) {
+  if (window.location.hash !== `#${slug}`) window.location.hash = slug;
+  window.scrollTo({ top: 0 });
+}
 
 function Block({ block, accent }) {
   switch (block.type) {
+    case "h":
+      return <h2 className="mt-10 text-xl font-black text-white">{block.text}</h2>;
+    case "list":
+      return (
+        <ul className="mt-5 flex flex-col gap-2">
+          {block.items.map((item, i) => (
+            <li key={i} className="flex gap-3 text-sm font-medium leading-relaxed text-white/60">
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: accent }} />
+              <span className="min-w-0">
+                <Inline text={item} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      );
+    case "table":
+      return (
+        <div className="mt-5 overflow-x-auto rounded-xl border border-white/10">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr>
+                {block.head.map((cell, i) => (
+                  <th key={i} scope="col" className="border-b border-white/10 bg-white/5 px-3 py-2 font-mono text-[10px] font-medium tracking-[0.15em] text-white/45">
+                    {cell.toUpperCase()}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, c) => (
+                    <td
+                      key={c}
+                      className={`px-3 py-2 align-top font-medium leading-relaxed ${c === 0 ? "text-white/80" : "text-white/60"} ${r < block.rows.length - 1 ? "border-b border-white/5" : ""}`}
+                    >
+                      <Inline text={cell} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
     case "steps":
       return (
         <ol className="mt-5 flex flex-col gap-3">
@@ -16,7 +98,9 @@ function Block({ block, accent }) {
               >
                 {i + 1}
               </span>
-              {item}
+              <span className="min-w-0">
+                <Inline text={item} />
+              </span>
             </li>
           ))}
         </ol>
@@ -33,16 +117,20 @@ function Block({ block, accent }) {
           className="mt-5 rounded-xl border px-4 py-3 text-sm font-medium text-white/60"
           style={{ borderColor: `${accent}55`, background: `${accent}0f` }}
         >
-          {block.text}
+          <Inline text={block.text} />
         </div>
       );
     default:
-      return <p className="mt-5 text-sm font-medium leading-relaxed text-white/60">{block.text}</p>;
+      return (
+        <p className="mt-5 text-sm font-medium leading-relaxed text-white/60">
+          <Inline text={block.text} />
+        </p>
+      );
   }
 }
 
 export default function DocsShell({ docs, accent = "#a855f7", name = "docs", homeHref = "/", logo }) {
-  const [activeSlug, setActiveSlug] = useState(docs[0]?.slug);
+  const hash = useSyncExternalStore(subscribeToHash, readHash, () => "");
   const [query, setQuery] = useState("");
   const [navOpen, setNavOpen] = useState(false);
 
@@ -52,7 +140,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
       !term ||
       article.title.toLowerCase().includes(term) ||
       article.summary.toLowerCase().includes(term) ||
-      article.blocks.some((b) => (b.text || b.items?.join(" ") || "").toLowerCase().includes(term));
+      article.blocks.some((b) => blockText(b).toLowerCase().includes(term));
 
     const grouped = new Map();
     for (const article of docs) {
@@ -63,7 +151,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
     return [...grouped.entries()];
   }, [docs, query]);
 
-  const active = docs.find((a) => a.slug === activeSlug) ?? docs[0];
+  const active = docs.find((a) => a.slug === hash) ?? docs[0];
 
   const NavContent = (
     <>
@@ -89,16 +177,18 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
               {articles.map((article) => {
                 const on = article.slug === active?.slug;
                 return (
-                  <button
+                  <a
                     key={article.slug}
-                    onClick={() => { setActiveSlug(article.slug); setNavOpen(false); }}
+                    href={`#${article.slug}`}
+                    aria-current={on ? "page" : undefined}
+                    onClick={(event) => { event.preventDefault(); open(article.slug); setNavOpen(false); }}
                     className={`rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors duration-150 ${
                       on ? "text-white" : "text-white/50 hover:bg-white/5 hover:text-white"
                     }`}
                     style={on ? { background: `${accent}1f` } : undefined}
                   >
                     {article.title}
-                  </button>
+                  </a>
                 );
               })}
             </div>
@@ -152,7 +242,9 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
                 {active.section.toUpperCase()}
               </p>
               <h1 className="mt-3 text-4xl font-black text-white">{active.title}</h1>
-              <p className="mt-3 text-base font-medium text-white/50">{active.summary}</p>
+              <p className="mt-3 text-base font-medium text-white/50">
+                <Inline text={active.summary} />
+              </p>
 
               <div className="mt-8">
                 {active.blocks.map((block, i) => (
@@ -160,7 +252,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
                 ))}
               </div>
 
-              <DocsPager docs={docs} active={active} onGo={setActiveSlug} accent={accent} />
+              <DocsPager docs={docs} active={active} onGo={open} accent={accent} />
             </article>
           )}
 

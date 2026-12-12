@@ -37,13 +37,5 @@ export function constructWebhookEvent(payload, signature) {
   throw lastError;
 }
 
-export const PLATFORM_FEE_PERCENT = Number(process.env.PLATFORM_FEE_PERCENT ?? 5);
-
-export function calculateApplicationFee(amountInMinorUnits, percent = PLATFORM_FEE_PERCENT) {
-  const amount = Number(amountInMinorUnits);
-  if (!Number.isFinite(amount) || amount <= 0) return 0;
-  return Math.round((amount * percent) / 100);
-}
-
 export const getBaseUrl = () =>
   (process.env.NEXTAUTH_URL || "http://localhost:3000").replace(/\/$/, "");
