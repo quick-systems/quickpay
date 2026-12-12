@@ -32,19 +32,17 @@
 
 ## What it is
 
-quickpay is a Next.js app that sits between a seller and Stripe. It does three
-things and refuses to do a fourth:
+quickpay is a Next.js app between sellers and Stripe. It:
 
-1. **Onboards sellers onto Stripe Connect** so payments are created on *their*
-   account, not ours.
-2. **Sells things.** Products inside a Discord server, or checkout buttons
+1. **Onboards sellers onto Stripe Connect**, so payments are created on the
+   seller's own account.
+2. **Sells** products inside Discord servers and through checkout buttons
    embedded on any website.
-3. **Delivers what was bought.** The Discord bot grants roles and DMs buyers,
-   and websites get a signed webhook.
+3. **Delivers what was bought.** The Discord bot grants roles and DMs buyers;
+   websites get a signed webhook.
 
-The fourth thing, holding money, is deliberately not built. Stripe pays the
-seller's bank directly, so there is no balance, no payout queue, and no custody
-risk.
+quickpay never holds money. Stripe pays the seller's bank directly, so there is
+no balance and no payout queue.
 
 ## How money moves
 
@@ -276,10 +274,10 @@ real Stripe signature validation with local test secrets. They do not make live
 payments. Before deploying payment changes, also exercise a successful payment,
 delayed payment, refund, and Pro subscription in a Stripe sandbox.
 
-The dependency overrides for `@prisma/config` → `deepmerge-ts` and `prisma` →
-`mysql2` select security fixes pending upstream dependency updates. Keep Prisma
-schema validation, client generation and the production build passing when
-changing them.
+The dependency overrides pin `deepmerge-ts` under `@prisma/config` and `mysql2`
+under `prisma` to versions with security fixes that upstream has not picked up
+yet. Keep Prisma schema validation, client generation and the production build
+passing when changing them.
 
 ## The quick systems family
 

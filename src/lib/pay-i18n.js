@@ -745,5 +745,3 @@ export function popupLabels(locale) {
     noticePrivacy: t("noticePrivacy"),
   };
 }
-
-export const PAY_LOCALES = Object.freeze(Object.keys(PAY));

@@ -93,7 +93,7 @@ export default function ProductsPanel({ guildId, guildName, products, roles, rol
 
   const rolesNotice = rolesSynced ? null : (
     <Notice tone="neutral" title="Role list not available yet">
-      Restart or update the quickpay bot so it can share this server&rsquo;s roles. Until then roles are entered by ID and
+      Restart or update the quickpay bot so it can share this server&apos;s roles. Until then roles are entered by ID and
       checked by the bot when it hands them out.
     </Notice>
   );

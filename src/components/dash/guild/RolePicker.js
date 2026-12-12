@@ -161,7 +161,7 @@ function RoleListbox({ roles, value, onChange, disabled, id, invalid }) {
             This server has no roles yet. Create one in Server Settings, Roles.
           </p>
         ) : filtered.length === 0 ? (
-          <p className="px-3 py-4 text-center text-xs font-medium text-white/40">No role matches &ldquo;{query.trim()}&rdquo;.</p>
+          <p className="px-3 py-4 text-center text-xs font-medium text-white/40">No role matches &quot;{query.trim()}&quot;.</p>
         ) : (
           filtered.map((role, index) => {
             const selected = role.id === value;

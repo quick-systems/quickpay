@@ -1,7 +1,6 @@
 import { createTranslator } from "./locales.js";
 
-// Payout DMs the bot sends to sellers, in the language of the server they are about.
-// {server} is the server's name; serverFallback stands in when the name is empty.
+// Payout DMs, in the language of the server they concern. serverFallback replaces an empty name.
 
 export const PAYOUT_NOTICE_KINDS = Object.freeze({
   received: "payouts_received",
@@ -347,7 +346,6 @@ export function serverLabelFor(name, locale) {
   return name || translate(locale, "serverFallback");
 }
 
-// A payout DM in the server's language. `name` is the plain server name, or empty.
 export function payoutNotice(type, name, locale) {
   if (!PAYOUT_NOTICE_KINDS[type]) throw new Error(`unknown payout notice ${type}`);
   const server = serverLabelFor(name, locale);

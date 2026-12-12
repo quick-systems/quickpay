@@ -105,7 +105,6 @@ export default function AdminPanel({ stats }) {
         </div>
       </header>
 
-      {/* Money first. It is why the page exists. */}
       <Section
         title="Subscription income"
         note="Pro is billed in USD, so this is the one figure that sums platform-wide"

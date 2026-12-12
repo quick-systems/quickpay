@@ -331,8 +331,7 @@ async function websiteTarget(meta, account) {
   if (!account) return null;
   if (website) return website.owner?.stripeAccountId === account ? website : null;
 
-  // The website was deleted while a buyer was still paying. The money reached the seller's
-  // Stripe account, so the sale is still recorded for that seller, just without a website.
+  // Website deleted mid checkout: the payment still reached this seller, so record it without one.
   const seller = await prisma.user.findUnique({
     where: { stripeAccountId: account },
     select: { id: true },

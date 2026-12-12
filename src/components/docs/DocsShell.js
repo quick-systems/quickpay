@@ -34,7 +34,6 @@ function readHash() {
   }
 }
 
-// Every page has its own address (/docs#slug), so links into the docs land on the right page.
 function open(slug) {
   if (window.location.hash !== `#${slug}`) window.location.hash = slug;
   window.scrollTo({ top: 0 });
@@ -168,7 +167,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
 
       <nav className="mt-6 flex flex-col gap-6">
         {sections.length === 0 && (
-          <p className="text-sm font-medium text-white/30">No pages match &ldquo;{query}&rdquo;.</p>
+          <p className="text-sm font-medium text-white/30">No pages match &quot;{query}&quot;.</p>
         )}
         {sections.map(([section, articles]) => (
           <div key={section}>

@@ -959,7 +959,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
               text="A license key, gift card or any one-time code."
             >
               <p className="text-sm font-medium text-white/55">
-                Each buyer gets one code from this product&rsquo;s pool. The same code is never sent twice.
+                Each buyer gets one code from this product&apos;s pool. The same code is never sent twice.
               </p>
 
               {hadCodes && stockInfo ? (

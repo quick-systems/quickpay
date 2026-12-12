@@ -1,6 +1,5 @@
-// Sale alert webhooks may only point at Discord itself. Discord's own clients copy the URL with
-// different hosts (Canary, PTB, the old discordapp.com); they all reach the same API, so they are
-// accepted and stored as https://discord.com/api/webhooks/<id>/<token>.
+// Sale alert URLs may only point at Discord. Canary, PTB and discordapp.com copies reach the same
+// API, so they are stored as https://discord.com/api/webhooks/<id>/<token>.
 const DISCORD_HOSTS = new Set([
   "discord.com",
   "canary.discord.com",

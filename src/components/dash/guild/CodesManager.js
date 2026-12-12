@@ -425,7 +425,7 @@ function CodesBody({ product, onChanged }) {
         ) : data ? (
           data.unsold.length === 0 ? (
             <EmptyState title="No codes in stock">
-              Paste codes above. Buyers can&rsquo;t pay for this product while it has no codes.
+              Paste codes above. Buyers can&apos;t pay for this product while it has no codes.
             </EmptyState>
           ) : (
             <>
@@ -445,7 +445,7 @@ function CodesBody({ product, onChanged }) {
 
               {visible.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm font-medium text-white/40">
-                  No codes match &ldquo;{query.trim()}&rdquo;.
+                  No codes match &quot;{query.trim()}&quot;.
                 </p>
               ) : (
                 <ul className="divide-y divide-white/5 overflow-hidden rounded-xl border border-white/10">

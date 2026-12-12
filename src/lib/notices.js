@@ -59,9 +59,8 @@ export async function dueNotices(now = new Date()) {
   return localiseLegacyNotices(picked.sort(byAge));
 }
 
-// Account deletion (a SQL function) writes the "handover declined/expired" DMs in English, together
-// with a payout event carrying the same timestamp. That event names the server, so the DM can be
-// sent in the server's language like every other payout DM.
+// account_deletion_execute() writes these two DMs in English. Its payout event has the same
+// timestamp and names the server, which gives the language to send them in.
 const LEGACY = {
   payouts_offer_declined: { type: "declined", action: "decline" },
   payouts_offer_expired: { type: "expired", action: "expire" },

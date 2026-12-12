@@ -22,8 +22,7 @@ function readPrice(value) {
   return /^\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
 }
 
-// Same rules as Discord products: at least the Stripe minimum in the button's currency,
-// whole units for zero decimal currencies, and at most 100000.
+// Same rules as Discord products (see product-input.js).
 export function buttonPrice(value, currency) {
   const price = readPrice(value);
   const wholeUnits = ZERO_DECIMAL.has(currency);

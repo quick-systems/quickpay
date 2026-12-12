@@ -41,7 +41,7 @@ export default function GuildList({ guilds }) {
 
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/10 px-6 py-10 text-center">
-          <p className="text-sm font-medium text-white/50">No servers match &ldquo;{query}&rdquo;.</p>
+          <p className="text-sm font-medium text-white/50">No servers match &quot;{query}&quot;.</p>
           <button
             type="button"
             onClick={() => setQuery("")}

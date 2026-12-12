@@ -1,6 +1,5 @@
-// Website checkouts are embedded Stripe sessions that quickpay does not store. Before a website is
-// deleted or a button changes, the sessions still open for it are closed on the seller's account,
-// so nobody pays for a button that no longer exists or at its old price.
+// Website checkout sessions are not stored locally, so open ones are looked up on the seller's
+// Stripe account before a website is deleted or a button changes.
 
 const LOOKBACK_S = 25 * 60 * 60;
 const MAX_PAGES = 20;

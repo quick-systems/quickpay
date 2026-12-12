@@ -13,8 +13,6 @@ const session = (id = "user_1") => ({ getSession: async () => ({ user: { id } })
 const params = (id) => ({ params: Promise.resolve({ id }) });
 const source = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
-// --- discount code uses come back when a checkout expires or its delayed payment fails ---
-
 test("an expired or failed Discord checkout gives its discount code use back, once", async () => {
   const links = [
     { id: "pl_1", sessionId: "cs_1", status: "PENDING", discountCodeId: "dc_1", discountReleased: false },
@@ -81,8 +79,6 @@ test("an expired or failed Discord checkout gives its discount code use back, on
   for (const name of ["checkout.session.expired", "checkout.session.async_payment_failed"]) assert.ok(readme.includes(`\`${name}\``), name);
 });
 
-// --- deleting a website and editing a button ---
-
 function stripeWith(sessions, { failExpire = [], listError = null } = {}) {
   const calls = { expired: [], listed: 0 };
   const stripe = {
@@ -131,12 +127,12 @@ async function websiteRoute({ website, stripe }) {
   return { route, removed };
 }
 
-const session_ = (id, websiteId, buttonId = "btn_1") => ({ id, metadata: { website_id: websiteId, button_id: buttonId } });
+const openSession = (id, websiteId, buttonId = "btn_1") => ({ id, metadata: { website_id: websiteId, button_id: buttonId } });
 const del = (route, id = "web_1") => route.DELETE(new Request("https://quickpay.test/api", { method: "DELETE" }), params(id));
 
 test("deleting a website first closes the checkouts still open on it", async () => {
   const website = { id: "web_1", subscribed: false, subscriptionId: null, owner: { stripeAccountId: "acct_1" } };
-  const { stripe, calls } = stripeWith([session_("cs_a", "web_1"), session_("cs_b", "web_other"), session_("cs_c", "web_1", "btn_2")]);
+  const { stripe, calls } = stripeWith([openSession("cs_a", "web_1"), openSession("cs_b", "web_other"), openSession("cs_c", "web_1", "btn_2")]);
   const { route, removed } = await websiteRoute({ website, stripe });
   const res = await del(route);
   assert.equal(res.status, 200);
@@ -147,7 +143,7 @@ test("deleting a website first closes the checkouts still open on it", async () 
 
 test("a website is not deleted while someone is paying on it, while Stripe cannot be checked, or with a legacy subscription", async () => {
   const website = { id: "web_1", subscribed: false, subscriptionId: null, owner: { stripeAccountId: "acct_1" } };
-  const paying = await websiteRoute({ website, stripe: stripeWith([session_("cs_a", "web_1")], { failExpire: ["cs_a"] }).stripe });
+  const paying = await websiteRoute({ website, stripe: stripeWith([openSession("cs_a", "web_1")], { failExpire: ["cs_a"] }).stripe });
   const busy = await del(paying.route);
   assert.equal(busy.status, 409);
   assert.match((await busy.json()).message, /paying on this website right now/);
@@ -168,7 +164,7 @@ test("a website is not deleted while someone is paying on it, while Stripe canno
 
 test("editing a button's name, price or currency closes its open checkouts; other edits do not", async () => {
   const button = { id: "btn_1", name: "VIP", price: 10, currency: "PLN", website: { id: "web_1", domain: "https://shop.example", owner: { stripeAccountId: "acct_1" } } };
-  const { stripe, calls } = stripeWith([session_("cs_a", "web_1"), session_("cs_b", "web_1", "btn_2")]);
+  const { stripe, calls } = stripeWith([openSession("cs_a", "web_1"), openSession("cs_b", "web_1", "btn_2")]);
   const prisma = {
     checkoutButton: {
       findFirst: async ({ where }) => (where.id === button.id ? { ...button } : null),
@@ -213,8 +209,6 @@ test("the dashboard offers Delete website and Edit with the API's own checks", a
   assert.match(buttons, /from "@\/lib\/button-input"/);
 });
 
-// --- a button shows the real Stripe state ---
-
 test("website buttons are unavailable and refuse checkout until Stripe accepts payments", async () => {
   let ready = false;
   const owner = { stripeAccountId: "acct_1", deletedAt: null };
@@ -252,8 +246,6 @@ test("website buttons are unavailable and refuse checkout until Stripe accepts p
   assert.equal((await post()).status, 200);
   assert.equal(created, 1);
 });
-
-// --- sale alert webhooks from every Discord client ---
 
 test("sale alert webhook URLs from Discord, Canary, PTB and discordapp.com are accepted and stored on discord.com", async () => {
   const { discordWebhookUrl } = await loadModule("src/lib/discord-webhook.js", {}, { URL });
@@ -302,8 +294,6 @@ test("sale alert webhook URLs from Discord, Canary, PTB and discordapp.com are a
   assert.equal(sent[0][1].redirect, "error");
 });
 
-// --- copy that matches behaviour ---
-
 test("the Failed payment alert describes what it really reports", async () => {
   const card = await source("src/components/dash/GuildNotifications.js");
   assert.match(card, /label: "Failed payment", desc: "A delayed payment such as a bank debit failed, or a paid order is out of codes or over the buyer limit\."/);
@@ -325,8 +315,6 @@ test("the free plan is called Basic everywhere and Pro only claims what it gives
   assert.doesNotMatch(home, /analytics history|priority support/);
   assert.doesNotMatch(home + (await source("src/content/docs.js")), /pays for itself|worth it above|break.even/i);
 });
-
-// --- payout DMs speak the server's language ---
 
 test("payout DMs exist in every language with the server name in them", async () => {
   const { payoutNotice, NOTICE_TEXT, PAYOUT_NOTICE_KINDS } = await loadModule("src/lib/notice-i18n.js", {}, { Intl, URL, Math, JSON });
@@ -377,8 +365,6 @@ test("handover DMs written in English by account deletion go out in the server's
   assert.match(byId.ntc_2.body, /den Server Discord/);
   assert.equal(byId.ntc_3.body, "Your payout handover for Other was declined. Payouts keep going to you.");
 });
-
-// --- CSV amounts use each currency's minor units ---
 
 test("the sales CSV writes yen without decimals and other currencies with two", async () => {
   const sale = (currency, amount) => ({

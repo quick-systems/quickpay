@@ -483,7 +483,7 @@ model Theme {
   author   String?
   image    String?
   data     Json?
-  // Best-looking, first-party themes are gated to Pro accounts.
+  // First-party premium themes require Pro.
   proOnly  Boolean @default(false)
   // Where it came from ("github" for synced repo themes), and when.
   source   String?

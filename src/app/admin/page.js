@@ -5,7 +5,7 @@ import AdminPanel from "@/components/admin/AdminPanel";
 import { isAdmin, isAdminConfigured } from "@/lib/admin-auth";
 import { getAdminStats } from "@/lib/admin-stats";
 
-// Every number here is live, and a cached admin page is a page that lies.
+// Admin figures must always be live.
 export const dynamic = "force-dynamic";
 
 export const metadata = {

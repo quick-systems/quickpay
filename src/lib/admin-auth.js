@@ -67,8 +67,6 @@ export function sessionCookie() {
   };
 }
 
-export const COOKIE_NAME = COOKIE;
-
 export async function isAdmin() {
   const jar = await cookies();
   return verifyToken(jar.get(COOKIE)?.value);

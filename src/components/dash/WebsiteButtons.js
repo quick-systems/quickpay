@@ -9,7 +9,6 @@ import { Button, Field, inputClass as fieldClass } from "@/components/ui/control
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 
-// The same checks the API runs, so the form says what is wrong before saving.
 export function buttonFormErrors({ name, price, currency }) {
   return { name: buttonName(name).error ?? null, price: buttonPrice(price, currency).error ?? null };
 }

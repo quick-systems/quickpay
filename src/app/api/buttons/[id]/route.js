@@ -8,7 +8,7 @@ import { expireWebsiteCheckouts } from "@/lib/website-checkouts";
 
 const CHECKOUT_FIELDS = ["name", "price", "currency"];
 
-// Closes checkouts still open for this button, so nobody pays an old price or for a deleted button.
+// Closes open checkouts so nobody pays an old price or for a deleted button.
 async function closeOpenCheckouts(button) {
   const account = button.website?.owner?.stripeAccountId;
   if (!account || !isStripeConfigured()) return 0;

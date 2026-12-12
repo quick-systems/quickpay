@@ -71,7 +71,7 @@ export default function AdminLogin() {
           disabled={busy || !password}
           className="mt-5 w-full rounded-xl bg-[#611aa8] px-6 py-3 text-sm font-bold text-white transition-colors duration-200 hover:bg-[#7a2bcc] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {busy ? "Checking…" : "Sign in"}
+          {busy ? "Checking..." : "Sign in"}
         </button>
       </form>
     </div>

@@ -34,7 +34,6 @@ async function throttled(limits) {
   return false;
 }
 
-// Payout DMs in the server's language; `server` is { name, locale } from serverOf().
 const NOTICE = Object.fromEntries(
   ["received", "claimedFrom", "acceptedFrom", "offered", "cancelled", "declined", "expired"].map((type) => [
     type,
