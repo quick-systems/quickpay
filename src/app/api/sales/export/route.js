@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { deliveryStatus } from "@/components/dash/sales/status";
+import { ZERO_DECIMAL } from "@/lib/currencies";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,7 @@ export async function GET() {
       s.createdAt.toISOString(),
       s.source,
       s.itemName,
-      Number(s.amount).toFixed(2),
+      Number(s.amount).toFixed(ZERO_DECIMAL.has(s.currency) ? 0 : 2),
       s.currency,
       s.customerEmail ?? "",
       s.source === "WEBSITE" ? s.website?.domain ?? "" : s.guild?.name ?? "",

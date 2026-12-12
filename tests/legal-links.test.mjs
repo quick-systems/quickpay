@@ -35,6 +35,7 @@ async function checkoutSession(legal) {
     website: { domain: "https://shop.example", redirectUrl: null, owner: { stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
   };
   const route = await loadModule("src/app/api/checkout-session/route.js", {
+    "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => button } } },
     "@/lib/stripe": {
       getStripe: () => ({ checkout: { sessions: { create: async () => ({ client_secret: "cs_secret" }) } } }),

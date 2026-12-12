@@ -328,8 +328,17 @@ async function websiteTarget(meta, account) {
       owner: { select: { stripeAccountId: true } },
     },
   });
-  if (!website || !account || website.owner?.stripeAccountId !== account) return null;
-  return website;
+  if (!account) return null;
+  if (website) return website.owner?.stripeAccountId === account ? website : null;
+
+  // The website was deleted while a buyer was still paying. The money reached the seller's
+  // Stripe account, so the sale is still recorded for that seller, just without a website.
+  const seller = await prisma.user.findUnique({
+    where: { stripeAccountId: account },
+    select: { id: true },
+  });
+  if (!seller) return null;
+  return { id: null, ownerId: seller.id, webhookUrl: null, webhookSecret: null, owner: { stripeAccountId: account } };
 }
 
 async function guildTarget({ session, meta, account, amount, currency }) {

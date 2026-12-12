@@ -14,6 +14,7 @@ import { discordIdsFor, plainServerName } from "@/lib/notices";
 import { rateLimit } from "@/lib/rate-limit";
 import { canSeePayoutEvents, payoutEventsFor, recordPayoutChange } from "@/lib/payout-events";
 import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
+import { payoutNotice } from "@/lib/notice-i18n";
 
 const NOT_ALLOWED = "Only the account that receives this server's payments can do that.";
 const NEEDS_STRIPE = "Connect Stripe and finish setup on the Payouts page first.";
@@ -21,8 +22,6 @@ const CHANGED = "Payments for this server changed just now. Reload and try again
 const NO_HANDOVER = "There is no handover waiting for you.";
 const PAYEE_CLOSED = "That quickpay account is being deleted, so it cannot receive payouts.";
 const CLOSED = "closed";
-
-const serverLabel = (guild) => plainServerName(guild?.name) || "your Discord server";
 
 const TOO_FAST = "You are changing payout handovers too quickly. Wait a while and try again.";
 const THROTTLED = new Set(["offer", "cancel"]);
@@ -35,53 +34,22 @@ async function throttled(limits) {
   return false;
 }
 
-const NOTICE = {
-  received: (server) => ({
-    kind: "payouts_received",
-    title: "Payouts are yours",
-    body: `New sales in ${server} are now paid to your Stripe account. You are the only account that can refund them or hand payouts on.`,
-  }),
-  claimedFrom: (server) => ({
-    kind: "payouts_moved",
-    title: "Payouts moved",
-    body: `The Discord server owner of ${server} moved its payouts to another quickpay account. New sales there are no longer paid to you. Orders already paid to you stay with you.`,
-  }),
-  acceptedFrom: (server) => ({
-    kind: "payouts_moved",
-    title: "Payouts moved",
-    body: `Your payout handover for ${server} was accepted. New sales there are no longer paid to you. Orders already paid to you stay with you.`,
-  }),
-  offered: (server) => ({
-    kind: "payouts_offered",
-    title: "Payout handover waiting",
-    body: `You were offered the payouts for ${server}. Open the server in the quickpay dashboard to accept or decline. The offer expires in 7 days.`,
-  }),
-  cancelled: (server) => ({
-    kind: "payouts_offer_cancelled",
-    title: "Handover cancelled",
-    body: `The payout handover for ${server} was cancelled. Nothing changed.`,
-  }),
-  declined: (server) => ({
-    kind: "payouts_offer_declined",
-    title: "Handover declined",
-    body: `Your payout handover for ${server} was declined. Payouts keep going to you.`,
-  }),
-  expired: (server) => ({
-    kind: "payouts_offer_expired",
-    title: "Handover expired",
-    body: `Your payout handover for ${server} expired before it was accepted. Payouts keep going to you.`,
-  }),
-};
+// Payout DMs in the server's language; `server` is { name, locale } from serverOf().
+const NOTICE = Object.fromEntries(
+  ["received", "claimedFrom", "acceptedFrom", "offered", "cancelled", "declined", "expired"].map((type) => [
+    type,
+    (server) => payoutNotice(type, server.name, server.locale),
+  ])
+);
 
 async function callerStripeReady(userId) {
   const caller = await prisma.user.findUnique({ where: { id: userId }, select: { stripeAccountId: true } });
   return freshChargesEnabled(caller?.stripeAccountId ?? null);
 }
 
-async function guildName(id, known) {
-  if (known?.name) return serverLabel(known);
-  const record = await prisma.guild.findUnique({ where: { id }, select: { name: true } });
-  return serverLabel(record);
+async function serverOf(id) {
+  const record = await prisma.guild.findUnique({ where: { id }, select: { name: true, locale: true } });
+  return { name: plainServerName(record?.name), locale: record?.locale ?? "en" };
 }
 
 async function noticesFor(entries) {
@@ -126,7 +94,7 @@ async function announce(guildId, from, to) {
 
 async function expireStale(id, record) {
   if (!record?.ownerId || !record.pendingOwnerId || !record.pendingOwnerAt || transferIsLive(record)) return false;
-  const server = await guildName(id, record);
+  const server = await serverOf(id);
   return change(id, {
     where: { ownerId: record.ownerId, pendingOwnerId: record.pendingOwnerId, pendingOwnerAt: record.pendingOwnerAt },
     data: { pendingOwnerId: null, pendingOwnerAt: null },
@@ -157,7 +125,7 @@ async function claim(id, userId, body) {
   if (!(await callerStripeReady(userId))) return fail(NEEDS_STRIPE, 409);
 
   const from = guild.ownerId ?? null;
-  const server = await guildName(id, guild);
+  const server = await serverOf(id);
   const changed = await change(id, {
     where: { ownerId: from },
     data: {
@@ -196,7 +164,7 @@ async function offer(id, userId, body) {
   if (await throttled([[`payouts:offer:guild:${id}`, 10]])) return fail(TOO_FAST, 429);
 
   await expireStale(id, guild);
-  const server = await guildName(id, guild);
+  const server = await serverOf(id);
   const changed = await change(id, {
     where: { ownerId: userId },
     data: { pendingOwnerId: account.userId, pendingOwnerAt: new Date() },
@@ -215,7 +183,7 @@ async function cancel(id, userId) {
   if (await expireStale(id, guild)) return ok({ pending: false });
   if (!guild.pendingOwnerId) return ok({ pending: false });
 
-  const server = await guildName(id, guild);
+  const server = await serverOf(id);
   const changed = await change(id, {
     where: { ownerId: userId, pendingOwnerId: guild.pendingOwnerId, pendingOwnerAt: guild.pendingOwnerAt },
     data: { pendingOwnerId: null, pendingOwnerAt: null },
@@ -237,7 +205,7 @@ async function accept(id, userId) {
   if (gate) return gate;
   if (!(await callerStripeReady(userId))) return fail(NEEDS_STRIPE, 409);
 
-  const server = await guildName(id, guild);
+  const server = await serverOf(id);
   const changed = await change(id, {
     where: { ownerId: guild.ownerId, pendingOwnerId: userId, pendingOwnerAt: guild.pendingOwnerAt },
     data: {
@@ -272,7 +240,7 @@ async function decline(id, userId) {
     return fail(NO_HANDOVER, 403);
   }
 
-  const server = serverLabel(record);
+  const server = await serverOf(id);
   const changed = await change(id, {
     where: { ownerId: record.ownerId, pendingOwnerId: userId, pendingOwnerAt: record.pendingOwnerAt },
     data: { pendingOwnerId: null, pendingOwnerAt: null },

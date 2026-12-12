@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { discordWebhookUrl } from "@/lib/discord-webhook";
 
 const COLORS = {
   success: 0x57f287,
@@ -19,12 +20,15 @@ export async function notifyGuild(guildId, eventKey, { title, description, color
       select: { notifyOnSale: true, webhookUrl: true, notifications: true },
     });
 
-    if (!guild || !guild.notifyOnSale || !guild.webhookUrl) return;
-    if (!guild.webhookUrl.startsWith("https://discord.com/api/webhooks/")) return;
+    if (!guild || !guild.notifyOnSale) return;
+    const url = discordWebhookUrl(guild.webhookUrl);
+    if (!url) return;
     if (!eventEnabled(guild.notifications, eventKey)) return;
 
-    await fetch(guild.webhookUrl, {
+    await fetch(url, {
       method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(8_000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         username: "quickpay",

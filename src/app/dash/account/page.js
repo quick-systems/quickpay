@@ -48,10 +48,10 @@ export default async function AccountPage() {
       <section aria-labelledby="plan-title" className="qp-dash-enter rounded-2xl border border-white/10 bg-[#0d0a12] p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="font-mono text-[10px] tracking-[0.3em] text-white/45">PLAN</p>
-          <Badge tone={isPro ? "accent" : "neutral"}>{isPro ? "Pro" : "Free"}</Badge>
+          <Badge tone={isPro ? "accent" : "neutral"}>{isPro ? "Pro" : "Basic"}</Badge>
         </div>
         <h2 id="plan-title" className="mt-3 text-lg font-bold text-white">
-          {isPro ? "Pro plan" : "Free plan"}
+          {isPro ? "Pro plan" : "Basic plan"}
         </h2>
         <p className="mt-2 text-sm font-medium text-white/55">{feeLine}</p>
         {planNotice && (

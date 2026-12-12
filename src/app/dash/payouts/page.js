@@ -61,7 +61,7 @@ export default async function PayoutsPage() {
             </Link>
           }
         >
-          {isPro ? "Pro" : "Free"}
+          {isPro ? "Pro" : "Basic"}
         </StatCard>
       </StatGrid>
 

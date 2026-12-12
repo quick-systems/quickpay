@@ -3,12 +3,36 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { buttonCurrency, buttonName, buttonPrice } from "@/lib/button-input";
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
+import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { expireWebsiteCheckouts } from "@/lib/website-checkouts";
+
+const CHECKOUT_FIELDS = ["name", "price", "currency"];
+
+// Closes checkouts still open for this button, so nobody pays an old price or for a deleted button.
+async function closeOpenCheckouts(button) {
+  const account = button.website?.owner?.stripeAccountId;
+  if (!account || !isStripeConfigured()) return 0;
+  try {
+    const { expired, open } = await expireWebsiteCheckouts(getStripe(), account, { websiteId: button.website.id, buttonId: button.id });
+    if (open > 0) console.error(`button ${button.id} changed with ${open} checkout(s) still open`);
+    return expired;
+  } catch (error) {
+    console.error(`could not close the open checkouts of button ${button.id}:`, error?.message || error);
+    return 0;
+  }
+}
 
 /** Loads a button only when it belongs to a website the user owns. */
 async function ownedButton(id, userId) {
   return prisma.checkoutButton.findFirst({
     where: { id, website: { ownerId: userId } },
-    select: { id: true, price: true, currency: true, website: { select: { domain: true } } },
+    select: {
+      id: true,
+      name: true,
+      price: true,
+      currency: true,
+      website: { select: { id: true, domain: true, owner: { select: { stripeAccountId: true } } } },
+    },
   });
 }
 
@@ -62,7 +86,10 @@ export async function PATCH(request, { params }) {
     select: { id: true, name: true, price: true, currency: true, redirectUrl: true },
   });
 
-  return ok({ button: { ...button, price: Number(button.price) } });
+  const changed = CHECKOUT_FIELDS.some((key) => key in data && String(data[key]) !== String(key === "price" ? Number(current.price) : current[key]));
+  const closedCheckouts = changed ? await closeOpenCheckouts(current) : 0;
+
+  return ok({ button: { ...button, price: Number(button.price) }, closedCheckouts });
 }
 
 export async function DELETE(request, { params }) {
@@ -70,8 +97,10 @@ export async function DELETE(request, { params }) {
   if (!session?.user?.id) return fail("Not signed in", 401);
 
   const { id } = await params;
-  if (!(await ownedButton(id, session.user.id))) return fail("Unknown button", 404);
+  const button = await ownedButton(id, session.user.id);
+  if (!button) return fail("Unknown button", 404);
 
   await prisma.checkoutButton.delete({ where: { id } });
+  await closeOpenCheckouts(button);
   return ok({ deleted: true });
 }

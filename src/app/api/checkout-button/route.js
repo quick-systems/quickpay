@@ -3,6 +3,7 @@ import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit";
 import { publicCheckoutTheme } from "@/lib/checkout-theme";
 import { normaliseLocale } from "@/lib/locales";
 import { popupLabels } from "@/lib/pay-i18n";
+import { chargesEnabled } from "@/lib/guilds";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -44,7 +45,8 @@ export async function GET(request) {
 
   if (!button) return json({ error: true, message: "Unknown button" }, 404);
 
-  const sellable = Boolean(button.website.owner.stripeAccountId) && !button.website.owner.deletedAt;
+  const owner = button.website.owner;
+  const sellable = Boolean(owner.stripeAccountId) && !owner.deletedAt && (await chargesEnabled(owner.stripeAccountId));
 
   return json({
     error: false,

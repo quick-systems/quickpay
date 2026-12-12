@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { NOTICE_TEXT, payoutNotice } from "@/lib/notice-i18n";
 
 export const NOTICES_PER_POLL = 20;
 export const MAX_NOTICE_ATTEMPTS = 10;
@@ -55,7 +56,51 @@ export async function dueNotices(now = new Date()) {
     if (picked.length >= NOTICES_PER_POLL) break;
     picked.push(row);
   }
-  return picked.sort(byAge);
+  return localiseLegacyNotices(picked.sort(byAge));
+}
+
+// Account deletion (a SQL function) writes the "handover declined/expired" DMs in English, together
+// with a payout event carrying the same timestamp. That event names the server, so the DM can be
+// sent in the server's language like every other payout DM.
+const LEGACY = {
+  payouts_offer_declined: { type: "declined", action: "decline" },
+  payouts_offer_expired: { type: "expired", action: "expire" },
+};
+
+function englishServer(type, body) {
+  const [before, after] = NOTICE_TEXT.en[`${type}.body`].split("{server}");
+  if (typeof body !== "string" || !body.startsWith(before) || !body.endsWith(after)) return null;
+  const name = body.slice(before.length, body.length - after.length);
+  return name === NOTICE_TEXT.en.serverFallback ? "" : name;
+}
+
+async function localiseLegacyNotices(rows) {
+  for (const row of rows) {
+    const legacy = LEGACY[row.kind];
+    if (!legacy || row.title !== NOTICE_TEXT.en[`${legacy.type}.title`]) continue;
+    const name = englishServer(legacy.type, row.body);
+    if (name === null) continue;
+    try {
+      const account = await prisma.account.findFirst({
+        where: { provider: "discord", providerAccountId: row.discordUserId },
+        select: { userId: true },
+      });
+      if (!account) continue;
+      const event = await prisma.guildPayoutEvent.findFirst({
+        where: { action: legacy.action, fromUserId: account.userId, createdAt: row.createdAt },
+        select: { guildId: true },
+      });
+      if (!event) continue;
+      const guild = await prisma.guild.findUnique({ where: { id: event.guildId }, select: { locale: true } });
+      if (!guild?.locale || guild.locale === "en") continue;
+      const localised = payoutNotice(legacy.type, name, guild.locale);
+      row.title = localised.title;
+      row.body = localised.body;
+    } catch (error) {
+      console.error(`could not localise notice ${row.id}:`, error?.message || error);
+    }
+  }
+  return rows;
 }
 
 export function plainServerName(name) {

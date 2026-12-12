@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { getBaseUrl } from "@/lib/stripe";
+import { chargesEnabled } from "@/lib/guilds";
 import { keptSales } from "@/lib/sales";
 import { comparePeriods, moneyByCurrency, periodWindows, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
 import { formatMoney } from "@/lib/currencies";
@@ -13,6 +14,7 @@ import WebsiteWebhook from "@/components/dash/WebsiteWebhook";
 import { Notice } from "@/components/ui/controls";
 import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, primaryLinkClass } from "@/components/dash/ui";
 import WebsiteLanguage from "@/components/dash/WebsiteLanguage";
+import DeleteWebsite from "@/components/dash/DeleteWebsite";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +52,7 @@ export default async function WebsitePage({ params }) {
   if (!website) redirect("/dash/websites");
 
   const [allTime, current, previous] = await loadWebsiteSales(user.id, website.id);
+  const canSell = await chargesEnabled(user.stripeAccountId);
 
   const period = comparePeriods(current, previous);
   const primary = period[0] ?? null;
@@ -77,17 +80,17 @@ export default async function WebsitePage({ params }) {
         }
       />
 
-      {!user.stripeAccountId && (
+      {!canSell && (
         <Notice
           tone="accent"
-          title="Connect Stripe before you embed"
+          title={user.stripeAccountId ? "Finish Stripe setup before you embed" : "Connect Stripe before you embed"}
           action={
             <Link href="/dash/payouts" className={primaryLinkClass}>
-              Set up payouts
+              {user.stripeAccountId ? "Finish setup" : "Set up payouts"}
             </Link>
           }
         >
-          Buttons render as disabled until payments can reach your account.
+          Buttons show as unavailable until Stripe accepts payments for your account.
         </Notice>
       )}
 
@@ -110,6 +113,8 @@ export default async function WebsitePage({ params }) {
         <WebsiteLanguage websiteId={website.id} initialLocale={website.locale ?? "en"} />
         <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={website.webhookSecret || ""} />
       </div>
+
+      <DeleteWebsite websiteId={website.id} domain={website.domain} buttonCount={buttons.length} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
+import { discordWebhookUrl } from "@/lib/discord-webhook";
 import { assertGuildManager } from "@/lib/guilds";
 import { isLocale } from "@/lib/locales";
 import { isCurrency } from "@/lib/currencies";
@@ -22,11 +23,10 @@ export async function PATCH(request, { params }) {
   const data = {};
   if (typeof body?.notifyOnSale === "boolean") data.notifyOnSale = body.notifyOnSale;
   if (typeof body?.webhookUrl === "string") {
-    const url = body.webhookUrl.trim();
-    if (url && !url.startsWith("https://discord.com/api/webhooks/")) {
-      return fail("That is not a Discord webhook URL");
-    }
-    data.webhookUrl = url || null;
+    const raw = body.webhookUrl.trim();
+    const url = raw ? discordWebhookUrl(raw) : null;
+    if (raw && !url) return fail("That is not a Discord webhook URL");
+    data.webhookUrl = url;
   }
   if (body?.notifications !== undefined) {
     const n = body.notifications || {};

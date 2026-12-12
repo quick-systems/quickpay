@@ -196,6 +196,8 @@ async function websiteRoute(w, userId, env) {
     "@/lib/api": api,
     "@/lib/origin": origin,
     "@/lib/deliver-webhook": hook,
+    "@/lib/stripe": { getStripe: () => ({}), isStripeConfigured: () => false },
+    "@/lib/website-checkouts": { expireWebsiteCheckouts: async () => ({ expired: 0, open: 0 }) },
   }, globals);
 }
 

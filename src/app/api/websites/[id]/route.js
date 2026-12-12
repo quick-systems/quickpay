@@ -4,6 +4,8 @@ import { ok, fail } from "@/lib/api";
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { webhookTarget } from "@/lib/deliver-webhook";
 import { isLocale } from "@/lib/locales";
+import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { expireWebsiteCheckouts } from "@/lib/website-checkouts";
 
 const CLOSED = Symbol("closed");
 
@@ -80,14 +82,36 @@ export async function PATCH(request, { params }) {
   return ok({ website });
 }
 
+const PAYING = "Someone is paying on this website right now. Try again in a few minutes.";
+
 export async function DELETE(request, { params }) {
   const session = await getSession();
   if (!session?.user?.id) return fail("Not signed in", 401);
 
   const { id } = await params;
-  if (!(await ownedWebsite(id, session.user.id))) return fail("Unknown website", 404);
+  const website = await prisma.website.findFirst({
+    where: { id, ownerId: session.user.id },
+    select: { id: true, subscribed: true, subscriptionId: true, owner: { select: { stripeAccountId: true } } },
+  });
+  if (!website) return fail("Unknown website", 404);
+  if (website.subscribed && website.subscriptionId) {
+    return fail("This website still has an active subscription. Cancel it before deleting the website.", 409);
+  }
 
-  await prisma.website.delete({ where: { id } });
+  const account = website.owner?.stripeAccountId;
+  if (account && isStripeConfigured()) {
+    let checkouts;
+    try {
+      checkouts = await expireWebsiteCheckouts(getStripe(), account, { websiteId: id });
+    } catch (error) {
+      console.error("could not close the website's open checkouts:", error?.message || error);
+      return fail("Could not check this website's open checkouts on Stripe. Try again in a moment.", 502);
+    }
+    if (checkouts.open > 0) return fail(PAYING, 409);
+  }
+
+  const deleted = await prisma.website.deleteMany({ where: { id, ownerId: session.user.id } });
+  if (deleted.count === 0) return fail("Unknown website", 404);
 
   return ok({ deleted: true });
 }

@@ -238,7 +238,7 @@ export default function AdminPanel({ stats }) {
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
           <Card label="TOTAL" value={users.total} />
           <Card label="PRO" value={users.pro} accent />
-          <Card label="FREE" value={users.basic} />
+          <Card label="BASIC" value={users.basic} />
           <Card
             label="STRIPE READY"
             value={users.stripeConnected}

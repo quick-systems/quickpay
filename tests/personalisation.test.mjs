@@ -189,6 +189,7 @@ test("the popup editor API saves, publishes and isolates websites by owner", asy
 async function checkoutSession(theme, stripeBehaviour = {}) {
   const created = [];
   const route = await loadModule("src/app/api/checkout-session/route.js", {
+    "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": {
       prisma: {
         checkoutButton: {
@@ -259,6 +260,7 @@ test("a published popup theme styles the Stripe form but never touches amount, c
 test("the public button endpoint returns only the published, sanitised theme", async () => {
   const theme = { preset: "terminal", branding: { shopName: "Mine" } };
   const route = await loadModule("src/app/api/checkout-button/route.js", {
+    "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "Rank", price: 5, currency: "PLN", website: { checkoutTheme: theme, owner: { stripeAccountId: "acct_1", deletedAt: null } } }) } } },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => null },
     "@/lib/checkout-theme": ct,

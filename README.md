@@ -70,13 +70,13 @@ returning to a success page. A buyer closing the tab cannot lose an order.
 | **Discord shops** | Products that grant a role (permanent or for 1 to 3650 days), DM a message, hand out a unique code from a pool, or any mix. Per buyer limits, pause, duplicate. Buyers use `/buy` and `/purchases`. |
 | **Website checkout** | One custom element plus one script tag renders an embedded Stripe checkout popup, with a published design per website. |
 | **Signed webhooks** | HMAC-SHA256 over `timestamp.body` on `payment.completed`, `payment.refunded`, `payment.disputed` and `payment.dispute_closed`, with a test sender and secret rotation in the dashboard. |
-| **Discount codes** | Percentage off with usage limits, for Discord. The last redemption is claimed atomically, so it cannot be double spent. |
+| **Discount codes** | Percentage off with usage limits, for Discord. A use is held atomically when the checkout starts, so the last one cannot be double spent, and given back when the checkout expires unpaid or its delayed payment fails. |
 | **Refunds and disputes** | One click refunds on the seller's connected account (the platform fee is returned when the payment carried one). Disputes hold undelivered goods; a lost dispute ends the order like a refund. |
 | **Payout ownership** | Each server has one payout account. The Discord server owner claims it, the payout account can hand it over with explicit acceptance, and every change is logged. |
 | **Notifications** | Per event Discord channel messages for new sale, failed payment, checkout started, refund, disputes and payout changes. |
 | **Personalisation** | Bot design editor per server (presets, colors, style, images, 23 texts) and checkout popup editor per website, both with drafts, variants and live previews. |
 | **19 languages** | Per server and per website: the bot, payment pages and Stripe Checkout. The dashboard itself is English. |
-| **Plans** | Free takes a per sale cut. Pro is a flat monthly subscription that removes it, shared with quickshop. |
+| **Plans** | Basic (the shared `AccountType` `BASIC`) takes a per sale cut. Pro is a flat monthly subscription that removes it, shared with quickshop. |
 | **13 currencies** | Including zero decimal JPY, handled correctly in Stripe's minor units. |
 | **Data export and deletion** | Sales as CSV, the whole quickpay and quickshop account as JSON, and self service account deletion with blockers. |
 
@@ -196,6 +196,11 @@ separate signing secrets from `.env.example`:
 | --- | --- |
 | Your account (`STRIPE_WEBHOOK_SECRET`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted` |
 | Connected accounts (`STRIPE_WEBHOOK_SECRET_CONNECT`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed` |
+
+`checkout.session.expired` and `checkout.session.async_payment_failed` release what an
+unpaid Discord checkout held: its unique code and its discount code use, each once.
+Without them on the Connected accounts destination a discount use stays counted (a
+reserved code is still freed when its hold runs out).
 
 `STRIPE_CONNECT_APPLICATION_ID` is required. Sales are only recorded for
 payments your Connect application created. While it is empty, checkouts answer

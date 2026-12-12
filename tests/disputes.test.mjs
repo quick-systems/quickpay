@@ -397,7 +397,7 @@ test("dispute alerts are on by default but respect a seller who turned them off"
       webhookUrl: "https://discord.com/api/webhooks/1/x",
       notifications: where.id === "off" ? { disputes: false } : where.id === "legacy" ? { paymentSuccess: true } : null,
     }) } } },
-  }, { fetch: async (url) => { sent.push(url); return new Response("{}"); } });
+  }, { AbortSignal, fetch: async (url) => { sent.push(url); return new Response("{}"); } });
   const sent = [];
   await notify.notifyGuild("default", "disputes", { title: "t", description: "d" });
   await notify.notifyGuild("legacy", "disputes", { title: "t", description: "d" });

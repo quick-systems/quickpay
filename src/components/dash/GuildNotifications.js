@@ -6,7 +6,7 @@ import { useToast } from "@/components/ToastContext";
 
 const EVENTS = [
   { key: "paymentSuccess", label: "New sale", desc: "A payment went through." },
-  { key: "paymentFailed", label: "Failed payment", desc: "A payment was declined or errored." },
+  { key: "paymentFailed", label: "Failed payment", desc: "A delayed payment such as a bank debit failed, or a paid order is out of codes or over the buyer limit." },
   { key: "checkoutStarted", label: "Checkout started", desc: "A customer opened checkout." },
   { key: "refund", label: "Refund issued", desc: "You refunded a payment." },
   { key: "disputes", label: "Disputes", desc: "A buyer disputed a payment, or a dispute closed." },

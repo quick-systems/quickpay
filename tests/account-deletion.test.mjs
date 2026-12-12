@@ -392,6 +392,7 @@ test("requireUser treats a tombstoned account as signed out", async () => {
 test("website buttons of a deleted seller stop selling", async () => {
   const owner = { stripeAccountId: "acct_1", deletedAt: new Date() };
   const route = await loadModule("src/app/api/checkout-button/route.js", {
+    "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "Rank", price: 5, currency: "PLN", website: { owner } }) } } },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => null },
     "@/lib/checkout-theme": await checkoutThemeModule(),

@@ -2,9 +2,133 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CURRENCY_CODES, formatMoney } from "@/lib/currencies";
+import { CURRENCY_CODES, ZERO_DECIMAL, formatMoney } from "@/lib/currencies";
+import { BUTTON_NAME_MAX, buttonName, buttonPrice } from "@/lib/button-input";
+import Modal from "@/components/ui/Modal";
+import { Button, Field, inputClass as fieldClass } from "@/components/ui/controls";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
+
+// The same checks the API runs, so the form says what is wrong before saving.
+export function buttonFormErrors({ name, price, currency }) {
+  return { name: buttonName(name).error ?? null, price: buttonPrice(price, currency).error ?? null };
+}
+
+const priceText = (price, currency) => Number(price).toFixed(ZERO_DECIMAL.has(currency) ? 0 : 2);
+
+function EditButtonModal({ button, onClose }) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [name, setName] = useState(button.name);
+  const [price, setPrice] = useState(priceText(button.price, button.currency));
+  const [currency, setCurrency] = useState(button.currency);
+  const [touched, setTouched] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const errors = buttonFormErrors({ name, price, currency });
+  const invalid = Boolean(errors.name || errors.price);
+
+  const save = async () => {
+    setTouched(true);
+    if (invalid || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/buttons/${button.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, price, currency }),
+      });
+      const data = await response.json().catch(() => ({ error: true }));
+      if (data.error) {
+        setError(data.message || "Could not save the button. Try again.");
+      } else {
+        toast("Button updated", `${data.button.name} now costs ${formatMoney(data.button.price, data.button.currency)}.`, { type: "success" });
+        onClose();
+        router.refresh();
+      }
+    } catch {
+      setError("Could not reach quickpay. Check your connection and try again.");
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      busy={busy}
+      size="sm"
+      title="Edit button"
+      description="The embed snippet stays the same. Buyers see the new name and price the next time the page loads, and checkouts still open at the old price are closed."
+      footer={
+        <>
+          <Button onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={save} busy={busy} disabled={touched && invalid}>
+            Save changes
+          </Button>
+        </>
+      }
+    >
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
+      >
+        <Field label="Name" error={touched ? errors.name : null} hint={`Up to ${BUTTON_NAME_MAX} characters.`}>
+          {({ id, invalid: bad }) => (
+            <input
+              id={id}
+              value={name}
+              maxLength={BUTTON_NAME_MAX}
+              aria-invalid={bad || undefined}
+              onChange={(event) => setName(event.target.value)}
+              className={fieldClass}
+            />
+          )}
+        </Field>
+        <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
+          <Field label="Price" error={touched ? errors.price : null}>
+            {({ id, invalid: bad }) => (
+              <input
+                id={id}
+                value={price}
+                inputMode="decimal"
+                autoComplete="off"
+                aria-invalid={bad || undefined}
+                onChange={(event) => setPrice(event.target.value)}
+                className={`${fieldClass} tabular-nums`}
+              />
+            )}
+          </Field>
+          <Field label="Currency">
+            {({ id }) => (
+              <select id={id} value={currency} onChange={(event) => setCurrency(event.target.value)} className={fieldClass}>
+                {CURRENCY_CODES.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </div>
+        {error && (
+          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+            {error}
+          </p>
+        )}
+        <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
+      </form>
+    </Modal>
+  );
+}
 
 function EmbedSnippet({ websiteId, buttonId, origin }) {
   const { toast } = useToast();
@@ -52,10 +176,17 @@ export default function WebsiteButtons({ websiteId, buttons, origin }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(null);
+  const [editing, setEditing] = useState(null);
 
   const create = async (event) => {
     event.preventDefault();
     if (busy) return;
+
+    const errors = buttonFormErrors({ name, price, currency });
+    if (errors.name || errors.price) {
+      setError(errors.name || errors.price);
+      return;
+    }
 
     setBusy(true);
     setError(null);
@@ -105,7 +236,8 @@ export default function WebsiteButtons({ websiteId, buttons, origin }) {
     showPopup(
       "Delete this button?",
       <>
-        <b>{buttonName}</b> and its embed snippet will stop working wherever it is placed. This cannot be undone.
+        <b>{buttonName}</b> and its embed snippet will stop working wherever it is placed, and checkouts still open for it
+        are closed. Sales stay in your history. This cannot be undone.
       </>,
       null,
       null,
@@ -135,7 +267,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin }) {
         <input
           id="button-name"
           required
-          maxLength={120}
+          maxLength={BUTTON_NAME_MAX}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={error ? "button-error" : undefined}
           value={name}
@@ -211,6 +343,15 @@ export default function WebsiteButtons({ websiteId, buttons, origin }) {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setEditing(button)}
+                    disabled={busy}
+                    aria-label={`Edit ${button.name}`}
+                    className="cursor-pointer rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-white/70 duration-200 hover:border-[#b66dff]/40 hover:text-white disabled:opacity-50"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => remove(button.id, button.name)}
                     disabled={busy}
                     aria-label={`Delete ${button.name}`}
@@ -228,6 +369,8 @@ export default function WebsiteButtons({ websiteId, buttons, origin }) {
           ))
         )}
       </div>
+
+      {editing && <EditButtonModal key={editing.id} button={editing} onClose={() => setEditing(null)} />}
     </section>
   );
 }

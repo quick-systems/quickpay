@@ -63,6 +63,8 @@ async function routes(w, userId = "user_1") {
     "@/lib/api": api,
     "@/lib/origin": await origin(),
     "@/lib/button-input": await buttonInput(),
+    "@/lib/stripe": { getStripe: () => ({}), isStripeConfigured: () => false },
+    "@/lib/website-checkouts": { expireWebsiteCheckouts: async () => ({ expired: 0, open: 0 }) },
   };
   return {
     create: await loadModule("src/app/api/websites/[id]/buttons/route.js", deps, globals),
@@ -167,6 +169,7 @@ test("checkout never returns a buyer to a stored address on another origin", asy
     website: { domain: "https://shop.example", redirectUrl: "https://shop.example/thanks", checkoutTheme: null, locale: "en", owner: { stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
   };
   const route = await loadModule("src/app/api/checkout-session/route.js", {
+    "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => button } } },
     "@/lib/stripe": {
       getStripe: () => ({ checkout: { sessions: { create: async (body) => { sessions.push(body); return { client_secret: "cs_1" }; } } } }),

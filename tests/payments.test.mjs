@@ -189,6 +189,26 @@ test("website purchases reject missing or mismatched connected accounts", async 
   assert.equal(h.sales.size, 0);
 });
 
+test("a payment for a website deleted mid checkout is still recorded for its seller, without a webhook", async () => {
+  const h = await harness();
+  h.prisma.website.findUnique = async () => null;
+  const findUser = h.prisma.user.findUnique;
+  h.prisma.user.findUnique = async (args) =>
+    args.where.stripeAccountId ? (args.where.stripeAccountId === "acct_1" ? { id: "seller_1" } : null) : findUser(args);
+  const meta = { website_id: "web_gone", button_id: "btn_1", button_name: "VIP" };
+
+  await h.send(checkout(undefined, { metadata: meta }, "acct_other"));
+  assert.equal(h.sales.size, 0);
+
+  assert.equal((await h.send(checkout(undefined, { metadata: meta }))).status, 200);
+  const sale = h.sales.get("pi_1");
+  assert.equal(sale.sellerId, "seller_1");
+  assert.equal(sale.websiteId, null);
+  assert.equal(sale.source, "WEBSITE");
+  assert.equal(sale.itemName, "VIP");
+  assert.ok(h.webhooks.every(([url]) => url === null));
+});
+
 test("guild delivery is queued only after delayed payment succeeds", async () => {
   const h = await harness();
   const metadata = { guild_id: "guild_1", product_id: "product_1", discord_user_id: "buyer_1" };

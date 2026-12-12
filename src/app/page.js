@@ -259,15 +259,15 @@ export default function Home() {
             <p className="font-mono text-xs tracking-[0.3em] text-[#b66dff]">PRICING</p>
             <h2 className="mt-4 text-3xl font-black text-white md:text-4xl">Pay only when you sell</h2>
             <p className="mx-auto mt-4 max-w-xl text-base font-medium text-white/50">
-              No subscription needed to take payments. Go Pro for {PRO_FEE_PERCENT}% platform fees on every sale,
-              priority support and longer analytics history.
+              No subscription needed to take payments. Basic takes a small share of each sale; Pro lowers the
+              platform fee to {PRO_FEE_PERCENT}% on every sale, in quickpay and quickshop alike.
             </p>
           </Reveal>
 
           <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2">
             <Reveal from="left">
               <Spotlight className="lift h-full rounded-2xl border border-white/10 bg-[#0d0a12] p-8">
-                <h3 className="text-lg font-bold text-white">Free</h3>
+                <h3 className="text-lg font-bold text-white">Basic</h3>
                 <div className="mt-6 flex items-baseline gap-2">
                   <span className="text-4xl font-black text-white">
                     <CountUp value={FREE_FEE_PERCENT} decimals={0} suffix="%" />
@@ -295,7 +295,7 @@ export default function Home() {
                   <span className="text-sm font-medium text-white/40">per sale</span>
                 </div>
                 <p className="mt-3 text-sm font-medium text-white/50">
-                  No platform fees at all, priority support and longer analytics history.
+                  No platform fee on any server or website. The same plan covers your quickshop stores.
                 </p>
               </Spotlight>
             </Reveal>

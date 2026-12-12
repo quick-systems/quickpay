@@ -7,6 +7,7 @@ import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies
 import { buyerLegalLinks } from "@/lib/legal-flag";
 import { stripeBranding } from "@/lib/checkout-theme";
 import { stripeLocale } from "@/lib/locales";
+import { chargesEnabled } from "@/lib/guilds";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -109,7 +110,7 @@ export async function POST(request) {
   if (!siteLimit.ok) return tooManyRequests(siteLimit.retryAfter, CORS);
 
   const sellerAccount = button.website.owner.stripeAccountId;
-  if (!sellerAccount || button.website.owner.deletedAt) {
+  if (!sellerAccount || button.website.owner.deletedAt || !(await chargesEnabled(sellerAccount))) {
     return json({ error: true, message: "This website cannot take payments yet" }, 409);
   }
 

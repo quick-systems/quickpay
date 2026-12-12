@@ -42,6 +42,7 @@ async function checkoutRoute() {
     website: { domain: "https://shop.example", redirectUrl: null, owner: { stripeAccountId: "acct_victim", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
   };
   const route = await loadModule("src/app/api/checkout-session/route.js", {
+    "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async ({ where }) => (["web_v", "web_w", "web_x"].includes(where.websiteId) && where.id === "btn_1" ? button : null) } } },
     "@/lib/stripe": {
       getStripe: () => ({ checkout: { sessions: { create: async (params, options) => { created.push(options.stripeAccount); return { client_secret: "cs_secret" }; } } } }),

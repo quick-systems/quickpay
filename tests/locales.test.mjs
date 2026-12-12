@@ -71,6 +71,7 @@ test("server settings accept only known languages and currencies, for managers o
 
 test("the website buy button reports labels in the website language", async () => {
   const route = await loadModule("src/app/api/checkout-button/route.js", {
+    "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "b1", name: "VIP", price: 9.99, currency: "EUR", website: { checkoutTheme: null, locale: "es", owner: { stripeAccountId: "acct_1", deletedAt: null } } }) } } },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => new Response(null, { status: 429 }) },
     "@/lib/checkout-theme": { publicCheckoutTheme: () => null },
