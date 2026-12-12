@@ -10,7 +10,7 @@ export default function GetStartedButton() {
   return (
     <Link
       href={href}
-      className="shine rounded-xl bg-[#611aa8] px-6 py-3 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc]"
+      className="rounded-xl bg-[#611aa8] px-6 py-3 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc]"
     >
       {status === "authenticated" ? "Go to dashboard" : "Get started"}
     </Link>

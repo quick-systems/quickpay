@@ -44,17 +44,17 @@ const FLOW = [
 
 const PLATFORM_FEATURES = [
   { title: "Signed webhooks", text: "HMAC-SHA256 on every event, with a test sender built into the dashboard." },
-  { title: "Refunds in one click", text: "Refund a sale from the dashboard; the buyer's record updates instantly." },
-  { title: "Sale notifications", text: "Post checkouts, sales, failures and refunds into any Discord channel." },
-  { title: "Product categories", text: "Group what you sell so a long shop stays readable to buyers." },
+  { title: "Refunds", text: "Refund a sale from the dashboard. The role is taken back once Stripe confirms the refund." },
+  { title: "Sale notifications", text: "Post sales, refunds, disputes and failed payments to a Discord channel." },
+  { title: "Unique codes", text: "Upload license keys or gift codes. Each buyer gets one, and no code is sent twice." },
   { title: "Sales export", text: "Download every sale as CSV, and your whole account as JSON, whenever you want." },
   { title: "Multi-currency", text: `Charge in ${CURRENCIES.length} currencies, each settled by Stripe in its own.` },
 ];
 
 const EMBED_SNIPPET = [
   { text: "<quickpay-checkout-button", cls: "text-[#b66dff]" },
-  { text: '  website-id="web_18170…"', cls: "text-white/70" },
-  { text: '  checkout-button-id="btn_35e92…"', cls: "text-white/70" },
+  { text: '  website-id="web_18170..."', cls: "text-white/70" },
+  { text: '  checkout-button-id="btn_35e92..."', cls: "text-white/70" },
   { text: "></quickpay-checkout-button>", cls: "text-[#b66dff]" },
   { text: '<script src="/quickpay.v1.js">', cls: "text-white/40" },
 ];
@@ -62,12 +62,8 @@ const EMBED_SNIPPET = [
 export default function Home() {
   return (
     <div className="relative min-h-screen overflow-x-clip">
-      <div className="aurora" />
       <div className="grid-fade" />
 
-      {/* Sticks to the top so the nav stays reachable down the long marketing
-          page. The bar spans the viewport while the row inside keeps the same
-          max-width as the content, so the backdrop covers the full edge. */}
       <header className="sticky top-0 z-50 border-b border-white/10 bg-[#090013]/85 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">
           <Link href="/" className="flex items-center gap-3">
@@ -103,7 +99,7 @@ export default function Home() {
           </Reveal>
           <Reveal delay={80}>
             <h1 className="mt-5 max-w-2xl text-4xl font-black leading-[1.08] text-white md:text-6xl">
-              The payment layer for your <span className="gradient-text">Discord server</span>
+              The payment layer for your <span className="text-[#b66dff]">Discord server</span>
             </h1>
           </Reveal>
           <Reveal delay={160}>
@@ -254,7 +250,7 @@ export default function Home() {
           </Reveal>
         </section>
 
-        <section id="pricing" className="halo scroll-mt-24 py-16">
+        <section id="pricing" className="scroll-mt-24 py-16">
           <Reveal className="text-center">
             <p className="font-mono text-xs tracking-[0.3em] text-[#b66dff]">PRICING</p>
             <h2 className="mt-4 text-3xl font-black text-white md:text-4xl">Pay only when you sell</h2>
@@ -331,7 +327,7 @@ export default function Home() {
               </div>
               <Link
                 href="https://quickshop.kotelek.dev"
-                className="shine rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-[#b66dff]/40 hover:text-white"
+                className="rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-[#b66dff]/40 hover:text-white"
               >
                 Visit quickshop
               </Link>
@@ -341,7 +337,7 @@ export default function Home() {
 
         <section className="pb-24 pt-8">
           <Reveal from="scale">
-            <div className="halo overflow-hidden rounded-2xl border border-[#b66dff]/25 bg-[#0d0a12] p-10 text-center md:p-14">
+            <div className="overflow-hidden rounded-2xl border border-[#b66dff]/25 bg-[#0d0a12] p-10 text-center md:p-14">
               <div className="relative">
                 <h2 className="text-3xl font-black text-white md:text-4xl">Start taking payments today</h2>
                 <p className="mx-auto mt-4 max-w-md text-base font-medium text-white/50">

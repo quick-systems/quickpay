@@ -98,9 +98,6 @@ input[type="search"]::-webkit-search-results-decoration {
 .rise {
   animation: riseIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.rise-2 { animation-delay: 0.06s; }
-.rise-3 { animation-delay: 0.12s; }
-.rise-4 { animation-delay: 0.18s; }
 
 @keyframes qpFadeUp {
   from { opacity: 0; transform: translateY(18px); }
@@ -108,51 +105,6 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 .reveal {
   animation: qpFadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@supports (animation-timeline: view()) {
-  .on-scroll {
-    animation: qpFadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 32%;
-  }
-}
-
-.aurora {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.aurora::before,
-.aurora::after {
-  content: "";
-  position: absolute;
-  width: 38rem;
-  height: 38rem;
-  border-radius: 9999px;
-  filter: blur(90px);
-  opacity: 0.5;
-}
-.aurora::before {
-  top: -16rem;
-  left: 50%;
-  transform: translateX(-60%);
-  background: radial-gradient(circle, rgba(97, 26, 168, 0.55), transparent 70%);
-  animation: qpDriftA 18s ease-in-out infinite alternate;
-}
-.aurora::after {
-  top: -10rem;
-  left: 50%;
-  transform: translateX(-10%);
-  background: radial-gradient(circle, rgba(182, 109, 255, 0.28), transparent 70%);
-  animation: qpDriftB 22s ease-in-out infinite alternate;
-}
-@keyframes qpDriftA {
-  to { transform: translateX(-40%) translateY(2rem); }
-}
-@keyframes qpDriftB {
-  to { transform: translateX(-30%) translateY(-1.5rem); }
 }
 
 .flow-line {
@@ -187,7 +139,7 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal, .on-scroll, .aurora::before, .aurora::after, .flow-line::after {
+  .reveal, .flow-line::after {
     animation: none;
   }
   .lift:hover { transform: none; }
@@ -216,62 +168,7 @@ input[type="search"]::-webkit-search-results-decoration {
   opacity: 1;
 }
 
-.shine {
-  position: relative;
-  overflow: hidden;
-}
-.shine::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 40%;
-  left: -50%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
-  transform: skewX(-20deg);
-  transition: left 0.55s ease;
-  pointer-events: none;
-}
-.shine:hover::after {
-  left: 130%;
-}
-
-.gradient-text {
-  background: linear-gradient(100deg, #fff 20%, #b66dff 45%, #fff 70%);
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: qpSheen 2.4s ease-out 0.3s 1 both;
-}
-@keyframes qpSheen {
-  to { background-position: 220% center; }
-}
-
-@supports (animation-timeline: view()) {
-  .step-scroll {
-    animation: qpStepIn linear both;
-    animation-timeline: view();
-    animation-range: entry 5% cover 40%;
-  }
-}
-@keyframes qpStepIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-    border-color: rgba(255, 255, 255, 0.06);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    border-color: rgba(182, 109, 255, 0.45);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .gradient-text { animation: none; background: none; color: #fff; }
-  .step-scroll { animation: none; }
-  .shine::after { display: none; }
   .spotlight::before { display: none; }
 }
 
@@ -284,21 +181,6 @@ input[type="search"]::-webkit-search-results-decoration {
   background-size: 56px 56px;
   -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 75%);
   mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 75%);
-}
-
-.halo {
-  position: relative;
-  isolation: isolate;
-}
-.halo::before {
-  content: "";
-  position: absolute;
-  inset: -40% -10%;
-  border-radius: 9999px;
-  background: radial-gradient(ellipse at 50% 50%, rgba(97, 26, 168, 0.4), transparent 65%);
-  filter: blur(70px);
-  pointer-events: none;
-  z-index: -1;
 }
 
 .ticker {
@@ -432,24 +314,6 @@ input[type="search"]::-webkit-search-results-decoration {
   .qp-menu-in {
     animation: none;
   }
-}
-
-.skeleton {
-  position: relative;
-  overflow: hidden;
-  background: rgba(182, 109, 255, 0.06);
-  border-radius: 0.5rem;
-}
-.skeleton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(182, 109, 255, 0.18), transparent);
-  animation: qpSkeletonSheen 1.4s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .skeleton::after { animation: none; }
 }
 
 :root {
