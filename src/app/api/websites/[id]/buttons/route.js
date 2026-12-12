@@ -1,7 +1,8 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
-import { isCurrency } from "@/lib/currencies";
+import { buttonCurrency, buttonName, buttonPrice } from "@/lib/button-input";
+import { normaliseOrigin, returnAddress } from "@/lib/origin";
 
 const CLOSED = Symbol("closed");
 
@@ -12,7 +13,7 @@ export async function POST(request, { params }) {
   const { id } = await params;
   const website = await prisma.website.findFirst({
     where: { id, ownerId: session.user.id },
-    select: { id: true },
+    select: { id: true, domain: true },
   });
   if (!website) return fail("Unknown website", 404);
 
@@ -23,15 +24,17 @@ export async function POST(request, { params }) {
     return fail("Body must be JSON");
   }
 
-  const name = typeof body?.name === "string" ? body.name.trim() : "";
-  if (!name) return fail("Give the button a name");
+  const name = buttonName(body?.name);
+  if (name.error) return fail(name.error);
 
-  const price = Number(body?.price);
-  if (!Number.isFinite(price) || price < 2) {
-    return fail("Price must be at least 2.00");
-  }
+  const currency = body?.currency === undefined || body?.currency === null ? { value: "PLN" } : buttonCurrency(body.currency);
+  if (currency.error) return fail(currency.error);
 
-  const currency = isCurrency(body?.currency) ? String(body.currency).toUpperCase() : "PLN";
+  const price = buttonPrice(body?.price, currency.value);
+  if (price.error) return fail(price.error);
+
+  const redirect = returnAddress(body?.redirectUrl, normaliseOrigin(website.domain));
+  if (redirect.error) return fail(redirect.error);
 
   const userId = session.user.id;
   const button = await prisma.$transaction(async (tx) => {
@@ -43,7 +46,7 @@ export async function POST(request, { params }) {
     const owned = await tx.website.findFirst({ where: { id, ownerId: userId }, select: { id: true } });
     if (!owned) return null;
     return tx.checkoutButton.create({
-      data: { websiteId: id, name, price, currency, redirectUrl: body?.redirectUrl?.trim() || null },
+      data: { websiteId: id, name: name.value, price: price.value, currency: currency.value, redirectUrl: redirect.value },
       select: { id: true, name: true, price: true, currency: true },
     });
   });

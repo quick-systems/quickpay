@@ -136,7 +136,7 @@ async function guardedRoutes(w, env) {
       "@/lib/session": session(),
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/api": api,
-      "@/lib/origin": { normaliseOrigin: (value) => (typeof value === "string" ? new URL(value).origin : null) },
+      "@/lib/origin": { normaliseOrigin: (value) => (typeof value === "string" ? new URL(value).origin : null), returnAddress: () => ({ value: null }) },
       "@/lib/legal": legal,
     }, globals),
     connect: await loadModule("src/app/api/stripe/connect/route.js", {

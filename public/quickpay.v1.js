@@ -296,11 +296,17 @@
     return node;
   }
 
+  const ZERO_DECIMAL = new Set(["JPY"]);
+
+  function plainAmount(price, currency) {
+    return Number(price).toFixed(ZERO_DECIMAL.has(currency) ? 0 : 2);
+  }
+
   function formatPrice(price, currency) {
     try {
       return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(price);
     } catch {
-      return `${Number(price).toFixed(2)} ${currency}`;
+      return `${plainAmount(price, currency)} ${currency}`;
     }
   }
 
@@ -493,7 +499,7 @@
     button.type = "button";
     applyTheme(button, theme);
 
-    const price = Number(data.button.price).toFixed(2);
+    const price = plainAmount(data.button.price, data.button.currency);
     button.textContent = element.getAttribute("label") || fillLabel(labels.buy, { name: data.button.name, price, currency: data.button.currency });
 
     if (!data.button.sellable) {

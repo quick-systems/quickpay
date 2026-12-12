@@ -1,14 +1,14 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
-import { isCurrency } from "@/lib/currencies";
-
+import { buttonCurrency, buttonName, buttonPrice } from "@/lib/button-input";
+import { normaliseOrigin, returnAddress } from "@/lib/origin";
 
 /** Loads a button only when it belongs to a website the user owns. */
 async function ownedButton(id, userId) {
   return prisma.checkoutButton.findFirst({
     where: { id, website: { ownerId: userId } },
-    select: { id: true },
+    select: { id: true, price: true, currency: true, website: { select: { domain: true } } },
   });
 }
 
@@ -17,7 +17,8 @@ export async function PATCH(request, { params }) {
   if (!session?.user?.id) return fail("Not signed in", 401);
 
   const { id } = await params;
-  if (!(await ownedButton(id, session.user.id))) return fail("Unknown button", 404);
+  const current = await ownedButton(id, session.user.id);
+  if (!current) return fail("Unknown button", 404);
 
   let body;
   try {
@@ -28,27 +29,32 @@ export async function PATCH(request, { params }) {
 
   const data = {};
 
-  if (typeof body?.name === "string") {
-    const name = body.name.trim();
-    if (!name) return fail("Give the button a name");
-    data.name = name;
-  }
-
-  if (body?.price !== undefined) {
-    const price = Number(body.price);
-    if (!Number.isFinite(price) || price < 2) return fail("Price must be at least 2.00");
-    data.price = price;
+  if (body?.name !== undefined) {
+    const name = buttonName(body.name);
+    if (name.error) return fail(name.error);
+    data.name = name.value;
   }
 
   if (body?.currency !== undefined) {
-    const currency = String(body.currency).toUpperCase();
-    if (!isCurrency(currency)) return fail("Unsupported currency");
-    data.currency = currency;
+    const currency = buttonCurrency(body.currency);
+    if (currency.error) return fail(currency.error);
+    data.currency = currency.value;
+  }
+
+  if (body?.price !== undefined || data.currency !== undefined) {
+    const currency = data.currency ?? current.currency;
+    const price = buttonPrice(body?.price !== undefined ? body.price : Number(current.price), currency);
+    if (price.error) return fail(price.error);
+    data.price = price.value;
   }
 
   if (body?.redirectUrl !== undefined) {
-    data.redirectUrl = body.redirectUrl?.trim() || null;
+    const redirect = returnAddress(body.redirectUrl, normaliseOrigin(current.website?.domain));
+    if (redirect.error) return fail(redirect.error);
+    data.redirectUrl = redirect.value;
   }
+
+  if (Object.keys(data).length === 0) return fail("Nothing to update");
 
   const button = await prisma.checkoutButton.update({
     where: { id },

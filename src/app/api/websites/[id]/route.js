@@ -1,14 +1,14 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
-import { normaliseOrigin } from "@/lib/origin";
+import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { webhookTarget } from "@/lib/deliver-webhook";
 import { isLocale } from "@/lib/locales";
 
 const CLOSED = Symbol("closed");
 
 async function ownedWebsite(id, userId) {
-  return prisma.website.findFirst({ where: { id, ownerId: userId }, select: { id: true } });
+  return prisma.website.findFirst({ where: { id, ownerId: userId }, select: { id: true, domain: true } });
 }
 
 export async function PATCH(request, { params }) {
@@ -16,7 +16,8 @@ export async function PATCH(request, { params }) {
   if (!session?.user?.id) return fail("Not signed in", 401);
 
   const { id } = await params;
-  if (!(await ownedWebsite(id, session.user.id))) return fail("Unknown website", 404);
+  const current = await ownedWebsite(id, session.user.id);
+  if (!current) return fail("Unknown website", 404);
 
   let body;
   try {
@@ -26,10 +27,6 @@ export async function PATCH(request, { params }) {
   }
 
   const data = {};
-
-  if ("redirectUrl" in (body || {})) {
-    data.redirectUrl = body.redirectUrl?.trim() || null;
-  }
 
   if ("webhookUrl" in (body || {})) {
     const raw = body.webhookUrl?.trim();
@@ -48,6 +45,12 @@ export async function PATCH(request, { params }) {
     const clash = await prisma.website.findUnique({ where: { domain: origin }, select: { id: true } });
     if (clash && clash.id !== id) return fail("This website is already registered", 409);
     data.domain = origin;
+  }
+
+  if ("redirectUrl" in (body || {})) {
+    const redirect = returnAddress(body.redirectUrl, data.domain ?? normaliseOrigin(current.domain));
+    if (redirect.error) return fail(redirect.error);
+    data.redirectUrl = redirect.value;
   }
 
   if ("locale" in (body || {})) {

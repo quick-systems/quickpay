@@ -123,15 +123,16 @@ export async function POST(request) {
   if (!sellerLimit.ok) return tooManyRequests(sellerLimit.retryAfter, CORS);
 
   const siteOrigin = normaliseOrigin(button.website.domain);
-  const fallback = button.redirectUrl || button.website.redirectUrl || siteOrigin;
-  let destination = fallback;
-  if (returnUrl) {
+  const onSite = (value) => {
+    if (typeof value !== "string" || !value) return null;
     try {
-      const candidate = new URL(returnUrl);
-      if (candidate.origin === siteOrigin) destination = candidate.toString();
+      const candidate = new URL(value);
+      return candidate.origin === siteOrigin ? candidate.toString() : null;
     } catch {
+      return null;
     }
-  }
+  };
+  const destination = onSite(returnUrl) || onSite(button.redirectUrl) || onSite(button.website.redirectUrl) || siteOrigin;
 
   try {
     const params =

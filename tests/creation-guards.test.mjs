@@ -13,7 +13,8 @@ const api = {
   fail: (message, status = 400) => Response.json({ error: true, message }, { status }),
 };
 const globals = { URL, Math, Symbol, process: { env: {} } };
-const origin = { normaliseOrigin: (value) => (typeof value === "string" && value.startsWith("https://") ? new URL(value).origin : null) };
+const { returnAddress } = await import("../src/lib/origin.js");
+const origin = { normaliseOrigin: (value) => (typeof value === "string" && value.startsWith("https://") ? new URL(value).origin : null), returnAddress };
 
 function world(users) {
   const state = { users: new Map(users.map((u) => [u.id, { deletedAt: null, deletionRequestedAt: null, stripeAccountId: null, ...u }])), websites: [], buttons: [], stripe: [] };
@@ -98,7 +99,8 @@ async function routes(w, userId) {
       "@/lib/session": session(userId),
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/api": api,
-      "@/lib/currencies": { isCurrency: () => true },
+      "@/lib/origin": origin,
+      "@/lib/button-input": await loadModule("src/lib/button-input.js", {}, globals),
     }, globals),
     connect: await loadModule("src/app/api/stripe/connect/route.js", {
       "@/lib/legal": await legalModule(w.prisma),

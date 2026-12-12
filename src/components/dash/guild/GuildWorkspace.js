@@ -183,7 +183,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
       >
         <Stat label="REVENUE">
           {sortedRevenue.length === 0
-            ? formatMoney(0, "PLN")
+            ? formatMoney(0, region.currency)
             : sortedRevenue.map((r, index) => (
                 <span key={r.currency} className={`block ${index > 0 ? "mt-0.5 text-base font-bold text-white/60" : ""}`}>
                   {index === 0 ? <CountUp value={r.amount} currency={r.currency} /> : formatMoney(r.amount, r.currency)}

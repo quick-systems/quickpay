@@ -3,7 +3,7 @@ import crypto from "crypto";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
-import { normaliseOrigin } from "@/lib/origin";
+import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
 
 const CLOSED = Symbol("closed");
@@ -35,6 +35,8 @@ export async function POST(request) {
 
   const domain = normaliseOrigin(body?.domain);
   if (!domain) return fail("Enter a valid website URL, for example https://shop.example.com");
+  const redirect = returnAddress(body?.redirectUrl, domain);
+  if (redirect.error) return fail(redirect.error);
 
   const userId = session.user.id;
   const gate = await legalGate(userId, SELLER_DOCUMENTS);
@@ -52,7 +54,7 @@ export async function POST(request) {
       data: {
         ownerId: userId,
         domain,
-        redirectUrl: body?.redirectUrl || null,
+        redirectUrl: redirect.value,
         webhookSecret: `whsec_${crypto.randomBytes(24).toString("hex")}`,
       },
       select: { id: true, domain: true },
