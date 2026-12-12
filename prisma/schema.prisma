@@ -247,10 +247,19 @@ model Product {
   shopId String
   name   String
   icon   String?
-  // Command the game server runs after a successful purchase.
+  // Console commands the game server runs after a successful purchase, one per line.
   action String?
   price  Decimal @db.Decimal(12, 2)
   categoryId String?
+
+  // Shown to buyers under the product name.
+  description    String?
+  // The earlier price, shown crossed out next to the current one.
+  compareAtPrice Decimal? @db.Decimal(12, 2)
+  // Hidden products stay in the dashboard but leave the storefront and checkout.
+  hidden         Boolean  @default(false)
+  // Most units of this product one order can hold. Null means no extra limit.
+  maxPerOrder    Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
