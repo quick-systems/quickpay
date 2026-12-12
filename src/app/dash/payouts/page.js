@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { feePercentForUser, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY, PRO_BREAK_EVEN } from "@/lib/fees";
+import { feePercentForUser, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/fees";
 import PayoutsPanel from "@/components/dash/PayoutsPanel";
 import { Badge } from "@/components/ui/controls";
 import { PageHeader, Section, StatCard, StatGrid, textLinkClass } from "@/components/dash/ui";
@@ -53,7 +53,7 @@ export default async function PayoutsPage() {
           hint={
             isPro
               ? `${PRO_FEE_PERCENT}% per sale while Pro is active`
-              : `Pro is $${PRO_PRICE_MONTHLY}/mo at ${PRO_FEE_PERCENT}%, worth it above $${PRO_BREAK_EVEN.toFixed(0)} in sales a month`
+              : `Go Pro for ${PRO_FEE_PERCENT}% platform fees on every sale, $${PRO_PRICE_MONTHLY}/mo`
           }
           footer={
             <Link href="/dash/account" className={`mt-1 w-fit text-xs ${textLinkClass}`}>

@@ -7,7 +7,7 @@ import Spotlight from "@/components/Spotlight";
 import CountUp from "@/components/CountUp";
 import Reveal from "@/components/Reveal";
 import { CURRENCIES } from "@/lib/currencies";
-import { FREE_FEE_PERCENT, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY, PRO_BREAK_EVEN } from "@/lib/fees";
+import { FREE_FEE_PERCENT, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/fees";
 import { legalPublished } from "@/lib/legal-flag";
 
 const SUPPORT_URL = "https://discord.gg/HJJtYx3jJT";
@@ -259,8 +259,8 @@ export default function Home() {
             <p className="font-mono text-xs tracking-[0.3em] text-[#b66dff]">PRICING</p>
             <h2 className="mt-4 text-3xl font-black text-white md:text-4xl">Pay only when you sell</h2>
             <p className="mx-auto mt-4 max-w-xl text-base font-medium text-white/50">
-              No subscription to take payments. Pro removes the fee entirely, so it pays for itself once you are selling
-              around ${PRO_BREAK_EVEN.toFixed(0)} a month.
+              No subscription needed to take payments. Go Pro for {PRO_FEE_PERCENT}% platform fees on every sale,
+              priority support and longer analytics history.
             </p>
           </Reveal>
 

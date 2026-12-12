@@ -2,9 +2,6 @@ export const FREE_FEE_PERCENT = Number(process.env.FREE_FEE_PERCENT ?? 5);
 export const PRO_FEE_PERCENT = Number(process.env.PRO_FEE_PERCENT ?? 0);
 export const PRO_PRICE_MONTHLY = Number(process.env.PRO_PRICE_MONTHLY ?? 4.99);
 
-/** Monthly sales at which Pro pays for itself. */
-export const PRO_BREAK_EVEN = PRO_PRICE_MONTHLY / ((FREE_FEE_PERCENT - PRO_FEE_PERCENT) / 100);
-
 /** The cut that applies to a given seller. */
 export function feePercentForUser(user) {
   if (user?.feePercentOverride != null) return Number(user.feePercentOverride);

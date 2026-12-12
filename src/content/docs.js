@@ -86,7 +86,7 @@ export const DOCS = [
     title: "Fees",
     summary: "What quickpay costs.",
     blocks: [
-      { type: "p", text: "quickpay is free to start and takes a percentage of each sale. Pro lowers that percentage rather than unlocking the ability to sell, so it pays for itself once you are selling enough that the saving beats the monthly price." },
+      { type: "p", text: "quickpay is free to start and takes a percentage of each sale. Pro is a flat monthly plan that removes that platform fee from every sale, and adds priority support and a longer analytics history. Selling works the same on both plans." },
       { type: "p", text: "Stripe charges its own processing fee, taken from your Stripe balance, since the payment is created on your account." },
     ],
   },
