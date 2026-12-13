@@ -93,8 +93,22 @@ async function harness() {
       },
     },
   };
+  const invoices = new Map();
+  const refundsOf = new Map();
+  const creditNotes = [];
+  let latestCharge = null;
   const stripe = {
-    paymentIntents: { retrieve: async (...args) => { intents.push(args); return { application_fee_amount: 50, application }; } },
+    paymentIntents: { retrieve: async (...args) => { intents.push(args); return { application_fee_amount: 50, application, ...(latestCharge ? { latest_charge: latestCharge } : {}) }; } },
+    invoicePayments: { list: async (params, options) => {
+      const invoice = invoices.get(params.payment?.payment_intent);
+      return { data: invoice && (invoice.account ?? null) === (options?.stripeAccount ?? null) ? [{ invoice }] : [] };
+    } },
+    invoices: { retrieve: async (id) => [...invoices.values()].find((invoice) => invoice.id === id) ?? null },
+    refunds: { list: async (params) => ({ data: refundsOf.get(params.payment_intent) ?? [] }) },
+    creditNotes: {
+      list: async (params) => ({ data: creditNotes.filter((note) => note.params.invoice === params.invoice).map((note) => ({ status: "issued", refunds: note.params.refunds })) }),
+      create: async (params, options) => { creditNotes.push({ params, options }); return { id: `cn_${creditNotes.length}` }; },
+    },
     charges: { retrieve: async (id, _params, options) => {
       if (options?.stripeAccount !== "acct_1" || !charges.has(id)) throw new Error(`Unknown charge ${id}`);
       return charges.get(id);
@@ -134,7 +148,8 @@ async function harness() {
   });
   return {
     sales, webhooks, notifications, changes, intents, subscriptions, canceled, user, prisma,
-    guild, users, product, codePool, claims, payLinks, saleCounts, created,
+    guild, users, product, codePool, claims, payLinks, saleCounts, created, invoices, refundsOf, creditNotes,
+    setLatestCharge: (value) => { latestCharge = value; },
     setApplication: (value) => { application = value; },
     setPlatformApp: (value) => { platformApp = value; },
     charges,
@@ -339,6 +354,58 @@ test("database failures request a Stripe retry", async () => {
   const h = await harness();
   h.prisma.sale.create = async () => { throw new Error("Database temporarily unavailable"); };
   assert.equal((await h.send(checkout())).status, 500);
+});
+
+test("a website payment's webhook links the Stripe receipt and the invoice Checkout made, and only looks one up when there is one", async () => {
+  const h = await harness();
+  h.setLatestCharge({ id: "ch_1", receipt_url: "https://pay.stripe.com/receipts/acct_1/ch_1" });
+  h.invoices.set("pi_1", { id: "in_1", account: "acct_1", status: "paid", number: "SELLER-0007", hosted_invoice_url: "https://invoice.stripe.com/i/acct_1/in_1", invoice_pdf: "https://pay.stripe.com/invoice/acct_1/in_1/pdf" });
+  await h.send(checkout(undefined, { invoice: "in_1" }));
+  const [, , type, payload] = h.webhooks[0];
+  assert.equal(type, "payment.completed");
+  assert.equal(payload.receipt_url, "https://pay.stripe.com/receipts/acct_1/ch_1");
+  assert.equal(payload.invoice_url, "https://invoice.stripe.com/i/acct_1/in_1");
+  assert.equal(payload.invoice_pdf, "https://pay.stripe.com/invoice/acct_1/in_1/pdf");
+
+  const plain = await harness();
+  await plain.send(checkout());
+  const [, , , bare] = plain.webhooks[0];
+  assert.equal(bare.receipt_url, null);
+  assert.equal(bare.invoice_url, null);
+  assert.equal(bare.invoice_pdf, null);
+});
+
+test("a refunded sale with an invoice gets one credit note on the seller's account, also when Stripe repeats the event", async () => {
+  const h = await harness();
+  await h.send(checkout());
+  h.invoices.set("pi_1", { id: "in_1", account: "acct_1", status: "paid" });
+  h.refundsOf.set("pi_1", [{ id: "re_1", status: "succeeded", amount: 1000 }]);
+  const refund = { type: "charge.refunded", account: "acct_1", data: { object: { payment_intent: "pi_1", refunded: true } } };
+  await h.send(refund);
+  await h.send(refund);
+  assert.equal(h.creditNotes.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.creditNotes[0])), {
+    params: { invoice: "in_1", amount: 1000, refunds: [{ refund: "re_1", amount_refunded: 1000 }], metadata: { refund: "re_1" } },
+    options: { stripeAccount: "acct_1", idempotencyKey: "credit-note:re_1" },
+  });
+  assert.ok(h.sales.get("pi_1").refundedAt);
+});
+
+test("platform refunds credit quickpay Pro invoices and leave quickshop's to quickshop", async () => {
+  const h = await harness();
+  const pro = (id, app) => ({ id, status: "paid", parent: { subscription_details: { metadata: app ? { app } : { userId: "user_1" } } } });
+  h.invoices.set("pi_pay", pro("in_pay", null));
+  h.invoices.set("pi_shop", pro("in_shop", "quickshop"));
+  h.refundsOf.set("pi_pay", [{ id: "re_pay", status: "succeeded", amount: 499, reason: "duplicate" }]);
+  h.refundsOf.set("pi_shop", [{ id: "re_shop", status: "succeeded", amount: 499 }]);
+  for (const pi of ["pi_pay", "pi_shop"]) {
+    const response = await h.send({ type: "charge.refunded", data: { object: { payment_intent: pi, refunded: true } } });
+    assert.equal(response.status, 200);
+  }
+  assert.deepEqual(h.creditNotes.map((note) => note.params.invoice), ["in_pay"]);
+  assert.equal(h.creditNotes[0].params.reason, "duplicate");
+  assert.equal(h.creditNotes[0].options.stripeAccount, undefined);
+  assert.equal(h.sales.size, 0);
 });
 
 async function refundRoute({ charge, refundError = null, amount = 10 } = {}) {
@@ -665,7 +732,7 @@ test("a paid checkout never takes a code another live checkout holds", async () 
   assert.ok(bindWhere.OR[2].reservedUntil.lt instanceof Date);
 });
 
-async function botCheckoutHarness({ links = [], owned = 0, limit = null, expireFails = false, stale = [], gate = null, appId = "ca_platform", handoverDuringCheckout = false, ownerDeleted = false, productChange = null, legal = null } = {}) {
+async function botCheckoutHarness({ links = [], owned = 0, limit = null, expireFails = false, stale = [], gate = null, appId = "ca_platform", handoverDuringCheckout = false, ownerDeleted = false, productChange = null, legal = null, invoices = undefined } = {}) {
   const reserved = [];
   const sessions = [];
   const expired = [];
@@ -704,16 +771,19 @@ async function botCheckoutHarness({ links = [], owned = 0, limit = null, expireF
       isStripeConfigured: () => true,
       platformApplicationId: () => appId,
       getBaseUrl: () => "https://quickpay.example",
-      getStripe: () => ({ checkout: { sessions: {
-        create: async (args, options) => {
-          sessions.push(args);
-          if (handoverDuringCheckout) currentOwner = { ...owner, id: "seller_2", stripeAccountId: "acct_2" };
-          if (productChange) productState = { ...productState, ...productChange, updatedAt: new Date(2000) };
-          return { id: "cs_new", url: "https://checkout.stripe.com/x", expires_at: 1, account: options?.stripeAccount };
-        },
-        expire: async (id, _params, options) => { if (expireFails) throw new Error("not open"); expired.push(id); expiredOn.push(options?.stripeAccount); },
-        retrieve: async () => ({ status: "complete" }),
-      } } }),
+      getStripe: () => ({
+        checkout: { sessions: {
+          create: async (args, options) => {
+            sessions.push(args);
+            if (handoverDuringCheckout) currentOwner = { ...owner, id: "seller_2", stripeAccountId: "acct_2" };
+            if (productChange) productState = { ...productState, ...productChange, updatedAt: new Date(2000) };
+            return { id: "cs_new", url: "https://checkout.stripe.com/x", expires_at: 1, account: options?.stripeAccount };
+          },
+          expire: async (id, _params, options) => { if (expireFails) throw new Error("not open"); expired.push(id); expiredOn.push(options?.stripeAccount); },
+          retrieve: async () => ({ status: "complete" }),
+        } },
+        ...(invoices === undefined ? {} : { accounts: { retrieve: async (id) => ({ id, metadata: invoices ? { quicksystems_buyer_invoices: "on" } : {} }) } }),
+      }),
     },
     "@/lib/fees": { feePercentForUser: () => 5, applicationFee: () => 50 },
     "@/lib/notify": { notifyGuild: async () => {} },
@@ -899,4 +969,17 @@ test("a cancellation processed while Pro is being granted cannot leave the selle
   await h.send(checkout(undefined, { mode: "subscription", subscription: "sub_1", metadata: { userId: "user_1", plan: "pro" } }, null));
   assert.equal(h.user.accountType, "BASIC");
   assert.equal(h.user.stripeSubscriptionId, "sub_1");
+});
+
+test("a seller who turned on buyer invoices gets an invoice, billing address and VAT ID on Discord checkouts, others keep the plain checkout", async () => {
+  const on = await botCheckoutHarness({ invoices: true });
+  assert.equal((await on.call()).status, 200);
+  assert.deepEqual(JSON.parse(JSON.stringify(on.sessions[0].invoice_creation)), { enabled: true, invoice_data: { metadata: { guild_id: "guild_1", product_id: "product_1" } } });
+  assert.deepEqual(JSON.parse(JSON.stringify(on.sessions[0].tax_id_collection)), { enabled: true });
+  assert.equal(on.sessions[0].billing_address_collection, "required");
+  for (const invoices of [false, undefined]) {
+    const off = await botCheckoutHarness({ invoices });
+    assert.equal((await off.call()).status, 200);
+    for (const key of ["invoice_creation", "tax_id_collection", "billing_address_collection"]) assert.equal(off.sessions[0][key], undefined, key);
+  }
 });

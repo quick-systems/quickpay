@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe";
+import { buyerInvoicesOn, rememberBuyerInvoices } from "@/lib/billing-documents";
 
 export async function getOrCreateAccount(user) {
   if (user.stripeAccountId) return user.stripeAccountId;
@@ -47,6 +48,8 @@ export async function getOrCreateAccount(user) {
 export async function getAccountStatus(accountId) {
   const account = await getStripe().accounts.retrieve(accountId);
   const requirements = account.requirements ?? {};
+  const buyerInvoices = buyerInvoicesOn(account);
+  rememberBuyerInvoices(accountId, buyerInvoices);
 
   const ready = Boolean(account.charges_enabled && account.payouts_enabled);
   const dueCount = [
@@ -67,5 +70,6 @@ export async function getAccountStatus(accountId) {
     disabledReason: requirements.disabled_reason ?? null,
     country: account.country ?? null,
     defaultCurrency: account.default_currency ?? null,
+    buyerInvoices,
   };
 }

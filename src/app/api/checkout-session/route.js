@@ -8,6 +8,7 @@ import { buyerLegalLinks } from "@/lib/legal-flag";
 import { stripeBranding } from "@/lib/checkout-theme";
 import { stripeLocale } from "@/lib/locales";
 import { chargesEnabled } from "@/lib/guilds";
+import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -141,6 +142,8 @@ export async function POST(request) {
     return json({ error: false, dry_run: true, ...(legal ? { legal } : {}) });
   }
 
+  const invoices = await buyerInvoicesFor(getStripe(), sellerAccount);
+
   try {
     const params =
       {
@@ -160,6 +163,7 @@ export async function POST(request) {
         payment_intent_data: {
           application_fee_amount: applicationFee(amount, feePercentForUser(button.website.owner)),
         },
+        ...buyerInvoiceParams(invoices, { website_id: websiteId, button_id: button.id }),
         metadata: { website_id: websiteId, button_id: button.id, button_name: button.name },
         return_url: `${destination}${destination.includes("?") ? "&" : "?"}quickpay=paid`,
       };

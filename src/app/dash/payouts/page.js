@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { feePercentForUser, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/fees";
 import PayoutsPanel from "@/components/dash/PayoutsPanel";
+import BuyerInvoices from "@/components/dash/BuyerInvoices";
 import { Badge } from "@/components/ui/controls";
 import { PageHeader, Section, StatCard, StatGrid, textLinkClass } from "@/components/dash/ui";
 
@@ -40,6 +41,8 @@ export default async function PayoutsPage() {
       />
 
       <PayoutsPanel />
+
+      <BuyerInvoices />
 
       <StatGrid label="Fees and plan" columns={2}>
         <StatCard

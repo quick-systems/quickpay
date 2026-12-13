@@ -10,6 +10,7 @@ import { reserveCode, releaseCode } from "@/lib/product-codes";
 import { rateLimit } from "@/lib/rate-limit";
 import { buyerLegalLinks } from "@/lib/legal-flag";
 import { isLocale, stripeLocale } from "@/lib/locales";
+import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
 
 export const dynamic = "force-dynamic";
 
@@ -334,6 +335,8 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
     }
   }
 
+  const invoices = await buyerInvoicesFor(getStripe(), seller);
+
   try {
     const session = await getStripe().checkout.sessions.create(
       {
@@ -352,6 +355,7 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
         payment_intent_data: {
           application_fee_amount: applicationFee(amount, feePercentForUser(owner)),
         },
+        ...buyerInvoiceParams(invoices, { guild_id: product.guild.id, product_id: product.id }),
         metadata: {
           guild_id: product.guild.id,
           product_id: product.id,
