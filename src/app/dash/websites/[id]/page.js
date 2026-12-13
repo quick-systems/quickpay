@@ -6,17 +6,24 @@ import { requireUser } from "@/lib/session";
 import { getBaseUrl } from "@/lib/stripe";
 import { chargesEnabled } from "@/lib/guilds";
 import { keptSales } from "@/lib/sales";
+import { feePercentForUser } from "@/lib/fees";
 import { comparePeriods, moneyByCurrency, periodWindows, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
 import { formatMoney } from "@/lib/currencies";
+import { normaliseOrigin } from "@/lib/origin";
+import { currencySummary, dominantCurrency } from "@/lib/website-settings";
 import WebsiteButtons from "@/components/dash/WebsiteButtons";
 import WebsiteSettings from "@/components/dash/WebsiteSettings";
 import WebsiteWebhook from "@/components/dash/WebsiteWebhook";
-import { Notice } from "@/components/ui/controls";
-import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, primaryLinkClass } from "@/components/dash/ui";
 import WebsiteLanguage from "@/components/dash/WebsiteLanguage";
+import WebsitePayments from "@/components/dash/WebsitePayments";
 import DeleteWebsite from "@/components/dash/DeleteWebsite";
+import Tabs from "@/components/dash/Tabs";
+import { Badge, Notice } from "@/components/ui/controls";
+import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, primaryLinkClass } from "@/components/dash/ui";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Website" };
 
 async function loadWebsiteSales(userId, websiteId) {
   const { previousStart, start } = periodWindows(Date.now(), TREND_DAYS);
@@ -30,42 +37,71 @@ async function loadWebsiteSales(userId, websiteId) {
   ]);
 }
 
-export default async function WebsitePage({ params }) {
+export default async function WebsitePage({ params, searchParams }) {
   const user = await requireUser();
   const { id } = await params;
+  const { tab } = await searchParams;
 
   const website = await prisma.website.findFirst({
     where: { id, ownerId: user.id },
     select: {
       id: true,
       domain: true,
+      redirectUrl: true,
       locale: true,
       webhookUrl: true,
       webhookSecret: true,
       buttons: {
         orderBy: { createdAt: "asc" },
-        select: { id: true, name: true, price: true, currency: true },
+        select: { id: true, name: true, price: true, currency: true, redirectUrl: true },
       },
     },
   });
 
   if (!website) redirect("/dash/websites");
 
-  const [allTime, current, previous] = await loadWebsiteSales(user.id, website.id);
-  const canSell = await chargesEnabled(user.stripeAccountId);
+  const [[allTime, current, previous], canSell] = await Promise.all([
+    loadWebsiteSales(user.id, website.id),
+    chargesEnabled(user.stripeAccountId),
+  ]);
 
   const period = comparePeriods(current, previous);
   const primary = period[0] ?? null;
   const earned = moneyByCurrency(allTime);
   const sold = totalCount(earned);
   const buttons = website.buttons.map((button) => ({ ...button, price: Number(button.price) }));
+  const currencies = currencySummary(buttons);
+  const mainCurrency = dominantCurrency(buttons);
+  const stripeState = canSell ? "ready" : user.stripeAccountId ? "incomplete" : "disconnected";
+  const siteOrigin = normaliseOrigin(website.domain) ?? website.domain;
+  const status = !canSell
+    ? { tone: "warning", label: "Payments off" }
+    : buttons.length > 0
+      ? { tone: "success", label: "Live" }
+      : { tone: "neutral", label: "Needs a button" };
+
+  const tabs = [
+    { key: "buttons", label: "Buttons", count: buttons.length },
+    { key: "settings", label: "Settings", alert: canSell ? null : "Stripe needs attention" },
+    { key: "webhook", label: "Webhook" },
+  ];
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: "/dash/websites", label: "WEBSITES" }}
-        title={website.domain}
-        description={`${buttons.length} checkout button${buttons.length === 1 ? "" : "s"}`}
+        title={<span className="break-all">{website.domain}</span>}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <Badge tone={status.tone} dot>
+              {status.label}
+            </Badge>
+            <span>
+              {buttons.length} checkout button{buttons.length === 1 ? "" : "s"}
+              {sold > 0 ? `, ${sold} sale${sold === 1 ? "" : "s"}` : ""}
+            </span>
+          </span>
+        }
         actions={
           <>
             <Link href={`/dash/websites/${website.id}/popup`} className={linkButtonClass}>
@@ -96,25 +132,43 @@ export default async function WebsitePage({ params }) {
 
       <StatGrid label="Website numbers" columns={3}>
         <StatCard label={`REVENUE, ${TREND_DAYS} DAYS`} trend={primary?.trend}>
-          {formatMoney(primary?.amount ?? 0, primary?.currency ?? buttons[0]?.currency ?? "PLN")}
+          {formatMoney(primary?.amount ?? 0, primary?.currency ?? mainCurrency)}
         </StatCard>
         <StatCard label={`SALES, ${TREND_DAYS} DAYS`} trend={trend(totalCount(moneyByCurrency(current)), totalCount(moneyByCurrency(previous)))}>
           {totalCount(moneyByCurrency(current))}
         </StatCard>
         <StatCard label="EARNED, ALL TIME" hint={`${sold} payment${sold === 1 ? "" : "s"} kept`}>
-          <MoneyLines lines={earned} empty={buttons[0]?.currency ?? "PLN"} />
+          <MoneyLines lines={earned} empty={mainCurrency} />
         </StatCard>
       </StatGrid>
 
-      <WebsiteButtons websiteId={website.id} buttons={buttons} origin={getBaseUrl()} />
-
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <WebsiteSettings websiteId={website.id} initialDomain={website.domain} />
-        <WebsiteLanguage websiteId={website.id} initialLocale={website.locale ?? "en"} />
-        <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={website.webhookSecret || ""} />
-      </div>
-
-      <DeleteWebsite websiteId={website.id} domain={website.domain} buttonCount={buttons.length} />
+      <Tabs
+        label="Website sections"
+        idPrefix="website-tab"
+        initial={typeof tab === "string" ? tab : "buttons"}
+        tabs={tabs}
+        panels={{
+          buttons: (
+            <WebsiteButtons
+              websiteId={website.id}
+              buttons={buttons}
+              origin={getBaseUrl()}
+              siteOrigin={siteOrigin}
+              websiteReturn={website.redirectUrl}
+              defaultCurrency={mainCurrency}
+            />
+          ),
+          settings: (
+            <div className="flex flex-col gap-6">
+              <WebsiteSettings websiteId={website.id} initialDomain={website.domain} initialRedirectUrl={website.redirectUrl} />
+              <WebsitePayments state={stripeState} feePercent={feePercentForUser(user)} currencies={currencies} />
+              <WebsiteLanguage websiteId={website.id} initialLocale={website.locale ?? "en"} />
+              <DeleteWebsite websiteId={website.id} domain={website.domain} buttonCount={buttons.length} />
+            </div>
+          ),
+          webhook: <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={website.webhookSecret || ""} />,
+        }}
+      />
     </div>
   );
 }

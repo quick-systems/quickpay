@@ -1,4 +1,4 @@
-import { CardSkeleton, HeaderSkeleton, LoadingStatus, RowSkeleton, StatGridSkeleton } from "@/components/Skeleton";
+import { CardSkeleton, HeaderSkeleton, LoadingStatus, RowSkeleton, StatGridSkeleton, TabsSkeleton } from "@/components/Skeleton";
 
 export default function Loading() {
   return (
@@ -6,13 +6,11 @@ export default function Loading() {
       <LoadingStatus label="Loading website" />
       <HeaderSkeleton action />
       <StatGridSkeleton count={3} />
+      <TabsSkeleton count={3} />
+      <CardSkeleton />
       <div className="grid gap-2">
         <RowSkeleton />
         <RowSkeleton />
-      </div>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <CardSkeleton />
-        <CardSkeleton />
       </div>
     </div>
   );

@@ -4,30 +4,65 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CURRENCY_CODES, ZERO_DECIMAL, formatMoney } from "@/lib/currencies";
 import { BUTTON_NAME_MAX, buttonName, buttonPrice } from "@/lib/button-input";
+import { returnAddress } from "@/lib/origin";
+import { returnPath } from "@/lib/website-settings";
 import Modal from "@/components/ui/Modal";
-import { Button, Field, inputClass as fieldClass } from "@/components/ui/controls";
+import { Badge, Button, Field, inputClass as fieldClass } from "@/components/ui/controls";
+import { Empty, Panel } from "@/components/dash/ui";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import EmbedPreview from "@/components/dash/EmbedPreview";
 
-export function buttonFormErrors({ name, price, currency }) {
-  return { name: buttonName(name).error ?? null, price: buttonPrice(price, currency).error ?? null };
+export function buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin }) {
+  return {
+    name: buttonName(name).error ?? null,
+    price: buttonPrice(price, currency).error ?? null,
+    redirectUrl: siteOrigin ? returnAddress(redirectUrl, siteOrigin).error ?? null : null,
+  };
 }
 
 const priceText = (price, currency) => Number(price).toFixed(ZERO_DECIMAL.has(currency) ? 0 : 2);
 
-function EditButtonModal({ button, onClose }) {
+function ReturnPageField({ value, onChange, error, siteOrigin, websiteReturn }) {
+  return (
+    <Field
+      label="Fallback return page"
+      optional
+      error={error}
+      hint={`Used instead of the website's fallback (${websiteReturn || siteOrigin}) when a checkout for this button arrives without a return address. The snippet always sends the page it sits on.`}
+    >
+      {({ id, invalid, describedBy }) => (
+        <input
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={`${siteOrigin}/thanks`}
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={500}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          className={fieldClass}
+        />
+      )}
+    </Field>
+  );
+}
+
+function EditButtonModal({ button, siteOrigin, websiteReturn, onClose }) {
   const router = useRouter();
   const { toast } = useToast();
   const [name, setName] = useState(button.name);
   const [price, setPrice] = useState(priceText(button.price, button.currency));
   const [currency, setCurrency] = useState(button.currency);
+  const [redirectUrl, setRedirectUrl] = useState(button.redirectUrl ?? "");
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  const errors = buttonFormErrors({ name, price, currency });
-  const invalid = Boolean(errors.name || errors.price);
+  const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin });
+  const invalid = Boolean(errors.name || errors.price || errors.redirectUrl);
 
   const save = async () => {
     setTouched(true);
@@ -35,10 +70,10 @@ function EditButtonModal({ button, onClose }) {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/buttons/${button.id}`, {
+      const response = await fetch(`/api/buttons/${encodeURIComponent(button.id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, price, currency }),
+        body: JSON.stringify({ name, price, currency, redirectUrl: redirectUrl.trim() }),
       });
       const data = await response.json().catch(() => ({ error: true }));
       if (data.error) {
@@ -81,13 +116,14 @@ function EditButtonModal({ button, onClose }) {
           save();
         }}
       >
-        <Field label="Name" error={touched ? errors.name : null} hint={`Up to ${BUTTON_NAME_MAX} characters.`}>
-          {({ id, invalid: bad }) => (
+        <Field label="Name" error={touched ? errors.name : null} counter={`${name.length}/${BUTTON_NAME_MAX}`}>
+          {({ id, invalid: bad, describedBy }) => (
             <input
               id={id}
               value={name}
               maxLength={BUTTON_NAME_MAX}
               aria-invalid={bad || undefined}
+              aria-describedby={describedBy}
               onChange={(event) => setName(event.target.value)}
               className={fieldClass}
             />
@@ -95,13 +131,14 @@ function EditButtonModal({ button, onClose }) {
         </Field>
         <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
           <Field label="Price" error={touched ? errors.price : null}>
-            {({ id, invalid: bad }) => (
+            {({ id, invalid: bad, describedBy }) => (
               <input
                 id={id}
                 value={price}
                 inputMode="decimal"
                 autoComplete="off"
                 aria-invalid={bad || undefined}
+                aria-describedby={describedBy}
                 onChange={(event) => setPrice(event.target.value)}
                 className={`${fieldClass} tabular-nums`}
               />
@@ -119,6 +156,13 @@ function EditButtonModal({ button, onClose }) {
             )}
           </Field>
         </div>
+        <ReturnPageField
+          value={redirectUrl}
+          onChange={setRedirectUrl}
+          error={touched ? errors.redirectUrl : null}
+          siteOrigin={siteOrigin}
+          websiteReturn={websiteReturn}
+        />
         {error && (
           <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             {error}
@@ -167,25 +211,29 @@ function EmbedSnippet({ websiteId, buttonId, origin }) {
   );
 }
 
-export default function WebsiteButtons({ websiteId, buttons, origin }) {
+export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin, websiteReturn = null, defaultCurrency = "PLN" }) {
   const router = useRouter();
-  const { showPopup } = usePopup();
+  const { confirm } = usePopup();
   const { toast } = useToast();
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
-  const [currency, setCurrency] = useState("PLN");
+  const [currency, setCurrency] = useState(defaultCurrency);
+  const [redirectUrl, setRedirectUrl] = useState("");
+  const [showReturn, setShowReturn] = useState(false);
+  const [touched, setTouched] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(null);
   const [editing, setEditing] = useState(null);
 
+  const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin });
+
   const create = async (event) => {
     event.preventDefault();
     if (busy) return;
-
-    const errors = buttonFormErrors({ name, price, currency });
-    if (errors.name || errors.price) {
-      setError(errors.name || errors.price);
+    setTouched(true);
+    if (errors.name || errors.price || errors.redirectUrl) {
+      if (errors.redirectUrl) setShowReturn(true);
       return;
     }
 
@@ -193,19 +241,23 @@ export default function WebsiteButtons({ websiteId, buttons, origin }) {
     setError(null);
 
     try {
-      const response = await fetch(`/api/websites/${websiteId}/buttons`, {
+      const response = await fetch(`/api/websites/${encodeURIComponent(websiteId)}/buttons`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, price, currency }),
+        body: JSON.stringify(redirectUrl.trim() ? { name, price, currency, redirectUrl: redirectUrl.trim() } : { name, price, currency }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({ error: true }));
 
       if (data.error) {
-        setError(data.message);
+        setError(data.message || "Could not create the button. Try again.");
       } else {
         setName("");
         setPrice("");
-        toast("Button added", `${name} is ready to embed.`, { type: "success" });
+        setRedirectUrl("");
+        setShowReturn(false);
+        setTouched(false);
+        setExpanded(data.button?.id ?? null);
+        toast("Button added", `${data.button?.name ?? name} is ready to embed.`, { type: "success" });
         router.refresh();
       }
     } catch {
@@ -215,163 +267,185 @@ export default function WebsiteButtons({ websiteId, buttons, origin }) {
     setBusy(false);
   };
 
-  const remove = (buttonId, buttonName) => {
-    const doDelete = async () => {
-      setBusy(true);
-      try {
-        const res = await fetch(`/api/buttons/${buttonId}`, { method: "DELETE" });
-        const data = await res.json().catch(() => ({}));
-        if (data.error) {
-          toast("Could not delete the button", data.message || "Try again in a moment.", { type: "error" });
-        } else {
-          toast("Button deleted", `${buttonName} can no longer be embedded.`);
-          router.refresh();
+  const remove = (button) =>
+    confirm({
+      title: "Delete this button?",
+      description: (
+        <>
+          <b>{button.name}</b> and its embed snippet stop working wherever they are placed, and checkouts still open for it
+          are closed. Sales stay in your history. This cannot be undone.
+        </>
+      ),
+      confirmText: "Delete button",
+      cancelText: "Keep it",
+      destructive: true,
+      onConfirm: async () => {
+        let data;
+        try {
+          const res = await fetch(`/api/buttons/${encodeURIComponent(button.id)}`, { method: "DELETE" });
+          data = await res.json().catch(() => ({ error: true }));
+        } catch {
+          throw new Error("Could not reach quickpay. Check your connection and try again.");
         }
-      } catch {
-        toast("Could not delete the button", "Check your connection and try again.", { type: "error" });
-      } finally {
-        setBusy(false);
-      }
-    };
-
-    showPopup(
-      "Delete this button?",
-      <>
-        <b>{buttonName}</b> and its embed snippet will stop working wherever it is placed, and checkouts still open for it
-        are closed. Sales stay in your history. This cannot be undone.
-      </>,
-      null,
-      null,
-      doDelete,
-      "Delete button",
-      "Keep it",
-      true
-    );
-  };
-
-  const inputClass =
-    "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none duration-200 placeholder:text-white/25 focus:border-[#b66dff]/40";
+        if (data.error) throw new Error(data.message || "Could not delete the button. Try again in a moment.");
+        if (expanded === button.id) setExpanded(null);
+        toast("Button deleted", `${button.name} can no longer be embedded.`);
+        router.refresh();
+      },
+    });
 
   return (
-    <section aria-labelledby="buttons-title" className="min-w-0 rounded-2xl border border-white/10 bg-[#0d0a12] p-6 sm:p-8">
-      <h2 id="buttons-title" className="text-xl font-bold text-white">
-        Checkout buttons
-      </h2>
-      <p className="mt-2 text-sm font-medium text-white/50">
-        Each button is one thing you sell. Paste its snippet wherever you want it to appear.
-      </p>
+    <Panel
+      id="website-buttons"
+      label="CHECKOUT BUTTONS"
+      title="What you sell here"
+      description="Each button is one item at one price. Paste its snippet wherever it should appear on your site."
+    >
+      <form onSubmit={create} noValidate className="mt-6 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_7rem]">
+          <Field className="col-span-2 sm:col-span-1" label="Item" error={touched ? errors.name : null}>
+            {({ id, invalid, describedBy }) => (
+              <input
+                id={id}
+                maxLength={BUTTON_NAME_MAX}
+                aria-invalid={invalid || undefined}
+                aria-describedby={describedBy}
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setError(null);
+                }}
+                placeholder="What are you selling?"
+                autoComplete="off"
+                className={fieldClass}
+              />
+            )}
+          </Field>
+          <Field label="Price" error={touched ? errors.price : null}>
+            {({ id, invalid, describedBy }) => (
+              <input
+                id={id}
+                value={price}
+                onChange={(event) => {
+                  setPrice(event.target.value);
+                  setError(null);
+                }}
+                placeholder={ZERO_DECIMAL.has(currency) ? "1000" : "9.99"}
+                inputMode="decimal"
+                autoComplete="off"
+                aria-invalid={invalid || undefined}
+                aria-describedby={describedBy}
+                className={`${fieldClass} tabular-nums`}
+              />
+            )}
+          </Field>
+          <Field label="Currency">
+            {({ id }) => (
+              <select id={id} value={currency} onChange={(event) => setCurrency(event.target.value)} className={fieldClass}>
+                {CURRENCY_CODES.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </div>
 
-      <form onSubmit={create} className="mt-6 flex flex-col gap-3 sm:flex-row" noValidate>
-        <label htmlFor="button-name" className="sr-only">
-          Item name
-        </label>
-        <input
-          id="button-name"
-          required
-          maxLength={BUTTON_NAME_MAX}
-          aria-invalid={Boolean(error) || undefined}
-          aria-describedby={error ? "button-error" : undefined}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="What are you selling?"
-          className={inputClass}
-        />
-        <label htmlFor="button-price" className="sr-only">
-          Price
-        </label>
-        <input
-          id="button-price"
-          required
-          value={price}
-          onChange={(event) => setPrice(event.target.value)}
-          placeholder="9.99"
-          inputMode="decimal"
-          className={`${inputClass} sm:w-32`}
-        />
-        <label htmlFor="button-currency" className="sr-only">
-          Currency
-        </label>
-        <select
-          id="button-currency"
-          value={currency}
-          onChange={(event) => setCurrency(event.target.value)}
-          className={`${inputClass} sm:w-28`}
-        >
-          {CURRENCY_CODES.map((code) => (
-            <option key={code} value={code}>{code}</option>
-          ))}
-        </select>
-        <button
-          type="submit"
-          disabled={busy}
-          className="shrink-0 cursor-pointer rounded-xl bg-[#611aa8] px-5 py-2.5 text-sm font-bold text-white outline-none duration-200 hover:bg-[#7a2bcc] focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {busy ? "Adding..." : "Add button"}
-        </button>
+        {showReturn ? (
+          <div className="qp-dash-enter mt-3">
+            <ReturnPageField
+              value={redirectUrl}
+              onChange={setRedirectUrl}
+              error={touched ? errors.redirectUrl : null}
+              siteOrigin={siteOrigin}
+              websiteReturn={websiteReturn}
+            />
+          </div>
+        ) : null}
+
+        {error && (
+          <p role="alert" className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+            {error}
+          </p>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          {!showReturn ? (
+            <Button variant="ghost" size="sm" onClick={() => setShowReturn(true)} aria-expanded="false">
+              Set a fallback return page
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button type="submit" variant="primary" busy={busy}>
+            {busy ? "Adding" : "Add button"}
+          </Button>
+        </div>
       </form>
 
-      {error && (
-        <p id="button-error" role="alert" className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
-          {error}
-        </p>
-      )}
-
-      <div className="mt-6 grid min-w-0 gap-2">
+      <div className="mt-6 min-w-0">
         {buttons.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 px-4 py-10 text-center">
-            <p className="text-sm font-bold text-white/75">No buttons yet</p>
-            <p className="mx-auto mt-1 max-w-sm text-sm font-medium text-white/45">
-              Name what you sell and set a price above. You get a snippet to paste into your page.
-            </p>
-          </div>
+          <Empty title="No buttons yet">Name what you sell and set a price above. You get a snippet to paste into your page.</Empty>
         ) : (
-          buttons.map((button) => (
-            <div key={button.id} className="min-w-0 rounded-xl border border-white/10 bg-white/5 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-bold text-white">{button.name}</p>
-                  <p className="mt-1 truncate font-mono text-xs text-white/40">{button.id}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="font-bold tabular-nums text-white">{formatMoney(button.price, button.currency)}</span>
-                  <button
-                    type="button"
-                    aria-expanded={expanded === button.id}
-                    onClick={() => setExpanded(expanded === button.id ? null : button.id)}
-                    className="cursor-pointer rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-white/70 duration-200 hover:border-[#b66dff]/40 hover:text-white"
-                  >
-                    {expanded === button.id ? "Hide" : "Embed"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditing(button)}
-                    disabled={busy}
-                    aria-label={`Edit ${button.name}`}
-                    className="cursor-pointer rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-white/70 duration-200 hover:border-[#b66dff]/40 hover:text-white disabled:opacity-50"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => remove(button.id, button.name)}
-                    disabled={busy}
-                    aria-label={`Delete ${button.name}`}
-                    className="cursor-pointer rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-white/40 duration-200 hover:border-red-500/40 hover:text-red-400 disabled:opacity-50"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
+          <ul className="grid min-w-0 gap-2">
+            {buttons.map((button) => {
+              const open = expanded === button.id;
+              const path = returnPath(button.redirectUrl, siteOrigin);
+              return (
+                <li key={button.id} className={`min-w-0 rounded-xl border bg-white/[0.03] p-4 transition-colors duration-200 ${open ? "border-[#b66dff]/30" : "border-white/10"}`}>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                    <div className="min-w-0 flex-1 basis-48">
+                      <p className="truncate font-bold text-white" title={button.name}>
+                        {button.name}
+                      </p>
+                      <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-white/40">
+                        <span className="truncate font-mono">{button.id}</span>
+                        {path && (
+                          <span className="min-w-0 truncate" title={button.redirectUrl}>
+                            <span aria-hidden="true">· </span>fallback {path}
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                    <span className="font-bold tabular-nums text-white">{formatMoney(button.price, button.currency)}</span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant={open ? "primary" : "secondary"}
+                        aria-expanded={open}
+                        aria-label={`${open ? "Hide" : "Show"} the embed snippet for ${button.name}`}
+                        onClick={() => setExpanded(open ? null : button.id)}
+                      >
+                        {open ? "Hide" : "Embed"}
+                      </Button>
+                      <Button size="sm" onClick={() => setEditing(button)} aria-label={`Edit ${button.name}`}>
+                        Edit
+                      </Button>
+                      <Button size="sm" variant="dangerGhost" onClick={() => remove(button)} aria-label={`Delete ${button.name}`}>
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
 
-              {expanded === button.id && (
-                <EmbedSnippet websiteId={websiteId} buttonId={button.id} origin={origin} />
-              )}
-            </div>
-          ))
+                  {open && <EmbedSnippet websiteId={websiteId} buttonId={button.id} origin={origin} />}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
 
-      {editing && <EditButtonModal key={editing.id} button={editing} onClose={() => setEditing(null)} />}
-    </section>
+      {buttons.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-medium text-white/40">
+          <Badge>{buttons.length} button{buttons.length === 1 ? "" : "s"}</Badge>
+          <span>Editing a button keeps its snippet. Deleting it breaks every copy of the snippet.</span>
+        </div>
+      )}
+
+      {editing && (
+        <EditButtonModal key={editing.id} button={editing} siteOrigin={siteOrigin} websiteReturn={websiteReturn} onClose={() => setEditing(null)} />
+      )}
+    </Panel>
   );
 }

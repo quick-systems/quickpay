@@ -1,39 +1,58 @@
 "use client";
 
 import { useState } from "react";
+
 import { useToast } from "@/components/ToastContext";
 import { usePopup } from "@/components/PopupContext";
-
-const INPUT =
-  "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white outline-none duration-200 placeholder:text-white/25 focus:border-[#b66dff]/40";
-const GHOST =
-  "cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-bold text-white/80 duration-200 hover:border-[#b66dff]/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50";
+import { Badge, Button, Field, inputClass } from "@/components/ui/controls";
+import { Panel } from "@/components/dash/ui";
+import { webhookUrlError } from "@/lib/website-settings";
 
 export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialSecret }) {
   const { toast } = useToast();
   const { confirm } = usePopup();
+  const [savedUrl, setSavedUrl] = useState(initialUrl);
   const [url, setUrl] = useState(initialUrl);
   const [secret, setSecret] = useState(initialSecret);
   const [revealed, setRevealed] = useState(false);
   const [savingUrl, setSavingUrl] = useState(false);
   const [testing, setTesting] = useState(false);
   const [rotating, setRotating] = useState(false);
+  const [urlError, setUrlError] = useState(null);
 
-  const masked = secret ? `${secret.slice(0, 10)}${"•".repeat(Math.max(0, secret.length - 10))}` : "";
+  const masked = secret ? `${secret.slice(0, 10)}${"•".repeat(Math.max(0, Math.min(24, secret.length - 10)))}` : "";
+  const dirty = url.trim() !== savedUrl;
+  const localError = webhookUrlError(url);
+  const shownError = urlError ?? (dirty ? localError : null);
 
-  const saveUrl = async () => {
+  const saveUrl = async (event) => {
+    event.preventDefault();
+    if (savingUrl || !dirty) return;
+    if (localError) {
+      setUrlError(localError);
+      return;
+    }
     setSavingUrl(true);
+    setUrlError(null);
     try {
-      const res = await fetch(`/api/websites/${websiteId}`, {
+      const res = await fetch(`/api/websites/${encodeURIComponent(websiteId)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ webhookUrl: url }),
+        body: JSON.stringify({ webhookUrl: url.trim() }),
       });
-      const data = await res.json();
-      if (data.error) toast("Could not save", data.message || "Try again in a moment.", { type: "error" });
-      else toast("Saved", url ? "Payments will be posted to your endpoint." : "Webhook disabled.", { type: "success" });
+      const data = await res.json().catch(() => ({ error: true }));
+      if (data.error || !data.website) {
+        setUrlError(data.message || "Could not save the endpoint. Try again.");
+      } else {
+        const next = data.website.webhookUrl ?? "";
+        setSavedUrl(next);
+        setUrl(next);
+        toast(next ? "Webhook saved" : "Webhook turned off", next ? "Payments are posted to your endpoint." : "Nothing is posted until you add an endpoint.", {
+          type: "success",
+        });
+      }
     } catch {
-      toast("Could not save", "Check your connection and try again.", { type: "error" });
+      setUrlError("Could not reach quickpay. Check your connection and try again.");
     }
     setSavingUrl(false);
   };
@@ -41,26 +60,24 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
   const doRotate = async () => {
     setRotating(true);
     try {
-      const res = await fetch(`/api/websites/${websiteId}/webhook/rotate`, { method: "POST" });
-      const data = await res.json();
+      const res = await fetch(`/api/websites/${encodeURIComponent(websiteId)}/webhook/rotate`, { method: "POST" });
+      const data = await res.json().catch(() => ({ error: true }));
       if (data.error || !data.secret) {
-        toast("Could not rotate the secret", data.message || "Try again in a moment.", { type: "error" });
-      } else {
-        setSecret(data.secret);
-        setRevealed(true);
-        toast("Secret rotated", "Update it wherever you verify signatures.", { type: "success" });
+        throw new Error(data.message || "Could not rotate the secret. Try again in a moment.");
       }
-    } catch {
-      toast("Could not rotate the secret", "Check your connection and try again.", { type: "error" });
+      setSecret(data.secret);
+      setRevealed(true);
+      toast("Secret rotated", "Update it wherever you verify signatures.", { type: "success" });
+    } finally {
+      setRotating(false);
     }
-    setRotating(false);
   };
 
   const rotate = () =>
     confirm({
       title: "Rotate the signing secret?",
       description:
-        "The current secret stops working right away. Payment events signed with the new secret fail verification on your server until you update it there.",
+        "The current secret stops working right away. Events signed with the new secret fail verification on your server until you update it there.",
       confirmText: "Rotate secret",
       cancelText: "Keep current",
       destructive: true,
@@ -70,10 +87,10 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
   const sendTest = async () => {
     setTesting(true);
     try {
-      const res = await fetch(`/api/websites/${websiteId}/webhook/test`, { method: "POST" });
-      const data = await res.json();
+      const res = await fetch(`/api/websites/${encodeURIComponent(websiteId)}/webhook/test`, { method: "POST" });
+      const data = await res.json().catch(() => ({ error: true }));
       if (data.error) toast("Test failed", data.message || "Try again in a moment.", { type: "error" });
-      else toast("Test delivered", `Your endpoint responded ${data.status}.`, { type: "success" });
+      else toast("Test delivered", `Your endpoint answered ${data.status}.`, { type: "success" });
     } catch {
       toast("Test failed", "Check your connection and try again.", { type: "error" });
     }
@@ -90,65 +107,77 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
   };
 
   return (
-    <section aria-labelledby="webhook-title" className="rounded-2xl border border-white/10 bg-[#0d0a12] p-6 sm:p-8">
-      <p className="font-mono text-[10px] tracking-[0.3em] text-white/45">PAYMENT WEBHOOK</p>
-      <h2 id="webhook-title" className="mt-3 text-xl font-bold text-white">
-        Receive payment data on your server
-      </h2>
-      <p className="mt-2 text-sm font-medium text-white/50">
-        We POST a signed event to your endpoint the moment a payment completes or is refunded, so your backend can
-        grant the purchase automatically. Verify the <span className="font-mono text-white/70">X-Quickpay-Signature</span>{" "}
-        header with the secret below.
-      </p>
+    <Panel
+      id="website-webhook"
+      label="PAYMENT WEBHOOK"
+      title="Payment events for your server"
+      actions={<Badge tone={savedUrl ? "success" : "neutral"} dot>{savedUrl ? "On" : "Off"}</Badge>}
+      description={
+        <>
+          quickpay POSTs a signed event to your endpoint when a payment completes or is refunded, so your backend can hand
+          out the purchase. Check the <span className="font-mono text-white/70">X-Quickpay-Signature</span> header with
+          the secret below.
+        </>
+      }
+    >
+      <form onSubmit={saveUrl} noValidate className="mt-6">
+        <Field label="Endpoint URL" optional error={shownError} hint="Must be https. Leave it empty and save to turn the webhook off.">
+          {({ id, invalid, describedBy }) => (
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id={id}
+                value={url}
+                onChange={(event) => {
+                  setUrl(event.target.value);
+                  setUrlError(null);
+                }}
+                placeholder="https://api.example.com/quickpay/webhook"
+                autoComplete="off"
+                inputMode="url"
+                spellCheck={false}
+                aria-invalid={invalid || undefined}
+                aria-describedby={describedBy}
+                className={`${inputClass} sm:flex-1`}
+              />
+              <Button type="submit" variant="primary" busy={savingUrl} disabled={!dirty || Boolean(localError)} className="shrink-0">
+                {savingUrl ? "Saving" : "Save"}
+              </Button>
+            </div>
+          )}
+        </Field>
+      </form>
 
-      <label htmlFor="webhookUrl" className="mt-6 block text-sm font-bold text-white">
-        Endpoint URL
-      </label>
-      <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-        <input
-          id="webhookUrl"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://yourserver.com/quickpay/webhook"
-          autoComplete="off"
-          className={`${INPUT} sm:flex-1`}
-        />
-        <button
-          onClick={saveUrl}
-          disabled={savingUrl}
-          className="shrink-0 cursor-pointer rounded-xl bg-[#611aa8] px-6 py-3 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {savingUrl ? "Saving..." : "Save"}
-        </button>
+      <div className="mt-6 flex flex-col gap-1.5">
+        <p id="secret-label" className="text-sm font-bold text-white">
+          Signing secret
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <code
+            aria-labelledby="secret-label"
+            className="min-w-0 flex-1 basis-56 truncate rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 font-mono text-xs leading-5 text-white/70"
+          >
+            {revealed ? secret : masked || "-"}
+          </code>
+          <Button aria-pressed={revealed} onClick={() => setRevealed((value) => !value)} disabled={!secret}>
+            {revealed ? "Hide" : "Show"}
+          </Button>
+          <Button onClick={copySecret} disabled={!secret}>
+            Copy
+          </Button>
+          <Button variant="dangerGhost" busy={rotating} onClick={rotate}>
+            Rotate
+          </Button>
+        </div>
       </div>
 
-      <p id="secret-label" className="mt-6 block text-sm font-bold text-white">
-        Signing secret
-      </p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <code aria-labelledby="secret-label" className="min-w-0 flex-1 basis-48 truncate rounded-xl border border-white/10 bg-white/5 px-4 py-3 font-mono text-xs text-white/70">
-          {revealed ? secret : masked || "-"}
-        </code>
-        <button type="button" aria-pressed={revealed} onClick={() => setRevealed((v) => !v)} className={GHOST}>
-          {revealed ? "Hide" : "Show"}
-        </button>
-        <button type="button" onClick={copySecret} disabled={!secret} className={GHOST}>
-          Copy
-        </button>
-        <button
-          onClick={rotate}
-          disabled={rotating}
-          className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-bold text-red-400 duration-200 hover:border-red-500/60 hover:text-red-300 disabled:opacity-50"
-        >
-          {rotating ? "Rotating..." : "Rotate"}
-        </button>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-5">
+        <p className="text-xs font-medium text-white/45">
+          {savedUrl ? "Send a sample event to check that your endpoint answers." : "Save an endpoint first, then send a sample event."}
+        </p>
+        <Button onClick={sendTest} busy={testing} disabled={!savedUrl}>
+          {testing ? "Sending" : "Send test event"}
+        </Button>
       </div>
-
-      <div className="mt-6">
-        <button type="button" onClick={sendTest} disabled={testing} className={GHOST}>
-          {testing ? "Sending..." : "Send test event"}
-        </button>
-      </div>
-    </section>
+    </Panel>
   );
 }

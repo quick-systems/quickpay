@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/controls";
+import { Panel } from "@/components/dash/ui";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 
@@ -42,17 +43,17 @@ export default function DeleteWebsite({ websiteId, domain, buttonCount }) {
     });
 
   return (
-    <section aria-labelledby="delete-website-title" className="rounded-2xl border border-red-500/25 bg-[#0d0a12] p-6 sm:p-8">
-      <p className="font-mono text-[10px] tracking-[0.3em] text-red-300/70">DANGER ZONE</p>
-      <h2 id="delete-website-title" className="mt-3 text-lg font-bold text-white">
-        Delete website
-      </h2>
-      <p className="mt-2 text-sm font-medium text-white/55">
-        Removes {domain}, its checkout buttons, popup design and webhook. Sales stay in your history.
-      </p>
-      <Button variant="dangerGhost" className="mt-6" onClick={remove}>
-        Delete website
-      </Button>
-    </section>
+    <Panel
+      id="delete-website"
+      tone="danger"
+      label="DANGER ZONE"
+      title="Delete website"
+      description={`Removes ${domain}, its checkout buttons, popup design and webhook. Sales stay in your history.`}
+      actions={
+        <Button variant="dangerGhost" onClick={remove}>
+          Delete website
+        </Button>
+      }
+    />
   );
 }

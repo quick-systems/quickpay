@@ -2,67 +2,157 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+
 import { useToast } from "@/components/ToastContext";
+import { Button, Field, inputClass } from "@/components/ui/controls";
+import { Panel } from "@/components/dash/ui";
+import { websiteChanges, websiteFormErrors } from "@/lib/website-settings";
 
-const INPUT =
-  "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white outline-none duration-200 placeholder:text-white/25 focus:border-[#b66dff]/40";
-
-export default function WebsiteSettings({ websiteId, initialDomain }) {
+export default function WebsiteSettings({ websiteId, initialDomain, initialRedirectUrl }) {
   const router = useRouter();
   const { toast } = useToast();
+  const [saved, setSaved] = useState({ domain: initialDomain, redirectUrl: initialRedirectUrl ?? null });
   const [domain, setDomain] = useState(initialDomain);
+  const [redirectUrl, setRedirectUrl] = useState(initialRedirectUrl ?? "");
+  const [touched, setTouched] = useState(false);
+  const [serverError, setServerError] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  const save = async () => {
+  const draft = { domain, redirectUrl };
+  const errors = websiteFormErrors(draft);
+  const changes = websiteChanges(saved, draft);
+  const dirty = Object.keys(changes).length > 0 || domain.trim() !== saved.domain;
+  const invalid = Boolean(errors.domain || errors.redirectUrl);
+  const show = touched || dirty;
+  const moving = "domain" in changes;
+  const origin = errors.origin;
+  const typed = domain.trim().replace(/\/+$/, "");
+  const trimmedPath = Boolean(origin && typed && origin !== typed);
+
+  const reset = () => {
+    setDomain(saved.domain);
+    setRedirectUrl(saved.redirectUrl ?? "");
+    setTouched(false);
+    setServerError(null);
+  };
+
+  const save = async (event) => {
+    event.preventDefault();
+    setTouched(true);
+    if (saving || invalid) return;
+    if (Object.keys(changes).length === 0) {
+      reset();
+      return;
+    }
     setSaving(true);
+    setServerError(null);
     try {
-      const res = await fetch(`/api/websites/${websiteId}`, {
+      const response = await fetch(`/api/websites/${encodeURIComponent(websiteId)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ domain }),
+        body: JSON.stringify(changes),
       });
-      const data = await res.json();
-      if (data.error) {
-        toast("Could not save", data.message || "Try again in a moment.", { type: "error" });
+      const data = await response.json().catch(() => ({ error: true }));
+      if (data.error || !data.website) {
+        setServerError(data.message || "Could not save the website. Try again.");
       } else {
-        setDomain(data.website.domain);
-        toast("Saved", "Buyers now return to this origin.", { type: "success" });
+        const next = { domain: data.website.domain, redirectUrl: data.website.redirectUrl ?? null };
+        setSaved(next);
+        setDomain(next.domain);
+        setRedirectUrl(next.redirectUrl ?? "");
+        setTouched(false);
+        toast("Website saved", moving ? `The website address is now ${next.domain}.` : "The fallback return page is updated.", { type: "success" });
         router.refresh();
       }
     } catch {
-      toast("Could not save", "Check your connection and try again.", { type: "error" });
+      setServerError("Could not reach quickpay. Check your connection and try again.");
     }
     setSaving(false);
   };
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-[#0d0a12] p-6 sm:p-8">
-      <p className="font-mono text-[10px] tracking-[0.3em] text-white/45">WEBSITE URL</p>
-      <label htmlFor="origin" className="mt-3 block text-sm font-bold text-white">
-        Where you sell from
-      </label>
-      <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-        <input
-          id="origin"
-          value={domain}
-          onChange={(e) => setDomain(e.target.value)}
-          placeholder="https://shop.example.com"
-          autoComplete="off"
-          aria-describedby="origin-hint"
-          className={`${INPUT} sm:flex-1`}
-        />
-        <button
-          type="button"
-          onClick={save}
-          disabled={saving || domain.trim() === initialDomain}
-          className="shrink-0 cursor-pointer rounded-xl bg-[#611aa8] px-6 py-3 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc] disabled:cursor-not-allowed disabled:opacity-50"
+    <Panel id="website-general" label="GENERAL" title="Address and return page" description="Where you sell from, and where buyers go after paying when the checkout does not say.">
+      <form onSubmit={save} noValidate className="mt-6 flex flex-col gap-5">
+        <Field
+          label="Website address"
+          error={show ? errors.domain : null}
+          hint={
+            trimmedPath
+              ? `Saved as ${origin}. Only the origin counts, so the path is dropped.`
+              : "Include the port for local testing, for example http://localhost:3000. Buyers are only ever sent back to this origin."
+          }
         >
-          {saving ? "Saving..." : "Save"}
-        </button>
-      </div>
-      <p id="origin-hint" className="mt-2 text-xs font-medium text-white/45">
-        Include protocol and port, e.g. <span className="font-mono text-white/50">http://localhost:3000</span>. Buyers are only ever returned to this exact origin.
-      </p>
-    </section>
+          {({ id, invalid: bad, describedBy }) => (
+            <input
+              id={id}
+              value={domain}
+              onChange={(event) => {
+                setDomain(event.target.value);
+                setServerError(null);
+              }}
+              onBlur={() => setTouched(true)}
+              placeholder="https://shop.example.com"
+              autoComplete="url"
+              inputMode="url"
+              spellCheck={false}
+              maxLength={200}
+              aria-invalid={bad || undefined}
+              aria-describedby={describedBy}
+              className={inputClass}
+            />
+          )}
+        </Field>
+
+        <Field
+          label="Fallback return page"
+          optional
+          error={show ? errors.redirectUrl : null}
+          hint={`The snippet sends buyers back to the page they bought on. This page is used when a checkout arrives without one, for example from your own server. Empty means ${origin ?? "your home page"}.`}
+        >
+          {({ id, invalid: bad, describedBy }) => (
+            <input
+              id={id}
+              value={redirectUrl}
+              onChange={(event) => {
+                setRedirectUrl(event.target.value);
+                setServerError(null);
+              }}
+              onBlur={() => setTouched(true)}
+              placeholder={`${origin ?? "https://shop.example.com"}/thanks`}
+              autoComplete="off"
+              inputMode="url"
+              spellCheck={false}
+              maxLength={500}
+              aria-invalid={bad || undefined}
+              aria-describedby={describedBy}
+              className={inputClass}
+            />
+          )}
+        </Field>
+
+        {moving && !errors.domain && (
+          <p className="qp-dash-enter rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-3 text-sm font-medium text-amber-100/80">
+            Checkouts will only send buyers back to {origin} from now on. If the fallback return page lives on the old address, change or clear it too.
+          </p>
+        )}
+
+        {serverError && (
+          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+            {serverError}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-white/5 pt-5">
+          <Button type="submit" variant="primary" busy={saving} disabled={!dirty || invalid}>
+            {saving ? "Saving" : "Save changes"}
+          </Button>
+          {dirty && !saving && (
+            <Button variant="ghost" onClick={reset}>
+              Undo
+            </Button>
+          )}
+        </div>
+      </form>
+    </Panel>
   );
 }
