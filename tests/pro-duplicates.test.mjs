@@ -24,6 +24,11 @@ function fakeStripe() {
         log.push(["customers.create", params, options]);
         return { id: "cus_new" };
       },
+      retrieve: async (id) => ({ id, invoice_settings: { footer: null } }),
+      update: async (id, params) => {
+        log.push(["customers.update", id, params]);
+        return { id, ...params };
+      },
     },
     subscriptions: {
       list: async (params) => {
@@ -84,12 +89,7 @@ function fakeStripe() {
 const calls = (log, name) => log.filter(([call]) => call === name);
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-async function subscriptionLib(stripe) {
-  return loadModule("src/lib/subscription.js", {
-    "@/lib/stripe": { getStripe: () => stripe },
-    "@/lib/fees": { PRO_PRICE_MONTHLY: 5 },
-  }, { process: { env: {} } });
-}
+const planBilling = await loadModule("src/lib/plan-billing.js", {});
 
 async function checkoutRoute(world, stripe) {
   return loadModule("src/app/api/subscription/checkout/route.js", {
@@ -97,7 +97,7 @@ async function checkoutRoute(world, stripe) {
     "@/lib/prisma": { prisma: world.prisma },
     "@/lib/api": api,
     "@/lib/stripe": { getStripe: () => stripe, isStripeConfigured: () => true, getBaseUrl: () => "https://quickpay.test" },
-    "@/lib/subscription": { ...(await subscriptionLib(stripe)), getProPriceId: async () => "price_pro" },
+    "@/lib/plan-billing": { ...planBilling, planPriceId: async () => "price_pro" },
     "@/lib/origin": { returnUrlFor: (_value, base, fallback) => `${base}${fallback}` },
     "@/lib/legal": { legalGate: async () => null, PRO_DOCUMENTS: ["terms"] },
   }, { URL });
@@ -120,7 +120,6 @@ async function webhookRoute(world, stripe, logs) {
     "@/lib/currencies": { fromMinorUnits: (amount) => amount / 100 },
     "@/lib/deliveries": { lockRoleStack: async () => {} },
     "@/lib/product-codes": { claimCodeForSale: async () => null, OUT_OF_CODES: "", CODE_PENDING: "", LIMIT_EXCEEDED: "" },
-    "@/lib/subscription": await subscriptionLib(stripe),
   }, { console: { ...console, warn: (...args) => logs.push(args.join(" ")), error: (...args) => logs.push(args.join(" ")) } });
   return async (next) => {
     event = next;
@@ -164,7 +163,11 @@ test("the first Pro checkout creates and stores one Stripe customer, then later 
   assert.equal(session[1].customer, "cus_new");
   assert.equal(session[1].customer_email, undefined);
   assert.equal(session[1].billing_address_collection, "required");
-  assert.deepEqual(plain(session[1].tax_id_collection), { enabled: true });
+  assert.deepEqual(plain(session[1].tax_id_collection), { enabled: true, required: "never" });
+  assert.match(session[1].custom_text.submit.message, /Company name and tax ID are optional/);
+  assert.deepEqual(plain(session[1].metadata), { userId: "user_1", plan: "pro", app: "quickpay" });
+  assert.match(session[1].success_url, /checkout=pro/);
+  assert.match(calls(log, "customers.update")[0][2].invoice_settings.footer, /Zwolniony z VAT na podstawie art\. 113 ust\. 1 ustawy o VAT/);
   assert.deepEqual(plain(session[1].customer_update), { name: "auto", address: "auto" });
   assert.equal(session[1].automatic_tax, undefined);
   assert.deepEqual(plain(calls(log, "subscriptions.list")[0][1]), { customer: "cus_new", status: "all", limit: 100 });
@@ -184,7 +187,7 @@ test("a second Pro checkout is refused while the customer already has a live sub
     const route = await checkoutRoute(world, stripe);
     const response = await route.POST(new Request("https://quickpay.test/api/subscription/checkout", { method: "POST", body: "{}" }));
     assert.equal(response.status, 409, status);
-    assert.match((await response.json()).message, /already have a Pro subscription/);
+    assert.match((await response.json()).message, /already have a plan/);
     assert.equal(calls(log, "checkout.sessions.create").length, 0);
     assert.equal(calls(log, "customers.create").length, 0);
   }
@@ -304,7 +307,7 @@ test("replayed duplicate events neither refund nor cancel twice, and a lost writ
   assert.deepEqual(calls(raced.log, "subscriptions.cancel").map(([, id]) => id), ["sub_2"]);
 });
 
-test("a subscription that is not quickpay Pro is never canceled as a duplicate", async () => {
+test("a quickshop subscription is never canceled as a duplicate by quickpay", async () => {
   const world = memoryPrisma({ user: [user({ accountType: "PRO", stripeSubscriptionId: "sub_1" })] });
   const { stripe, log, subscriptions } = fakeStripe();
   subscriptions.set("sub_1", { id: "sub_1", customer: "cus_1", status: "active", items: PRO_ITEMS, metadata: { userId: "user_1" } });
