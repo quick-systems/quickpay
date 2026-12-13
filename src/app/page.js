@@ -4,14 +4,17 @@ import Link from "next/link";
 import HeaderAuth from "@/components/HeaderAuth";
 import GetStartedButton from "@/components/GetStartedButton";
 import Spotlight from "@/components/Spotlight";
-import CountUp from "@/components/CountUp";
 import Reveal from "@/components/Reveal";
 import { CURRENCIES } from "@/lib/currencies";
-import { FREE_FEE_PERCENT, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/fees";
+import PricingPlans from "@/components/PricingPlans";
+import { formatPercent, planCatalog } from "@/lib/plans";
+import { planCards } from "@/lib/plan-view";
 import { legalPublished } from "@/lib/legal-flag";
 import { buttonClass, surfaceClass } from "@/components/ui/styles";
 
 const SUPPORT_URL = "https://discord.gg/HJJtYx3jJT";
+
+const PLANS = planCatalog();
 
 const navLinkClass =
   "rounded-lg px-4 py-2 text-sm font-semibold text-white/60 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60";
@@ -256,47 +259,14 @@ export default function Home() {
             <p className="font-mono text-xs tracking-[0.3em] text-[#b66dff]">PRICING</p>
             <h2 className="mt-4 text-3xl font-black text-white md:text-4xl">Pay only when you sell</h2>
             <p className="mx-auto mt-4 max-w-xl text-base font-medium text-white/50">
-              No subscription needed to take payments. Basic takes a small share of each sale; Pro lowers the
-              platform fee to {PRO_FEE_PERCENT}% on every sale, in quickpay and quickshop alike.
+              No subscription needed to take payments. Free takes {formatPercent(PLANS.BASIC.feePercent)} of each sale, Pro lowers
+              the platform fee to {formatPercent(PLANS.PRO.feePercent)}{" "}
+              {PLANS.NETWORK.feePercent === 0 ? "and Network removes it" : `and Network to ${formatPercent(PLANS.NETWORK.feePercent)}`}. One plan
+              covers quickpay and quickshop.
             </p>
           </Reveal>
 
-          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Reveal from="left">
-              <Spotlight className={`lift h-full rounded-2xl border border-white/10 ${surfaceClass} p-8`}>
-                <h3 className="text-lg font-bold text-white">Basic</h3>
-                <div className="mt-6 flex items-baseline gap-2">
-                  <span className="text-4xl font-black text-white">
-                    <CountUp value={FREE_FEE_PERCENT} decimals={0} suffix="%" />
-                  </span>
-                  <span className="text-sm font-medium text-white/40">per sale</span>
-                </div>
-                <p className="mt-3 text-sm font-medium text-white/50">
-                  Unlimited servers and websites. Money settles to your own Stripe account.
-                </p>
-              </Spotlight>
-            </Reveal>
-
-            <Reveal from="right" delay={90}>
-              <Spotlight className={`lift h-full rounded-2xl border border-[#b66dff]/40 ${surfaceClass} p-8`}>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-white">Pro</h3>
-                  <span className="rounded-full border border-[#b66dff]/40 px-2.5 py-0.5 text-[11px] font-bold text-[#c99bff]">
-                    ${PRO_PRICE_MONTHLY}/mo
-                  </span>
-                </div>
-                <div className="mt-6 flex items-baseline gap-2">
-                  <span className="text-4xl font-black text-white">
-                    <CountUp value={PRO_FEE_PERCENT} decimals={0} suffix="%" />
-                  </span>
-                  <span className="text-sm font-medium text-white/40">per sale</span>
-                </div>
-                <p className="mt-3 text-sm font-medium text-white/50">
-                  No platform fee on any server or website. The same plan covers your quickshop stores.
-                </p>
-              </Spotlight>
-            </Reveal>
-          </div>
+          <PricingPlans cards={planCards(PLANS)} />
         </section>
 
         <section className="py-16">
