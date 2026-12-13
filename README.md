@@ -70,6 +70,7 @@ returning to a success page. A buyer closing the tab cannot lose an order.
 | **Signed webhooks** | HMAC-SHA256 over `timestamp.body` on `payment.completed`, `payment.refunded`, `payment.disputed` and `payment.dispute_closed`, with a test sender and secret rotation in the dashboard. |
 | **Discount codes** | Percentage off with usage limits, for Discord. A use is held atomically when the checkout starts, so the last one cannot be double spent, and given back when the checkout expires unpaid or its delayed payment fails. |
 | **Refunds and disputes** | One click refunds on the seller's connected account (the platform fee is returned when the payment carried one). Disputes hold undelivered goods; a lost dispute ends the order like a refund. |
+| **Receipts and invoices** | Stripe receipts from the seller's account, `receipt_url` and invoice links in website webhooks, optional Stripe invoices for buyers with VAT ID collection, credit notes on refunds, and Pro invoices with PDFs on the Account page. |
 | **Payout ownership** | Each server has one payout account. The Discord server owner claims it, the payout account can hand it over with explicit acceptance, and every change is logged. |
 | **Notifications** | Per event Discord channel messages for new sale, failed payment, checkout started, refund, disputes and payout changes. |
 | **Personalisation** | Bot design editor per server (presets, colors, style, images, 23 texts) and checkout popup editor per website, both with drafts, variants and live previews. |
@@ -142,7 +143,7 @@ Stripe test keys.
 | Database | `DATABASE_URL`, `DIRECT_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `DATABASE_POOL_MAX` | TLS rules under [Database TLS](#database-tls). Pool default 10. |
 | Auth | `NEXTAUTH_URL`, `NEXTAUTH_SECRET` | `NEXTAUTH_URL` is also the base of every Stripe return URL. |
 | Discord | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_CLIENT_ID`, `DISCORD_BOT_PERMISSIONS` | Redirect URLs: `<NEXTAUTH_URL>/api/auth/callback/discord` on the OAuth app and `<NEXTAUTH_URL>/dash/guilds/added` on the bot application. |
-| Stripe | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_CONNECT`, `STRIPE_CONNECT_APPLICATION_ID`, `STRIPE_PRO_PRICE_ID`, `STRIPE_PORTAL_CONFIG_ID` | See [Stripe webhooks](#stripe-webhooks). |
+| Stripe | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_CONNECT`, `STRIPE_CONNECT_APPLICATION_ID`, `STRIPE_PRO_PRICE_ID`, `STRIPE_PORTAL_CONFIG_ID`, `STRIPE_AUTOMATIC_TAX` | See [Stripe webhooks](#stripe-webhooks) and [Invoices and receipts](#invoices-and-receipts). `STRIPE_AUTOMATIC_TAX=1` turns on Stripe Tax for the Pro checkout; it needs an active registration in Stripe Tax. |
 | Fees | `FREE_FEE_PERCENT` (5), `PRO_FEE_PERCENT` (0), `PRO_PRICE_MONTHLY` (4.99), `LEGACY_CUTOFF` | A per-account `feePercentOverride` wins over both rates. |
 | Admin | `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` | Empty password = `/admin` answers 404. |
 | Bot | `BOT_SECRET` | Must equal the bot's `BOT_SECRET`. |
@@ -192,7 +193,7 @@ separate signing secrets from `.env.example`:
 
 | Destination | Events |
 | --- | --- |
-| Your account (`STRIPE_WEBHOOK_SECRET`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted` |
+| Your account (`STRIPE_WEBHOOK_SECRET`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded` |
 | Connected accounts (`STRIPE_WEBHOOK_SECRET_CONNECT`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed` |
 
 `checkout.session.expired` and `checkout.session.async_payment_failed` release what an
@@ -233,6 +234,34 @@ subscription still gets paid (two checkout tabs), the webhook cancels it at once
 without proration and refunds its latest paid invoice, once. Refund requests show as
 pending until Stripe confirms a full refund through the webhook; partial refunds
 do not mark an entire sale refunded.
+
+## Invoices and receipts
+
+| Money flow | Merchant | Documents |
+|---|---|---|
+| A buyer pays a website button or a Discord product | The seller's connected account (direct charge, `application_fee_amount` on Basic) | Stripe's receipt from the seller's account when the seller turned on Successful payments. `payment.completed` carries `receipt_url`. With Invoices for buyers on, Checkout runs with `invoice_creation`, `tax_id_collection` and `billing_address_collection: required`, and the webhook adds `invoice_url` and `invoice_pdf`. |
+| A seller refunds a sale | The seller's connected account | Stripe's refund receipt when the seller turned on Refunds. A credit note linking each refund (`creditNotes.create` with `refunds`) when the payment has an invoice, for refunds from quickpay and from the Stripe Dashboard. |
+| A seller pays for Pro | The platform account (Stripe Billing) | A Stripe invoice per payment. The Pro checkout collects the billing address and, optionally, a business name and VAT ID (`customer_update` keeps them on the customer). Account, BILLING lists invoices and credit notes with PDF links from the Stripe API. |
+| A Pro payment is refunded | The platform account | A credit note linking the refund: for duplicate subscriptions at once, for any other refund through the platform `charge.refunded` event. |
+| Platform fees, payouts, disputes | Stripe | Application fees and payouts show in the seller's Stripe Dashboard. quickpay issues no fee invoices. |
+
+Invoices for buyers is a per seller choice stored on the connected account as
+metadata `quicksystems_buyer_invoices=on`, so it needs no database column and is
+shared with quickshop. Checkouts read it through a one minute cache that the
+account status check warms; when Stripe cannot be read, the checkout goes ahead
+without an invoice. Stripe charges the seller for each post-payment invoice.
+
+Credit notes are best effort: a failure is logged and never fails a refund or a
+webhook, and every credit note uses the idempotency key `credit-note:<refund id>`
+after checking the invoice's existing credit notes, so retries and the two apps
+never issue one twice. quickpay credits every platform invoice except those whose
+subscription carries `app=quickshop`, which quickshop credits.
+
+Settings that live in the Stripe Dashboard and not in code: the platform's
+public business details, tax ID and invoice template, invoice numbering
+(sequential across the account), customer emails (successful payments, refunds,
+finalized invoices and credit notes), the Billing Portal's customer information,
+and Stripe Tax registrations. Each seller sets the same on their own account.
 
 ## Database TLS
 
