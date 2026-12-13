@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
@@ -12,7 +11,7 @@ import { PRODUCT_SELECT, serialiseProduct } from "@/lib/product-input";
 import { isWaitingForCode, MAX_DELIVERY_ATTEMPTS } from "@/lib/deliveries";
 import { canSeePayoutEvents, payoutEventsFor } from "@/lib/payout-events";
 import GuildWorkspace from "@/components/dash/guild/GuildWorkspace";
-import { GuildAvatar } from "@/components/dash/GuildCard";
+import AddBotIntro from "@/components/dash/guild/AddBotIntro";
 
 export const dynamic = "force-dynamic";
 
@@ -45,35 +44,7 @@ export default async function GuildPage({ params, searchParams }) {
   if (!record?.botAdded) {
     const inviteUrl = botInviteUrl(id, `${getBaseUrl()}/dash/guilds/added`);
 
-    return (
-      <div className="mx-auto flex max-w-lg flex-col gap-4">
-        <Link
-          href="/dash"
-          className="inline-flex w-fit items-center gap-1.5 rounded font-mono text-xs tracking-[0.2em] text-[#b66dff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
-        >
-          <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M10 3 5 8l5 5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          SERVERS
-        </Link>
-        <div className="qp-dash-enter rounded-2xl border border-white/10 bg-[#0d0a12] p-8 text-center sm:p-10">
-          <div className="flex justify-center">
-            <GuildAvatar name={discordGuild.name} icon={icon} size="lg" />
-          </div>
-          <h1 className="mt-5 break-words text-2xl font-black text-white">{discordGuild.name}</h1>
-          <p className="mx-auto mt-3 max-w-sm text-sm font-medium text-white/55">
-            The bot is not in this server yet. Adding it takes a few seconds on Discord and brings you straight back here
-            to set up products.
-          </p>
-          <a
-            href={inviteUrl}
-            className="mt-8 inline-flex rounded-xl bg-[#611aa8] px-6 py-3 text-sm font-bold text-white outline-none duration-200 hover:bg-[#7a2bcc] focus-visible:ring-2 focus-visible:ring-[#b66dff]/60"
-          >
-            Add the bot to {discordGuild.name}
-          </a>
-        </div>
-      </div>
-    );
+    return <AddBotIntro guild={{ name: discordGuild.name, icon }} inviteUrl={inviteUrl} />;
   }
 
   const guild = await prisma.guild.findUnique({

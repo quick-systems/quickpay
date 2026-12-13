@@ -4,12 +4,15 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { getGuildsWithBotState, botInviteUrl } from "@/lib/discord";
 import { getBaseUrl } from "@/lib/stripe";
+import { chargesEnabled } from "@/lib/guilds";
+import { sellerChecklist } from "@/lib/onboarding";
 import { formatMoney } from "@/lib/currencies";
 import { isLegacyAccount } from "@/lib/fees";
 import { keptSales } from "@/lib/sales";
 import { comparePeriods, dailyTotals, moneyByCurrency, periodWindows, relativeTime, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
 import GuildList from "@/components/dash/GuildList";
 import ReconnectButton from "@/components/dash/ReconnectButton";
+import SetupChecklist from "@/components/dash/SetupChecklist";
 import MigrationNotice from "@/components/dash/MigrationNotice";
 import CountUp from "@/components/CountUp";
 import { Badge, Notice } from "@/components/ui/controls";
@@ -104,68 +107,6 @@ async function loadOverview(userId) {
     websiteSales: new Map(websiteSales.map((row) => [row.websiteId, row._count._all])),
     now: Date.now(),
   };
-}
-
-function SetupSteps({ steps }) {
-  const done = steps.filter((step) => step.done).length;
-  return (
-    <section aria-labelledby="setup-title" className={`qp-dash-enter ${panelClass} p-5 sm:p-6`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 id="setup-title" className="text-base font-bold text-white">
-            Get ready to sell
-          </h2>
-          <p className="mt-1 text-sm font-medium text-white/45">
-            {done} of {steps.length} done
-          </p>
-        </div>
-        <div className="h-1.5 w-32 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-          <div className="h-full rounded-full bg-[#b66dff]" style={{ width: `${(done / steps.length) * 100}%` }} />
-        </div>
-      </div>
-      <ol className="mt-5 grid gap-2 sm:grid-cols-3">
-        {steps.map((step, index) => (
-          <li
-            key={step.label}
-            className={`flex items-start gap-3 rounded-xl border p-4 ${
-              step.done ? "border-white/5 bg-white/[0.02]" : "border-white/10 bg-white/[0.04]"
-            }`}
-          >
-            <span
-              className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black ${
-                step.done ? "bg-emerald-400/15 text-emerald-300" : "border border-white/15 text-white/50"
-              }`}
-              aria-hidden="true"
-            >
-              {step.done ? (
-                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <path d="m4 8.5 2.5 2.5L12 5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              ) : (
-                index + 1
-              )}
-            </span>
-            <div className="min-w-0">
-              <p className={`text-sm font-bold ${step.done ? "text-white/45 line-through decoration-white/20" : "text-white"}`}>
-                {step.label}
-                <span className="sr-only">{step.done ? " (done)" : " (to do)"}</span>
-              </p>
-              {!step.done && (
-                <>
-                  <p className="mt-1 text-xs font-medium text-white/45">{step.hint}</p>
-                  {step.href && (
-                    <Link href={step.href} className={`mt-2 inline-block text-xs ${textLinkClass}`}>
-                      {step.action}
-                    </Link>
-                  )}
-                </>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
 }
 
 function RecentSales({ sales, now }) {
@@ -277,7 +218,7 @@ function RevenueChart({ primary, days, period }) {
 export default async function DashOverview() {
   const user = await requireUser();
 
-  const [{ guilds, reauthorise }, websites, data] = await Promise.all([
+  const [{ guilds, reauthorise }, websites, data, stripeReady] = await Promise.all([
     getGuildsWithBotState(user.id),
     prisma.website.findMany({
       where: { ownerId: user.id },
@@ -285,6 +226,7 @@ export default async function DashOverview() {
       select: { id: true, domain: true, _count: { select: { buttons: true } } },
     }),
     loadOverview(user.id),
+    chargesEnabled(user.stripeAccountId),
   ]);
 
   const withBot = guilds.filter((guild) => guild.botAdded).length;
@@ -294,29 +236,45 @@ export default async function DashOverview() {
   const firstName = String(user.name ?? "").trim().split(/\s+/)[0];
   const single = data.attentionCount === 1;
 
-  const steps = [
-    {
-      label: "Connect Stripe",
-      done: Boolean(user.stripeAccountId),
-      hint: "Payments go straight to your own Stripe account.",
-      href: "/dash/payouts",
-      action: "Set up payouts",
+  const liveGuild = guilds.find((guild) => guild.botAdded);
+  const buttonCount = websites.reduce((sum, website) => sum + website._count.buttons, 0);
+  const productCount = guilds.reduce((sum, guild) => sum + (guild.botAdded ? guild.productCount : 0), 0);
+  const checklist = sellerChecklist({
+    stripeReady,
+    stripeConnected: Boolean(user.stripeAccountId),
+    places: withBot + websites.length,
+    listings: productCount + buttonCount,
+    sales: totalSales,
+  });
+  const listingActions = [
+    liveGuild && { href: `/dash/guilds/${liveGuild.id}`, label: "Add a product" },
+    websites[0] && { href: `/dash/websites/${websites[0].id}`, label: "Add a button" },
+  ].filter(Boolean);
+  const checklistItems = {
+    stripe: {
+      title: user.stripeAccountId ? "Finish Stripe setup" : "Connect Stripe",
+      hint: "Buyers pay into your own Stripe account, and Stripe pays out to your bank.",
+      actions: [{ href: "/dash/payouts", label: user.stripeAccountId ? "Finish setup" : "Connect Stripe" }],
     },
-    {
-      label: "Add a place to sell",
-      done: withBot > 0 || websites.length > 0,
-      hint: "Add the bot to a Discord server or register a website.",
-      href: guilds.length > 0 ? "#servers-title" : "/dash/websites/new",
-      action: guilds.length > 0 ? "Pick a server" : "Add a website",
+    place: {
+      title: "Add a place to sell",
+      hint: "Add the bot to a Discord server, or register your website.",
+      actions: [
+        guilds.length > 0 && { href: "#servers-title", label: "Pick a server" },
+        { href: "/dash/websites/new", label: "Add a website" },
+      ].filter(Boolean),
     },
-    {
-      label: "Make your first sale",
-      done: totalSales > 0,
-      hint: "Share /buy in your server or embed a checkout button.",
-      href: null,
+    listing: {
+      title: "List something to sell",
+      hint: "Create a product in your server, or a checkout button for your website.",
+      actions: listingActions,
     },
-  ];
-  const setupDone = steps.every((step) => step.done);
+    sale: {
+      title: "Make your first sale",
+      hint: "Share /buy in your server, or paste a button snippet into your page.",
+      actions: [],
+    },
+  };
 
   return (
     <div className="flex flex-col gap-8">
@@ -357,7 +315,7 @@ export default async function DashOverview() {
         </Notice>
       )}
 
-      {!setupDone && <SetupSteps steps={steps} />}
+      {!checklist.complete && <SetupChecklist checklist={checklist} items={checklistItems} />}
 
       <StatGrid label="Key numbers">
         <StatCard label={`SALES, ${TREND_DAYS} DAYS`} trend={trend(data.countNow, data.countBefore)}>
@@ -454,7 +412,7 @@ export default async function DashOverview() {
                   <li key={website.id}>
                     <Link
                       href={`/dash/websites/${website.id}`}
-                      className={`${panelClass} flex items-center justify-between gap-4 p-4 outline-none transition-colors duration-200 hover:border-[#b66dff]/40 focus-visible:border-[#b66dff]/60 sm:p-5`}
+                      className={`${panelClass} flex items-center justify-between gap-4 p-4 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:border-[#b66dff]/60 focus-visible:ring-2 focus-visible:ring-[#b66dff]/40 sm:p-5`}
                     >
                       <div className="min-w-0">
                         <p className="truncate font-bold text-white">{website.domain}</p>
@@ -464,7 +422,9 @@ export default async function DashOverview() {
                           {sold} sale{sold === 1 ? "" : "s"}
                         </p>
                       </div>
-                      <Badge tone={live ? "accent" : "neutral"}>{live ? "Live" : "Needs a button"}</Badge>
+                      <Badge tone={live ? "success" : "neutral"} dot>
+                        {live ? "Live" : "Needs a button"}
+                      </Badge>
                     </Link>
                   </li>
                 );
