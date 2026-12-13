@@ -46,14 +46,14 @@ export const DOCS = [
         type: "table",
         head: ["Page", "What it is for"],
         rows: [
-          ["Overview", "A setup checklist (\"Connect Stripe\", \"Add a place to sell\", \"Make your first sale\"), key numbers, undelivered Discord orders, latest sales, \"Your servers\" and \"Your websites\"."],
+          ["Overview", "A setup checklist (\"Connect Stripe\", \"Add a place to sell\", \"List something to sell\", \"Make your first sale\"), key numbers, undelivered Discord orders, latest sales, \"Your servers\" and \"Your websites\"."],
           ["Sales", "Every payment your Stripe account received from servers and websites, with filters, search, refunds and the CSV export."],
           ["Websites", "Your registered websites, their checkout buttons, popup design, language and webhook."],
           ["Payouts", "Your Stripe account, your fee and plan, and payouts from before the move to Stripe Connect."],
           ["Account", "Your plan, Stripe and sign out, the data download and account deletion. On a phone it is in the menu; on a larger screen it is under your avatar."],
         ],
       },
-      { type: "p", text: "\"Your servers\" lists every Discord server you own or where you have Manage Server or Administrator. Servers with the bot show \"Manage\"; the others show \"Add bot\". The list comes from Discord and is refreshed about once a minute, so a permission you just got can take a minute to show up." },
+      { type: "p", text: "\"Your servers\" lists every Discord server you own or where you have Manage Server or Administrator. Servers with the bot show \"Manage\", or \"Set up\" while the setup is unfinished and the server has no products; the others show \"Add bot\". The list comes from Discord and is refreshed about once a minute, so a permission you just got can take a minute to show up." },
       { type: "note", text: "If the Overview shows \"Discord needs permission again\", click \"Reconnect Discord\". Your Discord sign-in expired or was revoked, and signing in again restores the server list." },
     ],
   },
@@ -89,9 +89,9 @@ export const DOCS = [
       {
         type: "steps",
         items: [
-          "On the Overview, find the server under \"Your servers\" and click \"Add bot\" (or open it and click \"Add the bot to <server>\").",
+          "On the Overview, find the server under \"Your servers\" and click \"Add bot\" (or open it and click \"Add to Discord\").",
           "Discord shows the invite for that server. It asks for one permission, Manage Roles, which is all the bot needs to hand out a purchased role. Approve it.",
-          "Discord brings you back to the setup: \"Language\" (what your members read), \"Currency\" (the default for new products) and \"Payments\" (who receives the money). \"Skip for now\" keeps the current settings (English and PLN for a new server); everything can be changed later in \"Settings\".",
+          "Discord brings you back to the setup: \"Language\" (what your members read), \"Currency\" (the default for new products) and \"Payments\" (who receives the money), then \"Ready\" with \"Add your first product\". \"Skip for now\" keeps the current settings (English and PLN for a new server); everything can be changed later in \"Settings\".",
           "In Discord, open Server Settings, Roles and drag the quickpay role above every role you want to sell. Discord does not let a bot give or remove a role at or above its own highest role.",
         ],
       },
@@ -342,7 +342,7 @@ export const DOCS = [
       { type: "h", text: "Language and currency" },
       { type: "p", text: "\"Language\" sets what buyers read: the bot's panels, DMs, `/purchases`, errors, `/help`, the payment pages and Stripe Checkout. \"Default currency\" is the currency new products start in; each product can still use its own. Click \"Save\". The bot picks it up within a minute." },
       { type: "h", text: "Notifications" },
-      { type: "p", text: "\"Sale alerts\" posts a message to a Discord channel when things happen in this server's shop. In Discord, open Server Settings, Integrations, Webhooks, New Webhook, pick the channel and copy the webhook URL. Paste it as \"Discord webhook URL\", choose the events under NOTIFY ME ABOUT and click \"Save notifications\". \"Send test\" posts a test message to the saved URL." },
+      { type: "p", text: "Sale alerts post a message to a Discord channel when things happen in this server's shop. The switch in the NOTIFICATIONS card turns them on or off. In Discord, open Server Settings, Integrations, Webhooks, New Webhook, pick the channel and copy the webhook URL. Paste it as \"Discord webhook URL\", choose the events under NOTIFY ME ABOUT and click \"Save notifications\". \"Send test\" posts a test message to the saved URL." },
       {
         type: "table",
         head: ["Event", "Default", "Sent when"],
@@ -406,7 +406,7 @@ export const DOCS = [
     title: "Add a website",
     summary: "Register a website to sell from.",
     blocks: [
-      { type: "p", text: "Open \"Websites\" and click \"Add website\" (\"Add your first website\" on an empty list). Enter the address you sell from as \"Website URL\", including the protocol and the port if you use one, for example `https://shop.example.com` or `http://localhost:3000`, and click \"Add website\"." },
+      { type: "p", text: "Open \"Websites\" and click \"Add website\" (\"Add your first website\" on an empty list). The setup has three steps: \"Address\", where you enter the address you sell from as \"Website address\", including the protocol and the port if you use one, for example `https://shop.example.com` or `http://localhost:3000`; \"First button\", where you can create your first checkout button or click \"Skip for now\"; and \"Review\", where \"Add website\" saves it. \"Get the snippet\" then opens the website page." },
       {
         type: "list",
         items: [
@@ -416,9 +416,10 @@ export const DOCS = [
           "After checkout, buyers return to the page they bought on, and only ever to this origin. That is what stops a checkout link from sending them elsewhere.",
         ],
       },
-      { type: "p", text: "The website page shows REVENUE and SALES for the last 30 days, EARNED, ALL TIME, the checkout buttons, \"Popup design\", and the WEBSITE URL, CHECKOUT LANGUAGE and PAYMENT WEBHOOK cards. A new WEBSITE URL takes effect as soon as you save it." },
+      { type: "p", text: "The website page shows REVENUE and SALES for the last 30 days, EARNED, ALL TIME, \"Popup design\" and three tabs. \"Buttons\" holds the checkout buttons. \"Settings\" has the GENERAL card (\"Website address\" and \"Fallback return page\"), PAYMENTS (Stripe status, your fee and the currencies your buttons use), CHECKOUT LANGUAGE and DANGER ZONE. \"Webhook\" has the PAYMENT WEBHOOK card. A new website address takes effect as soon as you click \"Save changes\"." },
+      { type: "p", text: "The snippet sends buyers back to the page they bought on. The \"Fallback return page\" is used when a checkout arrives without a return address, for example one your own server starts through the API. It must be a full URL on the website's address. Each button can set its own fallback, which wins over the website's." },
       { type: "h", text: "Delete a website" },
-      { type: "p", text: "At the bottom of the website page, under DANGER ZONE, click \"Delete website\" and confirm. quickpay first closes the checkouts still open on the site, then removes the website with its buttons, popup design and webhook. Its sales stay in your history." },
+      { type: "p", text: "In the \"Settings\" tab of the website page, under DANGER ZONE, click \"Delete website\" and confirm. quickpay first closes the checkouts still open on the site, then removes the website with its buttons, popup design and webhook. Its sales stay in your history." },
       {
         type: "list",
         items: [
@@ -435,7 +436,7 @@ export const DOCS = [
     title: "Checkout buttons",
     summary: "Create a button and embed it.",
     blocks: [
-      { type: "p", text: "Each button is one thing you sell. On the website page, fill \"What are you selling?\" (up to 120 characters), the price and the currency, and click \"Add button\". The price follows the same rules as Discord products: at least 2.00 (200 for JPY), at most 100000, whole numbers for JPY, and a comma works as the decimal mark." },
+      { type: "p", text: "Each button is one thing you sell. In the \"Buttons\" tab of the website page, fill \"Item\" (\"What are you selling?\", up to 120 characters), \"Price\" and \"Currency\" (it starts in the currency your buttons use most), and click \"Add button\". The price follows the same rules as Discord products: at least 2.00 (200 for JPY), at most 100000, whole numbers for JPY, and a comma works as the decimal mark." },
       { type: "p", text: "Click \"Embed\", then \"Copy\", and paste the snippet into your page where the button should appear:" },
       { type: "code", text: "<quickpay-checkout-button\n  website-id=\"web_...\"\n  checkout-button-id=\"btn_...\"\n></quickpay-checkout-button>\n<script src=\"https://quickpay.kotelek.dev/quickpay.v1.js\"></script>" },
       {
@@ -462,7 +463,7 @@ export const DOCS = [
     title: "Website language",
     summary: "The language buyers on your site read.",
     blocks: [
-      { type: "p", text: "The CHECKOUT LANGUAGE card sets the language of the buy button, the popup, the buyer notice and the embedded Stripe checkout for this website. It saves as soon as you pick a language (\"The checkout now speaks <language>.\")." },
+      { type: "p", text: "The CHECKOUT LANGUAGE card in the \"Settings\" tab sets the language of the buy button, the popup, the buyer notice and the embedded Stripe checkout for this website. Pick a language and click \"Save language\" (\"The checkout now speaks <language>.\")." },
       { type: "p", text: "A `label` you set on the button and texts you wrote in \"Popup design\" stay as written. See \"Languages and currencies\" for the list." },
     ],
   },
@@ -495,12 +496,12 @@ export const DOCS = [
     title: "Payment webhooks",
     summary: "Receive payment data on your own server.",
     blocks: [
-      { type: "p", text: "In the PAYMENT WEBHOOK card, enter your endpoint URL and save. quickpay then POSTs a signed JSON event to it when a payment completes, is refunded or is disputed. This is how your backend grants the purchase: unlock an account, hand out a key, whatever you sell." },
+      { type: "p", text: "In the \"Webhook\" tab of the website page, enter your endpoint URL in the PAYMENT WEBHOOK card and click \"Save\". quickpay then POSTs a signed JSON event to it when a payment completes, is refunded or is disputed. This is how your backend grants the purchase: unlock an account, hand out a key, whatever you sell." },
       {
         type: "list",
         items: [
           "The URL must use https and point at a public host. Private, loopback and link-local addresses are refused.",
-          "Empty the field and save to turn the webhook off (\"Webhook disabled.\").",
+          "Empty the field and save to turn the webhook off (\"Webhook turned off\").",
           "Each website has its own signing secret, starting with `whsec_`. \"Rotate\" replaces it, and the old one stops working at once.",
           "\"Send test event\" sends an event named `test` and shows your endpoint's answer.",
         ],
