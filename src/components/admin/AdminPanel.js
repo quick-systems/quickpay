@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/currencies";
-import { formatPlanAmount, isPaidPlan, planName } from "@/lib/plans";
+import { formatPlanAmount, isPaidPlan, planLabel } from "@/lib/plans";
+import AdminTable from "@/components/admin/AdminTable";
 import EmbedTester from "@/components/admin/EmbedTester";
+import PlanGrants from "@/components/admin/PlanGrants";
 import { Badge, Button } from "@/components/ui/controls";
 import { PageHeader, Section as DashSection, StatCard, StatGrid } from "@/components/dash/ui";
-import { buttonClass, labelClass, panelClass, tableHeadClass } from "@/components/ui/styles";
+import { buttonClass, labelClass } from "@/components/ui/styles";
 
 const Card = ({ label, value, sub, accent = false }) => (
   <StatCard label={label} hint={sub} tone={accent ? "accent" : "default"}>
@@ -27,30 +29,11 @@ const Empty = ({ children }) => <p className="text-sm font-medium text-white/45"
 
 const SubLabel = ({ children }) => <p className={`mb-2 ${labelClass}`}>{children}</p>;
 
-const TH = `px-5 py-3 ${tableHeadClass}`;
-
-const Table = ({ minWidth, head, children }) => (
-  <div className={`${panelClass} qp-scroll overflow-x-auto`}>
-    <table className={`w-full text-left text-sm ${minWidth}`}>
-      <thead className="border-b border-white/10 bg-white/[0.03]">
-        <tr>
-          {head.map((cell) => (
-            <th key={cell} scope="col" className={TH}>
-              {cell}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-white/5">{children}</tbody>
-    </table>
-  </div>
-);
-
 const CurrencyTable = ({ rows, empty = "Nothing yet" }) => {
   if (!rows.length) return <Empty>{empty}</Empty>;
 
   return (
-    <Table minWidth="min-w-[520px]" head={["CURRENCY", "SALES", "GROSS", "YOUR FEES"]}>
+    <AdminTable minWidth="min-w-[520px]" head={["CURRENCY", "SALES", "GROSS", "YOUR FEES"]}>
       {rows.map((row) => (
         <tr key={row.currency}>
           <td className="px-5 py-3 font-mono text-white/70">{row.currency}</td>
@@ -59,11 +42,11 @@ const CurrencyTable = ({ rows, empty = "Nothing yet" }) => {
           <td className="px-5 py-3 font-bold tabular-nums text-[#c99bff]">{formatMoney(row.fees, row.currency)}</td>
         </tr>
       ))}
-    </Table>
+    </AdminTable>
   );
 };
 
-const PlanBadge = ({ type }) => <Badge tone={isPaidPlan(type) ? "accent" : "neutral"}>{planName(type)}</Badge>;
+const PlanBadge = ({ plan, granted }) => <Badge tone={isPaidPlan(plan) ? "accent" : "neutral"}>{planLabel({ plan, granted })}</Badge>;
 
 const pln = (amount) => formatPlanAmount(Number(amount.toFixed(2)), "PLN");
 
@@ -75,7 +58,7 @@ const when = (value) =>
     minute: "2-digit",
   });
 
-export default function AdminPanel({ stats, tester, incomeAlert = null }) {
+export default function AdminPanel({ stats, tester, grants = [], incomeAlert = null }) {
   const router = useRouter();
 
   async function signOut() {
@@ -178,7 +161,7 @@ export default function AdminPanel({ stats, tester, incomeAlert = null }) {
 
         <Section title="Sellers" note="Top 20 by completed sales">
           {sellers.length ? (
-            <Table minWidth="min-w-[680px]" head={["SELLER", "PLAN", "SALES", "GROSS"]}>
+            <AdminTable minWidth="min-w-[680px]" head={["SELLER", "PLAN", "SALES", "GROSS"]}>
               {sellers.map((seller) => (
                 <tr key={seller.id}>
                   <td className="px-5 py-3">
@@ -186,7 +169,7 @@ export default function AdminPanel({ stats, tester, incomeAlert = null }) {
                     <span className="ml-2 text-xs text-white/45">{seller.email}</span>
                   </td>
                   <td className="px-5 py-3">
-                    <PlanBadge type={seller.accountType} />
+                    <PlanBadge plan={seller.plan} granted={seller.granted} />
                   </td>
                   <td className="px-5 py-3 tabular-nums text-white/60">{seller.count}</td>
                   <td className="px-5 py-3 tabular-nums text-white/60">
@@ -194,7 +177,7 @@ export default function AdminPanel({ stats, tester, incomeAlert = null }) {
                   </td>
                 </tr>
               ))}
-            </Table>
+            </AdminTable>
           ) : (
             <Empty>No sales yet</Empty>
           )}
@@ -211,6 +194,13 @@ export default function AdminPanel({ stats, tester, incomeAlert = null }) {
           </StatGrid>
         </Section>
 
+        <Section
+          title="Granted plans"
+          note={`${users.granted} ${users.granted === 1 ? "seller has" : "sellers have"} a higher plan from a grant. Stripe never changes grants`}
+        >
+          <PlanGrants grants={grants} signedIn={tester?.signedIn ?? false} />
+        </Section>
+
         <Section title="What exists">
           <StatGrid columns={5} label="What exists">
             <Card label="DISCORD SERVERS" value={inventory.guilds} />
@@ -223,7 +213,7 @@ export default function AdminPanel({ stats, tester, incomeAlert = null }) {
 
         <Section title="Recent sales" note="Last 15, newest first">
           {sales.recent.length ? (
-            <Table minWidth="min-w-[760px]" head={["WHEN", "ITEM", "SELLER", "AMOUNT", "STATUS"]}>
+            <AdminTable minWidth="min-w-[760px]" head={["WHEN", "ITEM", "SELLER", "AMOUNT", "STATUS"]}>
               {sales.recent.map((sale) => (
                 <tr key={sale.id}>
                   <td className="px-5 py-3 font-mono text-xs text-white/45">{when(sale.createdAt)}</td>
@@ -241,25 +231,25 @@ export default function AdminPanel({ stats, tester, incomeAlert = null }) {
                   </td>
                 </tr>
               ))}
-            </Table>
+            </AdminTable>
           ) : (
             <Empty>No sales yet</Empty>
           )}
         </Section>
 
         <Section title="Newest accounts" note="Last 10">
-          <Table minWidth="min-w-[520px]" head={["JOINED", "NAME", "EMAIL", "PLAN"]}>
+          <AdminTable minWidth="min-w-[520px]" head={["JOINED", "NAME", "EMAIL", "PLAN"]}>
             {users.recent.map((user) => (
               <tr key={user.id}>
                 <td className="px-5 py-3 font-mono text-xs text-white/45">{when(user.createdAt)}</td>
                 <td className="px-5 py-3 text-white">{user.name || "Unnamed"}</td>
                 <td className="px-5 py-3 text-xs text-white/45">{user.email}</td>
                 <td className="px-5 py-3">
-                  <PlanBadge type={user.accountType} />
+                  <PlanBadge plan={user.plan} granted={user.granted} />
                 </td>
               </tr>
             ))}
-          </Table>
+          </AdminTable>
         </Section>
 
         <Section title="Test website checkout" note="Your own websites only. Stops before payment">
@@ -267,8 +257,8 @@ export default function AdminPanel({ stats, tester, incomeAlert = null }) {
         </Section>
 
         <p className="text-xs font-medium text-white/40">
-          Read only, apart from the checkout test above, which is rate limited and written to the admin audit log. Refunds, payouts and
-          account changes happen in Stripe or the database.
+          Read only, apart from granted plans and the checkout test, which are written to the admin audit log. Refunds, payouts and
+          subscriptions happen in Stripe.
         </p>
       </main>
     </div>

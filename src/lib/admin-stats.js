@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { fromMinorUnits } from "@/lib/currencies";
-import { isPaidPlan, planCatalog, planOf } from "@/lib/plans";
+import { PLAN_FIELDS, isPaidPlan, planCatalog, planOf, planStatus } from "@/lib/plans";
 
 const DAY = 24 * 60 * 60 * 1000;
 const since = (days) => new Date(Date.now() - days * DAY);
@@ -20,11 +20,17 @@ const plainSale = (sale) => ({
     : null,
 });
 
+/** The plan a seller has now, and whether a grant is what gives it. */
+const planView = (user) => {
+  const status = planStatus(user);
+  return { plan: status.plan, granted: status.granted };
+};
+
 const plainUser = (user) => ({
   id: user.id,
   name: user.name,
   email: user.email,
-  accountType: user.accountType,
+  ...planView(user),
   createdAt: user.createdAt.toISOString(),
 });
 
@@ -58,7 +64,7 @@ export async function getAdminStats() {
           createdAt: true,
           itemName: true,
           customerEmail: true,
-          seller: { select: { id: true, name: true, email: true, accountType: true } },
+          seller: { select: { id: true, name: true, email: true, ...PLAN_FIELDS } },
         },
         orderBy: { createdAt: "desc" },
       }),
@@ -67,7 +73,7 @@ export async function getAdminStats() {
           id: true,
           name: true,
           email: true,
-          accountType: true,
+          ...PLAN_FIELDS,
           stripeAccountId: true,
           stripeSubscriptionId: true,
           feePercentOverride: true,
@@ -80,7 +86,7 @@ export async function getAdminStats() {
       prisma.checkoutButton.count(),
       prisma.discountCode.count(),
       prisma.user.findMany({
-        select: { id: true, name: true, email: true, accountType: true, createdAt: true },
+        select: { id: true, name: true, email: true, ...PLAN_FIELDS, createdAt: true },
         orderBy: { createdAt: "desc" },
         take: 10,
       }),
@@ -102,7 +108,7 @@ export async function getAdminStats() {
       id: key,
       name: sale.seller?.name ?? null,
       email: sale.seller?.email ?? "unknown",
-      accountType: sale.seller?.accountType ?? "BASIC",
+      ...planView(sale.seller),
       count: 0,
       fees: 0,
       byCurrency: new Map(),
@@ -124,9 +130,10 @@ export async function getAdminStats() {
     .sort((a, b) => b.count - a.count);
 
   const plans = planCatalog();
-  const paidUsers = users.filter((u) => isPaidPlan(u));
-  const proCount = users.filter((u) => planOf(u) === "PRO").length;
-  const networkCount = users.filter((u) => planOf(u) === "NETWORK").length;
+  // Subscriptions only: a granted plan brings in nothing.
+  const paidUsers = users.filter((u) => isPaidPlan(u.accountType));
+  const proCount = users.filter((u) => planOf(u.accountType) === "PRO").length;
+  const networkCount = users.filter((u) => planOf(u.accountType) === "NETWORK").length;
   const connected = users.filter((u) => u.stripeAccountId);
 
   return {
@@ -173,6 +180,7 @@ export async function getAdminStats() {
       /** Signed up but never connected Stripe, so they cannot sell anything. */
       neverConnected: users.length - connected.length,
       withFeeOverride: users.filter((u) => u.feePercentOverride != null).length,
+      granted: users.filter((u) => planStatus(u).granted).length,
       new30: users.filter((u) => u.createdAt >= since(30)).length,
       new7: users.filter((u) => u.createdAt >= since(7)).length,
       recent: recentUsers.map(plainUser),

@@ -7,6 +7,7 @@ import AdminPanel from "@/components/admin/AdminPanel";
 import { isAdmin, isAdminConfigured } from "@/lib/admin-auth";
 import { getAdminStats } from "@/lib/admin-stats";
 import { ownWebsites } from "@/lib/embed-test";
+import { listPlanGrants } from "@/lib/plan-grants";
 import { getSession } from "@/lib/session";
 
 // Admin figures must always be live.
@@ -29,11 +30,12 @@ export default async function AdminPage() {
 
   if (!(await isAdmin())) return <AdminLogin />;
 
-  const [stats, tester] = await Promise.all([getAdminStats(), embedTester()]);
+  const [stats, tester, grants] = await Promise.all([getAdminStats(), embedTester(), listPlanGrants()]);
   return (
     <AdminPanel
       stats={stats}
       tester={tester}
+      grants={grants}
       incomeAlert={
         <Suspense fallback={null}>
           <IncomeAlert />
