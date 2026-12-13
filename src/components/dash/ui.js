@@ -99,7 +99,7 @@ export function TrendPill({ trend, invert = false, period = "vs previous 30 days
 }
 
 export function StatCard({ label, children, hint, trend, invertTrend = false, tone = "default", footer }) {
-  const valueTone = tone === "warning" ? "text-amber-300" : tone === "muted" ? "text-white/60" : "text-white";
+  const valueTone = { warning: "text-amber-300", muted: "text-white/60", accent: "text-[#c99bff]" }[tone] ?? "text-white";
   return (
     <div className={`flex min-w-0 flex-col gap-2 ${surfaceClass} px-5 py-5 sm:px-6`}>
       <p className={labelClass}>{label}</p>
@@ -112,7 +112,14 @@ export function StatCard({ label, children, hint, trend, invertTrend = false, to
 }
 
 export function StatGrid({ children, columns = 4, label }) {
-  const cols = { 2: "grid-cols-1 sm:grid-cols-2", 3: "grid-cols-1 sm:grid-cols-3", 4: "grid-cols-2 lg:grid-cols-4" }[columns] ?? "grid-cols-1 sm:grid-cols-2";
+  const cols =
+    {
+      2: "grid-cols-1 sm:grid-cols-2",
+      3: "grid-cols-1 sm:grid-cols-3",
+      4: "grid-cols-2 lg:grid-cols-4",
+      5: "grid-cols-2 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-5",
+      6: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6",
+    }[columns] ?? "grid-cols-1 sm:grid-cols-2";
   return (
     <section
       aria-label={label}
