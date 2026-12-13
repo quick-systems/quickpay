@@ -80,6 +80,10 @@ model User {
   deleteToken     String?
   // Overrides the plan's default cut for this seller, when agreed separately.
   feePercentOverride Decimal? @db.Decimal(5, 2)
+  // A plan an admin gives without a subscription, optionally until a date. The higher of this and accountType applies.
+  grantedPlan      AccountType?
+  grantedPlanUntil DateTime?
+  grantedPlanNote  String?
 
   discordUsername String?
 
