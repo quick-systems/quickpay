@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { inputClass, Spinner } from "@/components/ui/controls";
+import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
 
 const MAX_QUERY = 100;
 const DEBOUNCE_MS = 300;
@@ -18,16 +19,14 @@ const SOURCES = [
 
 function Segment({ label, options, value, onChange }) {
   return (
-    <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-white/10 bg-white/5 p-1" role="group" aria-label={label}>
+    <div className={`${segmentGroupClass} overflow-x-auto`} role="group" aria-label={label}>
       {options.map((option) => (
         <button
           key={option.key}
           type="button"
           aria-pressed={value === option.key}
           onClick={() => onChange(option.key)}
-          className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/50 ${
-            value === option.key ? "bg-white/10 text-white" : "text-white/45 hover:text-white"
-          }`}
+          className={`${segmentClass(value === option.key)} whitespace-nowrap`}
         >
           {option.label}
           {option.count > 0 && (

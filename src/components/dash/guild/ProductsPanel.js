@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { Badge, Button, EmptyState, Notice } from "@/components/ui/controls";
+import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import { formatMoney } from "@/lib/currencies";
@@ -101,7 +102,7 @@ export default function ProductsPanel({ guildId, guildName, products, roles, rol
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1 rounded-xl border border-white/10 bg-white/5 p-1" role="group" aria-label="Filter products">
+        <div className={segmentGroupClass} role="group" aria-label="Filter products">
           {[
             ["all", "All"],
             ["active", "On sale"],
@@ -112,9 +113,7 @@ export default function ProductsPanel({ guildId, guildName, products, roles, rol
               type="button"
               aria-pressed={filter === key}
               onClick={() => setFilter(key)}
-              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-colors duration-200 ${
-                filter === key ? "bg-white/10 text-white" : "text-white/45 hover:text-white"
-              }`}
+              className={segmentClass(filter === key)}
             >
               {label}
             </button>

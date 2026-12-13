@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import ColorPicker from "@/components/ui/ColorPicker";
 import { Switch } from "@/components/ui/controls";
+import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { DiscordMessage } from "@/components/personalise/DiscordPreview";
 import {
   Choice,
@@ -184,7 +185,7 @@ function Editor({ guildId, initial }) {
         </div>
 
         <div className="flex flex-col gap-3 xl:sticky xl:top-24">
-          <div role="tablist" aria-label="Message to preview" className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+          <div role="tablist" aria-label="Message to preview" className={`${segmentGroupClass} flex-wrap`}>
             {SAMPLES.map((item) => (
               <button
                 key={item.key}
@@ -192,9 +193,7 @@ function Editor({ guildId, initial }) {
                 role="tab"
                 aria-selected={item.key === sample}
                 onClick={() => setSample(item.key)}
-                className={`cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 ${
-                  item.key === sample ? "bg-white/10 text-white" : "text-white/50 hover:text-white"
-                }`}
+                className={segmentClass(item.key === sample)}
               >
                 {item.label}
               </button>

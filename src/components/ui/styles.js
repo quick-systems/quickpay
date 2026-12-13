@@ -31,6 +31,16 @@ export function buttonClass(variant = "secondary", size = "md") {
 export const inputClass =
   "w-full min-w-0 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 hover:border-white/20 focus:border-[#b66dff]/60 focus:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-[#b66dff]/25 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-red-500/50";
 
+export const tableHeadClass = "font-mono text-[10px] font-medium tracking-[0.2em] text-white/45";
+
+export const segmentGroupClass = "flex max-w-full gap-1 rounded-xl border border-white/10 bg-white/5 p-1";
+
+export function segmentClass(active) {
+  return `flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 disabled:cursor-not-allowed disabled:opacity-50 ${
+    active ? "bg-white/10 text-white" : "text-white/45 hover:text-white"
+  }`;
+}
+
 export const textLinkClass =
   "rounded font-bold text-[#c99bff] underline decoration-[#b66dff]/30 underline-offset-4 outline-none transition-colors duration-200 hover:text-white hover:decoration-white/40 focus-visible:ring-2 focus-visible:ring-[#b66dff]/50";
 

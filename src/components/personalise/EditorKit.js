@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useReducer, useState } from "react";
 
 import { Button, Spinner } from "@/components/ui/controls";
+import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { createHistory, editHistory, getPath, isDirty, markSaved, redoHistory, replaceHistory, undoHistory } from "@/lib/editor-history";
 
 function reducer(state, action) {
@@ -162,7 +163,7 @@ export function Choice({ label, value, options, onChange, defaultValue, hint }) 
         </span>
         <ResetField label={label} visible={defaultValue !== undefined && value !== defaultValue} onReset={() => onChange(defaultValue)} />
       </div>
-      <div role="radiogroup" aria-labelledby={id} className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+      <div role="radiogroup" aria-labelledby={id} className={`${segmentGroupClass} flex-wrap`}>
         {options.map((option) => {
           const item = typeof option === "object" ? option : { value: option, label: String(option) };
           const active = item.value === value;
@@ -173,9 +174,7 @@ export function Choice({ label, value, options, onChange, defaultValue, hint }) 
               role="radio"
               aria-checked={active}
               onClick={() => onChange(item.value)}
-              className={`min-w-0 flex-1 cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-bold capitalize outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 ${
-                active ? "bg-[#611aa8] text-white" : "text-white/55 hover:bg-white/5 hover:text-white"
-              }`}
+              className={`${segmentClass(active)} min-w-0 flex-1 capitalize`}
             >
               {item.label.replace(/_/g, " ")}
             </button>
@@ -325,7 +324,7 @@ export function VariantsPanel({ variants, onSave, onApply, onDelete, busy, max }
 
 export function DeviceToggle({ device, onChange }) {
   return (
-    <div role="radiogroup" aria-label="Preview size" className="flex rounded-xl border border-white/10 bg-white/[0.03] p-1">
+    <div role="radiogroup" aria-label="Preview size" className={segmentGroupClass}>
       {[
         ["desktop", "Desktop"],
         ["mobile", "Mobile"],
@@ -336,9 +335,7 @@ export function DeviceToggle({ device, onChange }) {
           role="radio"
           aria-checked={device === value}
           onClick={() => onChange(value)}
-          className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 ${
-            device === value ? "bg-white/10 text-white" : "text-white/50 hover:text-white"
-          }`}
+          className={segmentClass(device === value)}
         >
           {label}
         </button>

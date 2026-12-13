@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
+
 const CHOICES = {
   bg: [
     ["light", "Light page"],
@@ -15,7 +17,7 @@ const CHOICES = {
 
 function Toggle({ label, value, options, onChange }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-lg border border-white/10 bg-white/[0.03] p-0.5">
+    <div role="radiogroup" aria-label={label} className={segmentGroupClass}>
       {options.map(([key, name]) => (
         <button
           key={key}
@@ -23,9 +25,7 @@ function Toggle({ label, value, options, onChange }) {
           role="radio"
           aria-checked={value === key}
           onClick={() => onChange(key)}
-          className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-bold outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 ${
-            value === key ? "bg-white/10 text-white" : "text-white/45 hover:text-white"
-          }`}
+          className={segmentClass(value === key)}
         >
           {name}
         </button>

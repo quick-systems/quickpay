@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 
 import Modal from "@/components/ui/Modal";
 import { Button, Field, Notice, Switch, inputClass } from "@/components/ui/controls";
+import { segmentClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import { CURRENCIES, MIN_CHARGE_MINOR, ZERO_DECIMAL, fromMinorUnits, toMinorUnits } from "@/lib/currencies";
@@ -190,9 +191,7 @@ function Segmented({ label, options, value, onChange, disabled }) {
             disabled={disabled}
             onClick={() => onChange(key)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 disabled:cursor-not-allowed ${
-              selected ? "bg-white/10 text-white" : "text-white/45 hover:text-white"
-            }`}
+            className={segmentClass(selected)}
           >
             {text}
           </button>

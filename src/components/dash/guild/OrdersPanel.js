@@ -6,6 +6,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 
 import Modal from "@/components/ui/Modal";
 import { Badge, Button, EmptyState, inputClass } from "@/components/ui/controls";
+import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import { formatMoney } from "@/lib/currencies";
@@ -451,16 +452,14 @@ export default function OrdersPanel({ orders }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="qp-scroll max-w-full overflow-x-auto">
-          <div className="flex w-max gap-1 rounded-xl border border-white/10 bg-white/5 p-1" role="group" aria-label="Filter orders">
+          <div className={`${segmentGroupClass} w-max`} role="group" aria-label="Filter orders">
             {FILTERS.map((item) => (
               <button
                 key={item.key}
                 type="button"
                 aria-pressed={filter === item.key}
                 onClick={() => setFilter(item.key)}
-                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/50 ${
-                  filter === item.key ? "bg-white/10 text-white" : "text-white/45 hover:text-white"
-                }`}
+                className={`${segmentClass(filter === item.key)} whitespace-nowrap`}
               >
                 {item.label}
                 <span
