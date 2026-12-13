@@ -222,7 +222,7 @@ export default function DocsShell({ docs, accent = "#b66dff", name = "docs", hom
             {navOpen ? "Close" : "Menu"}
           </button>
 
-          <Link href={homeHref} className={`${buttonClass("secondary")} hidden lg:inline-flex`}>
+          <Link href={homeHref} className={`${buttonClass("secondary")} max-lg:hidden`}>
             Back to site
           </Link>
         </div>
