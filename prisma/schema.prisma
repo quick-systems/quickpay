@@ -117,6 +117,11 @@ model User {
   adminRoles AdminRole[]
 
   themeDeletionRequests ThemeDeletionRequest[] @relation("ThemeDeletionRequester")
+
+  // Days a referral link keeps attributing a buyer's later purchase.
+  affiliateCookieDays Int @default(30)
+  affiliates          Affiliate[] @relation("AffiliateSeller")
+  affiliateOf         Affiliate[] @relation("AffiliateUser")
   @@index([discordUsername])
   @@map("users")
 
@@ -444,6 +449,10 @@ model Sale {
   refundedAt DateTime?
   createdAt  DateTime @default(now())
 
+  discountCodeId String?
+  discountCode   String?
+  discountAmount Decimal? @db.Decimal(12, 2)
+
   disputeId       String?
   disputeStatus   String?
   disputeReason   String?
@@ -455,11 +464,12 @@ model Sale {
   roleSubscriptionId String?
   invoiceId          String? @unique
 
-  seller           User              @relation(fields: [sellerId], references: [id], onDelete: Cascade)
-  website          Website?          @relation(fields: [websiteId], references: [id], onDelete: SetNull)
-  guild            Guild?            @relation(fields: [guildId], references: [id], onDelete: SetNull)
-  roleSubscription RoleSubscription? @relation(fields: [roleSubscriptionId], references: [id], onDelete: SetNull)
+  seller           User               @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  website          Website?           @relation(fields: [websiteId], references: [id], onDelete: SetNull)
+  guild            Guild?             @relation(fields: [guildId], references: [id], onDelete: SetNull)
+  roleSubscription RoleSubscription?  @relation(fields: [roleSubscriptionId], references: [id], onDelete: SetNull)
   disputes         SaleDispute[]
+  referral         AffiliateReferral?
 
   @@index([sellerId])
   @@index([createdAt])
@@ -534,6 +544,8 @@ model Website {
   name     String?
   redirectUrl String?
   locale      String @default("en")
+  // No site of its own: sells through product pages only, under a placeholder domain.
+  linkOnly    Boolean @default(false)
 
   webhookUrl    String?
   webhookSecret String?
@@ -549,9 +561,10 @@ model Website {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  owner   User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  buttons CheckoutButton[]
-  sales   Sale[]
+  owner         User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  buttons       CheckoutButton[]
+  sales         Sale[]
+  discountCodes DiscountCode[]
 
   @@index([ownerId])
   @@map("websites")
@@ -566,6 +579,12 @@ model CheckoutButton {
   currency  Currency @default(PLN)
 
   redirectUrl String?
+
+  // Public product page at /p/<pageSlug>.
+  pageEnabled Boolean @default(false)
+  pageSlug    String? @unique
+  description String?
+  imageUrl    String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -712,19 +731,114 @@ model RoleSubscription {
 
 model DiscountCode {
   id         String   @id @default(dbgenerated("('code_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
-  guildId    String
+  // Exactly one of guildId (Discord) or websiteId (website buttons and product pages).
+  guildId    String?
+  websiteId  String?
   code       String
   percentOff Int
+  // "percent" or "amount"; amount codes take amountOff in currency.
+  kind       String   @default("percent")
+  amountOff  Decimal? @db.Decimal(12, 2)
+  currency   Currency?
+  expiresAt  DateTime?
+  // Empty means every product of the guild or website.
+  productIds String[] @default([])
   maxUses    Int?
   usedCount  Int      @default(0)
   active     Boolean  @default(true)
   createdAt  DateTime @default(now())
 
-  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  guild       Guild?               @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  website     Website?             @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  redemptions DiscountRedemption[]
 
   @@unique([guildId, code])
+  @@unique([websiteId, code])
   @@index([guildId])
   @@map("discount_codes")
+  @@schema("quicksystems")
+}
+
+// A website checkout holding one use of a limited code until it is paid or expires.
+model DiscountRedemption {
+  id             String   @id @default(dbgenerated("('dred_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  discountCodeId String
+  sessionId      String   @unique
+  status         String   @default("held")
+  expiresAt      DateTime
+  saleId         String?
+  createdAt      DateTime @default(now())
+
+  discountCode DiscountCode @relation(fields: [discountCodeId], references: [id], onDelete: Cascade)
+
+  @@index([discountCodeId, status])
+  @@map("discount_redemptions")
+  @@schema("quicksystems")
+}
+
+model Affiliate {
+  id                String    @id @default(dbgenerated("('aff_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  sellerId          String
+  name              String
+  email             String?
+  userId            String?
+  code              String
+  commissionPercent Decimal   @db.Decimal(5, 2)
+  active            Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  seller    User                @relation("AffiliateSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  user      User?               @relation("AffiliateUser", fields: [userId], references: [id], onDelete: SetNull)
+  referrals AffiliateReferral[]
+  payouts   AffiliatePayout[]
+
+  @@unique([sellerId, code])
+  @@index([userId])
+  @@index([email])
+  @@map("affiliates")
+  @@schema("quicksystems")
+}
+
+// One attributed sale. Commission is worked out from these amounts, so refunds lower it.
+model AffiliateReferral {
+  id                String    @id @default(dbgenerated("('aref_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  affiliateId       String
+  sellerId          String
+  saleId            String    @unique
+  source            String
+  commissionPercent Decimal   @db.Decimal(5, 2)
+  currency          Currency
+  amountMinor       Int
+  refundedMinor     Int       @default(0)
+  reversed          Boolean   @default(false)
+  paidMinor         Int?
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+
+  affiliate Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  sale      Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId, createdAt])
+  @@index([sellerId, createdAt])
+  @@map("affiliate_referrals")
+  @@schema("quicksystems")
+}
+
+// A payment the seller made to an affiliate outside quickpay and recorded here.
+model AffiliatePayout {
+  id          String   @id @default(dbgenerated("('apay_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  affiliateId String
+  sellerId    String
+  currency    Currency
+  amountMinor Int
+  note        String?
+  createdAt   DateTime @default(now())
+
+  affiliate Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId, createdAt])
+  @@map("affiliate_payouts")
   @@schema("quicksystems")
 }
 
