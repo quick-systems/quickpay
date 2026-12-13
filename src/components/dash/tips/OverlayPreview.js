@@ -39,9 +39,6 @@ export default function OverlayPreview({ src, width, height, title }) {
           style={{ transform: `scale(${scale})`, colorScheme: "normal", background: "transparent" }}
         />
       )}
-      <span className="absolute right-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 font-mono text-[10px] tracking-[0.15em] text-white/60">
-        {width}×{height}
-      </span>
     </div>
   );
 }
