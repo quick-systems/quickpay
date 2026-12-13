@@ -27,6 +27,7 @@ test("plan checkouts collect the billing address with an optional company name a
 
 test("Pro invoices and credit notes become plain rows with only Stripe hosted links", async () => {
   const stripe = {
+    customers: { retrieve: async (id) => ({ id, metadata: {} }) },
     invoices: { list: async () => ({ data: [
       { id: "in_1", number: "QP-0001", status: "paid", created: 1765584000, total: 499, currency: "usd", lines: { data: [{ description: "quickpay Pro" }] }, hosted_invoice_url: "https://invoice.stripe.com/i/in_1", invoice_pdf: "https://pay.stripe.com/invoice/in_1/pdf" },
       { id: "in_2", status: "draft", created: 1765584000, total: 499, currency: "usd" },
@@ -49,6 +50,7 @@ test("the invoices route lists the signed in seller's documents, and nothing wit
     "@/lib/prisma": { prisma: { user: { findUnique: async () => user } } },
     "@/lib/api": api,
     "@/lib/stripe": { isStripeConfigured: () => true, getStripe: () => ({
+      customers: { retrieve: async (id) => ({ id, metadata: { quicksystems_fee_customer: "cus_fees_2" } }) },
       invoices: { list: async (params) => { listed.push(params.customer); return { data: [] }; } },
       creditNotes: { list: async () => ({ data: [] }) },
     }) },
@@ -57,7 +59,43 @@ test("the invoices route lists the signed in seller's documents, and nothing wit
   assert.deepEqual(await none.json(), { error: false, customer: false, invoices: [], creditNotes: [] });
   const some = await (await route({ stripeCustomerId: "cus_2", deletedAt: null })).GET();
   assert.equal((await some.json()).customer, true);
-  assert.deepEqual(listed, ["cus_2"]);
+  assert.deepEqual(listed, ["cus_2", "cus_fees_2"]);
+});
+
+test("billing history merges the billing customer's and the fee customer's documents, newest first, within the limit", async () => {
+  const invoice = (id, customer, created, extra = {}) => ({ id, customer, number: id.toUpperCase(), status: "paid", created, total: 100, currency: "pln", ...extra });
+  const rows = {
+    invoices: [
+      invoice("in_plan3", "cus_1", 1767225600),
+      invoice("in_fee2", "cus_fees", 1764662400, { description: "Platform fees, November 2026", metadata: { quicksystems_kind: "platform_fees" } }),
+      invoice("in_plan2", "cus_1", 1764547200),
+      invoice("in_fee1", "cus_fees", 1762070400, { description: "Platform fees, October 2026", metadata: { quicksystems_kind: "platform_fees" } }),
+      invoice("in_plan1", "cus_1", 1761955200),
+    ],
+    notes: [
+      { id: "cn_fee", customer: "cus_fees", status: "issued", invoice: "in_fee1", created: 1765000000, total: 50, currency: "pln" },
+      { id: "cn_plan", customer: "cus_1", status: "issued", invoice: "in_plan2", created: 1764600000, total: 100, currency: "pln" },
+    ],
+  };
+  const calls = [];
+  const newest = (list, params) => (calls.push([list, params.customer, params.limit]), { data: rows[list].filter((row) => row.customer === params.customer).slice(0, params.limit) });
+  const stripe = (metadata) => ({
+    customers: { retrieve: async (id) => ({ id, metadata }) },
+    invoices: { list: async (params) => newest("invoices", params) },
+    creditNotes: { list: async (params) => newest("notes", params) },
+  });
+
+  const merged = plain(await docs.billingDocuments(stripe({ quicksystems_fee_customer: "cus_fees" }), "cus_1", { limit: 3 }));
+  assert.deepEqual(merged.invoices.map((row) => [row.id, row.kind]), [["in_plan3", "plan"], ["in_fee2", "platform_fees"], ["in_plan2", "plan"]]);
+  assert.deepEqual(merged.creditNotes.map((row) => [row.id, row.invoice]), [["cn_fee", "IN_FEE1"], ["cn_plan", "IN_PLAN2"]]);
+  assert.deepEqual(calls.map(([list, customer, limit]) => `${list}:${customer}:${limit}`).sort(), ["invoices:cus_1:3", "invoices:cus_fees:3", "notes:cus_1:3", "notes:cus_fees:3"]);
+
+  calls.length = 0;
+  const plan = plain(await docs.billingDocuments(stripe({}), "cus_1"));
+  assert.deepEqual(plan.invoices.map((row) => row.id), ["in_plan3", "in_plan2", "in_plan1"]);
+  assert.deepEqual(calls.map(([, customer]) => customer), ["cus_1", "cus_1"]);
+  assert.equal(docs.feeCustomerOf({ id: "cus_1", deleted: true }), null);
+  assert.equal(docs.feeCustomerOf({ id: "cus_1", metadata: { quicksystems_fee_customer: "cus_1" } }), null);
 });
 
 test("the buyer invoice setting is read and saved on the seller's own connected account", async () => {

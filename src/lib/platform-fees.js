@@ -1,9 +1,11 @@
-import { PLATFORM_FEES_KIND } from "@/lib/billing-documents";
-import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
+import { FEE_CUSTOMER_KEY, PLATFORM_FEES_KIND, feeCustomerOf } from "@/lib/billing-documents";
+import { issuerFooter } from "@/lib/issuer";
 
 // Monthly documents for the platform fees a seller already paid as Stripe application fees.
 // Each is a Stripe invoice on the platform account, one per seller, month and currency
 // (a Stripe invoice holds one currency), marked paid out of band so no money moves.
+// They go on a fee customer per seller, never on the billing customer that holds the plan:
+// Stripe applies a customer's credit balance to the next invoice it finalises.
 export const FEE_TIME_ZONE = "Europe/Warsaw";
 const APP_LABEL = { quickshop: "quickshop", quickpay: "quickpay", other: "quickpay and quickshop" };
 const APP_ORDER = ["quickshop", "quickpay", "other"];
@@ -129,6 +131,80 @@ async function billingCustomer(stripe, prisma, user) {
   return current?.stripeCustomerId || null;
 }
 
+const BILLING_CUSTOMER_KEY = "quicksystems_billing_customer";
+const TEXT_FIELDS = ["name", "business_name", "individual_name", "email", "phone"];
+const ADDRESS_FIELDS = ["line1", "line2", "city", "state", "postal_code", "country"];
+
+function detailChanges(feeCustomer, billing, footer) {
+  const changes = {};
+  for (const field of TEXT_FIELDS) {
+    if ((feeCustomer[field] || null) !== (billing[field] || null)) changes[field] = billing[field] || "";
+  }
+  if (ADDRESS_FIELDS.some((field) => (feeCustomer.address?.[field] || null) !== (billing.address?.[field] || null))) {
+    changes.address = billing.address ? Object.fromEntries(ADDRESS_FIELDS.map((field) => [field, billing.address[field] || ""])) : "";
+  }
+  const locales = billing.preferred_locales ?? [];
+  if ((feeCustomer.preferred_locales ?? []).join() !== locales.join()) changes.preferred_locales = locales.length ? locales : "";
+  if (feeCustomer.invoice_settings?.footer !== footer) changes.invoice_settings = { footer };
+  return changes;
+}
+
+const taxKey = (taxId) => `${taxId.type}:${taxId.value}`;
+
+async function syncTaxIds(stripe, billingId, feeId) {
+  const [source, target] = await Promise.all([
+    stripe.customers.listTaxIds(billingId, { limit: 100 }),
+    stripe.customers.listTaxIds(feeId, { limit: 100 }),
+  ]);
+  const wanted = new Map((source?.data ?? []).map((taxId) => [taxKey(taxId), taxId]));
+  const held = new Set();
+  for (const taxId of target?.data ?? []) {
+    if (wanted.has(taxKey(taxId))) held.add(taxKey(taxId));
+    else await stripe.customers.deleteTaxId(feeId, taxId.id);
+  }
+  for (const [key, taxId] of wanted) {
+    if (held.has(key)) continue;
+    await stripe.customers.createTaxId(
+      feeId,
+      { type: taxId.type, value: taxId.value },
+      { idempotencyKey: `platform-fees-tax-id:${feeId}:${taxId.id}` }
+    );
+  }
+}
+
+async function retrieveCustomer(stripe, id) {
+  try {
+    return await stripe.customers.retrieve(id);
+  } catch (error) {
+    if (error?.code === "resource_missing") return null;
+    throw error;
+  }
+}
+
+/** The seller's fee customer, created on first use and given the billing customer's details on every run. */
+async function feeCustomer(stripe, prisma, user, env, log) {
+  const billingId = await billingCustomer(stripe, prisma, user);
+  if (!billingId) return null;
+  const billing = await stripe.customers.retrieve(billingId);
+  if (!billing || billing.deleted) {
+    log.warn?.(`billing customer ${billingId} of ${user.id} is deleted; no platform fee document issued`);
+    return null;
+  }
+  const stored = feeCustomerOf(billing);
+  let customer = stored ? await retrieveCustomer(stripe, stored) : null;
+  if (!customer || customer.deleted) {
+    customer = await stripe.customers.create(
+      { description: "Platform fee documents", metadata: { userId: user.id, [BILLING_CUSTOMER_KEY]: billing.id } },
+      { idempotencyKey: `platform-fees-customer:${billing.id}${stored ? `:${stored}` : ""}` }
+    );
+    await stripe.customers.update(billing.id, { metadata: { [FEE_CUSTOMER_KEY]: customer.id } });
+  }
+  const changes = detailChanges(customer, billing, issuerFooter(env));
+  if (Object.keys(changes).length) await stripe.customers.update(customer.id, changes);
+  await syncTaxIds(stripe, billing.id, customer.id);
+  return customer.id;
+}
+
 const matches = (invoice, period, currency) =>
   invoice?.metadata?.quicksystems_kind === PLATFORM_FEES_KIND &&
   invoice.metadata?.quicksystems_fee_period === period &&
@@ -205,7 +281,7 @@ export async function issueFeeDocuments({ stripe, prisma, now = new Date(), budg
   const byAccount = new Map(users.map((user) => [user.stripeAccountId, user]));
 
   const result = { period: month.period, documents: documents.length, issued: 0, skipped: 0, failed: 0, complete: true };
-  const footers = new Set();
+  const customers = new Map();
   for (const document of documents) {
     if (Date.now() - started > budgetMs) {
       result.complete = false;
@@ -218,14 +294,11 @@ export async function issueFeeDocuments({ stripe, prisma, now = new Date(), budg
       continue;
     }
     try {
-      const customer = await billingCustomer(stripe, prisma, user);
+      if (!customers.has(user.id)) customers.set(user.id, await feeCustomer(stripe, prisma, user, env, log));
+      const customer = customers.get(user.id);
       if (!customer) {
         result.skipped += 1;
         continue;
-      }
-      if (!footers.has(customer)) {
-        await ensureIssuerFooter(stripe, customer, env);
-        footers.add(customer);
       }
       const invoice = await issueDocument(stripe, { customer, userId: user.id, month, document, env });
       if (invoice.status === "paid") result.issued += 1;

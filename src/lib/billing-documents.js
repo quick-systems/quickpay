@@ -12,6 +12,14 @@ const idOf = (value) => (typeof value === "string" ? value : value?.id ?? null);
 // Metadata on the monthly platform fee documents the platform issues to sellers.
 export const PLATFORM_FEES_KIND = "platform_fees";
 export const documentKind = (invoice) => (invoice?.metadata?.quicksystems_kind === PLATFORM_FEES_KIND ? PLATFORM_FEES_KIND : "plan");
+// They live on a separate Stripe customer per seller, linked from the billing customer's metadata,
+// so a credit balance on the billing customer is never applied to them.
+export const FEE_CUSTOMER_KEY = "quicksystems_fee_customer";
+
+export function feeCustomerOf(customer) {
+  const id = customer && !customer.deleted ? customer.metadata?.[FEE_CUSTOMER_KEY] : null;
+  return typeof id === "string" && id.startsWith("cus_") && id !== customer.id ? id : null;
+}
 
 export function buyerInvoicesOn(account) {
   return account?.metadata?.[BUYER_INVOICES_KEY] === "on";
@@ -104,16 +112,28 @@ export function creditNoteView(note, numbers = new Map()) {
   };
 }
 
-export async function billingDocuments(stripe, customer, { limit = 24 } = {}) {
-  if (!customer) return { invoices: [], creditNotes: [] };
+async function customerDocuments(stripe, customer, limit) {
   const [invoices, notes] = await Promise.all([
     stripe.invoices.list({ customer, limit }),
     stripe.creditNotes.list({ customer, limit }),
   ]);
-  const numbers = new Map((invoices?.data ?? []).map((invoice) => [invoice.id, invoice.number ?? null]));
+  return { invoices: invoices?.data ?? [], notes: notes?.data ?? [] };
+}
+
+const newestFirst = (a, b) => Number(b.created ?? 0) - Number(a.created ?? 0);
+
+// The billing customer's plan invoices and the fee customer's fee documents, merged newest first.
+export async function billingDocuments(stripe, customer, { limit = 24 } = {}) {
+  if (!customer) return { invoices: [], creditNotes: [] };
+  const [billing, own] = await Promise.all([stripe.customers.retrieve(customer), customerDocuments(stripe, customer, limit)]);
+  const feeCustomer = feeCustomerOf(billing);
+  const fees = feeCustomer ? await customerDocuments(stripe, feeCustomer, limit) : { invoices: [], notes: [] };
+  const invoices = [...own.invoices, ...fees.invoices].sort(newestFirst);
+  const notes = [...own.notes, ...fees.notes].sort(newestFirst).slice(0, limit);
+  const numbers = new Map(invoices.map((invoice) => [invoice.id, invoice.number ?? null]));
   return {
-    invoices: (invoices?.data ?? []).map(invoiceView).filter(Boolean),
-    creditNotes: (notes?.data ?? []).map((note) => creditNoteView(note, numbers)).filter(Boolean),
+    invoices: invoices.slice(0, limit).map(invoiceView).filter(Boolean),
+    creditNotes: notes.map((note) => creditNoteView(note, numbers)).filter(Boolean),
   };
 }
 

@@ -245,7 +245,7 @@ do not mark an entire sale refunded.
 | A seller refunds a sale | The seller's connected account | Stripe's refund receipt when the seller turned on Refunds. A credit note linking each refund (`creditNotes.create` with `refunds`) when the payment has an invoice, for refunds from quickpay and from the Stripe Dashboard. |
 | A seller pays for Pro or Network | The platform account (Stripe Billing) | A Stripe invoice per payment, in the PLN, EUR or USD the seller chose at checkout. The checkout collects the billing address and, optionally, a company name and tax ID (`customer_update` keeps them on the customer). Account, BILLING lists invoices and credit notes with PDF links from the Stripe API. |
 | A plan payment is refunded, fully or in part | The platform account | A credit note linking the refund: for duplicate subscriptions at once, for any other refund through the platform `charge.refunded` event. |
-| Platform fees | The platform account (Stripe Invoicing) | One document per seller, month and currency, issued on the 2nd for the previous month and marked paid out of band, listing the fees per app. |
+| Platform fees | The platform account (Stripe Invoicing) | One document per seller, month and currency, issued on the 2nd for the previous month and marked paid out of band, listing the fees per app. It is issued to the seller's fee customer, never to the billing customer, so plan credit is never spent on it. |
 | Payouts, disputes | Stripe | Application fees and payouts also show in the seller's Stripe Dashboard. |
 
 Invoices for buyers is a per seller choice stored on the connected account as
@@ -322,9 +322,9 @@ operator named in the legal documents (`src/content/legal-v2/owner.js`), who run
 a działalność nierejestrowana without a VAT number. They never charge or show
 VAT: no Stripe Tax, no tax rates, no tax ID. `src/lib/issuer.js` puts the issuer
 line, the exemption note (art. 113 ust. 1 ustawy o VAT) and the działalność
-nierejestrowana line on the billing customer's invoice footer, on every fee
-document, and in the memo of platform credit notes. `ISSUER_*` overrides each
-line.
+nierejestrowana line on the invoice footer of the billing and fee customers, on
+every fee document, and in the memo of platform credit notes. `ISSUER_*`
+overrides each line.
 
 ## Monthly platform fee documents
 
@@ -332,13 +332,24 @@ Vercel Cron (`vercel.json`) calls `GET /api/cron/platform-fees` at 06:00 UTC on
 the 2nd, 3rd and 4th of each month with `Bearer $CRON_SECRET`. The run lists the
 previous month's application fees (Warsaw time), takes off fee refunds, finds
 the app of each payment in `orders` (quickshop) or `sales` (quickpay), and gives
-each seller one Stripe invoice per currency on their billing customer (created
-when missing), with a line per app. The invoice is finalised and paid out of
-band (`invoices.pay` with `paid_out_of_band`), because the fees were already
-collected; Stripe Invoicing charges nothing for invoices marked paid outside
-Stripe. Each step resumes where an earlier run stopped, and an invoice with the
-same period and currency in its metadata is never made twice. Later fee refunds
-are not reflected on a document already issued.
+each seller one Stripe invoice per currency, with a line per app. The invoice is
+finalised and paid out of band (`invoices.pay` with `paid_out_of_band`), because
+the fees were already collected; Stripe Invoicing charges nothing for invoices
+marked paid outside Stripe. Each step resumes where an earlier run stopped, and
+an invoice with the same period and currency in its metadata is never made
+twice. Later fee refunds are not reflected on a document already issued.
+
+The invoices go on a fee customer, a second Stripe customer per seller, never on
+the billing customer (`users.stripeCustomerId`, created when missing) that holds
+the plan subscription. Stripe applies a customer's credit balance to the next
+invoice it finalises, so a fee document on the billing customer would use up
+credit from a plan switch. The billing customer's metadata
+`quicksystems_fee_customer` holds the fee customer's id, and the fee customer's
+metadata holds `userId` and `quicksystems_billing_customer`. Every run copies the
+billing customer's name, email, address, preferred locales and tax IDs onto the
+fee customer and sets the issuer footer. A seller whose billing customer was
+deleted is skipped and logged. Billing history in both apps lists the invoices
+and credit notes of both customers, newest first.
 
 ## Database TLS
 
