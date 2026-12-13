@@ -184,6 +184,16 @@ function Buyer({ buyer, compact = false }) {
 }
 
 function Problem({ sale }) {
+  if (sale.status === "disputed") {
+    return (
+      <p className="mt-1.5 break-words text-xs font-medium text-red-300">
+        Answer it in your Stripe Dashboard before the deadline.{" "}
+        <Link href="/docs#seller-disputes" className="rounded font-bold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
+          How to answer a dispute
+        </Link>
+      </p>
+    );
+  }
   if (!(sale.attention && sale.error)) return null;
   const waitingForCodes = sale.status === "waiting_for_codes";
   return (

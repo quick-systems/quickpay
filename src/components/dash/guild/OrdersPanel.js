@@ -347,7 +347,12 @@ export default function OrdersPanel({ orders }) {
       body: (
         <ul className="flex list-disc flex-col gap-1 pl-5 text-sm font-medium text-white/55">
           {order.role && <li>The @{order.role} role is removed automatically once the refund goes through.</li>}
-          <li>Refunds usually complete in a few seconds.</li>
+          <li>Refunds usually complete in a few seconds. Stripe keeps its processing fee.</li>
+          <li>
+            <a href="/docs#seller-refunds" target="_blank" rel="noopener noreferrer" className="font-bold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
+              About refunds
+            </a>
+          </li>
         </ul>
       ),
       confirmText: "Refund",

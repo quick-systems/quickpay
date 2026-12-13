@@ -257,7 +257,10 @@ export default async function DashOverview() {
     stripe: {
       title: user.stripeAccountId ? "Finish Stripe setup" : "Connect Stripe",
       hint: "Buyers pay into your own Stripe account, and Stripe pays out to your bank.",
-      actions: [{ href: "/dash/payouts", label: user.stripeAccountId ? "Finish setup" : "Connect Stripe" }],
+      actions: [
+        { href: "/dash/payouts", label: user.stripeAccountId ? "Finish setup" : "Connect Stripe" },
+        { href: "/docs#seller-account", label: "Seller guide" },
+      ],
     },
     place: {
       title: "Add a place to sell",

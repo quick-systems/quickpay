@@ -36,7 +36,11 @@ export default function SaleActions({ saleId, itemName, amountLabel, canRetry, c
       title: "Refund this sale?",
       description: (
         <>
-          <b>{amountLabel}</b> for <b>{itemName}</b> goes back to the buyer through Stripe. This cannot be undone.
+          <b>{amountLabel}</b> for <b>{itemName}</b> goes back to the buyer through Stripe. This cannot be undone, and Stripe keeps its
+          processing fee.{" "}
+          <a href="/docs#seller-refunds" target="_blank" rel="noopener noreferrer" className="font-bold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
+            About refunds
+          </a>
         </>
       ),
       confirmText: "Refund",

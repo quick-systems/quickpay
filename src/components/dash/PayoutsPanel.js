@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { legalFetch } from "@/lib/legal-client";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, Button } from "@/components/ui/controls";
-import { labelClass, surfaceClass } from "@/components/ui/styles";
+import { labelClass, surfaceClass, textLinkClass } from "@/components/ui/styles";
 import { CheckIcon, ErrorState, SuccessMark } from "@/components/dash/ui";
 import { useToast } from "@/components/ToastContext";
 import { payoutState } from "@/lib/dash-stats";
@@ -243,6 +244,9 @@ export default function PayoutsPanel() {
                 </Button>
               )}
               {state === "disconnected" && <span className="text-xs font-medium text-white/40">Takes about five minutes on Stripe.</span>}
+              <Link href="/docs#seller-account" className={`text-xs ${textLinkClass} ${state === "disconnected" ? "basis-full sm:basis-auto" : ""}`}>
+                Read the seller guide
+              </Link>
             </div>
           )}
         </>
