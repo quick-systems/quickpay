@@ -9,6 +9,7 @@ import { stripeBranding } from "@/lib/checkout-theme";
 import { stripeLocale } from "@/lib/locales";
 import { chargesEnabled } from "@/lib/guilds";
 import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
+import { ensurePaymentMethodDomain } from "@/lib/payment-methods";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -142,7 +143,10 @@ export async function POST(request) {
     return json({ error: false, dry_run: true, ...(legal ? { legal } : {}) });
   }
 
-  const invoices = await buyerInvoicesFor(getStripe(), sellerAccount);
+  const [invoices] = await Promise.all([
+    buyerInvoicesFor(getStripe(), sellerAccount),
+    ensurePaymentMethodDomain(getStripe(), sellerAccount, siteOrigin),
+  ]);
 
   try {
     const params =

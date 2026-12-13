@@ -179,6 +179,7 @@ test("return addresses must stay on the website's own origin", async () => {
 
 test("checkout never returns a buyer to a stored address on another origin", async () => {
   const sessions = [];
+  const domains = [];
   const button = {
     id: "btn_1",
     name: "VIP",
@@ -191,7 +192,13 @@ test("checkout never returns a buyer to a stored address on another origin", asy
     "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => button } } },
     "@/lib/stripe": {
-      getStripe: () => ({ checkout: { sessions: { create: async (body) => { sessions.push(body); return { client_secret: "cs_1" }; } } } }),
+      getStripe: () => ({
+        checkout: { sessions: { create: async (body) => { sessions.push(body); return { client_secret: "cs_1" }; } } },
+        paymentMethodDomains: {
+          list: async () => ({ data: [] }),
+          create: async (body, options) => { domains.push([body.domain_name, options.stripeAccount]); return { id: "pmd_1" }; },
+        },
+      }),
       isStripeConfigured: () => true,
       platformApplicationId: () => "ca_1",
     },
@@ -215,6 +222,8 @@ test("checkout never returns a buyer to a stored address on another origin", asy
   button.website.redirectUrl = null;
   await post(undefined);
   assert.equal(sessions.at(-1).return_url, "https://shop.example?quickpay=paid");
+  assert.deepEqual(domains, [["shop.example", "acct_1"]], "the website domain is registered for wallets once");
+  assert.equal(sessions.some((session) => "payment_method_types" in session), false, "payment methods come from the seller's Stripe settings");
 });
 
 test("the embed shows yen prices without decimals", async () => {
