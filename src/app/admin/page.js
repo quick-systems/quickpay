@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import AdminLogin from "@/components/admin/AdminLogin";
+import IncomeAlert from "@/components/admin/IncomeAlert";
 import AdminPanel from "@/components/admin/AdminPanel";
 import { isAdmin, isAdminConfigured } from "@/lib/admin-auth";
 import { getAdminStats } from "@/lib/admin-stats";
@@ -28,5 +30,15 @@ export default async function AdminPage() {
   if (!(await isAdmin())) return <AdminLogin />;
 
   const [stats, tester] = await Promise.all([getAdminStats(), embedTester()]);
-  return <AdminPanel stats={stats} tester={tester} />;
+  return (
+    <AdminPanel
+      stats={stats}
+      tester={tester}
+      incomeAlert={
+        <Suspense fallback={null}>
+          <IncomeAlert />
+        </Suspense>
+      }
+    />
+  );
 }

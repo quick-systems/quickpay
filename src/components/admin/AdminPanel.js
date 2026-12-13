@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/currencies";
 import { formatPlanAmount, isPaidPlan, planName } from "@/lib/plans";
 import EmbedTester from "@/components/admin/EmbedTester";
 import { Badge, Button } from "@/components/ui/controls";
 import { PageHeader, Section as DashSection, StatCard, StatGrid } from "@/components/dash/ui";
-import { labelClass, panelClass, tableHeadClass } from "@/components/ui/styles";
+import { buttonClass, labelClass, panelClass, tableHeadClass } from "@/components/ui/styles";
 
 const Card = ({ label, value, sub, accent = false }) => (
   <StatCard label={label} hint={sub} tone={accent ? "accent" : "default"}>
@@ -74,7 +75,7 @@ const when = (value) =>
     minute: "2-digit",
   });
 
-export default function AdminPanel({ stats, tester }) {
+export default function AdminPanel({ stats, tester, incomeAlert = null }) {
   const router = useRouter();
 
   async function signOut() {
@@ -93,6 +94,9 @@ export default function AdminPanel({ stats, tester }) {
           description={`Generated ${when(stats.generatedAt)}`}
           actions={
             <>
+              <Link href="/admin/income" className={buttonClass("secondary")}>
+                Income
+              </Link>
               <Button onClick={() => router.refresh()}>Refresh</Button>
               <Button variant="dangerGhost" onClick={signOut}>
                 Sign out
@@ -100,6 +104,8 @@ export default function AdminPanel({ stats, tester }) {
             </>
           }
         />
+
+        {incomeAlert}
 
         <Section
           title="Subscription income"
