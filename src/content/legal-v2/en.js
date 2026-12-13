@@ -5,6 +5,7 @@ const CONTACT = `email ${OWNER.email}, phone ${OWNER.phone} or by post to: ${OWN
 const BRAND = "\"quick systems\" is the brand under which the services run. It is not a company, a partnership or a registered business.";
 const FORM = "The Provider runs an unregistered activity within the meaning of Article 5 of the Polish Entrepreneurs' Law of 6 March 2018 and has no entry in CEIDG, no NIP number issued for this activity and no REGON number.";
 const RETENTION_YEARS = "6 years from the end of the calendar year in which the event took place";
+const VAT = "The Provider is exempt from VAT under Article 113(1) of the Polish VAT Act of 11 March 2004, so no VAT is added to plan prices or platform fees, and bills are issued without VAT.";
 
 export const en = {
   privacy: {
@@ -43,7 +44,8 @@ export const en = {
             "Discord access and refresh tokens and the sign in session record,",
             "service configuration: shops, products, categories, promo codes, vouchers, game server addresses, websites with payment buttons, webhook URLs, Discord server settings, the history of Discord server payout handovers,",
             "Minecraft plugin API keys (with a label and the time of last use),",
-            "billing data: connected Stripe account ID, Stripe customer and subscription IDs, plan (Basic or Pro), individual fee rate, history of sales, orders, refunds and disputes,",
+            "billing data: connected Stripe account ID, Stripe customer and subscription IDs and the subscription status, plan (Free, Pro or Network), individual fee rate, history of sales, orders, refunds and disputes,",
+            "the billing customer at Stripe: the Account's display name and email address, and after a plan purchase or a change in the Stripe billing portal also your name, billing address and, if you provide them, company name and tax ID; the subscription currency, plan bills, monthly summary bills for platform fees and their credit notes; this data is stored at Stripe on the platform account,",
             "images uploaded to quickshop (shop logo, product and category icons); file names contain the account ID,",
             "shop team invitations (the invitee's email address or Discord username) and team memberships,",
             "shop theme drafts made in the quickshop theme editor and, if you connect a GitHub account, your GitHub login and account ID, the granted scopes, an encrypted GitHub access token, theme submissions (a copy of the submitted theme, the validation result, the pull request number, URL and state, the fork and branch name) and the submission event log,",
@@ -93,8 +95,8 @@ export const en = {
           [
             "creating and running the account, Discord sign in, providing quickpay and quickshop, account related emails and bot messages: performance of a contract (Article 6(1)(b) GDPR),",
             "handling sellers' sales (payment, recording the sale, delivering a role, code or in-game item, the quickshop purchase confirmation email, making data available to the seller): on the seller's behalf under the data processing agreement; the legal basis is determined by the seller as controller,",
-            "the Pro subscription and its billing: performance of a contract (Article 6(1)(b) GDPR),",
-            "records of the income from platform fees and the Pro subscription and tax obligations: legal obligation (Article 6(1)(c) GDPR together with tax law),",
+            "the Pro and Network plans (purchase, renewal, plan changes, cancellation and billing through Stripe), plan bills and monthly summary bills for platform fees: performance of a contract (Article 6(1)(b) GDPR),",
+            "records of the income from platform fees and from the Pro and Network plans and tax obligations: legal obligation (Article 6(1)(c) GDPR together with tax law),",
             "records of sales on which a fee was charged, refunds, payment disputes, establishing, exercising and defending legal claims: legitimate interest (Article 6(1)(f) GDPR),",
             "security, rate limiting, abuse prevention, the admin action log: legitimate interest (Article 6(1)(f) GDPR),",
             "Vercel Analytics visit statistics: consent given in the cookie banner (Article 6(1)(a) GDPR and Article 399 of the Polish Electronic Communications Law); analytics does not load without consent,",
@@ -124,7 +126,7 @@ export const en = {
             "the controller's own server: the PostgreSQL database with all data stored by the services; the data is not passed to another entity there,",
             "Cloudflare R2 (Cloudflare, Inc.): storage of quickshop images, which browsers load directly from the storage address; processes data on our behalf under its own terms,",
             "Purelymail (purelymail.com): sending quickshop emails over SMTP (purchase confirmations, invitations, welcome, data export, account deletion, refund and dispute notifications); processes data on our behalf under its own terms,",
-            "Stripe: payments, seller accounts, the Pro subscription; Stripe processes payment data and sellers' verification data as a separate controller under its own rules,",
+            "Stripe: payments, seller accounts, Pro and Network plan subscriptions, the billing portal and the bills for plans and fees; Stripe processes payment data and sellers' verification data as a separate controller under its own rules,",
             "Discord: OAuth sign in, the bot, messages to buyers and sellers, granting roles, notifications in sellers' channels; Discord acts as a separate controller under its own rules,",
             "GitHub: GitHub account connection (OAuth), theme submissions and fetching published themes; the author's login, the fork and the pull request are public on GitHub; GitHub acts as a separate controller under its own rules,",
             "mc-heads.net and, as a fallback, minotar.net: our server sends the player nickname from the buyer list to fetch the character avatar; the visitor's IP address is not sent,",
@@ -149,7 +151,7 @@ export const en = {
             "account data: until the account is deleted; on deletion it is removed or replaced with a technical identifier (section 12),",
             "the GitHub connection (login, scopes, encrypted token): until you disconnect or delete the account; theme drafts: until you delete them or the account,",
             `theme submissions and their event log: while the theme is published in the gallery and then ${RETENTION_YEARS}; the fork and the pull request stay on your GitHub account and in the public history of the themes repository,`,
-            `records of sales, orders, refunds, disputes, fees and the Pro subscription, the payout handover history, acceptance records, the account deletion log and the admin action log: ${RETENTION_YEARS}; this period covers the limitation of tax liabilities and civil claims, and if a dispute is pending we keep the data until it ends,`,
+            `records of sales, orders, refunds, disputes, fees and the Pro and Network plans (including bills and their credit notes), the payout handover history, acceptance records, the account deletion log and the admin action log: ${RETENTION_YEARS}; this period covers the limitation of tax liabilities and civil claims, and if a dispute is pending we keep the data until it ends,`,
             "hosting logs and Vercel Analytics data: for the period Vercel sets for these services.",
           ],
           "When these periods end we delete or anonymise the data.",
@@ -170,7 +172,7 @@ export const en = {
         heading: "12. Data export and account deletion",
         body: [
           "Export: in quickpay a JSON file downloaded from the account page (plus a CSV export of sales), in quickshop a JSON file emailed to the account's address (at most twice per hour). The export covers data from both services, including acceptance records, theme drafts and submissions and the login of a connected GitHub account (without the token).",
-          "You delete your account yourself in the quickpay or quickshop dashboard. Deletion is held while matters involving other people's money must be closed: receiving payments for a Discord server with the bot, existing shops, an active Pro subscription, open payment disputes and pending payouts.",
+          "You delete your account yourself in the quickpay or quickshop dashboard. Deletion is held while matters involving other people's money must be closed: receiving payments for a Discord server with the bot, existing shops, an active Pro or Network plan, open payment disputes and pending payouts.",
           "After deletion we delete the sessions, the Discord link with its tokens (and revoke access at Discord where possible), the GitHub connection with its token (and revoke access at GitHub where possible), theme drafts, API keys, team memberships and invitations and the bot messages addressed to you; we remove the websites' domains, addresses and webhooks; we remove the name, avatar and username, and replace the email address with a technical address.",
           "We keep the account record in a technical form (without contact data), the Stripe identifiers, the records of sales and orders (including buyers' data in those records), the deletion log, the acceptance records, theme submissions with their event log and admin action log entries. We keep this data only for the purposes and periods described in sections 7 and 10.",
         ],
@@ -242,9 +244,9 @@ export const en = {
             "the Account and dashboard (free of charge),",
             "quickpay: payment buttons on Sellers' websites, selling roles and codes on Discord servers through the bot, notifications and webhooks for Sellers,",
             "quickshop: shops for Minecraft servers, public shop storefronts, order delivery through the Minecraft plugin, shop teams, shop themes,",
-            "the Pro subscription (paid, monthly), which changes the fee and limits.",
+            "the paid Pro and Network plans (monthly subscriptions): Pro lowers the platform fee, Network removes it and the quickshop shop limit, and both plans extend the quickshop features described in the price list.",
           ],
-          "For a Seller, using the Services is paid only through the platform fee on sales and the optional Pro subscription (seller terms and section 8).",
+          "Without a subscription the Account is on the Free plan, which has no monthly charge. For a Seller, using the Services is paid only through the platform fee on sales, whose rate depends on the plan, and the optional Pro or Network subscription (seller terms and section 8).",
         ],
       },
       {
@@ -269,7 +271,7 @@ export const en = {
         body: [
           "The contract for the Account is concluded for an indefinite period when you first sign in with Discord. The same Account works in quickpay and quickshop. The User is responsible for the security of their Discord account and API keys.",
           "A minor may use the Services only as far as the law allows, and needs the consent of a legal representative to conclude contracts that require full legal capacity. Discord and Stripe apply their own age requirements.",
-          "Before starting to sell (connecting Stripe, creating a shop, a website with payment buttons or receiving payments for a Discord server) and before buying Pro, the User accepts the current version of the terms, the seller terms and the data processing agreement. When the version of these documents changes, the Services ask for acceptance again before the next such action. Reading data, exporting data and deleting the Account never require acceptance.",
+          "Before starting to sell (connecting Stripe, creating a shop, a website with payment buttons or receiving payments for a Discord server) the User accepts the current version of the terms, the seller terms and the data processing agreement, and before buying the Pro or Network plan or changing a paid plan, the current version of the terms and the seller terms. When the version of these documents changes, the Services ask for acceptance again before the next such action. Reading data, exporting data, cancelling a plan and deleting the Account never require acceptance.",
         ],
       },
       {
@@ -282,11 +284,13 @@ export const en = {
       },
       {
         id: "pro",
-        heading: "8. Pro subscription",
+        heading: "8. Pro and Network plans",
         body: [
-          "Pro is a monthly subscription paid through Stripe to the Provider. The price and currency are shown on the Stripe payment page before payment. The subscription renews automatically every month and the fee is charged to the payment method provided until the subscription is cancelled. The Pro plan is shared by quickpay and quickshop.",
-          "The subscription can be cancelled at any time in the Stripe billing portal available in the Account settings; cancellation takes effect at the end of the paid period. The portal shows the payment history. The Provider issues a bill on request.",
-          `A Consumer may withdraw from the Pro subscription contract without giving reasons within 14 days of concluding it, by sending a statement to ${OWNER.email} or by post to the Provider's address. The model form in Annex 2 to the Polish Consumer Rights Act may be used but is not required. The Provider refunds the full amount paid for the first period within 14 days of receiving the statement, using the same payment method, and the subscription ends.`,
+          "Pro and Network are paid plans in the form of a monthly subscription paid through Stripe to the Provider. The plan is shared by quickpay and quickshop. Plan prices in PLN, EUR and USD, the fee rates and what each plan includes are shown in the price list on the Services' home pages and on the plan page in the Account settings.",
+          "A paid plan is chosen in the Account settings by picking the payment currency (PLN, EUR or USD). The price and currency are shown on the Stripe payment page before payment. The plan applies once Stripe confirms the payment. The subscription renews automatically every month in the same currency and the fee is charged to the payment method provided until the subscription is cancelled. If Stripe fails to collect the fee for the next period, the Account is on the terms of the Free plan until it is paid.",
+          "During the subscription the User can move from Pro to Network or from Network to Pro in the Account settings. Stripe prorates the change over the time left until the end of the current billing period; the Stripe page shows the resulting amount before the change is confirmed, and an additional charge is collected at once. A plan change does not change the subscription currency.",
+          `The subscription can be cancelled at any time in the Stripe billing portal available in the Account settings; cancellation takes effect at the end of the paid period, after which the Account moves to the Free plan. The portal shows the payment history. For every plan payment, including an additional charge for a plan change, the Provider issues a bill in the subscription currency, available on the Account page. ${VAT}`,
+          `A Consumer may withdraw from the Pro or Network subscription contract without giving reasons within 14 days of concluding it, by sending a statement to ${OWNER.email} or by post to the Provider's address. The model form in Annex 2 to the Polish Consumer Rights Act may be used but is not required. The Provider refunds the full amount paid for the first period, including any additional charge for a plan change, within 14 days of receiving the statement, using the same payment method, and the subscription ends.`,
         ],
       },
       {
@@ -310,7 +314,7 @@ export const en = {
         id: "termination",
         heading: "11. Ending use and deleting the Account",
         body: [
-          "The User may delete the Account in the dashboard at any time, which terminates the contract with immediate effect. Deletion is held while matters involving other people's money must be closed (receiving payments for a Discord server with the bot, existing shops, an active Pro subscription, open disputes, pending payouts).",
+          "The User may delete the Account in the dashboard at any time, which terminates the contract with immediate effect. Deletion is held while matters involving other people's money must be closed (receiving payments for a Discord server with the bot, existing shops, an active Pro or Network plan, open disputes, pending payouts).",
           `Deleting the Account ends access and removes contact data and the links to Discord. The history of sales, orders, refunds and disputes and the acceptance records are not deleted: they remain, without the Seller's contact data, as records of billing and of the contracts concluded, for ${RETENTION_YEARS}. The privacy policy has the details.`,
         ],
       },
@@ -319,7 +323,7 @@ export const en = {
         heading: "12. Changes to these terms",
         body: [
           "Every version of the terms has a version identifier and a date. The Provider may change the terms for important reasons, in particular changes in the law, changes to the services, changes to Stripe's or Discord's rules or the need to improve security.",
-          "The Provider announces a change in the Services and to the Account's email address at least 15 days before it takes effect, unless the change is required by law or only concerns new features. A User who does not accept the change may delete the Account before that day. Before the next selling action or Pro purchase the Services ask for acceptance of the new version.",
+          "The Provider announces a change in the Services and to the Account's email address at least 15 days before it takes effect, unless the change is required by law or only concerns new features. A User who does not accept the change may delete the Account before that day. Before the next selling action or the purchase or change of a paid plan the Services ask for acceptance of the new version.",
         ],
       },
       {
@@ -334,7 +338,7 @@ export const en = {
 
   seller_terms: {
     title: "Seller terms",
-    summary: "Who sells, how payments, fees, payouts, refunds and disputes work, and what the seller owes buyers.",
+    summary: "Who sells, how payments, plans, fees, payouts, refunds and disputes work, and what the seller owes buyers.",
     sections: [
       {
         id: "scope",
@@ -360,10 +364,13 @@ export const en = {
       },
       {
         id: "fees",
-        heading: "4. Platform fee",
+        heading: "4. Plans and platform fee",
         body: [
-          "On every payment Stripe collects a platform fee (application fee) for the Provider, calculated as a percentage of the payment amount. The rate that applies to the Account is shown on the quickpay account page and depends on the plan (Basic or Pro). The Provider may agree an individual rate with a Seller by email; it applies from the day stated in that agreement.",
-          "The Provider announces a change of the rates or of the Pro price in the Services and to the Account's email address at least 15 days in advance. A new rate applies to payments started after the day of the change.",
+          "The Seller pays the Provider only the platform fee on sales and, if the Seller chooses the Pro or Network plan, the monthly subscription fee under section 8 of the terms of service. The Free plan has no monthly charge.",
+          "On Buyers' payments Stripe collects a platform fee (application fee) for the Provider, calculated as a percentage of the payment amount at the rate that applies to the Account when the payment is started. The rate depends on the plan: the Free plan has the standard rate, the Pro plan a reduced rate, and on the Network plan no platform fee is charged. The rates are shown in the Services' price list, and the rate that applies to the Account is shown in the quickpay and quickshop dashboards.",
+          "The Provider may agree an individual rate with a Seller by email; it applies from the day stated in that agreement and replaces the plan's rate whichever plan the Seller is on, also after a plan change.",
+          `The platform fee is taken at the time of payment and is not paid separately. After the end of each month in which fees were collected, the Provider issues the Seller a summary bill listing them, one for each currency, marked as paid; fees refunded before it is issued are left out. The bills are available on the Account page. ${VAT}`,
+          "The Provider announces a change of the fee rates or of the Pro and Network prices in the Services and to the Account's email address at least 15 days in advance. A new rate applies to payments started after the day of the change.",
         ],
       },
       {
@@ -378,7 +385,7 @@ export const en = {
         id: "refunds",
         heading: "6. Refunds",
         body: [
-          "The Seller issues refunds. A refund issued from the quickpay or quickshop dashboard also refunds the matching part of the platform fee. After a refund the delivery is reversed: the bot removes the granted role, and a quickshop order is not delivered if it has not been delivered yet.",
+          "The Seller issues refunds. A refund issued from the quickpay or quickshop dashboard covers the whole amount of the payment not refunded yet and also returns to the Seller the platform fee taken on that amount. After a refund the delivery is reversed: the bot removes the granted role, and a quickshop order is not delivered if it has not been delivered yet.",
           "A refund issued directly in the Stripe Dashboard does not refund the platform fee automatically. The Seller may ask the Provider to refund it through the complaint procedure.",
         ],
       },
@@ -420,7 +427,7 @@ export const en = {
         id: "closing",
         heading: "10. Stopping sales",
         body: [
-          "The Seller may stop selling at any time. Account deletion is held while matters involving other people's money must be closed (receiving payments for a Discord server with the bot, existing shops, open disputes, pending payouts, an active Pro subscription). Sales records remain after the Account is deleted.",
+          "The Seller may stop selling at any time. Account deletion is held while matters involving other people's money must be closed (receiving payments for a Discord server with the bot, existing shops, open disputes, pending payouts, an active Pro or Network plan). Sales records remain after the Account is deleted.",
           "The Provider may restrict, suspend or end a Seller's sales only under section 7 of the terms of service, with reasons sent to the Account's email address and a 30 day notice period, except in the cases described there as requiring immediate action.",
         ],
       },

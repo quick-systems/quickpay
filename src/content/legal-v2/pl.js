@@ -5,6 +5,7 @@ const CONTACT = `e-mail ${OWNER.email}, telefon ${OWNER.phone} albo pisemnie na 
 const BRAND = "„quick systems” to nazwa marki, pod którą działają serwisy. Nie jest to firma, spółka ani zarejestrowana działalność gospodarcza.";
 const FORM = "Usługodawca prowadzi działalność nierejestrowaną w rozumieniu art. 5 ustawy z dnia 6 marca 2018 r. Prawo przedsiębiorców i nie posiada wpisu do CEIDG, numeru NIP nadanego dla tej działalności ani numeru REGON.";
 const RETENTION_YEARS = "6 lat od końca roku kalendarzowego, w którym nastąpiło dane zdarzenie";
+const VAT = "Usługodawca korzysta ze zwolnienia z VAT na podstawie art. 113 ust. 1 ustawy z dnia 11 marca 2004 r. o podatku od towarów i usług, dlatego nie dolicza VAT do cen planów ani do prowizji platformy, a rachunki wystawia bez VAT.";
 
 export const pl = {
   privacy: {
@@ -43,7 +44,8 @@ export const pl = {
             "tokeny dostępu i odświeżania Discord oraz rekord sesji logowania,",
             "konfiguracja usług: sklepy, produkty, kategorie, kody promocyjne, vouchery, adresy serwerów gry, strony internetowe z przyciskami płatności, adresy webhooków, ustawienia serwerów Discord, historia przekazania odbioru płatności serwera Discord,",
             "klucze API wtyczki Minecraft (z etykietą i datą ostatniego użycia),",
-            "dane rozliczeniowe: identyfikator połączonego konta Stripe, identyfikator klienta i subskrypcji Stripe, plan (Basic albo Pro), indywidualna stawka prowizji, historia sprzedaży, zamówień, zwrotów i sporów,",
+            "dane rozliczeniowe: identyfikator połączonego konta Stripe, identyfikator klienta i subskrypcji Stripe oraz status subskrypcji, plan (Free, Pro albo Network), indywidualna stawka prowizji, historia sprzedaży, zamówień, zwrotów i sporów,",
+            "dane klienta rozliczeniowego w Stripe: nazwa wyświetlana i adres e-mail Konta, a po zakupie planu albo zmianie danych w portalu rozliczeń Stripe także imię i nazwisko, adres rozliczeniowy oraz, jeżeli je podasz, nazwa firmy i numer identyfikacji podatkowej; waluta subskrypcji, rachunki za plan, miesięczne rachunki zbiorcze za prowizje platformy i ich korekty; te dane są przechowywane w Stripe na koncie platformy,",
             "grafiki przesłane do quickshop (logo sklepu, ikony produktów i kategorii); nazwy plików zawierają identyfikator konta,",
             "zaproszenia do zespołu sklepu (adres e-mail albo nazwa użytkownika Discord osoby zaproszonej) i członkostwo w zespołach,",
             "projekty motywów sklepu tworzone w edytorze motywów quickshop oraz, jeżeli połączysz konto GitHub, login i identyfikator konta GitHub, przyznane zakresy, zaszyfrowany token dostępu GitHub, zgłoszenia motywów (kopia zgłoszonego motywu, wynik walidacji, numer, adres i stan pull requesta, nazwa forka i gałęzi) oraz dziennik zdarzeń zgłoszeń,",
@@ -93,8 +95,8 @@ export const pl = {
           [
             "założenie i prowadzenie konta, logowanie przez Discord, świadczenie usług quickpay i quickshop, wiadomości e-mail i wiadomości bota związane z kontem: wykonanie umowy (art. 6 ust. 1 lit. b RODO),",
             "obsługa sprzedaży sprzedawców (płatność, zapis sprzedaży, dostawa roli, kodu lub przedmiotu w grze, potwierdzenie zakupu e-mailem w quickshop, udostępnienie danych sprzedawcy): w imieniu sprzedawcy na podstawie umowy powierzenia; podstawę prawną określa sprzedawca jako administrator,",
-            "subskrypcja Pro i jej rozliczenie: wykonanie umowy (art. 6 ust. 1 lit. b RODO),",
-            "dokumentacja przychodu z prowizji platformy i subskrypcji Pro oraz obowiązki podatkowe: obowiązek prawny (art. 6 ust. 1 lit. c RODO w związku z przepisami podatkowymi),",
+            "plany Pro i Network (zakup, odnowienie, zmiana planu, anulowanie i rozliczenie przez Stripe), rachunki za plan i miesięczne rachunki zbiorcze za prowizje platformy: wykonanie umowy (art. 6 ust. 1 lit. b RODO),",
+            "dokumentacja przychodu z prowizji platformy i z planów Pro i Network oraz obowiązki podatkowe: obowiązek prawny (art. 6 ust. 1 lit. c RODO w związku z przepisami podatkowymi),",
             "dokumentacja sprzedaży, od której pobrano prowizję, zwroty, spory płatnicze, ustalenie, dochodzenie i obrona roszczeń: prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO),",
             "bezpieczeństwo, ograniczanie liczby żądań, zapobieganie nadużyciom, dziennik działań administratorów: prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO),",
             "statystyki odwiedzin Vercel Analytics: zgoda wyrażona w banerze cookies (art. 6 ust. 1 lit. a RODO i art. 399 ustawy Prawo komunikacji elektronicznej); analityka nie jest wczytywana bez zgody,",
@@ -124,7 +126,7 @@ export const pl = {
             "własny serwer administratora: baza danych PostgreSQL ze wszystkimi danymi zapisanymi w serwisach; dane nie są tam przekazywane innemu podmiotowi,",
             "Cloudflare R2 (Cloudflare, Inc.): przechowywanie grafik quickshop, które przeglądarki pobierają bezpośrednio z adresu magazynu; przetwarza dane w naszym imieniu na swoich warunkach,",
             "Purelymail (purelymail.com): wysyłka wiadomości e-mail quickshop przez SMTP (potwierdzenia zakupu, zaproszenia, powitanie, eksport danych, usunięcie konta, powiadomienia o zwrotach i sporach); przetwarza dane w naszym imieniu na swoich warunkach,",
-            "Stripe: płatności, konta sprzedawców, subskrypcja Pro; Stripe przetwarza dane płatnicze i dane weryfikacyjne sprzedawców jako odrębny administrator na swoich zasadach,",
+            "Stripe: płatności, konta sprzedawców, subskrypcje planów Pro i Network, portal rozliczeń oraz rachunki za plan i prowizje; Stripe przetwarza dane płatnicze i dane weryfikacyjne sprzedawców jako odrębny administrator na swoich zasadach,",
             "Discord: logowanie OAuth, bot, wiadomości do kupujących i sprzedawców, przyznawanie ról, powiadomienia na kanałach sprzedawców; Discord działa jako odrębny administrator na swoich zasadach,",
             "GitHub: połączenie konta GitHub (OAuth), zgłoszenia motywów i pobieranie opublikowanych motywów; login autora, fork i pull request są publiczne w GitHub; GitHub działa jako odrębny administrator na swoich zasadach,",
             "mc-heads.net oraz zapasowo minotar.net: nasz serwer przekazuje nick gracza z listy kupujących, aby pobrać awatar postaci; adres IP odwiedzającego nie jest przekazywany,",
@@ -149,7 +151,7 @@ export const pl = {
             "dane konta: do usunięcia konta; przy usunięciu są usuwane lub zastępowane identyfikatorem technicznym (punkt 12),",
             "połączenie z GitHub (login, zakresy, zaszyfrowany token): do odłączenia albo usunięcia konta; projekty motywów: do ich usunięcia albo usunięcia konta,",
             `zgłoszenia motywów i dziennik ich zdarzeń: przez czas publikacji motywu w galerii, a następnie ${RETENTION_YEARS}; fork i pull request w GitHub pozostają na Twoim koncie GitHub i w publicznej historii repozytorium motywów,`,
-            `dokumentacja sprzedaży, zamówień, zwrotów, sporów, prowizji i subskrypcji Pro, historia przekazania odbioru płatności, zapisy akceptacji dokumentów, dziennik usunięć kont oraz dziennik działań administratorów: ${RETENTION_YEARS}; okres ten obejmuje przedawnienie zobowiązań podatkowych i roszczeń cywilnych, a w razie toczącego się sporu przechowujemy dane do jego zakończenia,`,
+            `dokumentacja sprzedaży, zamówień, zwrotów, sporów, prowizji i planów Pro i Network (w tym rachunki i ich korekty), historia przekazania odbioru płatności, zapisy akceptacji dokumentów, dziennik usunięć kont oraz dziennik działań administratorów: ${RETENTION_YEARS}; okres ten obejmuje przedawnienie zobowiązań podatkowych i roszczeń cywilnych, a w razie toczącego się sporu przechowujemy dane do jego zakończenia,`,
             "dzienniki hostingu i dane Vercel Analytics: przez okres ustalony przez Vercel dla tych usług.",
           ],
           "Po upływie tych okresów dane usuwamy albo anonimizujemy.",
@@ -170,7 +172,7 @@ export const pl = {
         heading: "12. Eksport danych i usunięcie konta",
         body: [
           "Eksport: w quickpay plik JSON pobierany z panelu konta (oraz eksport sprzedaży CSV), w quickshop plik JSON wysyłany na adres e-mail konta (najwyżej 2 razy na godzinę). Eksport obejmuje dane z obu serwisów, w tym zapisy akceptacji dokumentów, projekty i zgłoszenia motywów oraz login połączonego konta GitHub (bez tokenu).",
-          "Usunięcie konta wykonasz samodzielnie w panelu quickpay albo quickshop. Usunięcie jest wstrzymane, dopóki trzeba zakończyć sprawy dotyczące pieniędzy innych osób: odbiór płatności serwera Discord, na którym jest bot, istniejące sklepy, aktywna subskrypcja Pro, otwarte spory płatnicze i oczekujące wypłaty.",
+          "Usunięcie konta wykonasz samodzielnie w panelu quickpay albo quickshop. Usunięcie jest wstrzymane, dopóki trzeba zakończyć sprawy dotyczące pieniędzy innych osób: odbiór płatności serwera Discord, na którym jest bot, istniejące sklepy, aktywny plan Pro albo Network, otwarte spory płatnicze i oczekujące wypłaty.",
           "Po usunięciu: usuwamy sesje, powiązanie z Discord wraz z tokenami (i unieważniamy dostęp w Discord, jeśli to możliwe), połączenie z GitHub wraz z tokenem (i unieważniamy dostęp w GitHub, jeśli to możliwe), projekty motywów, klucze API, członkostwa i zaproszenia w zespołach oraz wiadomości bota adresowane do Ciebie; usuwamy domeny, adresy i webhooki stron; usuwamy nazwę, awatar i nazwę użytkownika, a adres e-mail zastępujemy adresem technicznym.",
           "Zachowujemy rekord konta w formie technicznej (bez danych kontaktowych), identyfikatory Stripe, dokumentację sprzedaży i zamówień (w tym dane kupujących w tych rekordach), dziennik usunięcia, zapisy akceptacji dokumentów, zgłoszenia motywów z dziennikiem ich zdarzeń oraz wpisy dziennika działań administratorów. Te dane przechowujemy wyłącznie w celach i przez okresy opisane w punktach 7 i 10.",
         ],
@@ -242,9 +244,9 @@ export const pl = {
             "prowadzenie Konta i panelu (bezpłatnie),",
             "quickpay: przyciski płatności na stronach internetowych Sprzedawców, sprzedaż ról i kodów na serwerach Discord przez bota, powiadomienia i webhooki dla Sprzedawców,",
             "quickshop: sklepy dla serwerów Minecraft, publiczne witryny sklepów, dostawa zamówień przez wtyczkę Minecraft, zespoły sklepów, motywy sklepów,",
-            "subskrypcja Pro (płatna, miesięczna) zmieniająca prowizję i limity.",
+            "plany płatne Pro i Network (subskrypcje miesięczne): Pro obniża prowizję platformy, Network ją znosi i usuwa limit liczby sklepów quickshop, a oba plany rozszerzają funkcje quickshop opisane w cenniku.",
           ],
-          "Korzystanie z Serwisów przez Sprzedawcę jest odpłatne wyłącznie w formie prowizji platformy od sprzedaży i opcjonalnej subskrypcji Pro (Warunki dla sprzedawców i punkt 8).",
+          "Bez subskrypcji Konto korzysta z planu Free, za który nie pobiera się opłaty miesięcznej. Korzystanie z Serwisów przez Sprzedawcę jest odpłatne wyłącznie w formie prowizji platformy od sprzedaży, której stawka zależy od planu, oraz opcjonalnej subskrypcji planu Pro albo Network (Warunki dla sprzedawców i punkt 8).",
         ],
       },
       {
@@ -269,7 +271,7 @@ export const pl = {
         body: [
           "Umowa o prowadzenie Konta zostaje zawarta na czas nieoznaczony z chwilą pierwszego zalogowania przez Discord. To samo Konto działa w quickpay i quickshop. Użytkownik odpowiada za bezpieczeństwo swojego konta Discord i kluczy API.",
           "Osoba niepełnoletnia może korzystać z Serwisów tylko w zakresie dozwolonym przez prawo, a do zawarcia umów wymagających pełnej zdolności do czynności prawnych potrzebuje zgody przedstawiciela ustawowego. Discord i Stripe stosują własne wymagania co do wieku.",
-          "Przed rozpoczęciem sprzedaży (połączenie Stripe, utworzenie sklepu, strony z przyciskami płatności lub odbioru płatności serwera Discord) oraz przed zakupem Pro Użytkownik akceptuje aktualną wersję Regulaminu, Warunków dla sprzedawców i Umowy powierzenia. Po zmianie wersji tych dokumentów Serwisy poproszą o ponowną akceptację przed kolejną taką czynnością. Odczyt danych, eksport danych i usunięcie Konta nigdy nie wymagają akceptacji.",
+          "Przed rozpoczęciem sprzedaży (połączenie Stripe, utworzenie sklepu, strony z przyciskami płatności lub odbioru płatności serwera Discord) Użytkownik akceptuje aktualną wersję Regulaminu, Warunków dla sprzedawców i Umowy powierzenia, a przed zakupem planu Pro albo Network i przed zmianą planu płatnego aktualną wersję Regulaminu i Warunków dla sprzedawców. Po zmianie wersji tych dokumentów Serwisy poproszą o ponowną akceptację przed kolejną taką czynnością. Odczyt danych, eksport danych, anulowanie planu i usunięcie Konta nigdy nie wymagają akceptacji.",
         ],
       },
       {
@@ -282,11 +284,13 @@ export const pl = {
       },
       {
         id: "pro",
-        heading: "8. Subskrypcja Pro",
+        heading: "8. Plany Pro i Network",
         body: [
-          "Pro to subskrypcja miesięczna płatna przez Stripe na rzecz Usługodawcy. Cena i waluta są pokazywane na stronie płatności Stripe przed zapłatą. Subskrypcja odnawia się automatycznie co miesiąc, a opłata jest pobierana z podanej metody płatności, dopóki subskrypcja nie zostanie anulowana. Plan Pro jest wspólny dla quickpay i quickshop.",
-          "Subskrypcję można anulować w każdej chwili w portalu rozliczeń Stripe dostępnym w ustawieniach Konta; anulowanie działa na koniec opłaconego okresu. W portalu dostępna jest historia płatności. Na żądanie Usługodawca wystawia rachunek.",
-          `Konsument może odstąpić od umowy subskrypcji Pro bez podania przyczyny w terminie 14 dni od jej zawarcia, wysyłając oświadczenie na ${OWNER.email} albo pisemnie na adres Usługodawcy. Można skorzystać z wzoru formularza stanowiącego załącznik nr 2 do ustawy o prawach konsumenta, ale nie jest to obowiązkowe. Usługodawca zwraca całą zapłaconą kwotę za pierwszy okres w ciągu 14 dni od otrzymania oświadczenia, tym samym sposobem płatności, a subskrypcja zostaje zakończona.`,
+          "Pro i Network to plany płatne w formie subskrypcji miesięcznej, płatnej przez Stripe na rzecz Usługodawcy. Plan jest wspólny dla quickpay i quickshop. Ceny planów w PLN, EUR i USD, stawki prowizji i zakres każdego planu są podane w cenniku na stronach głównych Serwisów i na stronie wyboru planu w ustawieniach Konta.",
+          "Plan płatny wybiera się w ustawieniach Konta, wskazując walutę płatności (PLN, EUR albo USD). Cena i waluta są pokazywane na stronie płatności Stripe przed zapłatą. Plan obowiązuje od potwierdzenia płatności przez Stripe. Subskrypcja odnawia się automatycznie co miesiąc w tej samej walucie, a opłata jest pobierana z podanej metody płatności, dopóki subskrypcja nie zostanie anulowana. Jeżeli Stripe nie pobierze opłaty za kolejny okres, do czasu jej zapłaty Konto korzysta z warunków planu Free.",
+          "W trakcie subskrypcji można w ustawieniach Konta przejść z Pro na Network albo z Network na Pro. Zmianę rozlicza Stripe proporcjonalnie do czasu pozostałego do końca bieżącego okresu rozliczeniowego; kwotę wynikającą z tego rozliczenia strona Stripe pokazuje przed potwierdzeniem zmiany, a dopłata jest pobierana od razu. Zmiana planu nie zmienia waluty subskrypcji.",
+          `Subskrypcję można anulować w każdej chwili w portalu rozliczeń Stripe dostępnym w ustawieniach Konta; anulowanie działa na koniec opłaconego okresu, po którym Konto przechodzi na plan Free. W portalu dostępna jest historia płatności. Za każdą płatność za plan, w tym za dopłatę przy zmianie planu, Usługodawca wystawia rachunek w walucie subskrypcji, dostępny na stronie Konta. ${VAT}`,
+          `Konsument może odstąpić od umowy subskrypcji planu Pro albo Network bez podania przyczyny w terminie 14 dni od jej zawarcia, wysyłając oświadczenie na ${OWNER.email} albo pisemnie na adres Usługodawcy. Można skorzystać z wzoru formularza stanowiącego załącznik nr 2 do ustawy o prawach konsumenta, ale nie jest to obowiązkowe. Usługodawca zwraca całą kwotę zapłaconą za pierwszy okres, łącznie z dopłatą za zmianę planu, jeżeli została pobrana, w ciągu 14 dni od otrzymania oświadczenia, tym samym sposobem płatności, a subskrypcja zostaje zakończona.`,
         ],
       },
       {
@@ -310,7 +314,7 @@ export const pl = {
         id: "termination",
         heading: "11. Zakończenie korzystania i usunięcie Konta",
         body: [
-          "Użytkownik może w każdej chwili usunąć Konto w panelu, co oznacza wypowiedzenie umowy ze skutkiem natychmiastowym. Usunięcie jest wstrzymane, dopóki trzeba zakończyć sprawy dotyczące pieniędzy innych osób (odbiór płatności serwera Discord z botem, istniejące sklepy, aktywna subskrypcja Pro, otwarte spory, oczekujące wypłaty).",
+          "Użytkownik może w każdej chwili usunąć Konto w panelu, co oznacza wypowiedzenie umowy ze skutkiem natychmiastowym. Usunięcie jest wstrzymane, dopóki trzeba zakończyć sprawy dotyczące pieniędzy innych osób (odbiór płatności serwera Discord z botem, istniejące sklepy, aktywny plan Pro albo Network, otwarte spory, oczekujące wypłaty).",
           `Usunięcie Konta kończy dostęp, usuwa dane kontaktowe i powiązania z Discord. Historia sprzedaży, zamówień, zwrotów i sporów oraz zapisy akceptacji dokumentów nie są usuwane: pozostają w formie, w której nie zawierają danych kontaktowych Sprzedawcy, jako dokumentacja rozliczeń i zawartych umów, przez ${RETENTION_YEARS}. Szczegóły opisuje Polityka prywatności.`,
         ],
       },
@@ -319,7 +323,7 @@ export const pl = {
         heading: "12. Zmiany Regulaminu",
         body: [
           "Każda wersja Regulaminu ma identyfikator wersji i datę. Usługodawca może zmienić Regulamin z ważnych przyczyn, w szczególności zmiany przepisów, zmiany usług, zmiany zasad Stripe lub Discord albo potrzeby zwiększenia bezpieczeństwa.",
-          "O zmianie Usługodawca informuje w Serwisach i na adres e-mail Konta co najmniej 15 dni przed jej wejściem w życie, chyba że zmiana wynika z przepisów prawa lub dotyczy wyłącznie nowych funkcji. Użytkownik, który nie akceptuje zmiany, może przed tym dniem usunąć Konto. Przed kolejną czynnością sprzedaży albo zakupem Pro Serwisy poproszą o akceptację nowej wersji.",
+          "O zmianie Usługodawca informuje w Serwisach i na adres e-mail Konta co najmniej 15 dni przed jej wejściem w życie, chyba że zmiana wynika z przepisów prawa lub dotyczy wyłącznie nowych funkcji. Użytkownik, który nie akceptuje zmiany, może przed tym dniem usunąć Konto. Przed kolejną czynnością sprzedaży albo zakupem lub zmianą planu płatnego Serwisy poproszą o akceptację nowej wersji.",
         ],
       },
       {
@@ -334,7 +338,7 @@ export const pl = {
 
   seller_terms: {
     title: "Warunki dla sprzedawców",
-    summary: "Kto sprzedaje, jak działają płatności, prowizje, wypłaty, zwroty i spory oraz jakie obowiązki ma sprzedawca wobec kupujących.",
+    summary: "Kto sprzedaje, jak działają płatności, plany, prowizje, wypłaty, zwroty i spory oraz jakie obowiązki ma sprzedawca wobec kupujących.",
     sections: [
       {
         id: "scope",
@@ -360,10 +364,13 @@ export const pl = {
       },
       {
         id: "fees",
-        heading: "4. Prowizja platformy",
+        heading: "4. Plany i prowizja platformy",
         body: [
-          "Od każdej płatności Stripe pobiera na rzecz Usługodawcy prowizję platformy (application fee), naliczaną procentowo od kwoty płatności. Stawka obowiązująca dla Konta jest widoczna w panelu konta quickpay i zależy od planu (Basic albo Pro). Usługodawca może uzgodnić ze Sprzedawcą indywidualną stawkę w wiadomości e-mail; obowiązuje ona od dnia wskazanego w tym uzgodnieniu.",
-          "O zmianie stawek albo ceny Pro Usługodawca informuje w Serwisach i na adres e-mail Konta co najmniej 15 dni wcześniej. Nowa stawka dotyczy płatności rozpoczętych po dniu zmiany.",
+          "Sprzedawca płaci Usługodawcy wyłącznie prowizję platformy od sprzedaży oraz, jeżeli wybierze plan Pro albo Network, miesięczną opłatę za subskrypcję na zasadach punktu 8 Regulaminu. Plan Free nie ma opłaty miesięcznej.",
+          "Od płatności Kupujących Stripe pobiera na rzecz Usługodawcy prowizję platformy (application fee), naliczaną procentowo od kwoty płatności według stawki obowiązującej dla Konta w chwili rozpoczęcia płatności. Stawka zależy od planu: w planie Free obowiązuje stawka podstawowa, w planie Pro stawka obniżona, a w planie Network prowizja platformy nie jest pobierana. Stawki są podane w cenniku Serwisów, a stawka obowiązująca dla Konta jest widoczna w panelu quickpay i quickshop.",
+          "Usługodawca może uzgodnić ze Sprzedawcą indywidualną stawkę w wiadomości e-mail; obowiązuje ona od dnia wskazanego w tym uzgodnieniu i zastępuje stawkę planu niezależnie od tego, z którego planu korzysta Sprzedawca, także po zmianie planu.",
+          `Prowizja jest pobierana w chwili płatności i nie wymaga osobnej zapłaty. Po zakończeniu każdego miesiąca, w którym pobrano prowizje, Usługodawca wystawia Sprzedawcy rachunek zbiorczy z ich zestawieniem, osobno dla każdej waluty, oznaczony jako opłacony; prowizje zwrócone przed jego wystawieniem nie są w nim ujmowane. Rachunki są dostępne na stronie Konta. ${VAT}`,
+          "O zmianie stawek prowizji albo cen planów Pro i Network Usługodawca informuje w Serwisach i na adres e-mail Konta co najmniej 15 dni wcześniej. Nowa stawka dotyczy płatności rozpoczętych po dniu zmiany.",
         ],
       },
       {
@@ -378,7 +385,7 @@ export const pl = {
         id: "refunds",
         heading: "6. Zwroty",
         body: [
-          "Zwrot zleca Sprzedawca. Zwrot zlecony z panelu quickpay lub quickshop zwraca też odpowiednią część prowizji platformy. Po zwrocie dostawa jest cofana: bot odbiera przyznaną rolę, a zamówienie quickshop nie jest dostarczane, jeżeli nie zostało jeszcze dostarczone.",
+          "Zwrot zleca Sprzedawca. Zwrot zlecony z panelu quickpay lub quickshop obejmuje całą niezwróconą jeszcze kwotę płatności i zwraca Sprzedawcy także prowizję platformy pobraną od tej kwoty. Po zwrocie dostawa jest cofana: bot odbiera przyznaną rolę, a zamówienie quickshop nie jest dostarczane, jeżeli nie zostało jeszcze dostarczone.",
           "Zwrot zlecony bezpośrednio w panelu Stripe nie zwraca automatycznie prowizji platformy. Sprzedawca może poprosić Usługodawcę o jej zwrot w trybie reklamacji.",
         ],
       },
@@ -420,7 +427,7 @@ export const pl = {
         id: "closing",
         heading: "10. Zakończenie sprzedaży",
         body: [
-          "Sprzedawca może w każdej chwili zakończyć sprzedaż. Usunięcie Konta jest wstrzymane, dopóki trzeba zakończyć sprawy dotyczące pieniędzy innych osób (odbiór płatności serwera Discord z botem, istniejące sklepy, otwarte spory, oczekujące wypłaty, aktywna subskrypcja Pro). Dokumentacja sprzedaży pozostaje po usunięciu Konta.",
+          "Sprzedawca może w każdej chwili zakończyć sprzedaż. Usunięcie Konta jest wstrzymane, dopóki trzeba zakończyć sprawy dotyczące pieniędzy innych osób (odbiór płatności serwera Discord z botem, istniejące sklepy, otwarte spory, oczekujące wypłaty, aktywny plan Pro albo Network). Dokumentacja sprzedaży pozostaje po usunięciu Konta.",
           "Usługodawca może ograniczyć, zawiesić albo zakończyć sprzedaż Sprzedawcy wyłącznie na zasadach punktu 7 Regulaminu, z uzasadnieniem przesłanym na adres e-mail Konta i z 30-dniowym okresem wypowiedzenia, poza przypadkami opisanymi tam jako wymagające natychmiastowego działania.",
         ],
       },

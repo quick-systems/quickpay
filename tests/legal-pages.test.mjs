@@ -116,14 +116,14 @@ test("with the flag on every route renders v2 in Polish by default and in Englis
     const polish = await render(page.default({ searchParams: query() }));
     assert.ok(texts(polish).includes(pl), slug);
     assert.doesNotMatch(texts(polish), /PROJEKT: dokument nie jest jeszcze obowiązujący/);
-    assert.match(texts(polish), /Wersja\s*:\s*2026-12-05/);
+    assert.match(texts(polish), /Wersja\s*:\s*2026-12-13/);
     assert.ok(hrefs(polish).includes(`/${slug}?lang=en`), slug);
     assert.ok(hrefs(polish).includes("/seller-terms?lang=pl"), slug);
 
     const english = await render(page.default({ searchParams: query({ lang: "en" }) }));
     assert.ok(texts(english).includes(en), slug);
     assert.doesNotMatch(texts(english), /DRAFT: this document is not in force yet/);
-    assert.match(texts(english), /Version\s*:\s*2026-12-05/);
+    assert.match(texts(english), /Version\s*:\s*2026-12-13/);
     assert.ok(hrefs(english).includes(`/${slug}?lang=pl`), slug);
 
     const unknown = await render(page.default({ searchParams: query({ lang: "de" }) }));
