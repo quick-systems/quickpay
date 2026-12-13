@@ -474,7 +474,7 @@ function DmPreview({ name, guildName, giveRole, expiry, giveCode, message }) {
           </DiscordPanel>
         </div>
       </div>
-      {giveCode && <p className="text-[11px] font-medium text-white/35">The code shown is an example. Each buyer gets a real one from your pool.</p>}
+      {giveCode && <p className="text-xs font-medium text-white/40">The code shown is an example. Each buyer gets a real one from your pool.</p>}
     </div>
   );
 }
@@ -694,7 +694,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
       busy={saving}
       footer={
         <>
-          <span className="hidden text-xs font-medium text-white/30 sm:mr-auto sm:inline">
+          <span className="hidden text-xs font-medium text-white/40 sm:mr-auto sm:inline">
             {isMac ? "Cmd" : "Ctrl"} + Enter to save
           </span>
           <Button onClick={requestClose} disabled={saving}>

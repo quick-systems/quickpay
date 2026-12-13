@@ -155,7 +155,7 @@ export default function EmbedTester({ signedIn, websites }) {
           {busy ? "Starting..." : test && !expired ? "Restart test" : "Start test"}
         </Button>
         {error ? (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/[0.07] px-3 py-2 text-xs font-medium text-red-300">
+          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-300">
             {error}
           </p>
         ) : null}

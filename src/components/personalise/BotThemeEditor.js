@@ -144,7 +144,7 @@ function Editor({ guildId, initial }) {
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2.5">
               <span>
                 <span className="block text-xs font-bold text-white/70">Timestamp on every panel</span>
-                <span className="block text-[11px] font-medium text-white/35">Shown in each buyer&apos;s own time zone.</span>
+                <span className="block text-xs font-medium text-white/40">Shown in each buyer&apos;s own time zone.</span>
               </span>
               <Switch on={theme.style.timestamp} onChange={(value) => editor.set("style.timestamp", value)} label="Timestamp on every panel" size="sm" />
             </div>
@@ -181,7 +181,7 @@ function Editor({ guildId, initial }) {
               onDelete={(variant) => run("variant", { action: "delete_variant", id: variant.id }, `Variant "${variant.name}" deleted.`)}
             />
           </EditorSection>
-          <p className="px-5 pb-5 text-[11px] font-medium text-white/35">Product data, prices, legal notices, buttons&apos; actions and permissions always come from quickpay.</p>
+          <p className="px-5 pb-5 text-xs font-medium text-white/40">Product data, prices, legal notices, buttons&apos; actions and permissions always come from quickpay.</p>
         </div>
 
         <div className="flex flex-col gap-3 xl:sticky xl:top-24">
@@ -203,7 +203,7 @@ function Editor({ guildId, initial }) {
             <p className="px-4 pb-2 text-xs font-semibold text-[#949ba4]">#shop</p>
             <DiscordMessage rendered={rendered} ephemeral={active.ephemeral !== false} />
           </div>
-          <p className="text-[11px] font-medium text-white/35">Rendered by the same code the bot uses. Images load from your links.</p>
+          <p className="text-xs font-medium text-white/40">Rendered by the same code the bot uses. Images load from your links.</p>
         </div>
       </div>
     </div>

@@ -187,7 +187,7 @@ function Editor({ websiteId, domain, sample, initial }) {
             <TextSetting label="Text under the name" value={theme.branding.tagline} maxLength={CHECKOUT_LIMITS.tagline} defaultValue="" onChange={(value) => editor.set("branding.tagline", value)} />
             <TextSetting label="Logo link" value={theme.branding.logoUrl} maxLength={CHECKOUT_LIMITS.url} placeholder="https://your-site.com/logo.png" defaultValue="" hint="An https image. Shown at most 28px high." onChange={(value) => editor.set("branding.logoUrl", value)} />
             <TextSetting label="Footer" value={theme.branding.footer} maxLength={CHECKOUT_LIMITS.footer} defaultValue="" multiline onChange={(value) => editor.set("branding.footer", value)} />
-            <p className="text-[11px] font-medium text-white/35">The seller notice and Stripe&apos;s own name for your account always stay visible. Amount, currency and recipient cannot be changed here.</p>
+            <p className="text-xs font-medium text-white/40">The seller notice and Stripe&apos;s own name for your account always stay visible. Amount, currency and recipient cannot be changed here.</p>
           </EditorSection>
           <EditorSection title="Layout" defaultOpen={false}>
             <Choice label="Header" value={theme.layout.headerAlign} options={CHECKOUT_OPTIONS.headerAlign} defaultValue={defaults.layout.headerAlign} onChange={(value) => editor.set("layout.headerAlign", value)} />

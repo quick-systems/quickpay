@@ -32,7 +32,7 @@ export default function SignInClient() {
         </p>
 
         {error && (
-          <p role="alert" className="mt-6 rounded-xl border border-red-500/30 bg-red-500/[0.07] px-4 py-3 text-sm font-medium text-red-300">
+          <p role="alert" className="mt-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             Sign in failed: <span className="font-bold">{error}</span>
           </p>
         )}

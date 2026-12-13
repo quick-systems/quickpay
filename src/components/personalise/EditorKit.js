@@ -191,7 +191,7 @@ export function Choice({ label, value, options, onChange, defaultValue, hint }) 
           );
         })}
       </div>
-      {hint ? <p className="mt-1.5 text-[11px] font-medium text-white/30">{hint}</p> : null}
+      {hint ? <p className="mt-1.5 text-xs font-medium text-white/40">{hint}</p> : null}
     </div>
   );
 }
@@ -229,7 +229,7 @@ export function TextSetting({ label, value, onChange, maxLength, placeholder, de
           {error}
         </p>
       ) : hint ? (
-        <p className="mt-1.5 text-[11px] font-medium text-white/30">{hint}</p>
+        <p className="mt-1.5 text-xs font-medium text-white/40">{hint}</p>
       ) : null}
     </div>
   );
@@ -367,7 +367,7 @@ export function SavedBanner({ message }) {
 export function ErrorBanner({ message, errors = [] }) {
   if (!message) return null;
   return (
-    <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/[0.07] px-4 py-2.5 text-sm font-medium text-red-300">
+    <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-300">
       <p className="font-semibold">{message}</p>
       {errors.length > 1 ? (
         <ul className="mt-1 list-disc pl-5 text-xs">

@@ -171,7 +171,7 @@ export default function DocsShell({ docs, accent = "#b66dff", name = "docs", hom
 
       <nav className="mt-6 flex flex-col gap-6">
         {sections.length === 0 && (
-          <p className="text-sm font-medium text-white/30">No pages match &quot;{query}&quot;.</p>
+          <p className="text-sm font-medium text-white/45">No pages match &quot;{query}&quot;.</p>
         )}
         {sections.map(([section, articles]) => (
           <div key={section}>

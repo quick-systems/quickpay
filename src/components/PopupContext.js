@@ -120,7 +120,7 @@ export function PopupProvider({ children }) {
               </p>
             )}
             {error && (
-              <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-400" role="alert">
+              <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300" role="alert">
                 {error}
               </p>
             )}

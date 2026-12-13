@@ -6,7 +6,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 
 import Modal from "@/components/ui/Modal";
 import { Badge, Button, CopyButton as SharedCopyButton, EmptyState, inputClass } from "@/components/ui/controls";
-import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
+import { segmentClass, segmentGroupClass, textLinkClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import { formatMoney } from "@/lib/currencies";
@@ -83,7 +83,7 @@ function StatusBadge({ status, refundPending }) {
 }
 
 function Buyer({ order }) {
-  if (!order.email && !order.discordUserId) return <span className="text-xs font-medium text-white/30">Unknown buyer</span>;
+  if (!order.email && !order.discordUserId) return <span className="text-xs font-medium text-white/45">Unknown buyer</span>;
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       {order.email && (
@@ -547,7 +547,7 @@ function SalesNote() {
     <p className="text-xs font-medium text-white/40">
       Showing the latest 100 orders in this server. Refunds, buyer emails, full history and CSV export are only
       available to the account that received the payment, on its{" "}
-      <Link href="/dash/sales" className="font-bold text-[#b66dff] transition-colors duration-200 hover:text-white">
+      <Link href="/dash/sales" className={textLinkClass}>
         Sales page
       </Link>
       .

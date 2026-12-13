@@ -164,7 +164,7 @@ function CreateForm({ guildId, onCreated }) {
         </div>
       </div>
       {error && (
-        <p className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-400" role="alert">
+        <p className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300" role="alert">
           {error}
         </p>
       )}
@@ -265,7 +265,7 @@ function EditModal({ code, onClose, onSaved }) {
           )}
         </Field>
         {error && (
-          <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-400" role="alert">
+          <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300" role="alert">
             {error}
           </p>
         )}
