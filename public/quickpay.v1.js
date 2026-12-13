@@ -394,7 +394,7 @@
     .state[data-kind="tip"]{display:block;min-height:0;padding:0;text-align:left;font-size:14px;color:var(--qp-text,#fff)}
     .tip{display:flex;flex-direction:column;gap:16px;margin:0}
     .tip-label{display:block;margin:0 0 8px;font-size:13px;font-weight:600;color:var(--qp-text,#fff)}
-    .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr));gap:8px}
+    .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(4.5rem,1fr));gap:8px}
     .chip{min-height:44px;margin:0;padding:0 12px;border:1px solid var(--qp-border,rgba(255,255,255,.14));border-radius:var(--qp-field-radius,8px);background:var(--qp-surface,rgba(255,255,255,.04));
       color:var(--qp-text,#fff);font:600 15px/1 var(--qp-font,${SYSTEM_FONT});font-variant-numeric:tabular-nums;cursor:pointer;-webkit-appearance:none;appearance:none;transition:border-color .16s ease,background-color .16s ease,transform .12s ease}
     .chip:hover{border-color:color-mix(in srgb,var(--qp-accent,#b66dff) 60%,transparent)}
