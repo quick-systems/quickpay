@@ -358,7 +358,9 @@ export function SavedBanner({ message }) {
   if (!message) return null;
   return (
     <p role="status" className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/[0.07] px-4 py-2.5 text-sm font-semibold text-emerald-300 [animation:qs-picker-in_160ms_ease-out] motion-reduce:[animation:none]">
-      <span aria-hidden="true">✓</span>
+      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+        <path d="m4 8.5 2.5 2.5L12 5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
       {message}
     </p>
   );

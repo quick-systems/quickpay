@@ -130,7 +130,15 @@ export function DiscordMessage({ rendered, ephemeral = true, botName = "quickpay
             ))}
           </div>
         </div>
-        {ephemeral ? <p className="mt-1 text-xs text-[#949ba4]">👁 Only you can see this</p> : null}
+        {ephemeral ? (
+          <p className="mt-1 flex items-center gap-1 text-xs text-[#949ba4]">
+            <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M1.5 10s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z" />
+              <circle cx="10" cy="10" r="2.5" />
+            </svg>
+            Only you can see this
+          </p>
+        ) : null}
       </div>
     </div>
   );
