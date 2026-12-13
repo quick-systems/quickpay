@@ -117,7 +117,7 @@ function When({ iso, now }) {
 function DetailRow({ label, children }) {
   return (
     <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-4">
-      <dt className="shrink-0 font-mono text-[10px] tracking-[0.25em] text-white/40 sm:w-32 sm:pt-1">{label}</dt>
+      <dt className="shrink-0 font-mono text-[10px] tracking-[0.25em] text-white/45 sm:w-32 sm:pt-1">{label}</dt>
       <dd className="min-w-0 flex-1 text-sm font-medium text-white/80">{children}</dd>
     </div>
   );
@@ -479,7 +479,7 @@ export default function OrdersPanel({ orders }) {
       ) : (
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d0f]">
           <div
-            className="hidden gap-4 border-b border-white/10 px-5 py-3 font-mono text-[10px] tracking-[0.25em] text-white/40 md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_9rem]"
+            className="hidden gap-4 border-b border-white/10 px-5 py-3 font-mono text-[10px] tracking-[0.25em] text-white/45 md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_9rem]"
             aria-hidden="true"
           >
             <span>PRODUCT</span>

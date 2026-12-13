@@ -458,7 +458,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
                 <dl className="mt-6 divide-y divide-white/5 rounded-xl border border-white/10">
                   {summary.map((row) => (
                     <div key={row.term} className="flex items-center justify-between gap-4 px-4 py-3">
-                      <dt className="shrink-0 font-mono text-[10px] tracking-[0.25em] text-white/40">{row.term.toUpperCase()}</dt>
+                      <dt className="shrink-0 font-mono text-[10px] tracking-[0.25em] text-white/45">{row.term.toUpperCase()}</dt>
                       <dd className="flex min-w-0 items-center gap-3">
                         <span className="truncate text-sm font-bold text-white" title={row.value ?? ""}>
                           {row.value}
@@ -474,7 +474,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
                     </div>
                   ))}
                   <div className="flex items-center justify-between gap-4 px-4 py-3">
-                    <dt className="shrink-0 font-mono text-[10px] tracking-[0.25em] text-white/40">PAYMENTS</dt>
+                    <dt className="shrink-0 font-mono text-[10px] tracking-[0.25em] text-white/45">PAYMENTS</dt>
                     <dd>
                       <Badge tone={STRIPE[stripe].tone} dot>
                         {STRIPE[stripe].label}

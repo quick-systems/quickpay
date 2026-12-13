@@ -9,6 +9,7 @@ import { returnPath } from "@/lib/website-settings";
 import Modal from "@/components/ui/Modal";
 import { Badge, Button, Field, inputClass as fieldClass } from "@/components/ui/controls";
 import { Empty, Panel } from "@/components/dash/ui";
+import { buttonClass, labelClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import EmbedPreview from "@/components/dash/EmbedPreview";
@@ -195,11 +196,8 @@ function EmbedSnippet({ websiteId, buttonId, origin }) {
   return (
     <div className="qp-menu-in mt-4 min-w-0 rounded-xl border border-white/10 bg-black/40 p-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-mono text-[10px] tracking-[0.25em] text-white/45">EMBED</p>
-        <button
-          onClick={copy}
-          className="shrink-0 cursor-pointer rounded-lg border border-white/10 px-2.5 py-1 text-xs font-bold text-[#b66dff] duration-200 hover:border-[#b66dff]/40 hover:text-white"
-        >
+        <p className={labelClass}>EMBED</p>
+        <button type="button" onClick={copy} className={`shrink-0 ${buttonClass("secondary", "sm")}`}>
           Copy
         </button>
       </div>

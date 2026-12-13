@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
+import { labelClass, segmentClass, segmentGroupClass } from "@/components/ui/styles";
 
 const CHOICES = {
   bg: [
@@ -42,13 +42,13 @@ export default function EmbedPreview({ websiteId, buttonId }) {
   return (
     <div className="mt-4 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-mono text-[10px] tracking-[0.25em] text-white/45">LIVE PREVIEW</p>
+        <p className={labelClass}>LIVE PREVIEW</p>
         <div className="flex flex-wrap gap-2">
           <Toggle label="Page background" value={bg} options={CHOICES.bg} onChange={setBg} />
           <Toggle label="Preview size" value={device} options={CHOICES.device} onChange={setDevice} />
         </div>
       </div>
-      <div className="mt-3 flex justify-center overflow-hidden rounded-xl border border-white/10 bg-[#07050a] p-2">
+      <div className="mt-3 flex justify-center overflow-hidden rounded-xl border border-white/10 bg-black/40 p-2">
         <iframe
           key={src}
           title="Checkout button preview"
@@ -58,7 +58,7 @@ export default function EmbedPreview({ websiteId, buttonId }) {
           style={{ width: device === "mobile" ? 390 : "100%", maxWidth: "100%" }}
         />
       </div>
-      <p className="mt-2 text-[11px] font-medium text-white/35">
+      <p className="mt-2 text-xs font-medium text-white/40">
         This runs the same script as your snippet, on a sample page. Clicking the button opens the real popup in test mode, so no payment can be made.
       </p>
     </div>

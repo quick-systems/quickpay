@@ -92,7 +92,7 @@ function CreateForm({ guildId, onCreated }) {
 
   return (
     <form onSubmit={submit} noValidate className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
-      <p className="font-mono text-[10px] tracking-[0.25em] text-white/40">NEW CODE</p>
+      <p className="font-mono text-[10px] tracking-[0.25em] text-white/45">NEW CODE</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_7rem_9rem_auto] sm:items-start">
         <Field label="Code" error={show("code")}>
           {({ id, invalid }) => (

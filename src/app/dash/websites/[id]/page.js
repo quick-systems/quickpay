@@ -120,11 +120,11 @@ export default async function WebsitePage({ params, searchParams }) {
 
       {!canSell && (
         <Notice
-          tone="accent"
+          tone="warning"
           title={user.stripeAccountId ? "Finish Stripe setup before you embed" : "Connect Stripe before you embed"}
           action={
             <Link href="/dash/payouts" className={primaryLinkClass}>
-              {user.stripeAccountId ? "Finish setup" : "Set up payouts"}
+              {user.stripeAccountId ? "Finish setup" : "Connect Stripe"}
             </Link>
           }
         >

@@ -129,7 +129,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
           <GuildAvatar name={guild.name} icon={guild.icon} size="lg" />
           <div className="min-w-0">
             <BackLink href="/dash" label="OVERVIEW" />
-            <h1 className="mt-1 truncate text-2xl font-black text-white">{guild.name}</h1>
+            <h1 className="mt-2 truncate text-2xl font-black text-white sm:text-3xl">{guild.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <PaymentStatus payments={payments} />
               <Badge>

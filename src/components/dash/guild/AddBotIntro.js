@@ -25,7 +25,7 @@ export default function AddBotIntro({ guild, inviteUrl }) {
         <div className="flex justify-center">
           <GuildAvatar name={guild.name} icon={guild.icon} size="lg" />
         </div>
-        <h1 id="add-bot-title" className="mt-5 break-words text-2xl font-black text-white">
+        <h1 id="add-bot-title" className="mt-5 break-words text-2xl font-black text-white sm:text-3xl">
           Add quickpay to {guild.name}
         </h1>
         <p className="mx-auto mt-3 max-w-sm text-sm font-medium text-white/55">

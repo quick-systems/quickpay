@@ -89,7 +89,7 @@ export default async function WebsitesPage() {
                         </p>
                       )}
                     </div>
-                    <Badge tone={live ? "success" : "warning"} dot>
+                    <Badge tone={live ? "success" : "neutral"} dot>
                       {live ? "Live" : "Needs a button"}
                     </Badge>
                   </div>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useReducer, useState } from "react";
 
 import { Button, Spinner } from "@/components/ui/controls";
-import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
+import { panelClass, segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { createHistory, editHistory, getPath, isDirty, markSaved, redoHistory, replaceHistory, undoHistory } from "@/lib/editor-history";
 
 function reducer(state, action) {
@@ -74,10 +74,18 @@ export async function postJson(url, body) {
   return data;
 }
 
+function HistoryIcon({ redo = false }) {
+  return (
+    <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 ${redo ? "-scale-x-100" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M5.5 3 2.5 6l3 3M2.5 6h7a4 4 0 0 1 0 8H7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function EditorToolbar({ editor, status, busy, onSave, onPublish, onReset, publishedAt }) {
   const label = busy === "publish" ? "Publishing..." : busy === "save" ? "Saving draft..." : editor.dirty ? "Unsaved changes" : status;
   return (
-    <div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0d0a12]/95 px-4 py-3 backdrop-blur">
+    <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0d0d0f]/95 px-4 py-3 backdrop-blur">
       <div className="flex min-w-0 items-center gap-3">
         <span
           className={`h-2 w-2 shrink-0 rounded-full ${editor.dirty ? "bg-amber-400" : status === "Published" ? "bg-emerald-400" : "bg-white/30"}`}
@@ -86,14 +94,16 @@ export function EditorToolbar({ editor, status, busy, onSave, onPublish, onReset
         <p className="truncate text-sm font-bold text-white" role="status" aria-live="polite">
           {label}
         </p>
-        {publishedAt ? <span className="hidden text-xs font-medium text-white/35 sm:inline">Live since {new Date(publishedAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span> : null}
+        {publishedAt ? <span className="hidden text-xs font-medium text-white/40 sm:inline">Live since {new Date(publishedAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span> : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="ghost" onClick={editor.undo} disabled={!editor.canUndo || Boolean(busy)} aria-label="Undo" title="Undo (Ctrl+Z)">
-          ↶ Undo
+          <HistoryIcon />
+          Undo
         </Button>
         <Button size="sm" variant="ghost" onClick={editor.redo} disabled={!editor.canRedo || Boolean(busy)} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
-          ↷ Redo
+          <HistoryIcon redo />
+          Redo
         </Button>
         <Button size="sm" variant="dangerGhost" onClick={onReset} disabled={Boolean(busy)}>
           Reset all
@@ -372,7 +382,7 @@ export function ErrorBanner({ message, errors = [] }) {
 
 export function LoadingPanel() {
   return (
-    <div className="flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#0d0a12] p-10 text-sm font-medium text-white/40" aria-busy="true">
+    <div className={`flex items-center justify-center gap-2 ${panelClass} p-10 text-sm font-medium text-white/45`} aria-busy="true">
       <Spinner /> Loading editor...
     </div>
   );

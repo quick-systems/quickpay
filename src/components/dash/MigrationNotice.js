@@ -3,6 +3,8 @@
 import { useDismissibleNotice } from "@/lib/browser-state";
 import Link from "next/link";
 
+import { buttonClass, surfaceClass, textLinkClass } from "@/components/ui/styles";
+
 const KEY = "qp-migration-notice-dismissed";
 
 export default function MigrationNotice() {
@@ -11,13 +13,11 @@ export default function MigrationNotice() {
   if (!show) return null;
 
   return (
-    <div className="rounded-2xl border border-[#b66dff]/40 bg-[#120e19] p-6">
+    <section aria-labelledby="migration-title" className={`qp-dash-enter rounded-2xl border border-[#b66dff]/40 ${surfaceClass} p-5 sm:p-8`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
-          <p className="font-mono text-[10px] tracking-[0.28em] text-[#b66dff]">
-            WELCOME BACK
-          </p>
-          <h2 className="mt-3 text-lg font-bold text-white">
+          <p className="font-mono text-[10px] tracking-[0.25em] text-[#b66dff]">WELCOME BACK</p>
+          <h2 id="migration-title" className="mt-3 text-lg font-bold text-white">
             Your products and checkout buttons need adding again
           </h2>
           <p className="mt-3 text-sm font-medium leading-relaxed text-white/55">
@@ -34,24 +34,24 @@ export default function MigrationNotice() {
 
           <ul className="mt-5 space-y-2 text-sm font-medium text-white/70">
             <li className="flex gap-3">
-              <span className="text-[#b66dff]">1.</span>
+              <span className="font-mono text-[#b66dff]">1.</span>
               <span>
                 Connect Stripe on{" "}
-                <Link href="/dash/payouts" className="font-bold text-[#b66dff] hover:text-white">
+                <Link href="/dash/payouts" className={textLinkClass}>
                   Payouts
                 </Link>
                 . This replaces pasting an API key, and takes a couple of minutes.
               </span>
             </li>
             <li className="flex gap-3">
-              <span className="text-[#b66dff]">2.</span>
+              <span className="font-mono text-[#b66dff]">2.</span>
               <span>Add your products again on each server&apos;s page.</span>
             </li>
             <li className="flex gap-3">
-              <span className="text-[#b66dff]">3.</span>
+              <span className="font-mono text-[#b66dff]">3.</span>
               <span>
                 Recreate your checkout buttons under{" "}
-                <Link href="/dash/websites" className="font-bold text-[#b66dff] hover:text-white">
+                <Link href="/dash/websites" className={textLinkClass}>
                   Websites
                 </Link>
                 , then paste the new snippet into your page.
@@ -59,19 +59,16 @@ export default function MigrationNotice() {
             </li>
           </ul>
 
-          <p className="mt-5 text-xs font-medium text-white/35">
+          <p className="mt-5 text-xs font-medium text-white/40">
             Your old products still exist in your Stripe dashboard if you need to
             check a price before entering it.
           </p>
         </div>
 
-        <button
-          onClick={dismiss}
-          className="shrink-0 rounded-lg border border-white/10 px-4 py-2 text-sm font-semibold text-white/50 transition-colors duration-200 hover:border-white/25 hover:text-white"
-        >
+        <button type="button" onClick={dismiss} className={`shrink-0 ${buttonClass("secondary")}`}>
           Got it
         </button>
       </div>
-    </div>
+    </section>
   );
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import ColorPicker from "@/components/ui/ColorPicker";
+import { labelClass, panelClass } from "@/components/ui/styles";
 import {
   Choice,
   DeviceToggle,
@@ -47,7 +48,7 @@ function PopupPreview({ theme, sample, device }) {
 
   const width = device === "mobile" ? 390 : "100%";
   return (
-    <div className="flex h-full min-h-[560px] items-start justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#07050a] p-3">
+    <div className={`flex h-full min-h-[560px] items-start justify-center overflow-hidden ${panelClass} p-3`}>
       <iframe
         ref={frame}
         title="Checkout popup preview"
@@ -149,7 +150,7 @@ function Editor({ websiteId, domain, sample, initial }) {
       ) : null}
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d0a12] xl:max-h-[calc(100vh-180px)] xl:overflow-y-auto">
+        <div className={`overflow-hidden ${panelClass} xl:max-h-[calc(100vh-180px)] xl:overflow-y-auto`}>
           <EditorSection title="Presets" description="Each preset changes colors, shape, type and layout. Your texts stay.">
             <PresetGallery
               presets={initial.presets}
@@ -207,7 +208,7 @@ function Editor({ websiteId, domain, sample, initial }) {
 
         <div className="flex flex-col gap-3 xl:sticky xl:top-24">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-[10px] tracking-[0.24em] text-white/35">LIVE PREVIEW, REAL CHECKOUT SCRIPT</p>
+            <p className={labelClass}>LIVE PREVIEW, REAL CHECKOUT SCRIPT</p>
             <DeviceToggle device={device} onChange={setDevice} />
           </div>
           <PopupPreview theme={theme} sample={sample} device={device} />

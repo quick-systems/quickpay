@@ -27,6 +27,7 @@ import {
   StatCard,
   StatGrid,
   TrendPill,
+  labelClass,
   linkButtonClass,
   panelClass,
   primaryLinkClass,
@@ -167,7 +168,7 @@ function RevenueChart({ primary, days, period }) {
     <div className={`${panelClass} flex h-full flex-col gap-4 p-5 sm:p-6`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] tracking-[0.25em] text-white/45">REVENUE, LAST {TREND_DAYS} DAYS</p>
+          <p className={labelClass}>REVENUE, LAST {TREND_DAYS} DAYS</p>
           <p className="mt-2 text-3xl font-black text-white">
             {primary ? <CountUp value={primary.amount} currency={primary.currency} /> : formatMoney(0, "PLN")}
           </p>
@@ -179,7 +180,7 @@ function RevenueChart({ primary, days, period }) {
         </div>
         {best && (
           <div className="text-right">
-            <p className="font-mono text-[10px] tracking-[0.25em] text-white/45">BEST DAY</p>
+            <p className={labelClass}>BEST DAY</p>
             <p className="mt-2 text-sm font-bold tabular-nums text-white">{formatMoney(best.amount, primary.currency)}</p>
             <p className="text-xs font-medium text-white/40">
               {new Date(`${best.date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}

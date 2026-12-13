@@ -53,7 +53,9 @@ export function BotLanguagePreview({ locale, product = "VIP" }) {
   return (
     <div className="overflow-hidden rounded-xl border border-white/10 bg-[#2b2d31]" aria-label="Discord message preview">
       <div className="flex gap-3 p-4">
-        <span className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-gradient-to-br from-[#611aa8] to-[#b66dff]" aria-hidden="true" />
+        <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#611aa8] text-sm font-black text-white" aria-hidden="true">
+          Q
+        </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold text-white">
             quickpay <span className="ml-1 rounded bg-[#5865f2] px-1 py-px align-middle text-[9px] font-bold text-white">APP</span>

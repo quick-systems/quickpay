@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { CheckIcon } from "@/components/dash/ui";
-import { buttonClass, panelClass } from "@/components/ui/styles";
+import { buttonClass, labelClass, panelClass } from "@/components/ui/styles";
 
 function StepMark({ index, done, next }) {
   if (done) {
@@ -29,7 +29,7 @@ export default function SetupChecklist({ checklist, items }) {
     <section aria-labelledby="setup-title" className={`qp-dash-enter ${panelClass} overflow-hidden`}>
       <div className="flex flex-wrap items-end justify-between gap-4 px-5 pb-5 pt-5 sm:px-6 sm:pt-6">
         <div className="min-w-0">
-          <p className="font-mono text-[10px] tracking-[0.25em] text-white/45">GET READY TO SELL</p>
+          <p className={labelClass}>GET READY TO SELL</p>
           <h2 id="setup-title" className="mt-2 text-lg font-bold text-white">
             {checklist.done === 0 ? `${checklist.total} steps to your first sale` : `${left} step${left === 1 ? "" : "s"} left`}
           </h2>

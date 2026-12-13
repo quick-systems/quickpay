@@ -357,8 +357,8 @@ function DiscordMarkdown({ source }) {
 function BotHeader() {
   return (
     <div className="flex items-center gap-2">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#611aa8] text-[10px] font-black text-white" aria-hidden="true">
-        qp
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#611aa8] text-[11px] font-black text-white" aria-hidden="true">
+        Q
       </span>
       <span className="text-[13px] font-semibold text-[#f2f3f5]">quickpay</span>
       <span className="rounded bg-[#5865f2] px-1 py-px text-[9px] font-bold leading-tight text-white">APP</span>

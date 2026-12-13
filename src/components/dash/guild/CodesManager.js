@@ -108,7 +108,7 @@ const dangerIconButton = dangerIconButtonClass;
 function StockTile({ label, hint, value, tone }) {
   return (
     <div className="min-w-0 bg-[#0d0d0f] px-3 py-3 sm:px-4">
-      <p className="truncate font-mono text-[10px] tracking-[0.25em] text-white/40">{label}</p>
+      <p className="truncate font-mono text-[10px] tracking-[0.25em] text-white/45">{label}</p>
       <p className={`mt-1 text-xl font-black ${tone ?? "text-white"}`}>{value ?? <Skeleton className="mt-1 h-5 w-10" />}</p>
       {hint && <p className="mt-0.5 truncate text-[11px] font-medium text-white/35">{hint}</p>}
     </div>

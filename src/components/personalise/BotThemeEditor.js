@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import ColorPicker from "@/components/ui/ColorPicker";
 import { Switch } from "@/components/ui/controls";
-import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
+import { panelClass, segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { DiscordMessage } from "@/components/personalise/DiscordPreview";
 import {
   Choice,
@@ -113,7 +113,7 @@ function Editor({ guildId, initial }) {
       <ErrorBanner message={failure?.message} errors={failure?.errors} />
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d0a12] xl:max-h-[calc(100vh-180px)] xl:overflow-y-auto">
+        <div className={`overflow-hidden ${panelClass} xl:max-h-[calc(100vh-180px)] xl:overflow-y-auto`}>
           <EditorSection title="Presets" description="Presets change colors, headings, separators and wording.">
             <PresetGallery
               presets={initial.presets}

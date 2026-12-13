@@ -102,9 +102,9 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
       <div className="qp-dash-enter flex items-center gap-4">
         <GuildAvatar name={guild.name} icon={guild.icon} size="lg" />
         <div className="min-w-0">
-          <p className="font-mono text-[10px] tracking-[0.3em] text-[#b66dff]">BOT ADDED</p>
-          <h1 className="mt-1 break-words text-2xl font-black text-white sm:text-3xl">Set up {guild.name}</h1>
-          <p className="mt-1 text-sm font-medium text-white/50">A few choices and your server is ready to sell. Everything can be changed later in Settings.</p>
+          <p className="font-mono text-xs tracking-[0.3em] text-[#b66dff]">BOT ADDED</p>
+          <h1 className="mt-2 break-words text-2xl font-black text-white sm:text-3xl">Set up {guild.name}</h1>
+          <p className="mt-2 text-sm font-medium text-white/50">A few choices and your server is ready to sell. Everything can be changed later in Settings.</p>
         </div>
       </div>
 
@@ -159,7 +159,7 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
                 <dl className="mt-6 divide-y divide-white/5 rounded-xl border border-white/10">
                   {summary.map(([term, value], index) => (
                     <div key={term} style={{ "--i": index + 1 }} className="qp-rise flex items-center justify-between gap-4 px-4 py-3">
-                      <dt className="font-mono text-[10px] tracking-[0.25em] text-white/40">{term.toUpperCase()}</dt>
+                      <dt className="font-mono text-[10px] tracking-[0.25em] text-white/45">{term.toUpperCase()}</dt>
                       <dd className="flex min-w-0 items-center gap-2 text-sm font-bold text-white">
                         {term !== "Payments" || sellerState === "ready" ? (
                           <CheckIcon className="h-3 w-3 shrink-0 text-emerald-300" />
