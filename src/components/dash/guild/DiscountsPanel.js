@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import Modal from "@/components/ui/Modal";
-import { Badge, Button, EmptyState, Field, Switch, inputClass } from "@/components/ui/controls";
+import { Badge, Button, CopyButton, EmptyState, Field, Switch, inputClass } from "@/components/ui/controls";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 
@@ -41,42 +41,6 @@ function maxUsesError(value, usedCount = 0) {
 }
 
 const isUsedUp = (code) => code.maxUses !== null && code.maxUses !== undefined && code.usedCount >= code.maxUses;
-
-function CopyButton({ value, label }) {
-  const { toast } = useToast();
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      toast("Could not copy", "Your browser blocked clipboard access.", { type: "error" });
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={copy}
-      aria-label={copied ? "Copied" : label}
-      title={copied ? "Copied" : label}
-      className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/40 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
-    >
-      {copied ? (
-        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ) : (
-        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <rect x="7" y="7" width="10" height="10" rx="2" />
-          <path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" strokeLinecap="round" />
-        </svg>
-      )}
-    </button>
-  );
-}
 
 function CreateForm({ guildId, onCreated }) {
   const { toast } = useToast();

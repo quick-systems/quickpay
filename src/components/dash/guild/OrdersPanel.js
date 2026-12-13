@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 
 import Modal from "@/components/ui/Modal";
-import { Badge, Button, EmptyState, inputClass } from "@/components/ui/controls";
+import { Badge, Button, CopyButton as SharedCopyButton, EmptyState, inputClass } from "@/components/ui/controls";
 import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
@@ -50,6 +50,10 @@ const UNITS = [
   ["year", 31536000],
 ];
 
+function CopyButton(props) {
+  return <SharedCopyButton {...props} className="relative z-10" />;
+}
+
 function relativeTime(iso, now) {
   const seconds = (new Date(iso).getTime() - now) / 1000;
   const abs = Math.abs(seconds);
@@ -76,47 +80,6 @@ function StatusBadge({ status, refundPending }) {
   if (refundPending) return <Badge tone="neutral">Refund pending</Badge>;
   const item = STATUS[status] ?? STATUS.pending;
   return <Badge tone={item.tone}>{item.label}</Badge>;
-}
-
-function CopyIcon({ copied }) {
-  return copied ? (
-    <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  ) : (
-    <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <rect x="7" y="7" width="10" height="10" rx="2" />
-      <path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function CopyButton({ value, label, className = "" }) {
-  const { toast } = useToast();
-  const [copied, setCopied] = useState(false);
-
-  const copy = async (event) => {
-    event.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      toast("Could not copy", "Your browser blocked clipboard access.", { type: "error" });
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={copy}
-      aria-label={copied ? "Copied" : label}
-      title={copied ? "Copied" : label}
-      className={`relative z-10 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/40 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50 ${className}`}
-    >
-      <CopyIcon copied={copied} />
-    </button>
-  );
 }
 
 function Buyer({ order }) {

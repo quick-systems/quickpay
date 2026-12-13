@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import Modal from "@/components/ui/Modal";
-import { Badge, Button, EmptyState, Field, Notice, Spinner, Switch, inputClass } from "@/components/ui/controls";
+import { Badge, Button, CopyButton, EmptyState, Field, Notice, Spinner, Switch, inputClass } from "@/components/ui/controls";
 import { Skeleton } from "@/components/Skeleton";
+import { dangerIconButtonClass, iconButtonClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 
@@ -62,13 +63,6 @@ function firstCell(line) {
 
 function Icon({ name, className = "h-4 w-4" }) {
   const paths = {
-    copy: (
-      <>
-        <rect x="7" y="7" width="10" height="10" rx="2" />
-        <path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
-      </>
-    ),
-    check: <path d="M4 10.5l4 4 8-9" />,
     eye: (
       <>
         <path d="M1.5 10s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z" />
@@ -108,31 +102,8 @@ function Icon({ name, className = "h-4 w-4" }) {
   );
 }
 
-const iconBase =
-  "flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/45 outline-none transition-colors duration-200 hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-[#b66dff]/50 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent";
-const iconButton = `${iconBase} hover:text-white`;
-const dangerIconButton = `${iconBase} hover:text-red-400 disabled:hover:text-white/45`;
-
-function CopyButton({ value, label }) {
-  const { toast } = useToast();
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      toast("Could not copy", "Your browser blocked clipboard access.", { type: "error" });
-    }
-  };
-
-  return (
-    <button type="button" onClick={copy} aria-label={copied ? "Copied" : label} title={copied ? "Copied" : label} className={iconButton}>
-      {copied ? <Icon name="check" className="h-4 w-4 text-emerald-300" /> : <Icon name="copy" />}
-    </button>
-  );
-}
+const iconButton = iconButtonClass;
+const dangerIconButton = dangerIconButtonClass;
 
 function StockTile({ label, hint, value, tone }) {
   return (

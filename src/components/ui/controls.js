@@ -1,8 +1,9 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 
-import { buttonClass, focusRing, inputClass } from "@/components/ui/styles";
+import { useToast } from "@/components/ToastContext";
+import { buttonClass, focusRing, iconButtonClass, inputClass } from "@/components/ui/styles";
 
 export { inputClass };
 
@@ -27,6 +28,37 @@ export function Spinner({ className = "h-3.5 w-3.5" }) {
       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
       <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
     </svg>
+  );
+}
+
+export function CopyButton({ value, label, className = "" }) {
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
+
+  const copy = async (event) => {
+    event.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast("Could not copy", "Your browser blocked clipboard access.", { type: "error" });
+    }
+  };
+
+  return (
+    <button type="button" onClick={copy} aria-label={copied ? "Copied" : label} title={copied ? "Copied" : label} className={`${iconButtonClass} ${className}`}>
+      {copied ? (
+        <svg viewBox="0 0 20 20" className="h-4 w-4 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <rect x="7" y="7" width="10" height="10" rx="2" />
+          <path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" strokeLinecap="round" />
+        </svg>
+      )}
+    </button>
   );
 }
 
