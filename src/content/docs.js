@@ -282,7 +282,7 @@ export const DOCS = [
           "Stripe issues an invoice for every subscription payment. Buyers only get the \"Invoice (PDF)\" button, and Checkout only asks for a billing address and VAT ID, when Invoices for buyers is on. Refunds get credit notes as usual.",
           "Discount codes do not apply to subscriptions.",
           "\"Delete\" is refused while members still pay for the subscription. Pause it instead.",
-          "Subscriptions stay on the Stripe account they started on, even after payouts move to someone else.",
+          "Subscriptions stay on the Stripe account they started on, even after payouts move to someone else. Before a handover the payouts card lists them and asks for confirmation (see \"Payouts for a server\").",
         ],
       },
       { type: "h", text: "What members can do" },
@@ -443,6 +443,7 @@ export const DOCS = [
           "The Discord server owner links their own account with \"Receive payments here\", or \"Move payouts to me\" when another account receives them. Their Stripe must be Connected.",
           "The payout account can \"Hand over\" payouts by \"Their Discord user ID\" (Developer Mode, right click the person, Copy User ID). The person needs Manage Server in this Discord server and a Connected Stripe account, and accepts or declines on the server page. Nothing changes until they accept. The offer expires after 7 days and can be withdrawn with \"Cancel handover\".",
           "When payouts move, new sales go to the new account and the old account's open checkouts are closed. Orders already paid stay with the account that received them, and only that account can refund them.",
+          "Role subscriptions cannot move: Stripe keeps them on the account they started on, so they keep renewing and paying that account, which stays the only one that can cancel or refund them. While any still bill, the payouts card lists them, and handing over, accepting or moving payouts asks you to confirm this first. Cancel them in \"Subscriptions\" beforehand if they should end.",
           "The old and the new payout account both get a DM from the bot, and the sale alert channel is told.",
           "\"Recent changes\" lists the last 20 changes. Only the payout account and the Discord server owner see it.",
         ],
@@ -1025,7 +1026,7 @@ export const DOCS = [
     blocks: [
       { type: "p", text: "\"Account\" shows your PLAN (Free, Pro or Network): on Free the two paid plans with \"Choose Pro\" and \"Choose Network\", on a paid plan \"Switch to Network\" or \"Switch to Pro\" and \"Manage plan\". It also has \"Stripe and session\" with \"Manage on Stripe\" (or \"Connect Stripe\") and \"Sign out\". BILLING below it lists your plan invoices, platform fee documents and credit notes with \"Billing details\" (see Invoices and receipts)." },
       { type: "h", text: "Download your data" },
-      { type: "p", text: "\"Download data\" saves everything stored about your account on quickpay and quickshop as one JSON file, `quickpay-data.json`: servers, websites, sales, shops, orders and purchases." },
+      { type: "p", text: "\"Download data\" saves everything stored about your account on quickpay and quickshop as one JSON file, `quickpay-data.json`: servers, websites with their checkout buttons and product pages, sales, shops, orders and purchases, your subscription plans and subscribers, website discount codes and their uses, your affiliates with their commission and payouts, your goals and the tips you received with their names and messages, the subscriptions you pay for and the tips you gave. Overlay and alert addresses are left out because they work as passwords. If a seller added you as an affiliate, it also lists your code, commission and payouts, without the buyers behind them." },
       { type: "h", text: "Delete your account" },
       { type: "p", text: "Under DANGER ZONE, \"Delete account\" deletes your quickpay and quickshop account together. First resolve anything listed under \"Before you can delete your account\":" },
       {
@@ -1038,8 +1039,10 @@ export const DOCS = [
           ["Sales with an open Stripe dispute", "Wait until Stripe closes the dispute."],
           ["Payout requests still pending", "Wait until they are paid or rejected."],
           ["A website still has an active subscription", "Cancel the website subscription first."],
+          ["Members still pay you for a role subscription", "Cancel them in each server's \"Subscriptions\" tab (the blocker links there). Stripe keeps charging them until they end, so cancel now, or at the period end and come back once they have ended."],
         ],
       },
+      { type: "p", text: "Subscriptions you pay for as a member are not a blocker, but deleting your account does not cancel them: they keep renewing with the seller until you cancel them with `/subscriptions` in the server. The page reminds you when you have any." },
       { type: "p", text: "Then type the phrase shown (`DELETE <your Discord username>`) and click \"Delete forever\". If you signed in more than 10 minutes ago, quickpay asks you to sign in with Discord again first." },
       {
         type: "list",
