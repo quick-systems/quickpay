@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { keptSales } from "@/lib/sales";
 import { relativeTime } from "@/lib/dash-stats";
+import { websiteLabel } from "@/lib/website-name";
 import { Badge } from "@/components/ui/controls";
 import { Empty, PageHeader, panelClass, primaryLinkClass } from "@/components/dash/ui";
 
@@ -14,7 +15,7 @@ async function loadWebsites(userId) {
     prisma.website.findMany({
       where: { ownerId: userId },
       orderBy: { domain: "asc" },
-      select: { id: true, domain: true, webhookUrl: true, _count: { select: { buttons: true } } },
+      select: { id: true, name: true, domain: true, webhookUrl: true, _count: { select: { buttons: true } } },
     }),
     prisma.sale.groupBy({
       by: ["websiteId"],
@@ -24,6 +25,7 @@ async function loadWebsites(userId) {
     }),
   ]);
 
+  websites.sort((a, b) => websiteLabel(a).localeCompare(websiteLabel(b)));
   return { websites, byWebsite: new Map(sales.map((row) => [row.websiteId, row])), now: Date.now() };
 }
 
@@ -77,9 +79,16 @@ export default async function WebsitesPage() {
                   className={`${panelClass} group flex h-full flex-col gap-4 p-5 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:border-[#b66dff]/60 focus-visible:ring-2 focus-visible:ring-[#b66dff]/40`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 truncate font-bold text-white" title={website.domain}>
-                      {website.domain}
-                    </p>
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-white" title={websiteLabel(website)}>
+                        {websiteLabel(website)}
+                      </p>
+                      {website.name && (
+                        <p className="mt-0.5 truncate font-mono text-[11px] text-white/40" title={website.domain}>
+                          {website.domain}
+                        </p>
+                      )}
+                    </div>
                     <Badge tone={live ? "success" : "warning"} dot>
                       {live ? "Live" : "Needs a button"}
                     </Badge>

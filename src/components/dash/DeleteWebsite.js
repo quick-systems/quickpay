@@ -7,7 +7,7 @@ import { Panel } from "@/components/dash/ui";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 
-export default function DeleteWebsite({ websiteId, domain, buttonCount }) {
+export default function DeleteWebsite({ websiteId, domain, label = domain, buttonCount }) {
   const router = useRouter();
   const { confirm } = usePopup();
   const { toast } = useToast();
@@ -17,7 +17,7 @@ export default function DeleteWebsite({ websiteId, domain, buttonCount }) {
       title: "Delete this website?",
       description: (
         <>
-          <b>{domain}</b>
+          <b>{label}</b>
           {buttonCount > 0
             ? ` and its ${buttonCount} checkout button${buttonCount === 1 ? "" : "s"} stop working wherever they are embedded.`
             : " is removed from quickpay."}{" "}
@@ -36,7 +36,7 @@ export default function DeleteWebsite({ websiteId, domain, buttonCount }) {
           throw new Error("Could not reach quickpay. Check your connection and try again.");
         }
         if (data.error) throw new Error(data.message || "Could not delete the website. Try again.");
-        toast("Website deleted", `${domain} can no longer take payments.`);
+        toast("Website deleted", `${label} can no longer take payments.`);
         router.push("/dash/websites");
         router.refresh();
       },
@@ -48,7 +48,7 @@ export default function DeleteWebsite({ websiteId, domain, buttonCount }) {
       tone="danger"
       label="DANGER ZONE"
       title="Delete website"
-      description={`Removes ${domain}, its checkout buttons, popup design and webhook. Sales stay in your history.`}
+      description={`Removes ${label === domain ? domain : `${label} (${domain})`}, its checkout buttons, popup design and webhook. Sales stay in your history.`}
       actions={
         <Button variant="dangerGhost" onClick={remove}>
           Delete website

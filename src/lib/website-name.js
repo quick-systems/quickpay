@@ -1,0 +1,16 @@
+export const WEBSITE_NAME_MAX = 60;
+
+export function websiteName(value) {
+  if (value === undefined || value === null) return { value: null };
+  if (typeof value !== "string") return { error: "The name must be text" };
+  const name = value.replace(/\s+/g, " ").trim();
+  if (!name) return { value: null };
+  if (/[\u0000-\u001f\u007f]/.test(name)) return { error: "The name cannot contain control characters" };
+  if (name.length > WEBSITE_NAME_MAX) return { error: `The name can be at most ${WEBSITE_NAME_MAX} characters` };
+  return { value: name };
+}
+
+export function websiteLabel(website) {
+  const name = typeof website?.name === "string" ? website.name.trim() : "";
+  return name || website?.domain || "";
+}

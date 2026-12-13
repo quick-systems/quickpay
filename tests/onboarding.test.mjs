@@ -16,8 +16,9 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const draft = (extra = {}) => ({
   domain: "shop.example.com",
+  name: "",
   skipButton: false,
-  name: "VIP",
+  buttonName: "VIP",
   price: "9.99",
   currency: "PLN",
   ...extra,
@@ -27,11 +28,12 @@ test("each new website step checks only its own fields", () => {
   assert.deepEqual(plain(onboarding.newWebsiteErrors("address", draft({ domain: "" }))), { domain: settings.WEBSITE_URL_ERROR });
   assert.deepEqual(plain(onboarding.newWebsiteErrors("address", draft())), {});
   assert.deepEqual(plain(onboarding.newWebsiteErrors("address", draft({ domain: "not a site" }))), { domain: settings.WEBSITE_URL_ERROR });
-  assert.deepEqual(plain(onboarding.newWebsiteErrors("button", draft({ name: " ", price: "0.5" }))), {
-    name: "Give the button a name",
+  assert.deepEqual(plain(onboarding.newWebsiteErrors("address", draft({ name: "n".repeat(61) }))), { name: "The name can be at most 60 characters" });
+  assert.deepEqual(plain(onboarding.newWebsiteErrors("button", draft({ buttonName: " ", price: "0.5" }))), {
+    buttonName: "Give the button a name",
     price: "Price must be at least 2.00 PLN",
   });
-  assert.deepEqual(plain(onboarding.newWebsiteErrors("button", draft({ skipButton: true, name: "" }))), {});
+  assert.deepEqual(plain(onboarding.newWebsiteErrors("button", draft({ skipButton: true, buttonName: "" }))), {});
 });
 
 test("the first broken step is where the review sends you back to", () => {
@@ -46,8 +48,8 @@ test("the payload matches what the website and button routes accept", () => {
     website: { domain: "https://shop.example.com" },
     button: { name: "VIP", price: "9.99", currency: "PLN" },
   });
-  assert.deepEqual(plain(onboarding.newWebsitePayload(draft({ domain: "http://localhost:3000/shop", skipButton: true }))), {
-    website: { domain: "http://localhost:3000" },
+  assert.deepEqual(plain(onboarding.newWebsitePayload(draft({ domain: "http://localhost:3000/shop", name: "  Test   shop ", skipButton: true }))), {
+    website: { domain: "http://localhost:3000", name: "Test shop" },
     button: null,
   });
 });

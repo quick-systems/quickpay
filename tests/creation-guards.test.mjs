@@ -337,12 +337,14 @@ test("a website create racing an account deletion waits for it and then refuses,
 
 test("a website created before the deletion is scrubbed by it, and a deleted account cannot add another", { skip }, async () => {
   const route = await websitesRoute(U.gone);
-  const created = await route.POST(post({ domain: `https://gone-${tag}.example` }));
+  const created = await route.POST(post({ domain: `https://gone-${tag}.example`, name: "Gone store" }));
   assert.equal(created.status, 201);
+  assert.equal((await created.json()).website.name, "Gone store");
   const [{ r }] = (await pool.query(`SELECT quicksystems.account_deletion_execute($1, 'quickpay') AS r`, [U.gone])).rows;
   assert.equal(r.status, "ok");
-  const [site] = (await pool.query(`SELECT domain, "webhookSecret" FROM quicksystems.websites WHERE "ownerId" = $1`, [U.gone])).rows;
+  const [site] = (await pool.query(`SELECT domain, name, "webhookSecret" FROM quicksystems.websites WHERE "ownerId" = $1`, [U.gone])).rows;
   assert.match(site.domain, /^deleted-.*\.invalid$/);
+  assert.equal(site.name, null);
   assert.equal(site.webhookSecret, null);
   assert.equal((await route.POST(post({ domain: `https://again-${tag}.example` }))).status, 409);
 });

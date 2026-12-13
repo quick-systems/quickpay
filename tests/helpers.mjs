@@ -10,6 +10,7 @@ export const PURE_MODULES = {
   "@/lib/currencies": "src/lib/currencies.js",
   "@/lib/discord-webhook": "src/lib/discord-webhook.js",
   "@/lib/notice-i18n": "src/lib/notice-i18n.js",
+  "@/lib/website-name": "src/lib/website-name.js",
 };
 
 // Execute the real route with isolated service dependencies; no Stripe/DB writes.

@@ -114,7 +114,7 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
           <span className="font-bold text-white/60">Deleted now:</span> your Discord sign-in link and its tokens, every
           signed-in session on quickpay and quickshop, plugin API keys, your memberships in other people&apos;s shops,
           shop invites sent to you, your pending notices, and your name, email, avatar and Discord username. Website
-          webhooks and redirect addresses are cleared and your checkout buttons stop selling.
+          names, webhooks and redirect addresses are cleared and your checkout buttons stop selling.
         </p>
         <p>
           <span className="font-bold text-white/60">Kept, without your name or email:</span> sales, orders, refunds,

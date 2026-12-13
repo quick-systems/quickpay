@@ -7,6 +7,7 @@ import { getBaseUrl } from "@/lib/stripe";
 import { chargesEnabled } from "@/lib/guilds";
 import { sellerChecklist } from "@/lib/onboarding";
 import { formatMoney } from "@/lib/currencies";
+import { websiteLabel } from "@/lib/website-name";
 import { isLegacyAccount } from "@/lib/fees";
 import { keptSales } from "@/lib/sales";
 import { comparePeriods, dailyTotals, moneyByCurrency, periodWindows, relativeTime, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
@@ -53,7 +54,7 @@ const RECENT_SELECT = {
   disputeClosedAt: true,
   disputeOutcome: true,
   createdAt: true,
-  website: { select: { domain: true } },
+  website: { select: { name: true, domain: true } },
   guild: { select: { name: true } },
 };
 
@@ -130,7 +131,7 @@ function RecentSales({ sales, now }) {
       {sales.map((sale) => {
         const status = saleStatus(sale);
         const meta = SALE_STATUS[status] ?? SALE_STATUS.paid;
-        const source = sale.source === "WEBSITE" ? sale.website?.domain ?? "Website" : sale.guild?.name ?? "Discord server";
+        const source = sale.source === "WEBSITE" ? websiteLabel(sale.website) || "Website" : sale.guild?.name ?? "Discord server";
         return (
           <li key={sale.id}>
             <Link
@@ -223,12 +224,13 @@ export default async function DashOverview() {
     prisma.website.findMany({
       where: { ownerId: user.id },
       orderBy: { domain: "asc" },
-      select: { id: true, domain: true, _count: { select: { buttons: true } } },
+      select: { id: true, name: true, domain: true, _count: { select: { buttons: true } } },
     }),
     loadOverview(user.id),
     chargesEnabled(user.stripeAccountId),
   ]);
 
+  websites.sort((a, b) => websiteLabel(a).localeCompare(websiteLabel(b)));
   const withBot = guilds.filter((guild) => guild.botAdded).length;
   const returnUrl = `${getBaseUrl()}/dash/guilds/added`;
   const guildsWithInvites = guilds.map((guild) => ({ ...guild, inviteUrl: botInviteUrl(guild.id, returnUrl) }));
@@ -415,8 +417,16 @@ export default async function DashOverview() {
                       className={`${panelClass} flex items-center justify-between gap-4 p-4 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:border-[#b66dff]/60 focus-visible:ring-2 focus-visible:ring-[#b66dff]/40 sm:p-5`}
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-bold text-white">{website.domain}</p>
-                        <p className="mt-1 text-xs font-medium text-white/45">
+                        <p className="truncate font-bold text-white" title={website.domain}>
+                          {websiteLabel(website)}
+                        </p>
+                        <p className="mt-1 truncate text-xs font-medium text-white/45">
+                          {website.name && (
+                            <>
+                              {website.domain}
+                              <span aria-hidden="true"> · </span>
+                            </>
+                          )}
                           {website._count.buttons} button{website._count.buttons === 1 ? "" : "s"}
                           <span aria-hidden="true"> · </span>
                           {sold} sale{sold === 1 ? "" : "s"}

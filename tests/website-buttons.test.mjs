@@ -116,6 +116,26 @@ test("creating a button checks the price in its own currency and accepts a decim
   assert.equal(w.state.buttons.at(-1).currency, "PLN");
 });
 
+test("website names are trimmed, capped and cleared through the API", async () => {
+  const w = world();
+  const r = await routes(w);
+  const named = await r.website.PATCH(request("PATCH", { name: "  Blockhaven \n Store " }), params("web_1"));
+  assert.equal(named.status, 200);
+  assert.equal(w.state.websites[0].name, "Blockhaven Store");
+
+  const long = await r.website.PATCH(request("PATCH", { name: "x".repeat(61) }), params("web_1"));
+  assert.equal(long.status, 400);
+  assert.equal(await message(long), "The name can be at most 60 characters");
+  assert.equal(w.state.websites[0].name, "Blockhaven Store");
+
+  const odd = await r.website.PATCH(request("PATCH", { name: 7 }), params("web_1"));
+  assert.equal(await message(odd), "The name must be text");
+
+  const cleared = await r.website.PATCH(request("PATCH", { name: "" }), params("web_1"));
+  assert.equal(cleared.status, 200);
+  assert.equal(w.state.websites[0].name, null);
+});
+
 test("changing only a button's currency checks the stored price again", async () => {
   const w = world();
   const r = await routes(w);

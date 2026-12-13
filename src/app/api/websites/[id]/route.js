@@ -4,6 +4,7 @@ import { ok, fail } from "@/lib/api";
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { webhookTarget } from "@/lib/deliver-webhook";
 import { isLocale } from "@/lib/locales";
+import { websiteName } from "@/lib/website-name";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { expireWebsiteCheckouts } from "@/lib/website-checkouts";
 
@@ -55,6 +56,12 @@ export async function PATCH(request, { params }) {
     data.redirectUrl = redirect.value;
   }
 
+  if ("name" in (body || {})) {
+    const name = websiteName(body.name);
+    if (name.error) return fail(name.error);
+    data.name = name.value;
+  }
+
   if ("locale" in (body || {})) {
     if (!isLocale(body.locale)) return fail("Unsupported language");
     data.locale = body.locale;
@@ -73,7 +80,7 @@ export async function PATCH(request, { params }) {
     if (updated.count === 0) return null;
     return tx.website.findUnique({
       where: { id },
-      select: { id: true, domain: true, redirectUrl: true, webhookUrl: true, locale: true },
+      select: { id: true, name: true, domain: true, redirectUrl: true, webhookUrl: true, locale: true },
     });
   });
   if (website === CLOSED) return fail("This account is being deleted", 409);

@@ -6,23 +6,24 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ToastContext";
 import { Button, Field, inputClass } from "@/components/ui/controls";
 import { Panel } from "@/components/dash/ui";
-import { websiteChanges, websiteFormErrors } from "@/lib/website-settings";
+import { WEBSITE_NAME_MAX, websiteChanges, websiteFormErrors } from "@/lib/website-settings";
 
-export default function WebsiteSettings({ websiteId, initialDomain, initialRedirectUrl }) {
+export default function WebsiteSettings({ websiteId, initialDomain, initialRedirectUrl, initialName }) {
   const router = useRouter();
   const { toast } = useToast();
-  const [saved, setSaved] = useState({ domain: initialDomain, redirectUrl: initialRedirectUrl ?? null });
+  const [saved, setSaved] = useState({ domain: initialDomain, redirectUrl: initialRedirectUrl ?? null, name: initialName ?? null });
+  const [name, setName] = useState(initialName ?? "");
   const [domain, setDomain] = useState(initialDomain);
   const [redirectUrl, setRedirectUrl] = useState(initialRedirectUrl ?? "");
   const [touched, setTouched] = useState(false);
   const [serverError, setServerError] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  const draft = { domain, redirectUrl };
+  const draft = { domain, redirectUrl, name };
   const errors = websiteFormErrors(draft);
   const changes = websiteChanges(saved, draft);
-  const dirty = Object.keys(changes).length > 0 || domain.trim() !== saved.domain;
-  const invalid = Boolean(errors.domain || errors.redirectUrl);
+  const dirty = Object.keys(changes).length > 0 || domain.trim() !== saved.domain || name.trim() !== (saved.name ?? "");
+  const invalid = Boolean(errors.domain || errors.redirectUrl || errors.name);
   const show = touched || dirty;
   const moving = "domain" in changes;
   const origin = errors.origin;
@@ -31,6 +32,7 @@ export default function WebsiteSettings({ websiteId, initialDomain, initialRedir
 
   const reset = () => {
     setDomain(saved.domain);
+    setName(saved.name ?? "");
     setRedirectUrl(saved.redirectUrl ?? "");
     setTouched(false);
     setServerError(null);
@@ -56,12 +58,13 @@ export default function WebsiteSettings({ websiteId, initialDomain, initialRedir
       if (data.error || !data.website) {
         setServerError(data.message || "Could not save the website. Try again.");
       } else {
-        const next = { domain: data.website.domain, redirectUrl: data.website.redirectUrl ?? null };
+        const next = { domain: data.website.domain, redirectUrl: data.website.redirectUrl ?? null, name: data.website.name ?? null };
         setSaved(next);
         setDomain(next.domain);
+        setName(next.name ?? "");
         setRedirectUrl(next.redirectUrl ?? "");
         setTouched(false);
-        toast("Website saved", moving ? `The website address is now ${next.domain}.` : "The fallback return page is updated.", { type: "success" });
+        toast("Website saved", moving ? `The website address is now ${next.domain}.` : "Your changes are saved.", { type: "success" });
         router.refresh();
       }
     } catch {
@@ -71,8 +74,33 @@ export default function WebsiteSettings({ websiteId, initialDomain, initialRedir
   };
 
   return (
-    <Panel id="website-general" label="GENERAL" title="Address and return page" description="Where you sell from, and where buyers go after paying when the checkout does not say.">
+    <Panel id="website-general" label="GENERAL" title="Name, address and return page" description="How the site is labelled, where you sell from, and where buyers go after paying when the checkout does not say.">
       <form onSubmit={save} noValidate className="mt-6 flex flex-col gap-5">
+        <Field
+          label="Name"
+          optional
+          error={show ? errors.name : null}
+          hint={`Shown in your dashboard and sales. Empty uses ${origin ?? "the address"}.`}
+        >
+          {({ id, invalid: bad, describedBy }) => (
+            <input
+              id={id}
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                setServerError(null);
+              }}
+              onBlur={() => setTouched(true)}
+              placeholder={origin ? new URL(origin).host : "My shop"}
+              autoComplete="off"
+              maxLength={WEBSITE_NAME_MAX}
+              aria-invalid={bad || undefined}
+              aria-describedby={describedBy}
+              className={inputClass}
+            />
+          )}
+        </Field>
+
         <Field
           label="Website address"
           error={show ? errors.domain : null}

@@ -10,7 +10,7 @@ import { feePercentForUser } from "@/lib/fees";
 import { comparePeriods, moneyByCurrency, periodWindows, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
 import { formatMoney } from "@/lib/currencies";
 import { normaliseOrigin } from "@/lib/origin";
-import { currencySummary, dominantCurrency } from "@/lib/website-settings";
+import { currencySummary, dominantCurrency, websiteLabel } from "@/lib/website-settings";
 import WebsiteButtons from "@/components/dash/WebsiteButtons";
 import WebsiteSettings from "@/components/dash/WebsiteSettings";
 import WebsiteWebhook from "@/components/dash/WebsiteWebhook";
@@ -46,6 +46,7 @@ export default async function WebsitePage({ params, searchParams }) {
     where: { id, ownerId: user.id },
     select: {
       id: true,
+      name: true,
       domain: true,
       redirectUrl: true,
       locale: true,
@@ -90,12 +91,13 @@ export default async function WebsitePage({ params, searchParams }) {
     <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: "/dash/websites", label: "WEBSITES" }}
-        title={<span className="break-all">{website.domain}</span>}
+        title={<span className="break-all">{websiteLabel(website)}</span>}
         description={
           <span className="flex flex-wrap items-center gap-2">
             <Badge tone={status.tone} dot>
               {status.label}
             </Badge>
+            {website.name && <span className="break-all font-mono text-xs text-white/55">{website.domain}</span>}
             <span>
               {buttons.length} checkout button{buttons.length === 1 ? "" : "s"}
               {sold > 0 ? `, ${sold} sale${sold === 1 ? "" : "s"}` : ""}
@@ -160,10 +162,15 @@ export default async function WebsitePage({ params, searchParams }) {
           ),
           settings: (
             <div className="flex flex-col gap-6">
-              <WebsiteSettings websiteId={website.id} initialDomain={website.domain} initialRedirectUrl={website.redirectUrl} />
+              <WebsiteSettings
+                websiteId={website.id}
+                initialDomain={website.domain}
+                initialRedirectUrl={website.redirectUrl}
+                initialName={website.name}
+              />
               <WebsitePayments state={stripeState} feePercent={feePercentForUser(user)} currencies={currencies} />
               <WebsiteLanguage websiteId={website.id} initialLocale={website.locale ?? "en"} />
-              <DeleteWebsite websiteId={website.id} domain={website.domain} buttonCount={buttons.length} />
+              <DeleteWebsite websiteId={website.id} domain={website.domain} label={websiteLabel(website)} buttonCount={buttons.length} />
             </div>
           ),
           webhook: <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={website.webhookSecret || ""} />,

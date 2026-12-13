@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
+import { websiteName } from "@/lib/website-name";
 
 const CLOSED = Symbol("closed");
 const TAKEN = Symbol("taken");
@@ -16,7 +17,7 @@ export async function GET() {
   const websites = await prisma.website.findMany({
     where: { ownerId: session.user.id },
     orderBy: { domain: "asc" },
-    select: { id: true, domain: true, redirectUrl: true, _count: { select: { buttons: true } } },
+    select: { id: true, name: true, domain: true, redirectUrl: true, _count: { select: { buttons: true } } },
   });
 
   return ok({ websites });
@@ -37,6 +38,8 @@ export async function POST(request) {
   if (!domain) return fail("Enter a valid website URL, for example https://shop.example.com");
   const redirect = returnAddress(body?.redirectUrl, domain);
   if (redirect.error) return fail(redirect.error);
+  const name = websiteName(body?.name);
+  if (name.error) return fail(name.error);
 
   const userId = session.user.id;
   const gate = await legalGate(userId, SELLER_DOCUMENTS);
@@ -54,10 +57,11 @@ export async function POST(request) {
       data: {
         ownerId: userId,
         domain,
+        name: name.value,
         redirectUrl: redirect.value,
         webhookSecret: `whsec_${crypto.randomBytes(24).toString("hex")}`,
       },
-      select: { id: true, domain: true },
+      select: { id: true, name: true, domain: true },
     });
   });
   if (website === CLOSED) return fail("This account is being deleted", 409);

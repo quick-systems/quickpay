@@ -1,5 +1,5 @@
 import { buttonName, buttonPrice } from "@/lib/button-input";
-import { websiteFormErrors } from "@/lib/website-settings";
+import { websiteFormErrors, websiteName } from "@/lib/website-settings";
 
 export const NEW_WEBSITE_STEPS = [
   { id: "address", label: "Address" },
@@ -9,15 +9,18 @@ export const NEW_WEBSITE_STEPS = [
 
 export function newWebsiteErrors(stepId, draft) {
   if (stepId === "address") {
-    const site = websiteFormErrors({ domain: draft.domain, redirectUrl: "" });
-    return site.domain ? { domain: site.domain } : {};
+    const site = websiteFormErrors({ domain: draft.domain, redirectUrl: "", name: draft.name });
+    const errors = {};
+    if (site.domain) errors.domain = site.domain;
+    if (site.name) errors.name = site.name;
+    return errors;
   }
 
   if (stepId === "button") {
     if (draft.skipButton) return {};
     const errors = {};
-    const name = buttonName(draft.name);
-    if (name.error) errors.name = name.error;
+    const name = buttonName(draft.buttonName);
+    if (name.error) errors.buttonName = name.error;
     const price = buttonPrice(draft.price, draft.currency);
     if (price.error) errors.price = price.error;
     return errors;
@@ -33,7 +36,9 @@ export function firstInvalidStep(draft) {
 export function newWebsitePayload(draft) {
   const site = websiteFormErrors({ domain: draft.domain, redirectUrl: "" });
   const website = { domain: site.origin ?? String(draft.domain ?? "").trim() };
-  const button = draft.skipButton ? null : { name: String(draft.name ?? "").trim(), price: draft.price, currency: draft.currency };
+  const name = websiteName(draft.name);
+  if (name.value) website.name = name.value;
+  const button = draft.skipButton ? null : { name: String(draft.buttonName ?? "").trim(), price: draft.price, currency: draft.currency };
   return { website, button };
 }
 

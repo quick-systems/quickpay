@@ -7,6 +7,7 @@ import { legalFetch } from "@/lib/legal-client";
 import { CURRENCY_CODES, ZERO_DECIMAL, formatMoney } from "@/lib/currencies";
 import { BUTTON_NAME_MAX } from "@/lib/button-input";
 import { normaliseOrigin } from "@/lib/origin";
+import { WEBSITE_NAME_MAX, websiteLabel, websiteName } from "@/lib/website-name";
 import { NEW_WEBSITE_STEPS, firstInvalidStep, newWebsiteErrors, newWebsitePayload, stepForApiError } from "@/lib/onboarding";
 import { Badge, Button, Field, inputClass } from "@/components/ui/controls";
 import { buttonClass, labelClass, panelClass } from "@/components/ui/styles";
@@ -101,7 +102,7 @@ function Journey({ step, origin, buttonLabel, stripe }) {
 
 function Done({ result, stripe }) {
   const checks = [
-    { label: "Website added", text: result.domain, done: true },
+    { label: "Website added", text: result.name ? `${result.name}, ${result.domain}` : result.domain, done: true },
     {
       label: result.button ? "First button ready" : "No button yet",
       text: result.button ? `${result.button.name}, ${formatMoney(result.button.price, result.button.currency)}` : result.buttonError ?? "Add one on the website page.",
@@ -114,7 +115,7 @@ function Done({ result, stripe }) {
     <div className={`${panelClass} qp-rise flex w-full flex-col items-center p-6 text-center sm:p-10`}>
       <SuccessMark className="h-16 w-16" />
       <h1 className="mt-6 text-2xl font-black text-white">
-        <span className="break-all">{result.domain}</span> is set up
+        <span className="break-all">{websiteLabel(result)}</span> is set up
       </h1>
       <p className="mt-2 max-w-sm text-sm font-medium text-white/50">
         {result.button ? "Copy the snippet for your button and paste it where it should appear." : "Create a checkout button, then paste its snippet into your page."}
@@ -165,13 +166,15 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
   const headingRef = useRef(null);
   const domainRef = useRef(null);
   const nameRef = useRef(null);
+  const siteNameRef = useRef(null);
 
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
   const [draft, setDraft] = useState({
     domain: "",
-    skipButton: false,
     name: "",
+    skipButton: false,
+    buttonName: "",
     price: "",
     currency: "PLN",
   });
@@ -186,8 +189,9 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
   const visible = shown[current.id] ? errors : {};
   const origin = normaliseOrigin(draft.domain);
   const price = draft.skipButton ? null : priceLabel(draft.price, draft.currency);
-  const buttonLabel = !draft.skipButton && draft.name.trim() ? `${draft.name.trim()}${price ? ` · ${price}` : ""}` : null;
-  const dirty = Boolean(draft.domain.trim() || draft.name.trim());
+  const buttonLabel = !draft.skipButton && draft.buttonName.trim() ? `${draft.buttonName.trim()}${price ? ` · ${price}` : ""}` : null;
+  const dirty = Boolean(draft.domain.trim() || draft.name.trim() || draft.buttonName.trim());
+  const siteLabel = websiteName(draft.name).value ?? origin ?? draft.domain.trim();
 
   useEffect(() => {
     if (!dirty || creating || result) return;
@@ -224,7 +228,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
   const next = () => {
     if (Object.keys(errors).length > 0) {
       setShown((value) => ({ ...value, [current.id]: true }));
-      const target = errors.domain ? domainRef : nameRef;
+      const target = errors.domain ? domainRef : errors.name ? siteNameRef : nameRef;
       target.current?.focus();
       return;
     }
@@ -291,7 +295,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
       }
     }
 
-    setResult({ id: website.id, domain: website.domain, button, buttonError });
+    setResult({ id: website.id, domain: website.domain, name: website.name ?? null, button, buttonError });
     setCreating(false);
   };
 
@@ -306,7 +310,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
       <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
         <BackLink href="/dash/websites" label="WEBSITES" />
         <p className="sr-only" role="status">
-          {result.domain} was added.
+          {websiteLabel(result)} was added.
         </p>
         <Done result={result} stripe={stripe} />
       </div>
@@ -320,6 +324,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
   );
 
   const summary = [
+    { term: "Name", value: siteLabel, target: 0 },
     { term: "Address", value: origin ?? draft.domain, target: 0 },
     { term: "First button", value: draft.skipButton ? "Skipped, add one later" : buttonLabel, target: 1 },
   ];
@@ -370,6 +375,28 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
                     />
                   )}
                 </Field>
+                <Field
+                  className="mt-5"
+                  label="Name"
+                  optional
+                  error={visible.name}
+                  hint={`How the site shows up in your dashboard and sales. Empty uses ${origin ?? "the address"}.`}
+                >
+                  {({ id, invalid, describedBy }) => (
+                    <input
+                      id={id}
+                      ref={siteNameRef}
+                      value={draft.name}
+                      onChange={(event) => update({ name: event.target.value })}
+                      placeholder={origin ? new URL(origin).host : "My shop"}
+                      autoComplete="off"
+                      maxLength={WEBSITE_NAME_MAX}
+                      aria-invalid={invalid || undefined}
+                      aria-describedby={describedBy}
+                      className={inputClass}
+                    />
+                  )}
+                </Field>
               </>
             )}
 
@@ -378,13 +405,13 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
                 {heading("What is the first thing you sell?")}
                 <p className="mt-1.5 text-sm font-medium text-white/50">One button is one item at one price. You get a snippet for it next.</p>
                 <div className="mt-6 grid grid-cols-[minmax(0,1fr)_7rem] gap-4 sm:grid-cols-[minmax(0,1fr)_8rem_7rem]">
-                  <Field className="col-span-2 sm:col-span-1" label="Item" error={visible.name} counter={`${draft.name.length}/${BUTTON_NAME_MAX}`}>
+                  <Field className="col-span-2 sm:col-span-1" label="Item" error={visible.buttonName} counter={`${draft.buttonName.length}/${BUTTON_NAME_MAX}`}>
                     {({ id, invalid, describedBy }) => (
                       <input
                         id={id}
                         ref={nameRef}
-                        value={draft.name}
-                        onChange={(event) => update({ name: event.target.value, skipButton: false })}
+                        value={draft.buttonName}
+                        onChange={(event) => update({ buttonName: event.target.value, skipButton: false })}
                         placeholder="VIP rank"
                         maxLength={BUTTON_NAME_MAX}
                         autoComplete="off"

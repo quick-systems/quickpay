@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { keptSales } from "@/lib/sales";
 import { formatMoney } from "@/lib/currencies";
+import { websiteLabel } from "@/lib/website-name";
 import { Badge, EmptyState, Notice } from "@/components/ui/controls";
 import { comparePeriods, moneyByCurrency, periodWindows, relativeTime, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
 import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass } from "@/components/dash/ui";
@@ -73,7 +74,7 @@ function toRow(sale, now) {
   return {
     id: sale.id,
     itemName: sale.itemName,
-    source: sale.source === "WEBSITE" ? sale.website?.domain ?? "Website" : sale.guild?.name ?? "Discord server",
+    source: sale.source === "WEBSITE" ? websiteLabel(sale.website) || "Website" : sale.guild?.name ?? "Discord server",
     guildId: sale.source === "GUILD" ? sale.guildId : null,
     iso: sale.createdAt.toISOString(),
     exact: `${exactFormat.format(sale.createdAt)} UTC`,
@@ -150,7 +151,7 @@ async function loadSales(userId, filters) {
             disputeClosedAt: true,
             disputeOutcome: true,
             createdAt: true,
-            website: { select: { domain: true } },
+            website: { select: { name: true, domain: true } },
             guild: { select: { name: true } },
           },
         });

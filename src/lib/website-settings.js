@@ -1,14 +1,18 @@
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
+import { websiteName } from "@/lib/website-name";
+
+export { WEBSITE_NAME_MAX, websiteLabel, websiteName } from "@/lib/website-name";
 
 export const WEBSITE_URL_ERROR = "Enter a valid website URL, for example https://shop.example.com";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-export function websiteFormErrors({ domain, redirectUrl }) {
+export function websiteFormErrors({ domain, redirectUrl, name }) {
+  const nameError = websiteName(name).error ?? null;
   const origin = normaliseOrigin(domain);
-  if (!origin) return { origin: null, domain: WEBSITE_URL_ERROR, redirectUrl: null };
+  if (!origin) return { origin: null, domain: WEBSITE_URL_ERROR, redirectUrl: null, name: nameError };
   const redirect = returnAddress(redirectUrl, origin);
-  return { origin, domain: null, redirectUrl: redirect.error ?? null };
+  return { origin, domain: null, redirectUrl: redirect.error ?? null, name: nameError };
 }
 
 // A new origin resends the return page so the API checks it against that origin.
@@ -21,6 +25,10 @@ export function websiteChanges(saved, draft) {
   const redirect = returnAddress(draft.redirectUrl, errors.origin);
   const nextRedirect = redirect.error ? String(draft.redirectUrl ?? "").trim() : redirect.value;
   if (domainChanged || nextRedirect !== (saved.redirectUrl ?? null)) body.redirectUrl = nextRedirect ?? "";
+  if ("name" in draft) {
+    const name = websiteName(draft.name);
+    if (!name.error && name.value !== (saved.name ?? null)) body.name = name.value;
+  }
   return body;
 }
 

@@ -406,7 +406,7 @@ export const DOCS = [
     title: "Add a website",
     summary: "Register a website to sell from.",
     blocks: [
-      { type: "p", text: "Open \"Websites\" and click \"Add website\" (\"Add your first website\" on an empty list). The setup has three steps: \"Address\", where you enter the address you sell from as \"Website address\", including the protocol and the port if you use one, for example `https://shop.example.com` or `http://localhost:3000`; \"First button\", where you can create your first checkout button or click \"Skip for now\"; and \"Review\", where \"Add website\" saves it. \"Get the snippet\" then opens the website page." },
+      { type: "p", text: "Open \"Websites\" and click \"Add website\" (\"Add your first website\" on an empty list). The setup has three steps: \"Address\", where you enter the address you sell from as \"Website address\", including the protocol and the port if you use one, for example `https://shop.example.com` or `http://localhost:3000`, and optionally a \"Name\" of up to 60 characters; \"First button\", where you can create your first checkout button or click \"Skip for now\"; and \"Review\", where \"Add website\" saves it. \"Get the snippet\" then opens the website page." },
       {
         type: "list",
         items: [
@@ -416,7 +416,8 @@ export const DOCS = [
           "After checkout, buyers return to the page they bought on, and only ever to this origin. That is what stops a checkout link from sending them elsewhere.",
         ],
       },
-      { type: "p", text: "The website page shows REVENUE and SALES for the last 30 days, EARNED, ALL TIME, \"Popup design\" and three tabs. \"Buttons\" holds the checkout buttons. \"Settings\" has the GENERAL card (\"Website address\" and \"Fallback return page\"), PAYMENTS (Stripe status, your fee and the currencies your buttons use), CHECKOUT LANGUAGE and DANGER ZONE. \"Webhook\" has the PAYMENT WEBHOOK card. A new website address takes effect as soon as you click \"Save changes\"." },
+      { type: "p", text: "The website page shows REVENUE and SALES for the last 30 days, EARNED, ALL TIME, \"Popup design\" and three tabs. \"Buttons\" holds the checkout buttons. \"Settings\" has the GENERAL card (\"Name\", \"Website address\" and \"Fallback return page\"), PAYMENTS (Stripe status, your fee and the currencies your buttons use), CHECKOUT LANGUAGE and DANGER ZONE. \"Webhook\" has the PAYMENT WEBHOOK card. A new website address takes effect as soon as you click \"Save changes\"." },
+      { type: "p", text: "The name is how the website shows up in the dashboard, on the overview and in \"Sales\". It is optional, up to 60 characters, and without one the website shows its address. Buyers never see it." },
       { type: "p", text: "The snippet sends buyers back to the page they bought on. The \"Fallback return page\" is used when a checkout arrives without a return address, for example one your own server starts through the API. It must be a full URL on the website's address. Each button can set its own fallback, which wins over the website's." },
       { type: "h", text: "Delete a website" },
       { type: "p", text: "In the \"Settings\" tab of the website page, under DANGER ZONE, click \"Delete website\" and confirm. quickpay first closes the checkouts still open on the site, then removes the website with its buttons, popup design and webhook. Its sales stay in your history." },
@@ -682,7 +683,7 @@ export const DOCS = [
       {
         type: "list",
         items: [
-          "Deleted at once: your Discord sign-in and its tokens, every session on quickpay and quickshop, plugin API keys, memberships in other people's shops, shop invites, pending notices, and your name, email, avatar and Discord username. Website webhooks and return addresses are cleared and your checkout buttons stop selling.",
+          "Deleted at once: your Discord sign-in and its tokens, every session on quickpay and quickshop, plugin API keys, memberships in other people's shops, shop invites, pending notices, and your name, email, avatar and Discord username. Website names, webhooks and return addresses are cleared and your checkout buttons stop selling.",
           "Kept without your name or email: sales, orders, refunds, disputes, payout handover history and withdrawals, because accounting, tax and chargeback rules require them. They stay linked to an anonymous account number and your Stripe ids, so late refunds and disputes still work.",
           "Your Stripe account itself is not closed. Close it in Stripe if you no longer need it.",
         ],
