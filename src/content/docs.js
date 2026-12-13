@@ -1,4 +1,5 @@
 import { FREE_FEE_PERCENT, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/fees";
+import { SELLER_GUIDE } from "@/content/seller-guide";
 
 // Served at /docs#<slug>. Blocks: p, note, code, steps, list, table ({ head, rows }), h.
 // `Backticks` render as inline code. Quote UI labels exactly as the dashboard shows them.
@@ -704,6 +705,7 @@ export const DOCS = [
       { type: "p", text: "13 currencies: PLN, EUR, USD, GBP, CAD, AUD, CHF, SEK, NOK, DKK, CZK, BRL and JPY. Each product and button has its own currency. The lowest price is 2.00, or 200 for JPY, which has no decimals. Totals are shown per currency and never converted." },
     ],
   },
+  ...SELLER_GUIDE,
   {
     section: "Account",
     slug: "account",

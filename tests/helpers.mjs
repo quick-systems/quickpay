@@ -13,6 +13,7 @@ export const PURE_MODULES = {
   "@/lib/website-name": "src/lib/website-name.js",
   "@/lib/billing-documents": "src/lib/billing-documents.js",
   "@/lib/payment-methods": "src/lib/payment-methods.js",
+  "@/content/seller-guide": "src/content/seller-guide.js",
   "@/components/ui/styles": "src/components/ui/styles.js",
 };
 
