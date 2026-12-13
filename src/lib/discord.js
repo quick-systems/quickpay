@@ -198,7 +198,7 @@ export async function getGuildsWithBotState(userId) {
       botAdded: true,
       subscribed: true,
       setupCompleted: true,
-      _count: { select: { products: true } },
+      _count: { select: { products: true, roleSubscriptionProducts: true } },
     },
   });
 
@@ -216,7 +216,7 @@ export async function getGuildsWithBotState(userId) {
           botAdded: Boolean(record?.botAdded),
           subscribed: Boolean(record?.subscribed),
           setupCompleted: Boolean(record?.setupCompleted),
-          productCount: record?._count.products ?? 0,
+          productCount: (record?._count.products ?? 0) + (record?._count.roleSubscriptionProducts ?? 0),
         };
       })
       .sort((a, b) => Number(b.botAdded) - Number(a.botAdded) || a.name.localeCompare(b.name)),
