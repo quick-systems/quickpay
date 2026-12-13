@@ -263,6 +263,38 @@ public business details, tax ID and invoice template, invoice numbering
 finalized invoices and credit notes), the Billing Portal's customer information,
 and Stripe Tax registrations. Each seller sets the same on their own account.
 
+## Payment methods
+
+Checkouts never pass `payment_method_types`. Both the Discord checkout (hosted)
+and the website checkout (embedded) run on the seller's connected account, so
+Stripe offers the methods of that account's default payment method
+configuration, which inherits the platform's configuration for connected
+accounts, and shows each buyer the ones that fit the currency, amount and
+country. Payouts, PAYMENT METHODS reads the same configuration
+(`/api/stripe/payment-methods`) and links the seller to Settings, Payment methods
+in their own Stripe Dashboard.
+
+- Wallets and Link in the embedded checkout need the page's domain registered
+  on the account that takes the payment. The website checkout registers the
+  website's host on the seller's account (`paymentMethodDomains`, once per
+  process and account, never failing a checkout).
+- Bank and wallet pages send the buyer back to `return_url` even when they
+  cancel, so it carries `quickpay=paid&quickpay_session={CHECKOUT_SESSION_ID}`
+  and the embed script asks `GET /api/checkout-session` for the status before
+  calling it paid. `quickpay=paid` stays for existing pages.
+- Delayed methods (SEPA Direct Debit and similar) complete Checkout unpaid and
+  are recorded and delivered on `checkout.session.async_payment_succeeded`.
+- PayPal does not support direct charges, so it never appears.
+
+Platform settings in the Stripe Dashboard, not in code:
+
+| Where | What |
+|---|---|
+| Settings, Connect, Payment methods, Connected accounts, default configuration | Turn on by default the methods sellers should get: cards, Apple Pay, Google Pay, Link, BLIK, Przelewy24, iDEAL, Bancontact, EPS and any others. Leave delayed debits off unless you accept that they can be reversed after delivery. Expand a method to see how many accounts are eligible or missing information. |
+| Same configuration, Account customization | Turn on "Allow connected accounts to customize their own payment methods from the Dashboard", so sellers can switch methods on from Payouts. Methods set to Blocked stay off for everyone. |
+| Settings, Payment methods (the platform account) | BLIK also needs the `blik_payments` capability active on the platform account. |
+| The same in a sandbox | Repeat the configuration in a sandbox before testing there. |
+
 ## Database TLS
 
 Every database host except `localhost`, `127.0.0.1` and `::1` is reached over
