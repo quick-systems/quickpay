@@ -80,6 +80,13 @@ export function parsePeriod(value) {
 
 export const currentQuarter = (now = Date.now()) => quarterOfDay(warsawDay(now));
 
+/** The period asked for, or the current quarter when it is missing, malformed or still ahead. */
+export function pickPeriod(requested, now = Date.now()) {
+  const latest = currentQuarter(now);
+  const asked = parsePeriod(requested);
+  return { latest, period: asked && asked.quarter <= latest ? asked : parsePeriod(latest) };
+}
+
 /** Instants that safely cover a period of Warsaw days; entries are then filtered by their Warsaw day. */
 export function periodInstants(period) {
   const DAY = 86_400_000;
