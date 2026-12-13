@@ -7,7 +7,7 @@ import { feePercentForUser, formatPercent, grantJson, grantNotice, planCatalog, 
 import { subscriptionSummary } from "@/lib/plan-billing";
 import { planCards } from "@/lib/plan-view";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
-import { confirmationPhrase, deletionBlockers } from "@/lib/account-deletion";
+import { confirmationPhrase, deletionBlockers, deletionWarnings } from "@/lib/account-deletion";
 import { Badge } from "@/components/ui/controls";
 import { PageHeader, Panel, linkButtonClass } from "@/components/dash/ui";
 
@@ -18,6 +18,7 @@ const dayFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone
 export default async function AccountPage() {
   const user = await requireUser();
   const blockers = await deletionBlockers(user.id).catch(() => []);
+  const warnings = await deletionWarnings(user.id).catch(() => []);
   const quickshopUrl = process.env.NEXT_PUBLIC_QUICKSHOP_URL || "https://quickshop.kotelek.dev";
   const plans = planCatalog();
   const status = planStatus(user);
@@ -101,7 +102,7 @@ export default async function AccountPage() {
         </a>
       </Panel>
 
-      <DeleteAccount phrase={confirmationPhrase(user)} blockers={blockers} quickshopUrl={quickshopUrl} />
+      <DeleteAccount phrase={confirmationPhrase(user)} blockers={blockers} warnings={warnings} quickshopUrl={quickshopUrl} />
     </div>
   );
 }

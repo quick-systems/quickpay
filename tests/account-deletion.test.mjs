@@ -51,6 +51,7 @@ function harness({
       if (sql.includes("account_deletion_record_failure")) return [{ id: "adel_failed" }];
       if (sql.includes('UPDATE "quicksystems"."account_deletions"')) return [{ id: values[1] }];
       if (sql.includes("account_data_export")) return [{ data: { account: { id: user.id } } }];
+      if (sql.includes('"quicksystems"."role_subscriptions"')) return [];
       throw new Error(`unexpected sql ${sql}`);
     },
   };
@@ -133,7 +134,7 @@ test("GET lists the blockers and the exact confirmation phrase", async () => {
   const { route } = await load({ blockers });
   const response = await route.GET();
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { error: false, blockers, phrase: PHRASE });
+  assert.deepEqual(await response.json(), { error: false, blockers, warnings: [], phrase: PHRASE });
 });
 
 test("the phrase falls back to the email when no Discord username is stored", async () => {

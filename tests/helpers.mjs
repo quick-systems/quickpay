@@ -32,6 +32,7 @@ export const PURE_MODULES = {
   "@/lib/tip-feed": "src/lib/tip-feed.js",
   "@/lib/goal-progress": "src/lib/goal-progress.js",
   "@prisma/client": "tests/prisma-client-stub.mjs",
+  "@/lib/account-extras": "src/lib/account-extras.js",
 };
 
 // Execute the real route with isolated service dependencies; no Stripe/DB writes.

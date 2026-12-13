@@ -39,6 +39,12 @@ function blockerLines(blocker, quickshopUrl) {
         hint: "Wait until Stripe closes the dispute.",
         links: [{ href: "/dash/sales", label: "Open sales" }],
       };
+    case "role_subscriptions":
+      return {
+        title: `${blocker.count ?? "Some"} member(s) still pay you for a role subscription`,
+        hint: "Stripe keeps charging them until the subscriptions end. Cancel them now in each server's Subscriptions tab, or at the period end and come back once they have ended.",
+        links: items.map((item) => ({ href: `/dash/guilds/${encodeURIComponent(item.id)}?tab=subscriptions`, label: `${item.name || item.id} (${item.count})` })),
+      };
     case "pending_withdrawals":
       return {
         title: `${blocker.count ?? "Some"} payout request(s) are still pending`,
@@ -50,7 +56,14 @@ function blockerLines(blocker, quickshopUrl) {
   }
 }
 
-export default function DeleteAccount({ phrase, blockers: initialBlockers = [], quickshopUrl }) {
+function warningText(warning) {
+  if (warning?.code === "buyer_subscriptions") {
+    return `You pay for ${warning.count} role subscription(s) in Discord servers. Deleting your account does not cancel them: they keep renewing with the seller until you cancel them with /subscriptions in each server.`;
+  }
+  return null;
+}
+
+export default function DeleteAccount({ phrase, blockers: initialBlockers = [], warnings = [], quickshopUrl }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -154,6 +167,12 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
           </ul>
         </div>
       )}
+
+      {warnings.map(warningText).filter(Boolean).map((text) => (
+        <p key={text} className="mt-6 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-sm font-medium text-white/60">
+          {text}
+        </p>
+      ))}
 
       {reauth && (
         <div className="mt-6 rounded-xl border border-[#b66dff]/35 bg-[#611aa8]/[0.08] p-4">
