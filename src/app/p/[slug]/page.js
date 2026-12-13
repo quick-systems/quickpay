@@ -10,6 +10,7 @@ import { buyerLegalLinks } from "@/lib/legal-flag";
 import { productPagePath, shortDescription } from "@/lib/product-pages";
 import { normaliseAffiliateCode } from "@/lib/affiliates";
 import { prisma } from "@/lib/prisma";
+import { tipPopupLabels, tipText } from "@/lib/tip-i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -112,14 +113,16 @@ export default async function ProductPage({ params, searchParams }) {
     paidHere(page, search),
   ]);
   const legal = buyerLegalLinks(undefined, locale);
-  const price = priceText(page.price, page.currency, locale);
+  const price = page.tip
+    ? tipText(locale, "tipAmountHint", { min: priceText(page.tip.min, page.currency, locale), max: priceText(page.tip.max, page.currency, locale) })
+    : priceText(page.price, page.currency, locale);
   const radius = Math.max(0, Number(appearance.radius ?? 16));
   const buttonRadius = appearance.buttonShape === "pill" ? 999 : appearance.buttonShape === "square" ? Math.min(Number(appearance.buttonRadius ?? 4), 4) : Number(appearance.buttonRadius ?? 12);
   const preload = {
-    button: { id: page.id, name: page.name, price: page.price, currency: page.currency, sellable: Boolean(sellable) },
+    button: { id: page.id, name: page.name, price: page.price, currency: page.currency, sellable: Boolean(sellable), ...(page.tip ? { tip: page.tip } : {}) },
     theme: look,
-    labels: popupLabels(locale),
-    codes,
+    labels: page.tip ? { ...popupLabels(locale), ...tipPopupLabels(locale), tipContinue: t("continueToPayment") } : popupLabels(locale),
+    codes: page.tip ? false : codes,
     ...(referral ? { referral } : {}),
   };
   const vars = {
@@ -196,10 +199,10 @@ export default async function ProductPage({ params, searchParams }) {
               website-id={page.websiteId}
               checkout-button-id={page.id}
               page={page.slug}
-              label={t("pageBuy")}
+              label={page.tip ? tipText(locale, "tipChoose") : t("pageBuy")}
               data-quickpay-preload={JSON.stringify(preload)}
             >
-              <span className="qp-buy-placeholder">{t("pageBuy")}</span>
+              <span className="qp-buy-placeholder">{page.tip ? tipText(locale, "tipChoose") : t("pageBuy")}</span>
             </quickpay-checkout-button>
             <p className="flex items-center gap-2 text-xs text-[var(--pp-muted)]">
               <LockIcon />
