@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/session";
 import DeleteAccount from "@/components/dash/DeleteAccount";
 import AccountActions from "@/components/dash/AccountActions";
 import PlanActions from "@/components/dash/PlanActions";
+import BillingHistory from "@/components/dash/BillingHistory";
 import { feePercentForUser, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/fees";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { confirmationPhrase, deletionBlockers } from "@/lib/account-deletion";
@@ -69,6 +70,8 @@ export default async function AccountPage() {
           <AccountActions hasStripe={Boolean(user.stripeAccountId)} />
         </div>
       </Panel>
+
+      <BillingHistory />
 
       <Panel
         id="data"

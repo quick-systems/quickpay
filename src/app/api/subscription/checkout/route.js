@@ -5,6 +5,7 @@ import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { getProPriceId, LIVE_SUBSCRIPTION } from "@/lib/subscription";
 import { returnUrlFor } from "@/lib/origin";
 import { legalGate, PRO_DOCUMENTS } from "@/lib/legal";
+import { proCheckoutBilling } from "@/lib/billing-documents";
 
 const ALREADY_SUBSCRIBED = "You already have a Pro subscription. Manage it from your account page.";
 
@@ -74,6 +75,7 @@ export async function POST(request) {
       metadata: { userId: user.id, plan: "pro" },
       subscription_data: { metadata: { userId: user.id } },
       allow_promotion_codes: true,
+      ...proCheckoutBilling(),
       success_url: success.toString(),
       cancel_url: cancelUrl,
     });

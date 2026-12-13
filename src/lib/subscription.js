@@ -49,6 +49,7 @@ export async function getPortalConfigId() {
       subscription_cancel: { enabled: true, mode: "at_period_end" },
       invoice_history: { enabled: true },
       payment_method_update: { enabled: true },
+      customer_update: { enabled: true, allowed_updates: ["name", "email", "address", "tax_id"] },
     },
   });
   cachedPortalConfig = config.id;

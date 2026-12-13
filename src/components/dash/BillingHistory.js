@@ -1,0 +1,191 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { legalFetch } from "@/lib/legal-client";
+import { useToast } from "@/components/ToastContext";
+import { Skeleton } from "@/components/Skeleton";
+import { Badge, Button, EmptyState } from "@/components/ui/controls";
+import { buttonClass, labelClass } from "@/components/ui/styles";
+import { ErrorState, Panel } from "@/components/dash/ui";
+import { formatMoney } from "@/lib/currencies";
+
+const TONE = { paid: "success", open: "warning", void: "neutral", uncollectible: "danger" };
+
+const dayFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+
+const linkClass = buttonClass("secondary", "sm");
+
+const DOCUMENT_ICON = (
+  <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+    <path d="M6 2.5h5.5L15 6v11.5H6a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z" strokeLinejoin="round" />
+    <path d="M11 2.5V6.5h4M8 10h5M8 13h5" strokeLinecap="round" />
+  </svg>
+);
+
+function DocumentRow({ title, badge, number, created, amount, pdf, url, name }) {
+  return (
+    <li className="qp-rise flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-white">
+          <span className="min-w-0 break-words">{title}</span>
+          {badge}
+        </p>
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
+          {number && <span className="font-mono text-white/35">{number}</span>}
+          <time dateTime={new Date(created).toISOString()} className="text-white/45">
+            {dayFormat.format(new Date(created))}
+          </time>
+        </p>
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <span className="mr-1 text-sm font-bold tabular-nums text-white">{amount}</span>
+        {pdf && (
+          <a href={pdf} className={linkClass} aria-label={`Download ${name} as PDF`}>
+            PDF
+          </a>
+        )}
+        {url && (
+          <a href={url} target="_blank" rel="noopener noreferrer" className={linkClass} aria-label={`Open ${name} on Stripe`}>
+            View
+          </a>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export default function BillingHistory() {
+  const { toast } = useToast();
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [opening, setOpening] = useState(false);
+
+  const load = useCallback(
+    () =>
+      fetch("/api/subscription/invoices", { cache: "no-store" })
+        .then(async (response) => {
+          const body = await response.json().catch(() => null);
+          if (!response.ok || !body || body.error || !Array.isArray(body.invoices)) throw new Error("invoices");
+          setData(body);
+          setFailed(false);
+        })
+        .catch(() => setFailed(true))
+        .finally(() => setRetrying(false)),
+    []
+  );
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const openDetails = async () => {
+    if (opening) return;
+    setOpening(true);
+    try {
+      const response = await legalFetch("/api/subscription/portal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ return_to: `${window.location.pathname}${window.location.search}` }),
+      });
+      const body = await response.json();
+      if (body.url) {
+        window.location.href = body.url;
+        return;
+      }
+      toast("Could not open billing", body.message || "Try again in a moment.", { type: "error" });
+    } catch {
+      toast("Could not open billing", "Check your connection and try again.", { type: "error" });
+    }
+    setOpening(false);
+  };
+
+  const invoices = data?.invoices ?? [];
+  const creditNotes = data?.creditNotes ?? [];
+
+  return (
+    <Panel
+      id="billing"
+      label="BILLING"
+      title="Invoices"
+      description="Invoices and credit notes for your Pro plan, issued by Stripe. Billing details sets the name, address and VAT ID printed on them."
+      className="qp-dash-enter"
+      actions={
+        data?.customer && (
+          <Button variant="secondary" busy={opening} onClick={openDetails}>
+            {opening ? "Opening Stripe..." : "Billing details"}
+          </Button>
+        )
+      }
+    >
+      <div className="mt-6">
+        {failed && !data ? (
+          <ErrorState
+            title="Invoices could not be loaded"
+            action={
+              <Button
+                busy={retrying}
+                onClick={() => {
+                  setRetrying(true);
+                  load();
+                }}
+              >
+                {retrying ? "Checking" : "Try again"}
+              </Button>
+            }
+          >
+            Stripe did not answer just now. Your plan is not affected.
+          </ErrorState>
+        ) : !data ? (
+          <div className="grid gap-2" aria-hidden="true">
+            <Skeleton className="h-[74px] w-full rounded-xl" />
+            <Skeleton className="h-[74px] w-full rounded-xl" />
+          </div>
+        ) : invoices.length === 0 && creditNotes.length === 0 ? (
+          <EmptyState icon={DOCUMENT_ICON} title="No invoices yet">
+            Each Pro payment gets an invoice here, with a PDF for your records.
+          </EmptyState>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {invoices.length > 0 && (
+              <ul className="grid gap-2" aria-label="Invoices">
+                {invoices.map((invoice) => (
+                  <DocumentRow
+                    key={invoice.id}
+                    title={invoice.description || "Invoice"}
+                    badge={<Badge tone={TONE[invoice.status] ?? "neutral"}>{invoice.statusLabel}</Badge>}
+                    number={invoice.number}
+                    created={invoice.created}
+                    amount={formatMoney(invoice.total, invoice.currency)}
+                    pdf={invoice.pdf}
+                    url={invoice.url}
+                    name={`invoice ${invoice.number || invoice.id}`}
+                  />
+                ))}
+              </ul>
+            )}
+            {creditNotes.length > 0 && (
+              <div>
+                <p className={labelClass}>CREDIT NOTES</p>
+                <ul className="mt-3 grid gap-2" aria-label="Credit notes">
+                  {creditNotes.map((note) => (
+                    <DocumentRow
+                      key={note.id}
+                      title={note.invoice ? `Credit note for ${note.invoice}` : "Credit note"}
+                      badge={<Badge tone="accent">Refund</Badge>}
+                      number={note.number}
+                      created={note.created}
+                      amount={`-${formatMoney(note.total, note.currency)}`}
+                      pdf={note.pdf}
+                      name={`credit note ${note.number || note.id}`}
+                    />
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </Panel>
+  );
+}

@@ -163,6 +163,10 @@ test("the first Pro checkout creates and stores one Stripe customer, then later 
   const [session] = calls(log, "checkout.sessions.create");
   assert.equal(session[1].customer, "cus_new");
   assert.equal(session[1].customer_email, undefined);
+  assert.equal(session[1].billing_address_collection, "required");
+  assert.deepEqual(plain(session[1].tax_id_collection), { enabled: true });
+  assert.deepEqual(plain(session[1].customer_update), { name: "auto", address: "auto" });
+  assert.equal(session[1].automatic_tax, undefined);
   assert.deepEqual(plain(calls(log, "subscriptions.list")[0][1]), { customer: "cus_new", status: "all", limit: 100 });
 
   const second = await route.POST(new Request("https://quickpay.test/api/subscription/checkout", { method: "POST", body: "{}" }));
