@@ -65,9 +65,9 @@ function NextLine({ sub, now }) {
   return <>Ended</>;
 }
 
-function Stat({ label, children, highlight = false }) {
+function Stat({ label, children, highlight = false, className = "" }) {
   return (
-    <div className={`min-w-0 ${surfaceClass} px-5 py-5 sm:px-6`}>
+    <div className={`min-w-0 ${surfaceClass} px-5 py-5 sm:px-6 ${className}`}>
       <p className={labelClass}>{label}</p>
       <div className={`mt-2 break-words text-2xl font-black tabular-nums ${highlight ? "text-amber-300" : "text-white"}`}>{children}</div>
     </div>
@@ -286,7 +286,7 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
               ))}
         </Stat>
         <Stat label="SUBSCRIBERS">{activeCount}</Stat>
-        <Stat label="PAYMENT PROBLEMS" highlight={problems > 0}>
+        <Stat label="PAYMENT PROBLEMS" highlight={problems > 0} className="col-span-2 md:col-span-1">
           {problems}
         </Stat>
       </section>
@@ -481,7 +481,9 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
                           </button>
                           <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-white/40">
                             {PROBLEMS.has(sub.state) && <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-hidden="true" />}
-                            <NextLine sub={sub} now={now} />
+                            <span>
+                              <NextLine sub={sub} now={now} />
+                            </span>
                           </p>
                         </div>
                         <div className="shrink-0 md:hidden">
