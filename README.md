@@ -66,6 +66,7 @@ returning to a success page. A buyer closing the tab cannot lose an order.
 | | |
 |---|---|
 | **Discord shops** | Products that grant a role (permanent or for 1 to 3650 days), DM a message, hand out a unique code from a pool, or any mix. Per buyer limits, pause, duplicate. Buyers use `/buy` and `/purchases`. |
+| **Role subscriptions** | Monthly or yearly memberships for a Discord role, billed by Stripe on the seller's account with the plan fee as `application_fee_percent`. The role follows the subscription, with a grace period for failed renewals. Buyers manage them in the seller's Stripe customer portal through `/subscriptions` or their DM; sellers see subscribers, MRR, cancel and refund. |
 | **Website checkout** | One custom element plus one script tag renders an embedded Stripe checkout popup, with a published design per website. |
 | **Signed webhooks** | HMAC-SHA256 over `timestamp.body` on `payment.completed`, `payment.refunded`, `payment.disputed` and `payment.dispute_closed`, with a test sender and secret rotation in the dashboard. |
 | **Discount codes** | Percentage off with usage limits, for Discord. A use is held atomically when the checkout starts, so the last one cannot be double spent, and given back when the checkout expires unpaid or its delayed payment fails. |
@@ -197,7 +198,7 @@ separate signing secrets from `.env.example`:
 | Destination | Events |
 | --- | --- |
 | Your account (`STRIPE_WEBHOOK_SECRET`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded` |
-| Connected accounts (`STRIPE_WEBHOOK_SECRET_CONNECT`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed` |
+| Connected accounts (`STRIPE_WEBHOOK_SECRET_CONNECT`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.created`, `invoice.paid`, `invoice.payment_failed` |
 
 `checkout.session.expired` and `checkout.session.async_payment_failed` release what an
 unpaid Discord checkout held: its unique code and its discount code use, each once.
@@ -237,6 +238,41 @@ subscription still gets paid (two checkout tabs), the webhook cancels it at once
 without proration and refunds its latest paid invoice, once. Refund requests show as
 pending until Stripe confirms a full refund through the webhook; partial refunds
 do not mark an entire sale refunded.
+
+## Role subscriptions
+
+A role subscription product (`role_subscription_products`) sells a Discord role
+per month, and optionally per year. `/buy` lists it next to the one-time
+products; picking it starts Stripe Checkout in `subscription` mode on the
+seller's connected account, with `subscription_data.application_fee_percent`
+from `feePercentForUser` (plan or `feePercentOverride`) and metadata
+`quickpay=role_subscription`. The Stripe product (`quickpay_<id>`) and its
+prices (lookup key per product, interval, currency and amount) are created on
+the seller's account on first use, so a new price only reaches new
+subscribers. A returning buyer reuses their customer on that account.
+
+`role_subscriptions` mirrors each Stripe subscription, and every paid invoice
+becomes a `sales` row (`invoiceId` unique, `roleSubscriptionId`) delivered by
+the bot through the usual queue, so refunds, disputes, receipts, credit notes,
+platform fee documents and the CSV export work unchanged. The newest invoice's
+sale holds the role until the period end plus three days for the renewal to be
+charged, the exact period end once the subscription is set to cancel, the
+current period start plus the product's grace period while `past_due`, and
+now once it is `canceled`, `unpaid`, `incomplete_expired` or `paused`. Older
+invoices never outlast it, and a refunded or lost newest invoice leaves nothing
+covering the role until the next paid one. A renewal while the role is still
+held is delivered with `silent: true`, so the bot confirms it without a DM.
+
+Every Connect event re-reads the subscription from Stripe, so replays and out
+of order events are harmless; subscriptions without our metadata or created by
+another application are ignored. `invoice.created` moves a draft renewal to the
+seller's current fee (`application_fee_percent` on the subscription and
+`application_fee_amount` on the draft). Buyers open the seller's customer
+portal from a bot button: `/api/bot/subscriptions/portal` checks the Discord
+user and creates the session on the connected account, using a portal
+configuration (`metadata.quickpay=role_subscriptions_v1`: payment method,
+invoice history, cancel at period end) created once per account. Invoice PDFs
+of subscription payments are only shown to buyers when Invoices for buyers is on.
 
 ## Invoices and receipts
 
