@@ -74,7 +74,7 @@ test("a 404 from NBP steps back to the business day before", async () => {
   const server = nbpServer({ "USD:2026-12-09": 3.61 });
   const rate = await nbp.nbpRate("USD", "2026-12-11", { fetcher: server.fetcher });
   assert.equal(rate.date, "2026-12-09");
-  assert.equal(rate.rate, "3.61");
+  assert.equal(rate.rate, "3.6100", "shown with the four decimals NBP publishes");
   assert.deepEqual(server.calls, ["/a/usd/2026-12-10/?format=json", "/a/usd/2026-12-09/?format=json"]);
 
   await nbp.nbpRate("USD", "2026-12-11", { fetcher: server.fetcher });
@@ -85,7 +85,7 @@ test("an NBP outage fails clearly and pauses further requests", async () => {
   nbp.clearNbpCache();
   const down = nbpServer({}, { failWith: new Error("ECONNRESET") });
   await assert.rejects(nbp.nbpRate("EUR", "2026-12-14", { fetcher: down.fetcher }), { name: "NbpUnavailableError" });
-  await assert.rejects(nbp.nbpRate("GBP", "2026-12-14", { fetcher: down.fetcher }), { name: "NbpUnavailableError" });
+  await assert.rejects(nbp.nbpRate("GBP", "2026-12-14", { fetcher: down.fetcher }), { name: "NbpUnavailableError", message: /ECONNRESET/ });
   assert.equal(down.calls.length, 1);
   nbp.clearNbpCache();
 });

@@ -84,6 +84,7 @@ export function businessDayBefore(day) {
 const known = new Map();
 const pending = new Map();
 let outageUntil = 0;
+let outageReason = "";
 
 export function clearNbpCache() {
   known.clear();
@@ -91,13 +92,21 @@ export function clearNbpCache() {
   outageUntil = 0;
 }
 
+function outage(reason) {
+  outageUntil = Date.now() + OUTAGE_PAUSE_MS;
+  outageReason = reason;
+  return new NbpUnavailableError(reason);
+}
+
 const defaultFetch = (...args) => fetch(...args);
 
+// JSON drops trailing zeros, so 4.2830 arrives as 4.283; NBP publishes at least four decimals.
 function plainDecimal(value) {
   const number = Number(value);
   if (!Number.isFinite(number) || number <= 0) return null;
-  const text = String(value);
-  return /e/i.test(text) ? number.toFixed(10).replace(/0+$/, "") : text;
+  const text = /e/i.test(String(value)) ? number.toFixed(10).replace(/0+$/, "") : String(value);
+  const [whole, fraction = ""] = text.split(".");
+  return `${whole}.${fraction.padEnd(4, "0")}`;
 }
 
 function rateOf(row) {
@@ -107,7 +116,7 @@ function rateOf(row) {
 }
 
 async function request(url, fetcher) {
-  if (Date.now() < outageUntil) throw new NbpUnavailableError("NBP did not answer a moment ago");
+  if (Date.now() < outageUntil) throw new NbpUnavailableError(outageReason);
   let response;
   try {
     response = await fetcher(url, {
@@ -116,14 +125,10 @@ async function request(url, fetcher) {
       ...(typeof globalThis.AbortSignal?.timeout === "function" ? { signal: globalThis.AbortSignal.timeout(TIMEOUT_MS) } : {}),
     });
   } catch (error) {
-    outageUntil = Date.now() + OUTAGE_PAUSE_MS;
-    throw new NbpUnavailableError(`NBP did not answer: ${error?.message ?? error}`);
+    throw outage(`NBP did not answer: ${error?.message ?? error}`);
   }
   if (response.status === 404) return null;
-  if (!response.ok) {
-    outageUntil = Date.now() + OUTAGE_PAUSE_MS;
-    throw new NbpUnavailableError(`NBP answered ${response.status}`);
-  }
+  if (!response.ok) throw outage(`NBP answered ${response.status}`);
   try {
     return await response.json();
   } catch {

@@ -4,10 +4,10 @@ import IncomeWarning, { quarterLabel, usedPercent } from "@/components/admin/Inc
 import { Badge, Notice } from "@/components/ui/controls";
 import { ErrorState, PageHeader, Panel, Section } from "@/components/dash/ui";
 import { buttonClass, labelClass, panelClass, segmentClass, segmentGroupClass, tableHeadClass, textLinkClass } from "@/components/ui/styles";
-import { APP_LABELS, KIND_LABELS, LIMIT_PERCENT, describe, formatOriginal, formatPln, inPeriod, parsePeriod } from "@/lib/income";
+import { APP_LABELS, KIND_LABELS, LIMIT_PERCENT, formatOriginal, formatPln, inPeriod, parsePeriod } from "@/lib/income";
 
 const TH = `px-5 py-3 ${tableHeadClass}`;
-const TD = "px-5 py-3";
+const TD = "whitespace-nowrap px-5 py-3";
 
 const Table = ({ minWidth, head, children, right = 2 }) => (
   <div className={`${panelClass} qp-scroll overflow-x-auto`}>
@@ -187,6 +187,13 @@ function Totals({ summary, period }) {
   );
 }
 
+function detail(item) {
+  if (item.kind === "subscription") return item.plan ? `${item.plan} plan` : "Plan sold before Network";
+  if (item.kind === "fee_refund") return `Refund of ${item.related}`;
+  if (item.kind === "credit_note") return item.related ? `For invoice ${item.related}` : null;
+  return null;
+}
+
 function RateCell({ item }) {
   if (item.currency === "PLN") return <span className="text-xs font-medium text-white/35">No conversion</span>;
   if (!item.rate) return <Badge tone="warning">No rate yet</Badge>;
@@ -211,7 +218,7 @@ function Entries({ entries }) {
               <span className="break-all font-mono text-xs text-white">{item.reference}</span>
               <Badge tone={KIND_TONES[item.kind]}>{KIND_LABELS[item.kind].en}</Badge>
             </span>
-            <span className="mt-0.5 block text-xs text-white/45">{describe(item)}</span>
+            {detail(item) ? <span className="mt-0.5 block text-xs text-white/45">{detail(item)}</span> : null}
           </td>
           <td className={`${TD} whitespace-nowrap text-xs text-white/60`}>{APP_LABELS[item.app]}</td>
           <td className={`${TD} whitespace-nowrap tabular-nums text-white/70`}>{formatOriginal(item.minor, item.currency)}</td>
