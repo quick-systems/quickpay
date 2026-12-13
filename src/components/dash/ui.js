@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 import CountUp from "@/components/CountUp";
-import { formatMoney } from "@/lib/currencies";
 import { barHeights, trendLabel } from "@/lib/dash-stats";
+import { englishT } from "@/lib/i18n";
 import { buttonClass, labelClass, panelClass, surfaceClass, textLinkClass } from "@/components/ui/styles";
 
 export { buttonClass, labelClass, panelClass, surfaceClass, textLinkClass };
@@ -80,9 +80,9 @@ function trendTone(value, invert) {
   return rising !== invert ? "good" : "bad";
 }
 
-export function TrendPill({ trend, invert = false, period = "vs previous 30 days" }) {
+export function TrendPill({ trend, invert = false, period, t = englishT }) {
   if (!trend) return null;
-  const label = trendLabel(trend);
+  const label = trend.direction === "flat" ? t("No change") : trend.direction === "new" ? t("New") : trendLabel(trend);
   const tone = trendTone(trend, invert);
   const arrow = trend.direction === "down" ? "M8 3v10m0 0 4-4m-4 4-4-4" : trend.direction === "flat" ? "M3 8h10" : "M8 13V3m0 0 4 4M8 3 4 7";
   return (
@@ -93,18 +93,18 @@ export function TrendPill({ trend, invert = false, period = "vs previous 30 days
         </svg>
         {label}
       </span>
-      <span>{period}</span>
+      <span>{period ?? t("vs previous 30 days")}</span>
     </span>
   );
 }
 
-export function StatCard({ label, children, hint, trend, invertTrend = false, tone = "default", footer }) {
+export function StatCard({ label, children, hint, trend, invertTrend = false, tone = "default", footer, t = englishT }) {
   const valueTone = { warning: "text-amber-300", muted: "text-white/60", accent: "text-[#c99bff]" }[tone] ?? "text-white";
   return (
     <div className={`flex min-w-0 flex-col gap-2 ${surfaceClass} px-5 py-5 sm:px-6`}>
       <p className={labelClass}>{label}</p>
       <div className={`break-words text-2xl font-black leading-tight tabular-nums ${valueTone}`}>{children}</div>
-      {trend && <TrendPill trend={trend} invert={invertTrend} />}
+      {trend && <TrendPill trend={trend} invert={invertTrend} t={t} />}
       {hint && <p className="text-xs font-medium text-white/40">{hint}</p>}
       {footer}
     </div>
@@ -130,31 +130,30 @@ export function StatGrid({ children, columns = 4, label }) {
   );
 }
 
-export function MoneyLines({ lines, negative = false, animate = false, empty = "PLN" }) {
-  if (!lines || lines.length === 0) return <span className="block">{formatMoney(0, empty)}</span>;
+export function MoneyLines({ lines, negative = false, animate = false, empty = "PLN", t = englishT }) {
+  if (!lines || lines.length === 0) return <span className="block">{t.money(0, empty)}</span>;
   return lines.map((line, index) => (
     <span
       key={line.currency}
       className={`block break-words ${index > 0 ? "mt-0.5 text-base font-bold text-white/60" : ""} ${negative ? "text-white/50" : ""}`}
     >
       {negative ? "-" : ""}
-      {animate && index === 0 ? <CountUp value={line.amount} currency={line.currency} /> : formatMoney(line.amount, line.currency)}
+      {animate && index === 0 ? <CountUp value={line.amount} currency={line.currency} /> : t.money(line.amount, line.currency)}
     </span>
   ));
 }
 
-export function DailyBars({ days, currency, label }) {
+export function DailyBars({ days, currency, label, t = englishT }) {
   const heights = barHeights(days.map((day) => day.amount));
   if (heights.length === 0) return null;
-  const dateLabel = (date) =>
-    new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const dateLabel = (date) => t.date(`${date}T00:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" });
   return (
     <figure className="m-0">
       <div className="flex h-28 items-end gap-[3px] lg:h-44" aria-hidden="true">
         {days.map((day, index) => (
           <div key={day.date} className="group relative flex h-full flex-1 items-end">
             <div
-              title={`${dateLabel(day.date)}: ${formatMoney(day.amount, currency)}, ${day.count} sale${day.count === 1 ? "" : "s"}`}
+              title={`${dateLabel(day.date)}: ${t.money(day.amount, currency)}, ${t.n(day.count, "{count} sale", "{count} sales")}`}
               style={{ height: heights[index] > 0 ? `${heights[index]}%` : "2px", animationDelay: `${index * 12}ms` }}
               className={`qp-bar w-full rounded-t-[3px] transition-colors duration-150 ${
                 heights[index] > 0 ? "bg-[#b66dff]/70 group-hover:bg-[#d9bbff]" : "bg-white/10"
@@ -172,7 +171,7 @@ export function DailyBars({ days, currency, label }) {
             .map((day) => (
               <tr key={day.date}>
                 <th scope="row">{dateLabel(day.date)}</th>
-                <td>{formatMoney(day.amount, currency)}</td>
+                <td>{t.money(day.amount, currency)}</td>
               </tr>
             ))}
         </tbody>
@@ -230,7 +229,7 @@ export function Panel({ id, label, title, description, actions, tone = "default"
   );
 }
 
-export function ErrorState({ title = "Something went wrong", children, action }) {
+export function ErrorState({ title, children, action, t = englishT }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 rounded-2xl border border-red-500/20 bg-red-500/[0.04] px-6 py-10 text-center">
       <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-red-500/25 bg-red-500/10 text-red-300" aria-hidden="true">
@@ -238,7 +237,7 @@ export function ErrorState({ title = "Something went wrong", children, action })
           <path d="M10 6v5m0 3h.01M8.3 3.3 2.2 14a2 2 0 0 0 1.7 3h12.2a2 2 0 0 0 1.7-3L11.7 3.3a2 2 0 0 0-3.4 0Z" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
-      <p className="text-sm font-bold text-white">{title}</p>
+      <p className="text-sm font-bold text-white">{title ?? t("Something went wrong")}</p>
       {children && <div className="max-w-sm text-sm font-medium text-white/55">{children}</div>}
       {action && <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
@@ -253,11 +252,11 @@ export function CheckIcon({ className = "h-3 w-3" }) {
   );
 }
 
-export function StepProgress({ steps, current, label = "Setup steps" }) {
+export function StepProgress({ steps, current, label, t = englishT }) {
   const active = steps[current];
   return (
     <div className="flex flex-col gap-2">
-      <ol className="flex items-center gap-1.5" aria-label={label}>
+      <ol className="flex items-center gap-1.5" aria-label={label ?? t("Setup steps")}>
         {steps.map((step, index) => {
           const done = index < current;
           const here = index === current;
@@ -276,18 +275,18 @@ export function StepProgress({ steps, current, label = "Setup steps" }) {
               >
                 {done && <CheckIcon className="h-2.5 w-2.5 shrink-0 text-[#b66dff]" />}
                 <span className="truncate">{step.label.toUpperCase()}</span>
-                <span className="sr-only">{done ? " (done)" : here ? " (current)" : ""}</span>
+                <span className="sr-only">{done ? ` ${t("(done)")}` : here ? ` ${t("(current)")}` : ""}</span>
               </span>
             </li>
           );
         })}
       </ol>
       <p className="font-mono text-[10px] tracking-[0.2em] text-white/45 sm:hidden" aria-hidden="true">
-        STEP {current + 1} OF {steps.length}
+        {t("STEP {step} OF {total}", { step: current + 1, total: steps.length })}
         {active ? ` · ${active.label.toUpperCase()}` : ""}
       </p>
       <p className="sr-only" aria-live="polite">
-        {active ? `Step ${current + 1} of ${steps.length}: ${active.label}` : ""}
+        {active ? t("Step {step} of {total}: {label}", { step: current + 1, total: steps.length, label: active.label }) : ""}
       </p>
     </div>
   );

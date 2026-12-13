@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
+import { useT } from "@/components/i18n/I18nProvider";
+
 const ToastContext = createContext(null);
 
 let nextId = 1;
@@ -13,13 +15,14 @@ const ACCENT = {
 };
 
 export function ToastProvider({ children }) {
+  const t = useT();
   const [toasts, setToasts] = useState([]);
   const timers = useRef(new Map());
 
   const dismiss = useCallback((id) => {
-    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
+    setToasts((prev) => prev.map((item) => (item.id === id ? { ...item, leaving: true } : item)));
     const timeout = setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
+      setToasts((prev) => prev.filter((item) => item.id !== id));
       timers.current.delete(id);
     }, 250);
     timers.current.set(`out-${id}`, timeout);
@@ -46,32 +49,32 @@ export function ToastProvider({ children }) {
       {children}
       <div
         role="region"
-        aria-label="Notifications"
+        aria-label={t("Notifications")}
         aria-live="polite"
         className="pointer-events-none fixed bottom-4 right-4 z-[10000] flex w-[min(calc(100vw-2rem),22rem)] flex-col gap-2"
       >
-        {toasts.map((t) => (
+        {toasts.map((item) => (
           <div
-            key={t.id}
-            role={t.type === "error" ? "alert" : undefined}
+            key={item.id}
+            role={item.type === "error" ? "alert" : undefined}
             className={`pointer-events-auto overflow-hidden rounded-xl border border-white/10 bg-[#0d0d0f]/95 shadow-2xl shadow-black/60 backdrop-blur ${
-              t.leaving ? "qp-toast-out" : "qp-toast-in"
+              item.leaving ? "qp-toast-out" : "qp-toast-in"
             }`}
           >
             <div className="flex items-start gap-3 p-4">
               <span
                 aria-hidden="true"
                 className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: ACCENT[t.type] || ACCENT.default }}
+                style={{ backgroundColor: ACCENT[item.type] || ACCENT.default }}
               />
               <div className="min-w-0 flex-1">
-                <p className="break-words text-sm font-bold text-white">{t.title}</p>
-                {t.message && <p className="mt-0.5 break-words text-xs font-medium text-white/55">{t.message}</p>}
+                <p className="break-words text-sm font-bold text-white">{item.title}</p>
+                {item.message && <p className="mt-0.5 break-words text-xs font-medium text-white/55">{item.message}</p>}
               </div>
               <button
                 type="button"
-                onClick={() => dismiss(t.id)}
-                aria-label="Dismiss"
+                onClick={() => dismiss(item.id)}
+                aria-label={t("Dismiss")}
                 className="-mr-1.5 -mt-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/35 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60"
               >
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5" aria-hidden="true">
@@ -83,8 +86,8 @@ export function ToastProvider({ children }) {
               aria-hidden="true"
               className="h-0.5 origin-left opacity-60"
               style={{
-                backgroundColor: ACCENT[t.type] || ACCENT.default,
-                animation: `qpToastBar ${t.duration}ms linear forwards`,
+                backgroundColor: ACCENT[item.type] || ACCENT.default,
+                animation: `qpToastBar ${item.duration}ms linear forwards`,
               }}
             />
           </div>

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom";
 
 import { iconButtonClass } from "@/components/ui/styles";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -31,6 +32,7 @@ export default function Modal({
   busy = false,
   tone = "default",
 }) {
+  const t = useT();
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
   const [lastOpen, setLastOpen] = useState(open);
@@ -161,7 +163,7 @@ export default function Modal({
               type="button"
               onClick={() => !busy && onClose?.()}
               disabled={busy}
-              aria-label="Close"
+              aria-label={t("Close")}
               className={`-mr-2 -mt-1 ${iconButtonClass}`}
             >
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden="true">

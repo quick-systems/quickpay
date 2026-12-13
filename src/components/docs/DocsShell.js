@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { buttonClass, inputClass, labelClass } from "@/components/ui/styles";
+import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 
 const ringClass = "outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60";
 
@@ -260,7 +261,8 @@ export default function DocsShell({ docs, accent = "#b66dff", name = "docs", hom
             </article>
           )}
 
-          <footer className="mt-16 border-t border-white/10 pt-8">
+          <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-8">
+            <LanguageSwitch />
             <p className="text-sm font-medium text-white/40">
               Copyright &copy; 2024-{new Date().getFullYear()}{" "}
               <a href="https://kotelek.dev" target="_blank" rel="noreferrer" className={`rounded font-bold ${ringClass}`} style={{ color: accent }}>

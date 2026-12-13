@@ -33,7 +33,10 @@ export const PURE_MODULES = {
   "@/lib/goal-progress": "src/lib/goal-progress.js",
   "@prisma/client": "tests/prisma-client-stub.mjs",
   "@/lib/account-extras": "src/lib/account-extras.js",
+  "@/lib/i18n": "src/lib/i18n.js",
 };
+
+const PACKAGES = { react: () => import("react") };
 
 // Execute the real route with isolated service dependencies; no Stripe/DB writes.
 export async function loadModule(path, dependencies, globals = {}) {
@@ -43,6 +46,7 @@ export async function loadModule(path, dependencies, globals = {}) {
   await sourceModule.link(async (specifier) => {
     let exports = dependencies[specifier];
     if (!exports && PURE_MODULES[specifier]) exports = await loadModule(PURE_MODULES[specifier], {}, { Intl, Math, JSON, URL, ...globals });
+    if (!exports && PACKAGES[specifier]) exports = await PACKAGES[specifier]();
     if (!exports) throw new Error(`Missing test dependency: ${specifier}`);
     return new vm.SyntheticModule(Object.keys(exports), function () {
       for (const [name, value] of Object.entries(exports)) this.setExport(name, value);

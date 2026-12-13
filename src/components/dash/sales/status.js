@@ -1,18 +1,19 @@
 import { disputeLost, disputeOpen, isWaitingForCode, MAX_DELIVERY_ATTEMPTS } from "@/lib/deliveries";
 import { CODE_PENDING, LIMIT_EXCEEDED, OUT_OF_CODES } from "@/lib/product-codes";
+import { msg } from "@/lib/i18n";
 
 export const SALE_STATUS = {
-  paid: { label: "Paid", tone: "success" },
-  delivered: { label: "Delivered", tone: "success" },
-  delivering: { label: "Delivering", tone: "accent" },
-  retrying: { label: "Retrying", tone: "warning" },
-  failed: { label: "Delivery failed", tone: "danger" },
-  waiting_for_codes: { label: "Waiting for codes", tone: "warning" },
-  over_limit: { label: "Over buyer limit", tone: "warning" },
-  no_buyer: { label: "No Discord buyer", tone: "neutral" },
-  refunded: { label: "Refunded", tone: "neutral" },
-  disputed: { label: "Disputed", tone: "danger" },
-  dispute_lost: { label: "Dispute lost", tone: "danger" },
+  paid: { label: msg("Paid"), tone: "success" },
+  delivered: { label: msg("Delivered"), tone: "success" },
+  delivering: { label: msg("Delivering"), tone: "accent" },
+  retrying: { label: msg("Retrying"), tone: "warning" },
+  failed: { label: msg("Delivery failed"), tone: "danger" },
+  waiting_for_codes: { label: msg("Waiting for codes"), tone: "warning" },
+  over_limit: { label: msg("Over buyer limit"), tone: "warning" },
+  no_buyer: { label: msg("No Discord buyer"), tone: "neutral" },
+  refunded: { label: msg("Refunded"), tone: "neutral" },
+  disputed: { label: msg("Disputed"), tone: "danger" },
+  dispute_lost: { label: msg("Dispute lost"), tone: "danger" },
 };
 
 export const ATTENTION_STATUSES = new Set(["retrying", "failed", "waiting_for_codes", "over_limit"]);

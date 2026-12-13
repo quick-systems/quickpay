@@ -4,14 +4,18 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "next-auth/react";
 
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/i18n";
+
 const DEFAULT_LINKS = [
-  { href: "/dash", label: "Dashboard" },
-  { href: "/dash/payouts", label: "Payouts" },
-  { href: "/dash/account", label: "Account" },
-  { href: "/", label: "Homepage" },
+  { href: "/dash", label: msg("Dashboard") },
+  { href: "/dash/payouts", label: msg("Payouts") },
+  { href: "/dash/account", label: msg("Account") },
+  { href: "/", label: msg("Homepage") },
 ];
 
 export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const container = useRef(null);
   const toggle = useRef(null);
@@ -57,7 +61,7 @@ export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS 
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls="account-menu"
-        aria-label={`Account menu for ${name || "your account"}`}
+        aria-label={name ? t("Account menu for {name}", { name }) : t("Account menu")}
         className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-1.5 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 sm:pr-3"
       >
         {image ? (
@@ -89,7 +93,7 @@ export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS 
             onClick={() => setOpen(false)}
             className="block rounded-lg px-3 py-2 text-sm font-semibold text-white/70 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white"
           >
-            {link.label}
+            {t(link.label)}
           </Link>
         ))}
         <button
@@ -97,7 +101,7 @@ export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS 
           onClick={() => signOut({ callbackUrl: "/" })}
           className="block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-semibold text-white/70 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-red-400 focus-visible:bg-white/5 focus-visible:text-red-400"
         >
-          Sign out
+          {t("Sign out")}
         </button>
       </div>
     </div>

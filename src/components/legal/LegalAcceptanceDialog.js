@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { LEGAL_ACCEPTANCE_EVENT } from "@/lib/legal-client";
 import { buttonClass, panelClass, textLinkClass } from "@/components/ui/styles";
+import { useT } from "@/components/i18n/I18nProvider";
 
 export default function LegalAcceptanceDialog() {
+  const t = useT();
   const [pending, setPending] = useState(null);
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -50,9 +52,9 @@ export default function LegalAcceptanceDialog() {
         setPending(current.current);
         setAgreed(false);
       }
-      setMessage(data?.message || "Could not save your acceptance. Try again.");
+      setMessage(t.api(data?.message, "Could not save your acceptance. Try again."));
     } catch {
-      setMessage("Could not save your acceptance. Try again.");
+      setMessage(t("Could not save your acceptance. Try again."));
     }
     setBusy(false);
   };
@@ -66,17 +68,16 @@ export default function LegalAcceptanceDialog() {
         className={`w-full max-w-md ${panelClass} p-6 shadow-2xl`}
       >
         <h2 id="legal-acceptance-title" className="text-lg font-bold text-white">
-          Accept the current terms
+          {t("Accept the current terms")}
         </h2>
         <p className="mt-2 text-sm font-medium text-white/60">
-          Before you continue, read and accept these documents. Reading, exporting your data and deleting your account never
-          need this.
+          {t("Before you continue, read and accept these documents. Reading, exporting your data and deleting your account never need this.")}
         </p>
         <ul className="mt-4 flex flex-col gap-2">
           {pending.documents.map((doc) => (
             <li key={doc.id} className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-white/80">
               <span>
-                {doc.title?.en ?? doc.id} <span className="font-mono text-xs text-white/40">({doc.version})</span>
+                {doc.title?.[t.lang] ?? doc.title?.en ?? doc.id} <span className="font-mono text-xs text-white/40">({doc.version})</span>
               </span>
               <span className="flex gap-3">
                 <a href={`${doc.url}?lang=en`} target="_blank" rel="noreferrer" className={textLinkClass}>
@@ -96,7 +97,7 @@ export default function LegalAcceptanceDialog() {
             onChange={(event) => setAgreed(event.target.checked)}
             className="mt-0.5"
           />
-          I have read and accept these documents.
+          {t("I have read and accept these documents.")}
         </label>
         {message && (
           <p role="alert" className="mt-3 text-sm font-medium text-red-300">
@@ -109,7 +110,7 @@ export default function LegalAcceptanceDialog() {
             onClick={() => close(false)}
             className={buttonClass("secondary")}
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -117,7 +118,7 @@ export default function LegalAcceptanceDialog() {
             onClick={accept}
             className={buttonClass("primary")}
           >
-            {busy ? "Saving..." : "Accept and continue"}
+            {busy ? t("Saving...") : t("Accept and continue")}
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { buttonClass } from "@/components/ui/styles";
+import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 
 export default function LegalPage({ eyebrow, title, subtitle, blocks }) {
   return (
@@ -42,8 +43,9 @@ export default function LegalPage({ eyebrow, title, subtitle, blocks }) {
       </main>
 
       <footer className="border-t border-white/10">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-8">
+        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-4 px-6 py-8">
           <p className="font-mono text-xs tracking-[0.2em] text-white/30">QUICKPAY</p>
+          <LanguageSwitch />
           <p className="text-sm font-medium text-white/40">
             Copyright &copy; 2024-{new Date().getFullYear()}{" "}
             <Link href="https://kotelek.dev" target="_blank" className="rounded font-bold text-[#c99bff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">

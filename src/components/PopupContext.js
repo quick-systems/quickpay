@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 
 import Modal from "@/components/ui/Modal";
 import { Button } from "@/components/ui/controls";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const PopupContext = createContext(null);
 
@@ -14,7 +15,7 @@ const CLOSED = {
   body: null,
   url: null,
   urlText: null,
-  confirmText: "Okay",
+  confirmText: null,
   cancelText: null,
   destructive: false,
   onConfirm: null,
@@ -23,6 +24,7 @@ const CLOSED = {
 
 
 export function PopupProvider({ children }) {
+  const t = useT();
   const [state, setState] = useState(CLOSED);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -41,7 +43,7 @@ export function PopupProvider({ children }) {
       url = null,
       urlText = null,
       callback = null,
-      confirmText = "Okay",
+      confirmText = null,
       cancelText = null,
       destructive = false
     ) => open({ title, description, url, urlText, onConfirm: callback, confirmText, cancelText, destructive }),
@@ -64,7 +66,7 @@ export function PopupProvider({ children }) {
       if (result !== false) close();
     } catch (failure) {
       setBusy(false);
-      setError(failure?.message || "Something went wrong. Try again.");
+      setError(t.api(failure?.message, "Something went wrong. Try again."));
     } finally {
       running.current = false;
     }
@@ -106,7 +108,7 @@ export function PopupProvider({ children }) {
               busy={busy}
               data-autofocus={state.destructive ? undefined : true}
             >
-              {state.confirmText}
+              {state.confirmText ?? t("Okay")}
             </Button>
           </>
         }

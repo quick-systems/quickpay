@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/browser-state";
-import { formatMoney } from "@/lib/currencies";
+import { useT } from "@/components/i18n/I18nProvider";
 
 export default function CountUp({ value, decimals = 0, suffix = "", currency, duration = 900, className }) {
+  const t = useT();
   const [display, setDisplay] = useState(0);
   const ref = useRef(null);
   const reduced = useReducedMotion();
@@ -38,7 +39,7 @@ export default function CountUp({ value, decimals = 0, suffix = "", currency, du
     };
   }, [value, duration, reduced]);
 
-  const render = (amount) => (currency ? formatMoney(amount, currency) : `${Number(amount).toFixed(decimals)}${suffix}`);
+  const render = (amount) => (currency ? t.money(amount, currency) : `${Number(amount).toFixed(decimals)}${suffix}`);
 
   return (
     <span ref={ref} className={`tabular-nums ${className ?? ""}`}>

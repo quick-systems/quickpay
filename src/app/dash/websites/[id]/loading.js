@@ -1,9 +1,10 @@
 import { CardSkeleton, HeaderSkeleton, LoadingStatus, RowSkeleton, StatGridSkeleton, TabsSkeleton } from "@/components/Skeleton";
+import { msg } from "@/lib/i18n";
 
 export default function Loading() {
   return (
     <div className="flex flex-col gap-6">
-      <LoadingStatus label="Loading website" />
+      <LoadingStatus label={msg("Loading website")} />
       <HeaderSkeleton action />
       <StatGridSkeleton count={3} />
       <TabsSkeleton count={3} />

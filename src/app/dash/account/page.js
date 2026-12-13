@@ -10,6 +10,8 @@ import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { confirmationPhrase, deletionBlockers, deletionWarnings } from "@/lib/account-deletion";
 import { Badge } from "@/components/ui/controls";
 import { PageHeader, Panel, linkButtonClass } from "@/components/dash/ui";
+import LanguageSwitch from "@/components/i18n/LanguageSwitch";
+import { getT } from "@/lib/i18n-server";
 
 export const metadata = { title: "Account" };
 
@@ -17,6 +19,7 @@ const dayFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone
 
 export default async function AccountPage() {
   const user = await requireUser();
+  const t = await getT();
   const blockers = await deletionBlockers(user.id).catch(() => []);
   const warnings = await deletionWarnings(user.id).catch(() => []);
   const quickshopUrl = process.env.NEXT_PUBLIC_QUICKSHOP_URL || "https://quickshop.kotelek.dev";
@@ -89,6 +92,16 @@ export default async function AccountPage() {
       </Panel>
 
       <BillingHistory />
+
+      <Panel
+        id="language"
+        label={t("LANGUAGE")}
+        title={t("Dashboard language")}
+        className="qp-dash-enter"
+        description={t("The language of your quickpay dashboard. Buyers still see each server and website in the language you set for it.")}
+      >
+        <LanguageSwitch value={t.lang} label={t("Dashboard language")} className="mt-6" />
+      </Panel>
 
       <Panel
         id="data"

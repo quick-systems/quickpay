@@ -1,0 +1,17 @@
+import common from "./common.js";
+import overview from "./overview.js";
+import websites from "./websites.js";
+import guild from "./guild.js";
+import guildProducts from "./guild-products.js";
+import sales from "./sales.js";
+import account from "./account.js";
+import affiliates from "./affiliates.js";
+import tips from "./tips.js";
+import editors from "./editors.js";
+import api from "./api.js";
+
+export const PL_AREAS = { common, overview, websites, guild, guildProducts, sales, account, affiliates, tips, editors };
+
+export const PL_MESSAGES = Object.freeze(Object.assign({}, ...Object.values(PL_AREAS)));
+
+export const PL_API = Object.freeze({ ...api });

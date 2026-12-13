@@ -1,3 +1,6 @@
+import Translated from "@/components/i18n/Translated";
+import { msg } from "@/lib/i18n";
+
 export function Skeleton({ className = "" }) {
   return <div className={`qp-skeleton ${className}`} aria-hidden="true" />;
 }
@@ -79,10 +82,10 @@ export function TableSkeleton({ rows = 6, columns = 5 }) {
   );
 }
 
-export function LoadingStatus({ label = "Loading" }) {
+export function LoadingStatus({ label = msg("Loading") }) {
   return (
     <p role="status" className="sr-only">
-      {label}
+      <Translated text={label} />
     </p>
   );
 }

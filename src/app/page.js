@@ -7,6 +7,7 @@ import Spotlight from "@/components/Spotlight";
 import Reveal from "@/components/Reveal";
 import { CURRENCIES } from "@/lib/currencies";
 import PricingPlans from "@/components/PricingPlans";
+import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 import { formatPercent, planCatalog } from "@/lib/plans";
 import { planCards } from "@/lib/plan-view";
 import { legalPublished } from "@/lib/legal-flag";
@@ -353,12 +354,15 @@ export default function Home() {
               Support
             </Link>
           </div>
-          <p className="text-sm font-medium text-white/40">
-            Copyright &copy; 2024-{new Date().getFullYear()}{" "}
-            <Link href="https://kotelek.dev" target="_blank" className="rounded font-bold text-[#c99bff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
-              xKotelek
-            </Link>
-          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <LanguageSwitch />
+            <p className="text-sm font-medium text-white/40">
+              Copyright &copy; 2024-{new Date().getFullYear()}{" "}
+              <Link href="https://kotelek.dev" target="_blank" className="rounded font-bold text-[#c99bff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
+                xKotelek
+              </Link>
+            </p>
+          </div>
         </div>
       </footer>
     </div>

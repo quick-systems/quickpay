@@ -1,9 +1,10 @@
 import { LoadingStatus, RowSkeleton, Skeleton, StatGridSkeleton } from "@/components/Skeleton";
+import { msg } from "@/lib/i18n";
 
 export default function Loading() {
   return (
     <div className="flex flex-col gap-6">
-      <LoadingStatus label="Loading server" />
+      <LoadingStatus label={msg("Loading server")} />
       <div className="flex items-center gap-4" aria-hidden="true">
         <Skeleton className="h-14 w-14 rounded-2xl" />
         <div className="min-w-0 flex-1">

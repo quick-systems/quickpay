@@ -1,9 +1,10 @@
 import { HeaderSkeleton, LoadingStatus, RowSkeleton, Skeleton, StatGridSkeleton } from "@/components/Skeleton";
+import { msg } from "@/lib/i18n";
 
 export default function Loading() {
   return (
     <div className="flex flex-col gap-8">
-      <LoadingStatus label="Loading your overview" />
+      <LoadingStatus label={msg("Loading your overview")} />
       <HeaderSkeleton action />
       <StatGridSkeleton count={4} />
 

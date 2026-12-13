@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 import { buttonClass, focusRing, iconButtonClass, inputClass } from "@/components/ui/styles";
 
 export { inputClass };
@@ -32,6 +33,7 @@ export function Spinner({ className = "h-3.5 w-3.5" }) {
 }
 
 export function CopyButton({ value, label, className = "" }) {
+  const t = useT();
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
 
@@ -42,12 +44,12 @@ export function CopyButton({ value, label, className = "" }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast("Could not copy", "Your browser blocked clipboard access.", { type: "error" });
+      toast(t("Could not copy"), t("Your browser blocked clipboard access."), { type: "error" });
     }
   };
 
   return (
-    <button type="button" onClick={copy} aria-label={copied ? "Copied" : label} title={copied ? "Copied" : label} className={`${iconButtonClass} ${className}`}>
+    <button type="button" onClick={copy} aria-label={copied ? t("Copied") : label} title={copied ? t("Copied") : label} className={`${iconButtonClass} ${className}`}>
       {copied ? (
         <svg viewBox="0 0 20 20" className="h-4 w-4 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
@@ -63,6 +65,7 @@ export function CopyButton({ value, label, className = "" }) {
 }
 
 export function Field({ label, hint, error, optional, counter, children, id: forcedId, className = "" }) {
+  const t = useT();
   const generated = useId();
   const id = forcedId ?? generated;
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
@@ -74,7 +77,7 @@ export function Field({ label, hint, error, optional, counter, children, id: for
         <label htmlFor={id} className="flex items-baseline justify-between gap-3 text-sm font-bold text-white">
           <span>{label}</span>
           {optional ? (
-            <span className="text-xs font-medium text-white/35">Optional</span>
+            <span className="text-xs font-medium text-white/35">{t("Optional")}</span>
           ) : counter ? (
             <span className="font-mono text-[11px] font-medium tabular-nums text-white/30">{counter}</span>
           ) : null}

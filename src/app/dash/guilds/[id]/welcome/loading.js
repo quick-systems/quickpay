@@ -1,9 +1,10 @@
 import { LoadingStatus, Skeleton, WizardSkeleton } from "@/components/Skeleton";
+import { msg } from "@/lib/i18n";
 
 export default function Loading() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
-      <LoadingStatus label="Loading server setup" />
+      <LoadingStatus label={msg("Loading server setup")} />
       <div className="flex items-center gap-4" aria-hidden="true">
         <Skeleton className="h-14 w-14 rounded-2xl" />
         <div className="min-w-0 flex-1">

@@ -6,15 +6,17 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import AccountMenu from "@/components/dash/AccountMenu";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/i18n";
 
 const NAV = [
-  { href: "/dash", label: "Overview", match: ["/dash/guilds"] },
-  { href: "/dash/sales", label: "Sales" },
-  { href: "/dash/websites", label: "Websites" },
-  { href: "/dash/affiliates", label: "Affiliates" },
-  { href: "/dash/tips", label: "Tips" },
-  { href: "/dash/payouts", label: "Payouts" },
-  { href: "/dash/account", label: "Account", mobileOnly: true },
+  { href: "/dash", label: msg("Overview"), match: ["/dash/guilds"] },
+  { href: "/dash/sales", label: msg("Sales") },
+  { href: "/dash/websites", label: msg("Websites") },
+  { href: "/dash/affiliates", label: msg("Affiliates") },
+  { href: "/dash/tips", label: msg("Tips") },
+  { href: "/dash/payouts", label: msg("Payouts") },
+  { href: "/dash/account", label: msg("Account"), mobileOnly: true },
 ];
 
 export function isActive(item, pathname) {
@@ -25,6 +27,7 @@ export function isActive(item, pathname) {
 }
 
 function NavLink({ item, active, onNavigate, stacked = false }) {
+  const t = useT();
   return (
     <Link
       href={item.href}
@@ -34,7 +37,7 @@ function NavLink({ item, active, onNavigate, stacked = false }) {
         stacked ? "flex items-center justify-between px-4 py-3" : "px-3 py-2"
       } ${active ? "bg-white/[0.07] text-white" : "text-white/60 hover:bg-white/5 hover:text-white"}`}
     >
-      {item.label}
+      {t(item.label)}
       {active && !stacked && (
         <span aria-hidden="true" className="absolute inset-x-3 -bottom-[13px] h-0.5 rounded-full bg-[#b66dff]" />
       )}
@@ -44,6 +47,7 @@ function NavLink({ item, active, onNavigate, stacked = false }) {
 }
 
 export default function DashHeader({ user }) {
+  const t = useT();
   const pathname = usePathname();
   const [hidden, setHidden] = useState(false);
   const [menuFor, setMenuFor] = useState(null);
@@ -93,7 +97,7 @@ export default function DashHeader({ user }) {
             </span>
           </Link>
 
-          <nav aria-label="Dashboard" className="hidden items-center gap-1 md:flex">
+          <nav aria-label={t("Dashboard")} className="hidden items-center gap-1 md:flex">
             {NAV.filter((item) => !item.mobileOnly).map((item) => (
               <NavLink key={item.href} item={item} active={isActive(item, pathname)} />
             ))}
@@ -107,7 +111,7 @@ export default function DashHeader({ user }) {
             type="button"
             aria-expanded={menuOpen}
             aria-controls="dash-mobile-nav"
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-label={menuOpen ? t("Close menu") : t("Open menu")}
             onClick={() => setMenuFor(menuOpen ? null : pathname)}
             className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white/80 outline-none transition-colors duration-200 hover:border-[#b66dff]/40 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 md:hidden"
           >
@@ -125,7 +129,7 @@ export default function DashHeader({ user }) {
       {menuOpen && (
         <nav
           id="dash-mobile-nav"
-          aria-label="Dashboard"
+          aria-label={t("Dashboard")}
           className="qp-menu-in border-t border-white/10 bg-black/95 px-4 pb-4 pt-2 md:hidden"
         >
           <div className="mx-auto flex max-w-6xl flex-col gap-1">
