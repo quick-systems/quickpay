@@ -378,7 +378,7 @@ They refuse any non-local host and are skipped when the variable is unset.
 The payment tests isolate Stripe, database and notification services and verify
 real Stripe signature validation with local test secrets. They do not make live
 payments. Before deploying payment changes, also exercise a successful payment,
-delayed payment, refund, and Pro subscription in a Stripe sandbox.
+delayed payment, refund, a Pro or Network subscription and a switch between them in a Stripe sandbox.
 
 The dependency overrides pin `deepmerge-ts` under `@prisma/config` and `mysql2`
 under `prisma` to versions with security fixes that upstream has not picked up
