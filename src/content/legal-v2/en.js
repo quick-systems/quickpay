@@ -73,7 +73,8 @@ export const en = {
           [
             "quickpay payment button on a seller's website: email address entered in Stripe Checkout, product, amount, currency, payment ID, date, refund and dispute,",
             "purchase through the quickpay bot: Discord user ID and username, server, product, amount, currency, payment ID, the role granted and when it expires, the code or message delivered, delivery status, email address from Stripe Checkout, refund and dispute,",
-            "purchase in quickshop: in-game nickname, email address from Stripe Checkout, the items bought and the commands for the game server, amount, currency, payment ID, delivery status, voucher used, refund and dispute.",
+            "purchase in quickshop: in-game nickname, email address from Stripe Checkout, the items bought and the commands for the game server, amount, currency, payment ID, delivery status, voucher used, refund and dispute,",
+            "a tip or a pay what you want payment through quickpay: also the display name (at most 40 characters) and the message (at most 300 characters) the supporter may enter; both are optional.",
           ],
           "The payment is made on the seller's Stripe account. The seller is the party to the sale. Section 8 explains how roles are split between the seller and the controller.",
         ],
@@ -95,6 +96,7 @@ export const en = {
           [
             "creating and running the account, Discord sign in, providing quickpay and quickshop, account related emails and bot messages: performance of a contract (Article 6(1)(b) GDPR),",
             "handling sellers' sales (payment, recording the sale, delivering a role, code or in-game item, the quickshop purchase confirmation email, making data available to the seller): on the seller's behalf under the data processing agreement; the legal basis is determined by the seller as controller,",
+            "showing a supporter's display name and message on the seller's tip alerts and stream overlays: on the seller's behalf under the data processing agreement; the legal basis is determined by the seller as controller,",
             "the Pro and Network plans (purchase, renewal, plan changes, cancellation and billing through Stripe), plan bills and monthly summary bills for platform fees: performance of a contract (Article 6(1)(b) GDPR),",
             "records of the income from platform fees and from the Pro and Network plans and tax obligations: legal obligation (Article 6(1)(c) GDPR together with tax law),",
             "records of sales on which a fee was charged, refunds, payment disputes, establishing, exercising and defending legal claims: legitimate interest (Article 6(1)(f) GDPR),",
@@ -114,6 +116,7 @@ export const en = {
           "A seller sells their own products and is the party to the sale (merchant of record). For their buyers' data the seller is the controller: the seller decides what to sell, to whom and on which terms. The operator of the services processes that data on the seller's behalf under the data processing agreement, and for its own purposes (platform fee, billing records, security, disputes, the /purchases bot command) as a separate controller.",
           "The seller receives buyers' data in the dashboard and exports (email address, and in quickshop also the nickname), in webhooks sent to the URL the seller sets (quickpay, including the buyer's email address), in notifications in the seller's Discord channel (including the Discord username) and through the Minecraft plugin (nickname and commands to run). Shop team members see the shop's orders.",
           "A quickshop public storefront may show the nicknames of the five buyers who spent the most, with a character avatar, if the seller chose a theme with that section. The seller decides to publish this list and is responsible for its legal basis; the operator of the services displays it on the seller's behalf. Our server fetches the avatar from mc-heads.net using the nickname, so the visitor's browser does not connect to mc-heads.net or minotar.net.",
+          "A supporter who tips through quickpay may give a display name and a message. Both are optional; without a name the tip shows as anonymous. They are shown publicly on the seller's behalf: in the seller's tip alert overlay for 24 hours after the payment, in a post in the seller's Discord channel if the seller set one up, and in the seller's dashboard. Stream overlays and goal widgets embedded by the seller (for example in OBS) show them to the seller's audience; goal widgets themselves show only the total and the number of supporters. Links are refused and offensive words are masked. The seller can hide a message at any time, after which it is no longer shown on alerts or overlays; a post already sent to a Discord channel stays there until the seller deletes it. The seller decides to show them and is responsible for the legal basis.",
         ],
       },
       {
@@ -148,6 +151,7 @@ export const en = {
             "rate limiting entries (IP address or a shortened form of it, identifiers): deleted periodically, about 1 hour after the end of the limit window,",
             "the bot's local state on its server: records of granted roles up to 30 days, notice records up to 7 days, the queue of role removal retries up to 30 days (entries that can no longer be matched to a sale up to 60 days),",
             "bot messages stored in the database: like the sales records they relate to; deleted earlier when the person they are addressed to deletes their account,",
+            "supporters' display names and messages: like the sales records they belong to; a hidden message is kept with the sale but no longer shown,",
             "account data: until the account is deleted; on deletion it is removed or replaced with a technical identifier (section 12),",
             "the GitHub connection (login, scopes, encrypted token): until you disconnect or delete the account; theme drafts: until you delete them or the account,",
             `theme submissions and their event log: while the theme is published in the gallery and then ${RETENTION_YEARS}; the fork and the pull request stay on your GitHub account and in the public history of the themes repository,`,
@@ -172,7 +176,7 @@ export const en = {
         heading: "12. Data export and account deletion",
         body: [
           "Export: in quickpay a JSON file downloaded from the account page (plus a CSV export of sales), in quickshop a JSON file emailed to the account's address (at most twice per hour). The export covers data from both services, including acceptance records, theme drafts and submissions and the login of a connected GitHub account (without the token).",
-          "You delete your account yourself in the quickpay or quickshop dashboard. Deletion is held while matters involving other people's money must be closed: receiving payments for a Discord server with the bot, existing shops, an active Pro or Network plan, open payment disputes and pending payouts.",
+          "You delete your account yourself in the quickpay or quickshop dashboard. Deletion is held while matters involving other people's money must be closed: receiving payments for a Discord server with the bot, existing shops, an active Pro or Network plan, role subscriptions that members still pay for, open payment disputes and pending payouts. Subscriptions you pay for as a member are not cancelled by deleting your account; cancel them with /subscriptions in the server.",
           "After deletion we delete the sessions, the Discord link with its tokens (and revoke access at Discord where possible), the GitHub connection with its token (and revoke access at GitHub where possible), theme drafts, API keys, team memberships and invitations and the bot messages addressed to you; we remove the websites' domains, addresses and webhooks; we remove the name, avatar and username, and replace the email address with a technical address.",
           "We keep the account record in a technical form (without contact data), the Stripe identifiers, the records of sales and orders (including buyers' data in those records), the deletion log, the acceptance records, theme submissions with their event log and admin action log entries. We keep this data only for the purposes and periods described in sections 7 and 10.",
         ],
@@ -465,8 +469,18 @@ export const en = {
         ],
       },
       {
+        id: "referral",
+        heading: "3. Referral cookie",
+        body: [
+          [
+            "qp_ref_<website ID> (quickpay, first party): set by the quickpay checkout script on a seller's website or on a quickpay product page when you arrive through an affiliate link (an address with ?ref=CODE). It stores the affiliate code and the time of that visit, so a purchase you make later on the same website is attributed to that affiliate. It lasts as many days as the seller's referral window, 30 days unless the seller set between 1 and 365 days, and an earlier link is kept until it expires.",
+          ],
+          "The cookie is only read by the quickpay checkout on the same website. It holds no account, payment or contact data and is not used for profiling, advertising or tracking you across websites. If you delete it, a later purchase is simply not attributed to an affiliate.",
+        ],
+      },
+      {
         id: "analytics",
-        heading: "3. Analytics (Vercel Analytics)",
+        heading: "4. Analytics (Vercel Analytics)",
         body: [
           "Both services may use Vercel Analytics for visit statistics (for example page address, referrer, country, browser and device type). We treat this tool as requiring consent. The analytics script loads only after you click \"Accept analytics\" in the banner; without a choice or after you reject, analytics does not load. When the version of this policy changes, the banner asks again.",
           "You can withdraw consent at any time: the \"Cookie settings\" button on this page opens the banner again, where you choose \"Reject analytics\". From the moment you click the button no analytics events are sent, and after you reject the page reloads without the analytics script.",
@@ -474,7 +488,7 @@ export const en = {
       },
       {
         id: "third_party",
-        heading: "4. External resources",
+        heading: "5. External resources",
         body: [
           [
             "Stripe: Stripe Checkout payment pages and the embedded payment form (js.stripe.com) in quickpay buttons on sellers' websites; Stripe uses its own cookies under its own policy,",
@@ -487,7 +501,7 @@ export const en = {
       },
       {
         id: "control",
-        heading: "5. Managing cookies",
+        heading: "6. Managing cookies",
         body: [
           "You can delete cookies and browser storage in your browser settings. Deleting essential cookies signs you out of the service, and deleting the stored choice shows the banner again.",
         ],

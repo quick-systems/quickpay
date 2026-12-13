@@ -87,6 +87,7 @@ test("v2 describes tombstone deletion and the retention facts from code, not a h
 test("the cookie policy lists the real cookies, storage keys and third parties", () => {
   const polish = strings(content.legalDocument("cookies", "pl")).join("\n");
   assert.ok(polish.includes("qs_github_oauth"));
+  assert.ok(polish.includes("qp_ref_") && polish.includes("od 1 do 365 dni"));
   const text = strings(content.legalDocument("cookies", "en")).join("\n");
   for (const name of [
     "qs_github_oauth",
@@ -99,6 +100,7 @@ test("the cookie policy lists the real cookies, storage keys and third parties",
     "qp-cookie-choice",
     "qs-cookie-choice",
     "qp-migration-notice-dismissed",
+    "qp_ref_",
     "Vercel Analytics",
     "mc-heads.net",
     "/api/avatar",

@@ -73,7 +73,8 @@ export const pl = {
           [
             "przycisk płatności quickpay na stronie sprzedawcy: adres e-mail podany w Stripe Checkout, produkt, kwota, waluta, identyfikator płatności, data, zwrot i spór,",
             "zakup przez bota quickpay: identyfikator i nazwa użytkownika Discord, serwer, produkt, kwota, waluta, identyfikator płatności, przyznana rola i termin jej wygaśnięcia, przekazany kod lub wiadomość, status dostawy, adres e-mail ze Stripe Checkout, zwrot i spór,",
-            "zakup w quickshop: nick w grze, adres e-mail ze Stripe Checkout, zakupione przedmioty i polecenia dla serwera gry, kwota, waluta, identyfikator płatności, status dostawy, wykorzystany voucher, zwrot i spór.",
+            "zakup w quickshop: nick w grze, adres e-mail ze Stripe Checkout, zakupione przedmioty i polecenia dla serwera gry, kwota, waluta, identyfikator płatności, status dostawy, wykorzystany voucher, zwrot i spór,",
+            "napiwek albo płatność „zapłać, ile chcesz” przez quickpay: dodatkowo wyświetlana nazwa (najwyżej 40 znaków) i wiadomość (najwyżej 300 znaków), które wspierający może podać; obie są opcjonalne.",
           ],
           "Płatność odbywa się na koncie Stripe sprzedawcy. Sprzedawca jest stroną sprzedaży. Zasady podziału ról między sprzedawcą a administratorem danych opisuje punkt 8.",
         ],
@@ -95,6 +96,7 @@ export const pl = {
           [
             "założenie i prowadzenie konta, logowanie przez Discord, świadczenie usług quickpay i quickshop, wiadomości e-mail i wiadomości bota związane z kontem: wykonanie umowy (art. 6 ust. 1 lit. b RODO),",
             "obsługa sprzedaży sprzedawców (płatność, zapis sprzedaży, dostawa roli, kodu lub przedmiotu w grze, potwierdzenie zakupu e-mailem w quickshop, udostępnienie danych sprzedawcy): w imieniu sprzedawcy na podstawie umowy powierzenia; podstawę prawną określa sprzedawca jako administrator,",
+            "wyświetlanie nazwy i wiadomości wspierającego w powiadomieniach o napiwkach i nakładkach na transmisję sprzedawcy: w imieniu sprzedawcy na podstawie umowy powierzenia; podstawę prawną określa sprzedawca jako administrator,",
             "plany Pro i Network (zakup, odnowienie, zmiana planu, anulowanie i rozliczenie przez Stripe), rachunki za plan i miesięczne rachunki zbiorcze za prowizje platformy: wykonanie umowy (art. 6 ust. 1 lit. b RODO),",
             "dokumentacja przychodu z prowizji platformy i z planów Pro i Network oraz obowiązki podatkowe: obowiązek prawny (art. 6 ust. 1 lit. c RODO w związku z przepisami podatkowymi),",
             "dokumentacja sprzedaży, od której pobrano prowizję, zwroty, spory płatnicze, ustalenie, dochodzenie i obrona roszczeń: prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO),",
@@ -114,6 +116,7 @@ export const pl = {
           "Sprzedawca sprzedaje własne produkty i jest stroną sprzedaży (merchant of record). Wobec danych swoich kupujących sprzedawca jest administratorem: to on decyduje, co, komu i na jakich warunkach sprzedaje. Administrator serwisów przetwarza te dane w imieniu sprzedawcy na podstawie Umowy powierzenia, a we własnych celach (prowizja, dokumentacja rozliczeń, bezpieczeństwo, spory, polecenie /purchases w bocie) jako odrębny administrator.",
           "Sprzedawca otrzymuje dane kupujących w panelu i eksportach (adres e-mail, w quickshop także nick), w webhookach wysyłanych na adres wskazany przez sprzedawcę (quickpay, w tym adres e-mail kupującego), w powiadomieniach na kanale Discord sprzedawcy (w tym nazwa użytkownika Discord) oraz przez wtyczkę Minecraft (nick i polecenia do wykonania). Członkowie zespołu sklepu widzą zamówienia sklepu.",
           "Publiczna witryna sklepu quickshop może pokazywać nicki pięciu kupujących z największymi wydatkami wraz z awatarem postaci, jeżeli sprzedawca wybrał motyw z tą sekcją. O publikacji tej listy decyduje sprzedawca i odpowiada za jej podstawę prawną; administrator serwisów wyświetla ją w imieniu sprzedawcy. Awatar pobiera nasz serwer z mc-heads.net na podstawie nicku, więc przeglądarka odwiedzającego nie łączy się z mc-heads.net ani z minotar.net.",
+          "Wspierający, który daje napiwek przez quickpay, może podać wyświetlaną nazwę i wiadomość. Obie są opcjonalne; bez nazwy napiwek jest pokazywany jako anonimowy. Są one wyświetlane publicznie w imieniu sprzedawcy: w nakładce z powiadomieniami o napiwkach przez 24 godziny od płatności, we wpisie na kanale Discord sprzedawcy, jeżeli sprzedawca go ustawił, oraz w panelu sprzedawcy. Nakładki na transmisję i widżety celów osadzone przez sprzedawcę (na przykład w OBS) pokazują je widzom sprzedawcy; same widżety celów pokazują tylko zebraną kwotę i liczbę wspierających. Linki są odrzucane, a obraźliwe słowa maskowane. Sprzedawca może w każdej chwili ukryć wiadomość, po czym nie jest ona już pokazywana w powiadomieniach ani nakładkach; wpis wysłany już na kanał Discord pozostaje tam, dopóki sprzedawca go nie usunie. O wyświetlaniu decyduje sprzedawca i odpowiada za jego podstawę prawną.",
         ],
       },
       {
@@ -148,6 +151,7 @@ export const pl = {
             "wpisy ograniczania liczby żądań (adres IP lub jego skrócona postać, identyfikatory): usuwane okresowo, po około 1 godzinie od końca okna limitu,",
             "lokalny stan bota na jego serwerze: zapisy przyznanych ról do 30 dni, zapisy powiadomień do 7 dni, kolejka ponownych prób odebrania ról do 30 dni (wpisy, których nie da się już przypisać do sprzedaży, do 60 dni),",
             "wiadomości bota zapisane w bazie danych: jak dokumentacja sprzedaży, której dotyczą; usuwane wcześniej, gdy osoba, do której są adresowane, usunie konto,",
+            "wyświetlane nazwy i wiadomości wspierających: jak dokumentacja sprzedaży, do której należą; ukryta wiadomość pozostaje przy sprzedaży, ale nie jest już pokazywana,",
             "dane konta: do usunięcia konta; przy usunięciu są usuwane lub zastępowane identyfikatorem technicznym (punkt 12),",
             "połączenie z GitHub (login, zakresy, zaszyfrowany token): do odłączenia albo usunięcia konta; projekty motywów: do ich usunięcia albo usunięcia konta,",
             `zgłoszenia motywów i dziennik ich zdarzeń: przez czas publikacji motywu w galerii, a następnie ${RETENTION_YEARS}; fork i pull request w GitHub pozostają na Twoim koncie GitHub i w publicznej historii repozytorium motywów,`,
@@ -172,7 +176,7 @@ export const pl = {
         heading: "12. Eksport danych i usunięcie konta",
         body: [
           "Eksport: w quickpay plik JSON pobierany z panelu konta (oraz eksport sprzedaży CSV), w quickshop plik JSON wysyłany na adres e-mail konta (najwyżej 2 razy na godzinę). Eksport obejmuje dane z obu serwisów, w tym zapisy akceptacji dokumentów, projekty i zgłoszenia motywów oraz login połączonego konta GitHub (bez tokenu).",
-          "Usunięcie konta wykonasz samodzielnie w panelu quickpay albo quickshop. Usunięcie jest wstrzymane, dopóki trzeba zakończyć sprawy dotyczące pieniędzy innych osób: odbiór płatności serwera Discord, na którym jest bot, istniejące sklepy, aktywny plan Pro albo Network, otwarte spory płatnicze i oczekujące wypłaty.",
+          "Usunięcie konta wykonasz samodzielnie w panelu quickpay albo quickshop. Usunięcie jest wstrzymane, dopóki trzeba zakończyć sprawy dotyczące pieniędzy innych osób: odbiór płatności serwera Discord, na którym jest bot, istniejące sklepy, aktywny plan Pro albo Network, subskrypcje ról, za które członkowie nadal płacą, otwarte spory płatnicze i oczekujące wypłaty. Usunięcie konta nie anuluje subskrypcji, które opłacasz jako członek serwera; anulujesz je poleceniem /subscriptions na serwerze.",
           "Po usunięciu: usuwamy sesje, powiązanie z Discord wraz z tokenami (i unieważniamy dostęp w Discord, jeśli to możliwe), połączenie z GitHub wraz z tokenem (i unieważniamy dostęp w GitHub, jeśli to możliwe), projekty motywów, klucze API, członkostwa i zaproszenia w zespołach oraz wiadomości bota adresowane do Ciebie; usuwamy domeny, adresy i webhooki stron; usuwamy nazwę, awatar i nazwę użytkownika, a adres e-mail zastępujemy adresem technicznym.",
           "Zachowujemy rekord konta w formie technicznej (bez danych kontaktowych), identyfikatory Stripe, dokumentację sprzedaży i zamówień (w tym dane kupujących w tych rekordach), dziennik usunięcia, zapisy akceptacji dokumentów, zgłoszenia motywów z dziennikiem ich zdarzeń oraz wpisy dziennika działań administratorów. Te dane przechowujemy wyłącznie w celach i przez okresy opisane w punktach 7 i 10.",
         ],
@@ -465,8 +469,18 @@ export const pl = {
         ],
       },
       {
+        id: "referral",
+        heading: "3. Plik cookie polecenia",
+        body: [
+          [
+            "qp_ref_<ID strony> (quickpay, własny plik cookie danej strony): ustawiany przez skrypt płatności quickpay na stronie sprzedawcy lub na stronie produktu quickpay, gdy wchodzisz przez link partnera (adres z ?ref=KOD). Zapisuje kod partnera i czas tej wizyty, aby późniejszy zakup na tej samej stronie został przypisany temu partnerowi. Działa przez tyle dni, ile wynosi okres polecenia ustawiony przez sprzedawcę: 30 dni, chyba że sprzedawca ustawił od 1 do 365 dni. Wcześniejszy link pozostaje ważny do wygaśnięcia.",
+          ],
+          "Plik odczytuje wyłącznie skrypt płatności quickpay na tej samej stronie. Nie zawiera danych konta, płatności ani kontaktowych i nie służy do profilowania, reklamy ani śledzenia Cię między stronami. Jeśli go usuniesz, późniejszy zakup po prostu nie zostanie przypisany partnerowi.",
+        ],
+      },
+      {
         id: "analytics",
-        heading: "3. Analityka (Vercel Analytics)",
+        heading: "4. Analityka (Vercel Analytics)",
         body: [
           "Oba serwisy mogą korzystać z Vercel Analytics do statystyk odwiedzin (np. adres strony, źródło wejścia, kraj, typ przeglądarki i urządzenia). Traktujemy to narzędzie jako wymagające zgody. Skrypt analityki jest wczytywany dopiero po kliknięciu „Accept analytics” w banerze; bez wyboru albo po odrzuceniu analityka nie jest wczytywana. Gdy zmienia się wersja tej polityki, baner pyta ponownie.",
           "Zgodę możesz cofnąć w każdej chwili: przycisk „Ustawienia cookies” na tej stronie ponownie otwiera baner, w którym wybierasz „Reject analytics”. Od kliknięcia przycisku zdarzenia analityki nie są wysyłane, a po odrzuceniu strona przeładowuje się bez skryptu analityki.",
@@ -474,7 +488,7 @@ export const pl = {
       },
       {
         id: "third_party",
-        heading: "4. Zasoby zewnętrzne",
+        heading: "5. Zasoby zewnętrzne",
         body: [
           [
             "Stripe: strony płatności Stripe Checkout oraz osadzony formularz płatności (js.stripe.com) w przyciskach quickpay na stronach sprzedawców; Stripe stosuje własne pliki cookie na zasadach swojej polityki,",
@@ -487,7 +501,7 @@ export const pl = {
       },
       {
         id: "control",
-        heading: "5. Zarządzanie",
+        heading: "6. Zarządzanie",
         body: [
           "Pliki cookie i pamięć przeglądarki można usunąć w ustawieniach przeglądarki. Usunięcie niezbędnych plików cookie wylogowuje z serwisu, a usunięcie zapisu wyboru powoduje ponowne wyświetlenie banera.",
         ],
