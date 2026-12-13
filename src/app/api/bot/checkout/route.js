@@ -14,6 +14,8 @@ import { isLocale, stripeLocale } from "@/lib/locales";
 import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
 import { isSubscriptionProductId } from "@/lib/role-subscriptions";
 import { startRoleSubscriptionCheckout } from "@/lib/role-subscription-checkout";
+import { parseTipAmount, tipSettingsOf } from "@/lib/tip-input";
+import { parseSupporter, tipMetadata } from "@/lib/tip-text";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +54,7 @@ export async function POST(request) {
   }
 
   const { guild_id: guildId, product_id: productId, buyer, discord_user_id: discordUserId } = body ?? {};
-  const codeInput = typeof body?.code === "string" ? body.code.trim().toUpperCase() : "";
+  let codeInput = typeof body?.code === "string" ? body.code.trim().toUpperCase() : "";
   if (!guildId || !productId) {
     return Response.json({ error: true, message: "guild_id and product_id required" }, { status: 400 });
   }
@@ -71,6 +73,7 @@ export async function POST(request) {
       active: true,
       useCodes: true,
       perUserLimit: true,
+      tipSettings: true,
       updatedAt: true,
       guild: {
         select: {
@@ -111,7 +114,18 @@ export async function POST(request) {
     }
   }
 
-  const fullAmount = toMinorUnits(product.price, product.currency);
+  const tipSettings = tipSettingsOf(product.tipSettings, product.currency);
+  let fullAmount = toMinorUnits(product.price, product.currency);
+  let supporter = null;
+  if (tipSettings) {
+    const picked = parseTipAmount(body.amount, tipSettings, product.currency);
+    if (picked.error) return Response.json({ error: true, message: picked.error }, { status: 422 });
+    const parsed = parseSupporter({ name: body.tip_name, message: body.tip_message });
+    if (parsed.error) return Response.json({ error: true, message: parsed.error }, { status: 422 });
+    fullAmount = picked.minor;
+    supporter = parsed.value;
+    codeInput = "";
+  }
   if (fullAmount < MIN_CHARGE_MINOR) {
     const floor = fromMinorUnits(MIN_CHARGE_MINOR, product.currency);
     return Response.json(
@@ -120,7 +134,7 @@ export async function POST(request) {
     );
   }
 
-  const context = { product, buyerId, buyer, codeInput, guildId, fullAmount };
+  const context = { product, buyerId, buyer, codeInput, guildId, fullAmount, supporter };
   if (!buyerId) return startCheckout(context);
 
   try {
@@ -251,7 +265,7 @@ async function expireCheckout(link, fallbackAccount, db) {
   return true;
 }
 
-async function startCheckout({ product, buyerId, buyer, codeInput, guildId, fullAmount }, db = prisma) {
+async function startCheckout({ product, buyerId, buyer, codeInput, guildId, fullAmount, supporter = null }, db = prisma) {
   const owner = await currentOwner(product.guild.id, db);
   if (!sameSeller(owner, product.guild.owner)) return ownerChanged();
   const seller = owner.stripeAccountId;
@@ -280,9 +294,9 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
     }
 
     const open = await openCheckouts({ productId: product.id, discordUserId: buyerId }, now, db);
-    const reusable = open.find(
-      (link) => (link.discountCodeId ?? null) === (discount?.id ?? null) && (!link.sellerId || link.sellerId === sellerId)
-    );
+    const reusable = supporter
+      ? null
+      : open.find((link) => (link.discountCodeId ?? null) === (discount?.id ?? null) && (!link.sellerId || link.sellerId === sellerId));
     if (reusable) {
       return Response.json({ error: false, url: `${base}/pay/${reusable.id}`, pay_link_id: reusable.id, ...legalField(product.guild.locale) });
     }
@@ -371,6 +385,7 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
           seller_id: sellerId,
           pay_link_id: payLinkId,
           code_id: codeId ?? "",
+          ...(supporter ? tipMetadata(supporter) : {}),
         },
         ...(expiresAt ? { expires_at: expiresAt } : {}),
         success_url: `${base}/paid?guild=${product.guild.id}${isLocale(product.guild.locale) && product.guild.locale !== "en" ? `&lang=${product.guild.locale}` : ""}`,

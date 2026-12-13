@@ -1,5 +1,6 @@
 import { MIN_CHARGE_MINOR, ZERO_DECIMAL, fromMinorUnits, isCurrency, toMinorUnits } from "@/lib/currencies";
 import { roleProblem } from "@/lib/roles";
+import { parseTipSettings, tipSettingsOf } from "@/lib/tip-input";
 
 export const ROLES_NOT_SYNCED =
   "quickpay has not seen this server's roles yet. Make sure the bot is in the server and online, then try again in a minute.";
@@ -32,7 +33,15 @@ export function parseProductInput(body, guild, { partial = false, current = null
     data.currency = String(body.currency).toUpperCase();
   }
 
-  if (has("price") || has("currency")) {
+  if (has("tip") || (has("currency") && current?.tipSettings)) {
+    const currency = data.currency ?? current?.currency ?? "PLN";
+    const tip = parseTipSettings(has("tip") ? body?.tip ?? null : current.tipSettings, currency);
+    if (tip.error) return { error: tip.error };
+    data.tipSettings = tip.value;
+    if (tip.value) data.price = tip.value.suggested[0] ?? tip.value.min;
+  }
+
+  if ((has("price") || has("currency")) && !data.tipSettings) {
     const currency = data.currency ?? current?.currency ?? "PLN";
     const price = Number(has("price") ? body?.price : current?.price);
     const wholeUnits = ZERO_DECIMAL.has(currency);
@@ -79,7 +88,7 @@ export function parseProductInput(body, guild, { partial = false, current = null
 
   const merged = { ...(current ?? {}), ...data };
   if (!merged.grantRoleId) data.roleDurationDays = null;
-  if (!merged.grantRoleId && !merged.deliveryMessage && !merged.useCodes) {
+  if (!merged.grantRoleId && !merged.deliveryMessage && !merged.useCodes && !merged.tipSettings) {
     return { error: "Choose what the buyer gets: a role, a message, a unique code, or a mix" };
   }
 
@@ -98,11 +107,13 @@ export const PRODUCT_SELECT = {
   deliveryMessage: true,
   useCodes: true,
   perUserLimit: true,
+  tipSettings: true,
   createdAt: true,
 };
 
-export const serialiseProduct = (product) => ({
+export const serialiseProduct = ({ tipSettings, ...product }) => ({
   ...product,
+  tip: tipSettingsOf(tipSettings, product.currency),
   price: Number(product.price),
   createdAt: product.createdAt instanceof Date ? product.createdAt.toISOString() : product.createdAt,
 });

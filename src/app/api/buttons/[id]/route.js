@@ -1,3 +1,5 @@
+import { Prisma } from "@prisma/client";
+
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
@@ -5,6 +7,7 @@ import { buttonCurrency, buttonName, buttonPrice } from "@/lib/button-input";
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { expireWebsiteCheckouts } from "@/lib/website-checkouts";
+import { parseTipSettings, tipSettingsOf } from "@/lib/tip-input";
 
 const CHECKOUT_FIELDS = ["name", "price", "currency"];
 
@@ -31,6 +34,7 @@ async function ownedButton(id, userId) {
       name: true,
       price: true,
       currency: true,
+      tipSettings: true,
       website: { select: { id: true, domain: true, owner: { select: { stripeAccountId: true } } } },
     },
   });
@@ -65,7 +69,17 @@ export async function PATCH(request, { params }) {
     data.currency = currency.value;
   }
 
-  if (body?.price !== undefined || data.currency !== undefined) {
+  let tipped = Boolean(current.tipSettings);
+  if (body?.tip !== undefined || (data.currency !== undefined && current.tipSettings)) {
+    const currency = data.currency ?? current.currency;
+    const tip = parseTipSettings(body?.tip !== undefined ? body.tip : current.tipSettings, currency);
+    if (tip.error) return fail(tip.error);
+    data.tipSettings = tip.value ?? Prisma.DbNull;
+    if (tip.value) data.price = tip.value.suggested[0] ?? tip.value.min;
+    tipped = Boolean(tip.value);
+  }
+
+  if ((body?.price !== undefined || data.currency !== undefined) && !tipped) {
     const currency = data.currency ?? current.currency;
     const price = buttonPrice(body?.price !== undefined ? body.price : Number(current.price), currency);
     if (price.error) return fail(price.error);
@@ -83,13 +97,14 @@ export async function PATCH(request, { params }) {
   const button = await prisma.checkoutButton.update({
     where: { id },
     data,
-    select: { id: true, name: true, price: true, currency: true, redirectUrl: true },
+    select: { id: true, name: true, price: true, currency: true, redirectUrl: true, tipSettings: true },
   });
 
   const changed = CHECKOUT_FIELDS.some((key) => key in data && String(data[key]) !== String(key === "price" ? Number(current.price) : current[key]));
   const closedCheckouts = changed ? await closeOpenCheckouts(current) : 0;
 
-  return ok({ button: { ...button, price: Number(button.price) }, closedCheckouts });
+  const { tipSettings, ...saved } = button;
+  return ok({ button: { ...saved, price: Number(button.price), tip: tipSettingsOf(tipSettings, button.currency) }, closedCheckouts });
 }
 
 export async function DELETE(request, { params }) {

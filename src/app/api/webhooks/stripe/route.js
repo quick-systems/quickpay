@@ -17,6 +17,9 @@ import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
 import { creditRefunds, invoiceApp, paymentDocuments, stripeDocumentUrl } from "@/lib/billing-documents";
 import { awaitedRoleSubscriptionPayment, handleRoleSubscriptionEvent } from "@/lib/role-subscription-sync";
 import { extendHold, recordCommerce, releaseHold, saleDiscountFields, syncReferralRefund, syncReferralReversal } from "@/lib/commerce";
+import { announceTip } from "@/lib/tip-feed";
+import { tipCreate } from "@/lib/tip-text";
+import { parseTipAmount, tipSettingsOf } from "@/lib/tip-input";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REVERSAL_RETRY_MS = 3 * DAY_MS;
@@ -203,6 +206,7 @@ async function recordSale(event) {
         delivered: true,
         deliveredAt: new Date(),
         ...(refunded ? { refundedAt: new Date() } : {}),
+        ...tipCreate(meta, website.ownerId),
       },
       select: { id: true, createdAt: true },
     });
@@ -211,6 +215,7 @@ async function recordSale(event) {
       console.info(`checkout ${session.id} was already refunded when it was recorded; payment.completed not sent`);
       return;
     }
+    if (meta.tip === "1") await announceTip(prisma, sale.id);
 
     const invoice = idOf(session.invoice)
       ? await paymentDocuments(getStripe(), { invoiceId: idOf(session.invoice), stripeAccount: event.account })
@@ -313,6 +318,7 @@ async function recordSale(event) {
         deliveryError: useCodes && !delivered && !refunded ? CODE_PENDING : null,
         payLinkId: link?.id ?? (meta.pay_link_id || null),
         ...(refunded ? { refundedAt: new Date() } : {}),
+        ...tipCreate(meta, sellerId),
       },
     });
     if (!created) return;
@@ -335,6 +341,7 @@ async function recordSale(event) {
       description: `**${meta.product_name || "Product"}** sold for ${amount.toFixed(2)} ${currency}.`,
       color: "success",
     });
+    if (meta.tip === "1") await announceTip(prisma, sale.id);
 
     if (slot?.disputeOutcome === "lost") {
       await notifyGuild(guild.id, "disputes", {
@@ -433,10 +440,13 @@ async function linklessSaleValid({ guild, meta, account, amount, currency }) {
   }
   const product = await prisma.guildProduct.findFirst({
     where: { id: meta.product_id, guildId: guild.id },
-    select: { price: true, currency: true, active: true },
+    select: { price: true, currency: true, active: true, tipSettings: true },
   });
   if (!product || product.active !== true) return false;
-  return String(product.currency).toUpperCase() === currency && sameAmount(product.price, amount);
+  if (String(product.currency).toUpperCase() !== currency) return false;
+  const tip = meta.tip === "1" ? tipSettingsOf(product.tipSettings, currency) : null;
+  if (tip) return !parseTipAmount(amount, tip, currency).error;
+  return sameAmount(product.price, amount);
 }
 
 async function createGuildSale({ data, perUserLimit, disputes = [] }) {
@@ -795,6 +805,7 @@ async function handleRefund(event) {
     return;
   }
   if (sale.seller.stripeAccountId !== event.account) return;
+  await noteRefundedAmount(sale, charge);
   if (sale.referral) await syncReferralRefund(prisma, sale.id, charge.amount_refunded);
   await creditRefund(paymentIntentId, event.account);
   if (!charge.refunded || sale.refundedAt) return;
@@ -831,6 +842,17 @@ async function handleRefund(event) {
       payment_intent: paymentIntentId,
     });
   }
+}
+
+// Partial refunds keep the sale but lower what it counts towards a fundraising goal.
+async function noteRefundedAmount(sale, charge) {
+  const minor = Number(charge?.amount_refunded);
+  if (!Number.isFinite(minor) || minor <= 0) return;
+  const refunded = fromMinorUnits(minor, sale.currency);
+  await prisma.sale.updateMany({
+    where: { id: sale.id, OR: [{ refundedAmount: null }, { refundedAmount: { lt: refunded } }] },
+    data: { refundedAmount: refunded },
+  });
 }
 
 async function reversalBeforeSale(event, paymentIntentId, what) {

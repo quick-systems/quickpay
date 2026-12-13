@@ -3,6 +3,7 @@ import { checkBotSecret } from "@/lib/bot-auth";
 import { guildSellerState } from "@/lib/guilds";
 import { codeStock } from "@/lib/product-codes";
 import { publicBotTheme } from "@/lib/bot-theme";
+import { publicTipSettings, tipSettingsOf } from "@/lib/tip-input";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export async function GET(request) {
           useCodes: true,
           grantRoleId: true,
           roleDurationDays: true,
+          tipSettings: true,
         },
       },
     },
@@ -63,6 +65,7 @@ export async function GET(request) {
       grants_role: Boolean(p.grantRoleId),
       role_duration_days: p.roleDurationDays,
       stock: p.useCodes ? stock.get(p.id)?.available ?? 0 : null,
+      tip: publicTipSettings(tipSettingsOf(p.tipSettings, p.currency)),
     })).concat(subscriptions.map((p) => ({
       id: p.id,
       kind: "subscription",

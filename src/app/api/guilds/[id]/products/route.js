@@ -25,9 +25,10 @@ export async function POST(request, { params }) {
 
   const parsed = parseProductInput(body, guild);
   if (parsed.error) return fail(parsed.error);
+  const { tipSettings, ...fields } = parsed.data;
 
   const product = await prisma.guildProduct.create({
-    data: { guildId: id, ...parsed.data },
+    data: { guildId: id, ...fields, ...(tipSettings ? { tipSettings } : {}) },
     select: PRODUCT_SELECT,
   });
 

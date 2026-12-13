@@ -2,9 +2,11 @@ import { prisma } from "@/lib/prisma";
 import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit";
 import { publicCheckoutTheme } from "@/lib/checkout-theme";
 import { normaliseLocale } from "@/lib/locales";
-import { popupLabels } from "@/lib/pay-i18n";
+import { payText, popupLabels } from "@/lib/pay-i18n";
 import { chargesEnabled } from "@/lib/guilds";
 import { normaliseAffiliateCode } from "@/lib/affiliates";
+import { publicTipSettings, tipSettingsOf } from "@/lib/tip-input";
+import { tipPopupLabels } from "@/lib/tip-i18n";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -38,6 +40,7 @@ export async function GET(request) {
       name: true,
       price: true,
       currency: true,
+      tipSettings: true,
       website: {
         select: {
           checkoutTheme: true,
@@ -57,6 +60,7 @@ export async function GET(request) {
     acceptsCodes(websiteId, owner.id),
     ref && owner.id ? prisma.affiliate.findFirst({ where: { sellerId: owner.id, code: ref, active: true }, select: { code: true } }) : null,
   ]);
+  const tip = publicTipSettings(tipSettingsOf(button.tipSettings, button.currency));
 
   return json({
     error: false,
@@ -66,12 +70,15 @@ export async function GET(request) {
       price: Number(button.price),
       currency: button.currency,
       sellable,
+      ...(tip ? { tip } : {}),
     },
-    codes,
+    codes: tip ? false : codes,
     ...(referral ? { referral: { code: referral.code, days: owner.affiliateCookieDays ?? 30 } } : {}),
     theme: publicCheckoutTheme(button.website.checkoutTheme),
     locale: normaliseLocale(button.website.locale),
-    labels: popupLabels(button.website.locale),
+    labels: tip
+      ? { ...popupLabels(button.website.locale), ...tipPopupLabels(button.website.locale), tipContinue: payText(button.website.locale, "continueToPayment") }
+      : popupLabels(button.website.locale),
   });
 }
 

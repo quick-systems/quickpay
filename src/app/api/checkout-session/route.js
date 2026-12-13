@@ -15,6 +15,8 @@ import { normaliseCode, HOLD_SECONDS } from "@/lib/discounts";
 import { normaliseAffiliateCode, pickAttribution } from "@/lib/affiliates";
 import { productPageUrl, siteUrl } from "@/lib/product-pages";
 import { attachHold, commerceMetadata, dropHold, ensureCoupon, holdUse, quoteCode } from "@/lib/commerce";
+import { parseTipAmount, tipSettingsOf } from "@/lib/tip-input";
+import { parseSupporter, tipMetadata } from "@/lib/tip-text";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -131,6 +133,7 @@ export async function POST(request) {
       name: true,
       price: true,
       currency: true,
+      tipSettings: true,
       redirectUrl: true,
       pageEnabled: true,
       pageSlug: true,
@@ -159,7 +162,17 @@ export async function POST(request) {
     return json({ error: true, message: "This website cannot take payments yet" }, 409);
   }
 
-  const amount = toMinorUnits(button.price, button.currency);
+  const tipSettings = tipSettingsOf(button.tipSettings, button.currency);
+  let amount = toMinorUnits(button.price, button.currency);
+  let supporter = null;
+  if (tipSettings) {
+    const picked = parseTipAmount(body.amount, tipSettings, button.currency);
+    if (picked.error) return json({ error: true, message: picked.error, field: "amount" }, 422);
+    const parsed = parseSupporter({ name: body.tip_name, message: body.tip_message });
+    if (parsed.error) return json({ error: true, message: parsed.error, field: "supporter" }, 422);
+    amount = picked.minor;
+    supporter = parsed.value;
+  }
   if (amount < MIN_CHARGE_MINOR) {
     const floor = fromMinorUnits(MIN_CHARGE_MINOR, button.currency);
     return json({ error: true, message: `Minimum order value is ${floor} ${button.currency}` }, 422);
@@ -176,7 +189,7 @@ export async function POST(request) {
   const owner = button.website.owner;
   let discount = null;
   let typedAffiliate = null;
-  if (typedCode) {
+  if (typedCode && !tipSettings) {
     const tries = await rateLimit(`code-try:${websiteId}:${client}`, { limit: CODE_TRY_LIMIT, windowMs: 60 * 60_000 });
     if (!tries.ok) return tooManyRequests(tries.retryAfter, CORS);
     const [code, affiliate] = await Promise.all([
@@ -277,6 +290,7 @@ export async function POST(request) {
           button_id: button.id,
           button_name: button.name,
           ...commerceMetadata({ discount, attribution, page }),
+          ...(supporter ? tipMetadata(supporter) : {}),
         },
         ...(hold ? { expires_at: Math.floor(Date.now() / 1000) + HOLD_SECONDS } : {}),
         return_url: paidReturnUrl(destination),

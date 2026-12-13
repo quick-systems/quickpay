@@ -32,9 +32,9 @@ function fakePrisma(sale) {
   const prisma = {
     sale: {
       findUnique: async () => sale,
-      updateMany: async ({ where }) => {
+      updateMany: async ({ where, data }) => {
         if (where.refundedAt === null && sale.refundedAt) return { count: 0 };
-        sale.refundedAt = new Date();
+        Object.assign(sale, data);
         return { count: 1 };
       },
     },
@@ -91,6 +91,7 @@ test("a partial refund made in the Stripe Dashboard gets its credit note and kee
   assert.equal(notes[0].memo, undefined);
   assert.deepEqual(plain(notes[0].options), { stripeAccount: "acct_seller", idempotencyKey: "credit-note:re_1" });
   assert.equal(sale.refundedAt, null);
+  assert.equal(sale.refundedAmount, 10);
   assert.equal(notified.length, 0);
 
   assert.equal((await send(refunded("acct_seller", false))).status, 200);
@@ -101,6 +102,7 @@ test("a partial refund made in the Stripe Dashboard gets its credit note and kee
   assert.equal((await send(refunded("acct_seller", true))).status, 200);
   assert.deepEqual(notes.map((note) => note.amount), [1000, 4000]);
   assert.ok(sale.refundedAt);
+  assert.equal(sale.refundedAmount, 50);
   assert.equal(notified.length, 1);
 });
 

@@ -1,3 +1,5 @@
+import { Prisma } from "@prisma/client";
+
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
@@ -53,7 +55,7 @@ export async function PATCH(request, { params }) {
 
   const updated = await prisma.guildProduct.update({
     where: { id },
-    data: parsed.data,
+    data: parsed.data.tipSettings === null ? { ...parsed.data, tipSettings: Prisma.DbNull } : parsed.data,
     select: PRODUCT_SELECT,
   });
 
