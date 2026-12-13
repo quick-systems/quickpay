@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/currencies";
 import ProductsPanel from "@/components/dash/guild/ProductsPanel";
 import OrdersPanel from "@/components/dash/guild/OrdersPanel";
 import DiscountsPanel from "@/components/dash/guild/DiscountsPanel";
+import SubscriptionsPanel from "@/components/dash/guild/SubscriptionsPanel";
 import PaymentsCard from "@/components/dash/guild/PaymentsCard";
 import GuildNotifications from "@/components/dash/GuildNotifications";
 import GuildRegion from "@/components/dash/guild/GuildRegion";
@@ -19,6 +20,7 @@ import CountUp from "@/components/CountUp";
 
 const TABS = [
   { key: "products", label: "Products" },
+  { key: "subscriptions", label: "Subscriptions" },
   { key: "orders", label: "Orders" },
   { key: "discounts", label: "Discounts" },
   { key: "design", label: "Bot design" },
@@ -114,12 +116,12 @@ function PaymentBanner({ payments, onOpenSettings }) {
   );
 }
 
-export default function GuildWorkspace({ initialTab, guild, payments, revenue, products, roles, orders, codes, notifications, region = { locale: "en", currency: "PLN" } }) {
+export default function GuildWorkspace({ initialTab, guild, payments, revenue, products, roles, orders, codes, notifications, subscriptions = { products: [], subscribers: [], mrr: [] }, region = { locale: "en", currency: "PLN" } }) {
   const [tab, select] = useTabState(TABS, initialTab);
 
   const attention = orders.filter((o) => ATTENTION.has(o.status)).length;
   const onSale = products.filter((p) => p.active).length;
-  const counts = { products: products.length, orders: orders.length, discounts: codes.length };
+  const counts = { products: products.length, subscriptions: subscriptions.products.length, orders: orders.length, discounts: codes.length };
   const sortedRevenue = [...revenue].sort((a, b) => b.count - a.count || b.amount - a.amount || a.currency.localeCompare(b.currency));
 
   return (
@@ -179,6 +181,9 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
         <TabPanel key={tab} value={tab} tabKey={tab}>
           {tab === "products" && (
             <ProductsPanel guildId={guild.id} guildName={guild.name} products={products} roles={roles} rolesSynced={guild.rolesSynced} defaultCurrency={region.currency} />
+          )}
+          {tab === "subscriptions" && (
+            <SubscriptionsPanel guildId={guild.id} guildName={guild.name} data={subscriptions} roles={roles} rolesSynced={guild.rolesSynced} defaultCurrency={region.currency} />
           )}
           {tab === "orders" && <OrdersPanel orders={orders} />}
           {tab === "discounts" && <DiscountsPanel guildId={guild.id} initialCodes={codes} />}

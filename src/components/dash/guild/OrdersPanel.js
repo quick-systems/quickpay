@@ -188,6 +188,7 @@ function Timeline({ order, refundPending }) {
 
 function roleLine(order, now) {
   if (order.roleRemoved) return "Role removed";
+  if (order.subscription) return "Subscription role, kept while the subscription is paid";
   if (order.roleExpiresAt) {
     const past = now !== null && new Date(order.roleExpiresAt).getTime() < now;
     return `Role ${past ? "expired" : "expires"} ${longDate(order.roleExpiresAt)}`;

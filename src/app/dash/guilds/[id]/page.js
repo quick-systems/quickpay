@@ -10,6 +10,7 @@ import { codeStock, LIMIT_EXCEEDED, OUT_OF_CODES } from "@/lib/product-codes";
 import { PRODUCT_SELECT, serialiseProduct } from "@/lib/product-input";
 import { isWaitingForCode, MAX_DELIVERY_ATTEMPTS } from "@/lib/deliveries";
 import { canSeePayoutEvents, payoutEventsFor } from "@/lib/payout-events";
+import { guildSubscriptions } from "@/lib/role-subscription-manage";
 import GuildWorkspace from "@/components/dash/guild/GuildWorkspace";
 import AddBotIntro from "@/components/dash/guild/AddBotIntro";
 
@@ -81,7 +82,7 @@ export default async function GuildPage({ params, searchParams }) {
       ? await prisma.user.findUnique({ where: { id: guild.pendingOwnerId }, select: { name: true, image: true } })
       : null;
 
-  const [sellerState, payoutEvents, stock, sales, totals, soldCounts] = await Promise.all([
+  const [sellerState, payoutEvents, stock, sales, totals, soldCounts, subscriptions] = await Promise.all([
     guildSellerState(guild.owner),
     canSeePayoutEvents(permissions) ? payoutEventsFor(id, user.id) : null,
     codeStock(guild.products.filter((p) => p.useCodes).map((p) => p.id)),
@@ -109,6 +110,7 @@ export default async function GuildPage({ params, searchParams }) {
         roleRemovedAt: true,
         refundedAt: true,
         createdAt: true,
+        roleSubscriptionId: true,
       },
     }),
     prisma.sale.groupBy({
@@ -127,6 +129,7 @@ export default async function GuildPage({ params, searchParams }) {
       },
       _count: { _all: true },
     }),
+    guildSubscriptions(id, user.id),
   ]);
 
   const sold = new Map(soldCounts.map((row) => [row.productId, row._count._all]));
@@ -158,6 +161,7 @@ export default async function GuildPage({ params, searchParams }) {
     role: sale.grantRoleId ? roleNames[sale.grantRoleId]?.name ?? sale.grantRoleId : null,
     roleExpiresAt: sale.roleExpiresAt?.toISOString() ?? null,
     roleRemoved: Boolean(sale.roleRemovedAt),
+    subscription: Boolean(sale.roleSubscriptionId),
     createdAt: sale.createdAt.toISOString(),
     deliveredAt: sale.deliveredAt?.toISOString() ?? null,
   }));
@@ -195,6 +199,7 @@ export default async function GuildPage({ params, searchParams }) {
       roles={roles}
       orders={orders}
       codes={guild.discountCodes}
+      subscriptions={subscriptions}
       region={{ locale: guild.locale ?? "en", currency: guild.currency ?? "PLN" }}
       notifications={{
         notifyOnSale: guild.notifyOnSale ?? true,
