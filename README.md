@@ -70,12 +70,12 @@ returning to a success page. A buyer closing the tab cannot lose an order.
 | **Signed webhooks** | HMAC-SHA256 over `timestamp.body` on `payment.completed`, `payment.refunded`, `payment.disputed` and `payment.dispute_closed`, with a test sender and secret rotation in the dashboard. |
 | **Discount codes** | Percentage off with usage limits, for Discord. A use is held atomically when the checkout starts, so the last one cannot be double spent, and given back when the checkout expires unpaid or its delayed payment fails. |
 | **Refunds and disputes** | One click refunds on the seller's connected account (the platform fee is returned when the payment carried one). Disputes hold undelivered goods; a lost dispute ends the order like a refund. |
-| **Receipts and invoices** | Stripe receipts from the seller's account, `receipt_url` and invoice links in website webhooks, optional Stripe invoices for buyers with VAT ID collection, credit notes on refunds, and Pro invoices with PDFs on the Account page. |
+| **Receipts and invoices** | Stripe receipts from the seller's account, `receipt_url` and invoice links in website webhooks, optional Stripe invoices for buyers with VAT ID collection, credit notes on full and partial refunds, plan invoices and monthly platform fee documents with PDFs on the Account page. |
 | **Payout ownership** | Each server has one payout account. The Discord server owner claims it, the payout account can hand it over with explicit acceptance, and every change is logged. |
 | **Notifications** | Per event Discord channel messages for new sale, failed payment, checkout started, refund, disputes and payout changes. |
 | **Personalisation** | Bot design editor per server (presets, colors, style, images, 23 texts) and checkout popup editor per website, both with drafts, variants and live previews. |
 | **19 languages** | Per server and per website: the bot, payment pages and Stripe Checkout. The dashboard itself is English. |
-| **Plans** | Basic (the shared `AccountType` `BASIC`) takes a per sale cut. Pro is a flat monthly subscription that removes it, shared with quickshop. |
+| **Plans** | Free (`AccountType` `BASIC`, 5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0%), shared with quickshop and paid in PLN, EUR or USD. |
 | **13 currencies** | Including zero decimal JPY, handled correctly in Stripe's minor units. |
 | **Data export and deletion** | Sales as CSV, the whole quickpay and quickshop account as JSON, and self service account deletion with blockers. |
 
@@ -143,8 +143,10 @@ Stripe test keys.
 | Database | `DATABASE_URL`, `DIRECT_URL`, `DATABASE_SSL`, `DATABASE_SSL_CA`, `DATABASE_POOL_MAX` | TLS rules under [Database TLS](#database-tls). Pool default 10. |
 | Auth | `NEXTAUTH_URL`, `NEXTAUTH_SECRET` | `NEXTAUTH_URL` is also the base of every Stripe return URL. |
 | Discord | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_CLIENT_ID`, `DISCORD_BOT_PERMISSIONS` | Redirect URLs: `<NEXTAUTH_URL>/api/auth/callback/discord` on the OAuth app and `<NEXTAUTH_URL>/dash/guilds/added` on the bot application. |
-| Stripe | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_CONNECT`, `STRIPE_CONNECT_APPLICATION_ID`, `STRIPE_PRO_PRICE_ID`, `STRIPE_PORTAL_CONFIG_ID`, `STRIPE_AUTOMATIC_TAX` | See [Stripe webhooks](#stripe-webhooks) and [Invoices and receipts](#invoices-and-receipts). `STRIPE_AUTOMATIC_TAX=1` turns on Stripe Tax for the Pro checkout; it needs an active registration in Stripe Tax. |
-| Fees | `FREE_FEE_PERCENT` (5), `PRO_FEE_PERCENT` (0), `PRO_PRICE_MONTHLY` (4.99), `LEGACY_CUTOFF` | A per-account `feePercentOverride` wins over both rates. |
+| Stripe | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_CONNECT`, `STRIPE_CONNECT_APPLICATION_ID`, `STRIPE_PRO_PRICE_ID`, `STRIPE_PORTAL_CONFIG_ID` | See [Stripe webhooks](#stripe-webhooks), [Plans](#plans) and [Invoices and receipts](#invoices-and-receipts). |
+| Plans | `PLAN_FEE_PERCENT_FREE` (5), `PLAN_FEE_PERCENT_PRO` (1.5), `PLAN_FEE_PERCENT_NETWORK` (0), `PLAN_PRICE_PRO_PLN` (49), `PLAN_PRICE_PRO_EUR` (12), `PLAN_PRICE_PRO_USD` (12), `PLAN_PRICE_NETWORK_PLN` (119), `PLAN_PRICE_NETWORK_EUR` (29), `PLAN_PRICE_NETWORK_USD` (29), `LEGACY_CUTOFF` | Keep them equal to quickshop's `NEXT_PUBLIC_PLAN_*`. A per-account `feePercentOverride` wins over every rate. |
+| Issuer | `ISSUER_NAME`, `ISSUER_ADDRESS`, `ISSUER_VAT_NOTE`, `ISSUER_ACTIVITY_NOTE` | Printed on the platform's own documents. Empty uses the legal documents' name and address and the default VAT exemption and działalność nierejestrowana notes. |
+| Cron | `CRON_SECRET` | Bearer secret Vercel Cron sends to `/api/cron/platform-fees`. |
 | Admin | `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` | Empty password = `/admin` answers 404. |
 | Bot | `BOT_SECRET` | Must equal the bot's `BOT_SECRET`. |
 | quickshop | `QUICKSHOP_DISCORD_CLIENT_ID`, `QUICKSHOP_DISCORD_CLIENT_SECRET`, `NEXT_PUBLIC_QUICKSHOP_URL`, `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `THEME_TOKEN_KEY`, `THEME_TOKEN_KEY_PREVIOUS` | Used by account deletion to revoke the quickshop grants. |
@@ -227,9 +229,9 @@ told as before. The last 20 changes show under Settings, Payouts for the
 receiving account and the Discord server owner only.
 
 Unpaid Checkout completions wait for delayed payment success before delivery.
-Only platform subscriptions can change Pro membership. A Pro checkout always
+Only platform subscriptions can change the plan. A plan checkout always
 runs on the account's own Stripe customer and is refused while that customer
-already has an active, trialing or past due subscription. If a second Pro
+already has an active, trialing or past due subscription. If a second plan
 subscription still gets paid (two checkout tabs), the webhook cancels it at once
 without proration and refunds its latest paid invoice, once. Refund requests show as
 pending until Stripe confirms a full refund through the webhook; partial refunds
@@ -239,11 +241,12 @@ do not mark an entire sale refunded.
 
 | Money flow | Merchant | Documents |
 |---|---|---|
-| A buyer pays a website button or a Discord product | The seller's connected account (direct charge, `application_fee_amount` on Basic) | Stripe's receipt from the seller's account when the seller turned on Successful payments. `payment.completed` carries `receipt_url`. With Invoices for buyers on, Checkout runs with `invoice_creation`, `tax_id_collection` and `billing_address_collection: required`, and the webhook adds `invoice_url` and `invoice_pdf`. |
+| A buyer pays a website button or a Discord product | The seller's connected account (direct charge, `application_fee_amount` by plan) | Stripe's receipt from the seller's account when the seller turned on Successful payments. `payment.completed` carries `receipt_url`. With Invoices for buyers on, Checkout runs with `invoice_creation`, `tax_id_collection` and `billing_address_collection: required`, and the webhook adds `invoice_url` and `invoice_pdf`. |
 | A seller refunds a sale | The seller's connected account | Stripe's refund receipt when the seller turned on Refunds. A credit note linking each refund (`creditNotes.create` with `refunds`) when the payment has an invoice, for refunds from quickpay and from the Stripe Dashboard. |
-| A seller pays for Pro | The platform account (Stripe Billing) | A Stripe invoice per payment. The Pro checkout collects the billing address and, optionally, a business name and VAT ID (`customer_update` keeps them on the customer). Account, BILLING lists invoices and credit notes with PDF links from the Stripe API. |
-| A Pro payment is refunded | The platform account | A credit note linking the refund: for duplicate subscriptions at once, for any other refund through the platform `charge.refunded` event. |
-| Platform fees, payouts, disputes | Stripe | Application fees and payouts show in the seller's Stripe Dashboard. quickpay issues no fee invoices. |
+| A seller pays for Pro or Network | The platform account (Stripe Billing) | A Stripe invoice per payment, in the PLN, EUR or USD the seller chose at checkout. The checkout collects the billing address and, optionally, a company name and tax ID (`customer_update` keeps them on the customer). Account, BILLING lists invoices and credit notes with PDF links from the Stripe API. |
+| A plan payment is refunded, fully or in part | The platform account | A credit note linking the refund: for duplicate subscriptions at once, for any other refund through the platform `charge.refunded` event. |
+| Platform fees | The platform account (Stripe Invoicing) | One document per seller, month and currency, issued on the 2nd for the previous month and marked paid out of band, listing the fees per app. |
+| Payouts, disputes | Stripe | Application fees and payouts also show in the seller's Stripe Dashboard. |
 
 Invoices for buyers is a per seller choice stored on the connected account as
 metadata `quicksystems_buyer_invoices=on`, so it needs no database column and is
@@ -251,7 +254,8 @@ shared with quickshop. Checkouts read it through a one minute cache that the
 account status check warms; when Stripe cannot be read, the checkout goes ahead
 without an invoice. Stripe charges the seller for each post-payment invoice.
 
-Credit notes are best effort: a failure is logged and never fails a refund or a
+Credit notes are best effort, for full refunds and for partial refunds made in
+the Stripe Dashboard alike: a failure is logged and never fails a refund or a
 webhook, and every credit note uses the idempotency key `credit-note:<refund id>`
 after checking the invoice's existing credit notes, so retries and the two apps
 never issue one twice. quickpay credits every platform invoice except those whose
@@ -294,6 +298,47 @@ Platform settings in the Stripe Dashboard, not in code:
 | Same configuration, Account customization | Turn on "Allow connected accounts to customize their own payment methods from the Dashboard", so sellers can switch methods on from Payouts. Methods set to Blocked stay off for everyone. |
 | Settings, Payment methods (the platform account) | BLIK also needs the `blik_payments` capability active on the platform account. |
 | The same in a sandbox | Repeat the configuration in a sandbox before testing there. |
+
+## Plans
+
+Free, Pro and Network are one plan shared with quickshop, stored in
+`users.accountType` (`BASIC`, `PRO`, `NETWORK`). `src/lib/plans.js` holds the
+fees, prices and limits and is identical in quickshop apart from the variable
+names. Checkout creates a monthly price per plan and currency on first use
+(lookup keys `quicksystems_{pro,network}_monthly_{pln,eur,usd}`, products
+`quicksystems_pro` and `quicksystems_network`). Subscriptions on the Pro prices
+sold before Network (`quickpay_pro_monthly`, `quickshop_pro_monthly`,
+`STRIPE_PRO_PRICE_ID`, or any subscription carrying our `userId`) stay Pro.
+Switching between Pro and Network opens Stripe's confirmation page
+(`subscription_update_confirm`), which shows the prorated amount and charges it
+at once; cancelling stays in the billing portal, at the end of the period.
+A subscription's currency cannot change, so a seller who wants another currency
+cancels and subscribes again.
+
+## Issuer of platform documents
+
+Plan invoices, platform fee documents and their credit notes are issued by the
+operator named in the legal documents (`src/content/legal-v2/owner.js`), who runs
+a działalność nierejestrowana without a VAT number. They never charge or show
+VAT: no Stripe Tax, no tax rates, no tax ID. `src/lib/issuer.js` puts the issuer
+line, the exemption note (art. 113 ust. 1 ustawy o VAT) and the działalność
+nierejestrowana line on the billing customer's invoice footer, on every fee
+document, and in the memo of platform credit notes. `ISSUER_*` overrides each
+line.
+
+## Monthly platform fee documents
+
+Vercel Cron (`vercel.json`) calls `GET /api/cron/platform-fees` at 06:00 UTC on
+the 2nd, 3rd and 4th of each month with `Bearer $CRON_SECRET`. The run lists the
+previous month's application fees (Warsaw time), takes off fee refunds, finds
+the app of each payment in `orders` (quickshop) or `sales` (quickpay), and gives
+each seller one Stripe invoice per currency on their billing customer (created
+when missing), with a line per app. The invoice is finalised and paid out of
+band (`invoices.pay` with `paid_out_of_band`), because the fees were already
+collected; Stripe Invoicing charges nothing for invoices marked paid outside
+Stripe. Each step resumes where an earlier run stopped, and an invoice with the
+same period and currency in its metadata is never made twice. Later fee refunds
+are not reflected on a document already issued.
 
 ## Database TLS
 
