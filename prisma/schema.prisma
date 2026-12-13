@@ -520,6 +520,7 @@ model Website {
   id       String @id @default(dbgenerated("('web_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
   ownerId  String
   domain   String @unique
+  name     String?
   redirectUrl String?
   locale      String @default("en")
 
