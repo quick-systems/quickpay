@@ -5,7 +5,7 @@ const INVOICE_STATUS = { paid: "Paid", open: "Due", void: "Void", uncollectible:
 const CREDIT_REASON = { duplicate: "duplicate", fraudulent: "fraudulent" };
 const LINKABLE_REFUND = new Set(["succeeded", "pending"]);
 // https://docs.stripe.com/currencies#zero-decimal
-const ZERO_DECIMAL = new Set(["BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "MGA", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"]);
+export const ZERO_DECIMAL = new Set(["BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "MGA", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"]);
 
 const idOf = (value) => (typeof value === "string" ? value : value?.id ?? null);
 
