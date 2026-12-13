@@ -40,7 +40,7 @@ export const dangerIconButtonClass = `${ICON_BUTTON_BASE} hover:text-red-400 dis
 
 export const tableHeadClass = "font-mono text-[10px] font-medium tracking-[0.2em] text-white/45";
 
-export const segmentGroupClass = "flex max-w-full gap-1 rounded-xl border border-white/10 bg-white/5 p-1";
+export const segmentGroupClass = "flex gap-1 rounded-xl border border-white/10 bg-white/5 p-1";
 
 export function segmentClass(active) {
   return `flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 disabled:cursor-not-allowed disabled:opacity-50 ${

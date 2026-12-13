@@ -19,7 +19,7 @@ const SOURCES = [
 
 function Segment({ label, options, value, onChange }) {
   return (
-    <div className={`${segmentGroupClass} overflow-x-auto`} role="group" aria-label={label}>
+    <div className={`${segmentGroupClass} max-w-full overflow-x-auto`} role="group" aria-label={label}>
       {options.map((option) => (
         <button
           key={option.key}
