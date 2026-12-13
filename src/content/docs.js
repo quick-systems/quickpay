@@ -56,6 +56,7 @@ export const DOCS = [
           ["Sales", "Every payment your Stripe account received from servers and websites, with filters, search, refunds and the CSV export."],
           ["Websites", "Your registered websites and product page shops, their checkout buttons, product pages, discount codes, popup design, language and webhook."],
           ["Affiliates", "Partners who send you buyers, their links and codes, the commission they earned after refunds, and the payouts you recorded. If a seller added you as an affiliate, your own sales and commission are here too."],
+          ["Tips", "Supporter names and messages, fundraising goals, stream overlays for OBS and tip announcements in Discord."],
           ["Payouts", "Your Stripe account, the payment methods buyers can use, your fee and plan, and payouts from before the move to Stripe Connect."],
           ["Account", "Your plan, Stripe and sign out, the data download and account deletion. On a phone it is in the menu; on a larger screen it is under your avatar."],
         ],
@@ -682,6 +683,110 @@ export const DOCS = [
           ["Signatures never match", "Verify the raw body, use the current secret (after \"Rotate\", update your server) and keep `sha256=` in the comparison."],
         ],
       },
+    ],
+  },
+  {
+    section: "Tips and goals",
+    slug: "tips",
+    title: "Tips and pay what you want",
+    summary: "Let supporters choose the amount and leave a public message.",
+    blocks: [
+      { type: "p", text: "A tip product is a checkout button or a Discord product set to \"Pay what you want\". Instead of a price you set a currency, the lowest and the highest amount, and up to four \"Quick amounts\" shown as one-tap buttons. Supporters pick or type an amount in that range and can add their name and a short message, both shown publicly." },
+      {
+        type: "steps",
+        items: [
+          "On a website: open it under \"Websites\", choose \"Pay what you want\" above the button form, name the button (for example \"Support the stream\"), set \"Minimum\", \"Maximum\" and the quick amounts, and click \"Add tip button\". Embed it with the usual snippet.",
+          "In Discord: create or edit a product and switch \"Pricing\" to \"Pay what you want\". A thank-you role or message is optional for tips.",
+          "Open \"Tips\" in the dashboard to see every tip with its name, amount, message and where it came from.",
+        ],
+      },
+      { type: "h", text: "What supporters see" },
+      {
+        type: "list",
+        items: [
+          "On your website the button shows its name. A click opens the popup with the quick amounts, an \"Other amount\" field, \"Your name\" and \"Message\", then the Stripe checkout for the chosen amount.",
+          "In Discord, `/buy` lists the product as \"Pay what you want, from <minimum>\". Choosing it opens a short form for the amount, the name and the message, then a payment link like any other product.",
+          "The usual platform fee applies, and supporters get the same receipts and invoices as buyers.",
+        ],
+      },
+      { type: "h", text: "Moderation" },
+      {
+        type: "list",
+        items: [
+          "Names can be at most 32 characters and messages at most 200. Line breaks and invisible characters are removed.",
+          "Links are refused, including addresses written without `https://` and Discord invites, so a supporter cannot advertise on your stream.",
+          "Swear words and slurs in several languages are masked with asterisks everywhere they are shown publicly: overlays, the goal bar and Discord announcements. The dashboard marks those tips with \"Words masked\" and shows the original text to you only.",
+          "\"Hide\" on a tip keeps the payment and its amount (it still counts towards goals) but takes its name and message off your alert overlay. \"Show\" brings it back.",
+          "A refunded tip stays in the list marked \"Refunded\" and no longer plays or counts.",
+        ],
+      },
+      { type: "note", text: "A name left empty shows as \"Anonymous\" in the language of the overlay or the server." },
+    ],
+  },
+  {
+    section: "Tips and goals",
+    slug: "goals",
+    title: "Fundraising goals",
+    summary: "A target that fills up with paid sales.",
+    blocks: [
+      { type: "p", text: "A goal has a title, a target and a currency, and optionally an end date. Under \"Tips\", \"Goals\", click \"New goal\" and tick the products whose sales count: tip products, regular checkout buttons and Discord products, as long as they are priced in the goal's currency." },
+      {
+        type: "list",
+        items: [
+          "Paid sales count from the moment the goal is created until the end of its end date (UTC).",
+          "A full refund takes the sale out again, a partial refund made in Stripe takes off the refunded part, and a lost dispute takes the sale out.",
+          "Hiding a tip does not change the goal.",
+          "Goals cannot mix currencies. Make one goal per currency if you sell in several.",
+        ],
+      },
+      { type: "h", text: "Show the goal on your website" },
+      { type: "p", text: "Click \"Embed and OBS\" on a goal and copy \"Website goal bar\":" },
+      { type: "code", text: "<quickpay-goal goal-id=\"goal_...\"></quickpay-goal>\n<script src=\"https://quickpay.kotelek.dev/quickpay.v1.js\"></script>" },
+      {
+        type: "list",
+        items: [
+          "The bar shows the title, the amount raised, the target, the percentage and the end date, and refreshes about once a minute. Nothing else about your sales leaves quickpay.",
+          "It follows the page's language, or set `lang=\"pl\"` (any of the 19 languages) on the element. `accent=\"#b66dff\"` changes the bar colour.",
+          "It picks a light or dark look from the background behind it. One script serves goal bars and checkout buttons on the same page.",
+        ],
+      },
+    ],
+  },
+  {
+    section: "Tips and goals",
+    slug: "stream-overlays",
+    title: "Stream overlays (OBS)",
+    summary: "A tip alert and a goal bar as browser sources.",
+    blocks: [
+      { type: "p", text: "Both overlays are web pages with a transparent background, made for a 1080p canvas. They work in OBS Studio, Streamlabs Desktop and any tool that takes a browser source." },
+      {
+        type: "steps",
+        items: [
+          "Copy the link: \"Tips\", \"Overlays\", \"Browser source URL\" for tip alerts, or \"Embed and OBS\", \"OBS browser source\" on a goal.",
+          "In OBS, add a Browser source to your scene (Sources, +, Browser) and paste the link as the URL.",
+          "Set the size to 800 x 400 for alerts or 1200 x 160 for a goal bar. Leave the custom CSS as it is.",
+          "Click \"Send test alert\" in the dashboard. The test plays within a few seconds. Move or scale the source until it sits where you want it.",
+        ],
+      },
+      {
+        type: "table",
+        head: ["Setting", "What it does"],
+        rows: [
+          ["Language", "The language of \"New tip\", \"Anonymous\" and the goal texts. Amounts follow the same language."],
+          ["On screen for", "How long each alert stays: 5, 8, 12 or 20 seconds. Tips that arrive together play one after another."],
+          ["Accent", "The colour of the label, the amount and the timer line."],
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "Alerts appear within about 5 to 10 seconds of the payment, goal bars within about 10 to 20 seconds. Only tips paid while the overlay is open play, so reloading OBS never replays old ones.",
+          "Each link contains a secret. Anyone who has it can show your overlay, so keep it out of screenshots and click \"Replace link\" if it leaks. The old link stops working within a minute.",
+          "If the overlay shows \"This overlay link was replaced or removed\", copy the current link from the dashboard into the source.",
+        ],
+      },
+      { type: "h", text: "Announce tips in Discord" },
+      { type: "p", text: "Under \"Overlays\", \"Announce new tips in a channel\", paste a channel webhook URL (Channel settings, Integrations, Webhooks, New Webhook, Copy Webhook URL), click \"Save\" and \"Send test\". Every paid tip, from your website or your server, is then posted there with the name, the amount and the masked message. Clear the field to stop." },
     ],
   },
   {
