@@ -16,9 +16,11 @@ import { ACTIVE_SUBSCRIPTION, planOfSubscription, subscriptionApp } from "@/lib/
 import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
 import { creditRefunds, invoiceApp, paymentDocuments, stripeDocumentUrl } from "@/lib/billing-documents";
 import { awaitedRoleSubscriptionPayment, handleRoleSubscriptionEvent } from "@/lib/role-subscription-sync";
+import { extendHold, recordCommerce, releaseHold, saleDiscountFields, syncReferralRefund, syncReferralReversal } from "@/lib/commerce";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REVERSAL_RETRY_MS = 3 * DAY_MS;
+const DELAYED_HOLD_MS = 14 * DAY_MS;
 
 const eventAge = (event) => (event?.created ? Date.now() - event.created * 1000 : 0);
 
@@ -104,6 +106,8 @@ export async function POST(request) {
           if (event.account && !platformApplicationId()) return applicationMissing(event);
           await recordSale(event);
         }
+      } else if (session.mode === "payment" && event.account && session.metadata?.website_id && session.metadata?.discount_code_id) {
+        await extendHold(prisma, session.id, new Date(Date.now() + DELAYED_HOLD_MS));
       }
     } else if (
       event.type === "customer.subscription.updated" ||
@@ -166,9 +170,24 @@ async function recordSale(event) {
     if (!fromPlatform(intent)) return;
     const refunded = fullyRefunded(intent);
     const disputes = refunded ? [] : await chargeDisputes(intent, event.account);
+    const commerce = meta.discount_code_id || meta.affiliate_id
+      ? (tx, created) =>
+          recordCommerce(tx, {
+            sale: created,
+            meta,
+            sessionId: session.id,
+            sellerId: website.ownerId,
+            websiteId: website.id,
+            currency,
+            amountMinor: Number(session.amount_total) || 0,
+            refundedMinor: refunded ? Number(session.amount_total) || 0 : Number(chargeOf(intent)?.amount_refunded) || 0,
+            reversed: disputes.some((dispute) => dispute.status === "lost"),
+          })
+      : null;
 
     const sale = await createSaleOnce({
       disputes,
+      after: commerce,
       data: {
         sellerId: website.ownerId,
         source: "WEBSITE",
@@ -180,6 +199,7 @@ async function recordSale(event) {
         applicationFeeAmount: intent.application_fee_amount ?? 0,
         customerEmail,
         paymentIntentId,
+        ...saleDiscountFields(meta, fromMinorUnits, currency),
         delivered: true,
         deliveredAt: new Date(),
         ...(refunded ? { refundedAt: new Date() } : {}),
@@ -202,6 +222,7 @@ async function recordSale(event) {
       product: meta.button_name || "Checkout",
       amount,
       currency,
+      ...(meta.discount_code_id ? { discount_code: meta.discount_code || null } : {}),
       customer_email: customerEmail,
       payment_intent: paymentIntentId,
       receipt_url: stripeDocumentUrl(chargeOf(intent)?.receipt_url),
@@ -546,12 +567,14 @@ async function attachCode(saleId, ref) {
   }
 }
 
-async function createSaleOnce({ disputes = [], ...args }) {
+async function createSaleOnce({ disputes = [], after = null, ...args }) {
   try {
-    if (!disputes.length) return await prisma.sale.create(args);
+    if (!disputes.length && !after) return await prisma.sale.create(args);
     return await prisma.$transaction(async (tx) => {
       const sale = await tx.sale.create(args);
-      return { ...sale, slot: await seedDisputes(tx, sale.id, disputes) };
+      const slot = disputes.length ? await seedDisputes(tx, sale.id, disputes) : null;
+      if (after) await after(tx, sale);
+      return { ...sale, slot };
     });
   } catch (error) {
     if (error.code === "P2002" && await prisma.sale.findUnique({
@@ -691,11 +714,19 @@ async function syncSubscription(sub, checkoutUserId, attempt = 0) {
 async function handleExpired(event) {
   const session = event.data.object;
   if (!session?.id) return;
+  if (event.account && session.metadata?.website_id && session.metadata?.discount_code_id) {
+    await releaseHold(prisma, session.id);
+    return;
+  }
   await markCheckout({ sessionId: session.id }, "EXPIRED");
 }
 
 async function handleFailed(event) {
   const meta = event.data.object?.metadata ?? {};
+  if (event.account && meta.website_id && meta.discount_code_id && event.data.object?.id) {
+    await releaseHold(prisma, event.data.object.id);
+    return;
+  }
   if (!event.account || !meta.guild_id) return;
   const guild = await prisma.guild.findFirst({
     where: { id: meta.guild_id, owner: { stripeAccountId: event.account } },
@@ -756,6 +787,7 @@ async function handleRefund(event) {
       disputeOutcome: true,
       seller: { select: { stripeAccountId: true } },
       website: { select: { id: true, webhookUrl: true, webhookSecret: true } },
+      referral: { select: { id: true } },
     },
   });
   if (!sale) {
@@ -763,6 +795,7 @@ async function handleRefund(event) {
     return;
   }
   if (sale.seller.stripeAccountId !== event.account) return;
+  if (sale.referral) await syncReferralRefund(prisma, sale.id, charge.amount_refunded);
   await creditRefund(paymentIntentId, event.account);
   if (!charge.refunded || sale.refundedAt) return;
 
@@ -885,6 +918,7 @@ const DISPUTE_SELECT = {
   disputeOutcome: true,
   seller: { select: { stripeAccountId: true } },
   website: { select: { id: true, webhookUrl: true, webhookSecret: true } },
+  referral: { select: { id: true } },
 };
 
 const DISPUTE_CODE_KEPT = "Dispute lost: the code was already delivered and cannot be taken back.";
@@ -1047,6 +1081,7 @@ async function handleDisputeClosed(event) {
       select: { refundedAt: true, delivered: true, deliveryCode: true, grantRoleId: true, roleRemovedAt: true, disputeOutcome: true },
     });
     const slot = await syncDisputeSlot(tx, sale.id);
+    if (sale.referral) await syncReferralReversal(tx, sale.id, slot?.disputeOutcome === "lost");
     const codeKept = outcome === "lost" && before.delivered && Boolean(before.deliveryCode);
     if (codeKept) await tx.sale.update({ where: { id: sale.id }, data: { deliveryError: DISPUTE_CODE_KEPT } });
     const endsRole =

@@ -37,6 +37,8 @@ export async function GET() {
       roleRemovedAt: true,
       disputeId: true,
       disputeOutcome: true,
+      discountCode: true,
+      discountAmount: true,
       website: { select: { domain: true } },
       guild: { select: { name: true } },
     },
@@ -55,6 +57,8 @@ export async function GET() {
     "role_expires_at",
     "role_removed_at",
     "dispute",
+    "discount_code",
+    "discount_amount",
   ];
   const rows = sales.map((s) =>
     [
@@ -70,6 +74,8 @@ export async function GET() {
       s.grantRoleId && s.roleExpiresAt ? s.roleExpiresAt.toISOString() : "",
       s.grantRoleId && s.roleRemovedAt ? s.roleRemovedAt.toISOString() : "",
       s.disputeOutcome ?? (s.disputeId ? "open" : ""),
+      s.discountCode ?? "",
+      s.discountAmount == null ? "" : Number(s.discountAmount).toFixed(ZERO_DECIMAL.has(s.currency) ? 0 : 2),
     ]
       .map(cell)
       .join(",")

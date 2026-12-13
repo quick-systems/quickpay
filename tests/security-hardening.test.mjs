@@ -390,7 +390,7 @@ test("CSV export neutralises formulas after any separator a spreadsheet may spli
   const [, first, second] = csv.split("\n");
   assert.match(first, /"Role;'=1\+1;"/);
   assert.match(first, /"Srv;'=HYPERLINK\(""x""\)"/);
-  assert.match(first, /,"open"$/);
+  assert.match(first, /,"open","",""$/);
   assert.match(second, /,"'@SUM\(A1\)",/);
   assert.match(second, /"'-cmd\|calc"/);
   assert.match(second, /"x\t'=1"/);

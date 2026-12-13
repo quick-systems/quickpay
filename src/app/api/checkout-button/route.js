@@ -4,6 +4,7 @@ import { publicCheckoutTheme } from "@/lib/checkout-theme";
 import { normaliseLocale } from "@/lib/locales";
 import { popupLabels } from "@/lib/pay-i18n";
 import { chargesEnabled } from "@/lib/guilds";
+import { normaliseAffiliateCode } from "@/lib/affiliates";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -38,7 +39,11 @@ export async function GET(request) {
       price: true,
       currency: true,
       website: {
-        select: { checkoutTheme: true, locale: true, owner: { select: { stripeAccountId: true, deletedAt: true } } },
+        select: {
+          checkoutTheme: true,
+          locale: true,
+          owner: { select: { id: true, stripeAccountId: true, deletedAt: true, affiliateCookieDays: true } },
+        },
       },
     },
   });
@@ -46,7 +51,12 @@ export async function GET(request) {
   if (!button) return json({ error: true, message: "Unknown button" }, 404);
 
   const owner = button.website.owner;
-  const sellable = Boolean(owner.stripeAccountId) && !owner.deletedAt && (await chargesEnabled(owner.stripeAccountId));
+  const ref = normaliseAffiliateCode(params.get("ref"));
+  const [sellable, codes, referral] = await Promise.all([
+    (async () => Boolean(owner.stripeAccountId) && !owner.deletedAt && (await chargesEnabled(owner.stripeAccountId)))(),
+    acceptsCodes(websiteId, owner.id),
+    ref && owner.id ? prisma.affiliate.findFirst({ where: { sellerId: owner.id, code: ref, active: true }, select: { code: true } }) : null,
+  ]);
 
   return json({
     error: false,
@@ -57,8 +67,20 @@ export async function GET(request) {
       currency: button.currency,
       sellable,
     },
+    codes,
+    ...(referral ? { referral: { code: referral.code, days: owner.affiliateCookieDays ?? 30 } } : {}),
     theme: publicCheckoutTheme(button.website.checkoutTheme),
     locale: normaliseLocale(button.website.locale),
     labels: popupLabels(button.website.locale),
   });
+}
+
+// The popup only offers a code field when a code could do something.
+async function acceptsCodes(websiteId, sellerId) {
+  if (!sellerId) return false;
+  const [code, affiliate] = await Promise.all([
+    prisma.discountCode.findFirst({ where: { websiteId, active: true }, select: { id: true } }),
+    prisma.affiliate.findFirst({ where: { sellerId, active: true }, select: { id: true } }),
+  ]);
+  return Boolean(code || affiliate);
 }

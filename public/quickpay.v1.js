@@ -71,6 +71,17 @@
     retry: "Try again",
     notPaidTitle: "Checkout canceled",
     notPaidText: "No charge was made",
+    codeToggle: "Have a code?",
+    codeLabel: "Discount or referral code",
+    codeApply: "Apply",
+    codeRemove: "Remove",
+    codeApplied: "{code} applied",
+    codeReferral: "Referral {code} applied",
+    codeInvalid: "That code is not valid",
+    codeExpired: "That code has expired",
+    codeUsedUp: "That code has been used up",
+    codeNotHere: "That code does not apply to this product",
+    codeFailed: "Could not apply the code. Try again.",
   };
   let labels = DEFAULT_LABELS;
 
@@ -84,7 +95,7 @@
   }
 
   function fillLabel(template, vars) {
-    return template.replace(/\{(name|price|currency)\}/g, (match, key) => (vars[key] === undefined ? match : String(vars[key])));
+    return template.replace(/\{(name|price|currency|code)\}/g, (match, key) => (vars[key] === undefined ? match : String(vars[key])));
   }
 
   let checkoutOpen = false;
@@ -92,8 +103,67 @@
   let attempt = 0;
   let dialog = null;
   let scrollLock = null;
+  let current = null;
   const themes = new Map();
   const products = new Map();
+  const codeSites = new Set();
+  const referrals = new Map();
+  const CODE = /^[A-Z0-9_-]{2,32}$/;
+
+  // Own-origin attributes only work when the script is served by the page's own origin (quickpay's product pages).
+  function ownOrigin() {
+    if (typeof HTMLScriptElement !== "function" || !(SELF instanceof HTMLScriptElement) || !SELF.src) return false;
+    try {
+      return new URL(SELF.src).origin === window.location.origin;
+    } catch {
+      return false;
+    }
+  }
+
+  function urlReferral() {
+    try {
+      const value = String(new URL(window.location.href).searchParams.get("ref") || "").trim().toUpperCase();
+      return CODE.test(value) ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  const URL_REF = urlReferral();
+  const cookieName = (websiteId) => `qp_ref_${String(websiteId).replace(/[^A-Za-z0-9_]/g, "")}`;
+
+  function storedReferral(websiteId) {
+    try {
+      const prefix = `${cookieName(websiteId)}=`;
+      const entry = String(document.cookie || "").split("; ").find((part) => part.startsWith(prefix));
+      if (!entry) return null;
+      const [code, at] = decodeURIComponent(entry.slice(prefix.length)).split(".");
+      return CODE.test(code) && Number(at) > 0 ? { code, at: Number(at) } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // First touch wins: a link only sticks when no earlier referral is still remembered for this shop.
+  function rememberReferral(websiteId, referral) {
+    if (!referral || !CODE.test(String(referral.code)) || referrals.has(websiteId)) return;
+    const earlier = storedReferral(websiteId);
+    if (earlier) {
+      referrals.set(websiteId, earlier);
+      return;
+    }
+    const entry = { code: String(referral.code), at: Date.now() };
+    referrals.set(websiteId, entry);
+    const days = Math.min(Math.max(Number(referral.days) || 30, 1), 365);
+    try {
+      const secure = window.location.href.startsWith("https:") ? "; Secure" : "";
+      document.cookie = `${cookieName(websiteId)}=${encodeURIComponent(`${entry.code}.${entry.at}`)}; Max-Age=${days * 86400}; Path=/; SameSite=Lax${secure}`;
+    } catch {
+      return;
+    }
+  }
+
+  const referralFor = (websiteId) => referrals.get(websiteId) || storedReferral(websiteId);
 
   const log = (...args) => console.log("[quickpay]", ...args);
   const warn = (...args) => console.warn("[quickpay]", ...args);
@@ -266,7 +336,27 @@
       background:var(--qp-surface,rgba(255,255,255,.04));font-size:15px;line-height:1.3}
     .summary[data-position="bottom"]{margin:0 var(--qp-pad,16px) var(--qp-pad,16px)}
     .summary-name{min-width:0;font-weight:500;color:var(--qp-text,#fff);overflow-wrap:anywhere}
-    .summary-price{flex:0 0 auto;font-weight:600;color:var(--qp-text,#fff);font-variant-numeric:tabular-nums}
+    .summary-price{flex:0 0 auto;display:flex;align-items:baseline;gap:8px;font-weight:600;color:var(--qp-text,#fff);font-variant-numeric:tabular-nums}
+    .summary-was{font-weight:400;font-size:13px;color:var(--qp-muted,rgba(255,255,255,.6));text-decoration:line-through}
+    .code{flex:0 0 auto;display:flex;flex-direction:column;gap:6px;margin:10px var(--qp-pad,16px) 0;font-size:13px;line-height:1.4}
+    .code[hidden]{display:none}
+    .code-toggle{align-self:flex-start;margin:0;padding:2px 0;border:0;background:none;color:var(--qp-accent,#b66dff);font:600 13px/1.4 var(--qp-font,${SYSTEM_FONT});cursor:pointer;text-decoration:underline;text-underline-offset:3px;-webkit-appearance:none;appearance:none}
+    .code-form{display:flex;gap:8px}
+    .code-input{flex:1 1 auto;min-width:0;height:38px;padding:0 12px;border:1px solid var(--qp-border,rgba(255,255,255,.14));border-radius:var(--qp-field-radius,8px);background:var(--qp-surface,rgba(255,255,255,.04));
+      color:var(--qp-text,#fff);font:500 14px/1 var(--qp-font,${SYSTEM_FONT});letter-spacing:.04em;text-transform:uppercase;outline:none}
+    .code-input::placeholder{color:var(--qp-muted,rgba(255,255,255,.5));letter-spacing:0;text-transform:none}
+    .code-input:focus{border-color:var(--qp-accent,#b66dff)}
+    .code-input[aria-invalid="true"]{border-color:var(--qp-error,#ed4245)}
+    .code-apply{flex:0 0 auto;height:38px;padding:0 14px;border:1px solid var(--qp-border,rgba(255,255,255,.14));border-radius:min(var(--qp-button-radius,10px),10px);background:transparent;
+      color:var(--qp-text,#fff);font:600 13px/1 var(--qp-font,${SYSTEM_FONT});cursor:pointer;-webkit-appearance:none;appearance:none}
+    .code-apply:hover:enabled{background:color-mix(in srgb,var(--qp-text,#fff) 6%,transparent)}
+    .code-apply:disabled{opacity:.6;cursor:progress}
+    .code-error{margin:0;color:var(--qp-error,#ed4245);font-size:12px}
+    .code-applied{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--qp-success,#2dd4a7) 40%,transparent);
+      border-radius:max(calc(var(--qp-radius,16px) - 8px),4px);background:color-mix(in srgb,var(--qp-success,#2dd4a7) 10%,transparent);color:var(--qp-text,#fff)}
+    .code-applied strong{font-weight:600;letter-spacing:.02em}
+    .code-remove{margin:0;padding:0;border:0;background:none;color:var(--qp-muted,rgba(255,255,255,.7));font:600 12px/1.4 var(--qp-font,${SYSTEM_FONT});cursor:pointer;text-decoration:underline;text-underline-offset:2px;-webkit-appearance:none;appearance:none}
+    .code-toggle:focus-visible,.code-apply:focus-visible,.code-remove:focus-visible{outline:2px solid var(--qp-accent,#b66dff);outline-offset:2px}
     .body{position:relative;flex:1 1 auto;min-height:0;margin:var(--qp-pad,16px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:max(calc(var(--qp-radius,16px) - 6px),0px)}
     .state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:22rem;padding:24px;text-align:center;font-size:13px;line-height:1.45;color:var(--qp-muted,rgba(255,255,255,.6))}
     .state[hidden]{display:none}
@@ -442,6 +532,7 @@
 
   function renderButton(host, data, theme, onClick) {
     const wrap = buttonShell(host);
+    wrap.setAttribute("part", "wrap");
     host.removeAttribute("aria-busy");
     applyTheme(wrap, theme);
     applyTestLook(wrap, theme);
@@ -502,7 +593,7 @@
 
   function focusables() {
     if (!dialog) return [];
-    return Array.from(dialog.modal.querySelectorAll("button, a")).filter((node) => !node.disabled);
+    return Array.from(dialog.modal.querySelectorAll("button, a, input")).filter((node) => !node.disabled);
   }
 
   function onKeydown(event) {
@@ -576,13 +667,13 @@
     head.appendChild(close);
   }
 
-  function showDialog(theme, product, opener) {
+  function showDialog(theme, product, opener, websiteId) {
     const d = ensureDialog();
     const reopening = checkoutOpen;
     applyTheme(d.overlay, theme);
     d.overlay.setAttribute("data-mobile", theme ? theme.layout.mobile : "sheet");
     renderHeader(d.head, theme);
-    for (const old of d.modal.querySelectorAll(".summary")) old.remove();
+    for (const old of d.modal.querySelectorAll(".summary, .code")) old.remove();
     const position = theme ? theme.layout.summary : "hidden";
     if (product && position !== "hidden") {
       const summary = element("div", "summary");
@@ -590,6 +681,10 @@
       summary.append(element("span", "summary-name", product.name), element("span", "summary-price", formatPrice(product.price, product.currency)));
       if (position === "top") d.modal.insertBefore(summary, d.body);
       else d.body.after(summary);
+    }
+    if (websiteId && codeSites.has(websiteId)) {
+      const row = element("div", "code");
+      d.modal.insertBefore(row, d.body);
     }
     const legal = d.foot.querySelector(".legal");
     d.foot.replaceChildren();
@@ -690,6 +785,7 @@
 
   function closeCheckout() {
     attempt++;
+    current = null;
     const wasOpen = checkoutOpen;
     checkoutOpen = false;
     if (dialog) {
@@ -721,46 +817,88 @@
     }
   }
 
+  function sessionBody(websiteId, buttonId, code) {
+    const body = { website_id: websiteId, button_id: buttonId, return_url: window.location.href };
+    if (current && current.page) body.page = current.page;
+    if (code) body.code = code;
+    const referral = referralFor(websiteId);
+    if (referral) {
+      body.ref = referral.code;
+      body.ref_at = referral.at;
+    }
+    if (SANDBOX) body.dry_run = true;
+    return body;
+  }
+
+  async function requestSession(websiteId, buttonId, code) {
+    const response = await fetch(`${API}/api/checkout-session`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(sessionBody(websiteId, buttonId, code)),
+    });
+    return { response, data: await response.json() };
+  }
+
+  function dropCheckout() {
+    if (activeCheckout) {
+      try {
+        activeCheckout.destroy();
+      } catch {
+      }
+      activeCheckout = null;
+    }
+    if (dialog) dialog.frame.replaceChildren();
+  }
+
+  async function mountSession(data, live, product) {
+    showLegal(data.legal);
+    if (current) {
+      current.pricing = data.pricing && typeof data.pricing === "object" ? data.pricing : null;
+      renderPricing();
+      renderCodeRow();
+    }
+    if (SANDBOX) {
+      setState("test", { product: current && current.pricing ? { ...product, price: Number(current.pricing.total) } : product });
+      return;
+    }
+    if (!data.publishable_key) throw new Error("Publishable key is not configured");
+
+    await loadStripeJs();
+    if (!live()) return;
+
+    const stripe = window.Stripe(data.publishable_key, { stripeAccount: data.stripe_account });
+    const checkout = await stripe.initEmbeddedCheckout({ clientSecret: data.client_secret });
+    if (!live()) {
+      checkout.destroy();
+      return;
+    }
+    dropCheckout();
+    activeCheckout = checkout;
+    activeCheckout.mount(dialog.frame);
+    setState(null);
+  }
+
   async function startSession(websiteId, buttonId, product) {
-    const current = ++attempt;
-    const live = () => checkoutOpen && current === attempt;
+    const run = ++attempt;
+    const live = () => checkoutOpen && run === attempt;
     setState("loading");
-    dialog.frame.replaceChildren();
+    dropCheckout();
+    if (current) {
+      current.busy = false;
+      renderCodeRow();
+    }
 
     try {
-      const response = await fetch(`${API}/api/checkout-session`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          website_id: websiteId,
-          button_id: buttonId,
-          return_url: window.location.href,
-          ...(SANDBOX ? { dry_run: true } : {}),
-        }),
-      });
-
-      const data = await response.json();
+      const { response, data } = await requestSession(websiteId, buttonId, current && current.code);
       if (!live()) return;
+      if (data.error && data.code_error && current && current.code) {
+        current.code = null;
+        current.codeError = codeMessage(data.code_error);
+        current.codeOpen = true;
+        return startSession(websiteId, buttonId, product);
+      }
       if (data.error) throw new CheckoutError(data.message || "Checkout could not start", response.status);
-      showLegal(data.legal);
-      if (SANDBOX) {
-        setState("test", { product });
-        return;
-      }
-      if (!data.publishable_key) throw new Error("Publishable key is not configured");
-
-      await loadStripeJs();
-      if (!live()) return;
-
-      const stripe = window.Stripe(data.publishable_key, { stripeAccount: data.stripe_account });
-      const checkout = await stripe.initEmbeddedCheckout({ clientSecret: data.client_secret });
-      if (!live()) {
-        checkout.destroy();
-        return;
-      }
-      activeCheckout = checkout;
-      activeCheckout.mount(dialog.frame);
-      setState(null);
+      await mountSession(data, live, product);
     } catch (error) {
       warn("could not open checkout:", error.message);
       if (!live()) return;
@@ -769,33 +907,187 @@
     }
   }
 
-  function openCheckout(websiteId, buttonId, product, opener) {
+  function codeMessage(reason) {
+    if (reason === "expired") return labels.codeExpired;
+    if (reason === "used_up") return labels.codeUsedUp;
+    if (reason === "product" || reason === "currency" || reason === "minimum") return labels.codeNotHere;
+    return labels.codeInvalid;
+  }
+
+  async function applyCode(value) {
+    if (!current || !checkoutOpen || current.busy) return;
+    const code = String(value || "").trim().toUpperCase();
+    if (!CODE.test(code)) {
+      current.codeError = labels.codeInvalid;
+      renderCodeRow();
+      return;
+    }
+    const run = ++attempt;
+    const live = () => checkoutOpen && run === attempt;
+    current.busy = true;
+    current.codeError = null;
+    renderCodeRow();
+    try {
+      const { data } = await requestSession(current.websiteId, current.buttonId, code);
+      if (!live()) return;
+      current.busy = false;
+      if (data.error) {
+        current.codeError = data.code_error ? codeMessage(data.code_error) : labels.codeFailed;
+        renderCodeRow();
+        return;
+      }
+      current.code = code;
+      current.codeOpen = false;
+      setState("loading");
+      dropCheckout();
+      renderCodeRow();
+      await mountSession(data, live, current.product);
+    } catch (error) {
+      warn("could not apply the code:", error.message);
+      if (!live()) return;
+      current.busy = false;
+      current.codeError = labels.codeFailed;
+      renderCodeRow();
+      if (!activeCheckout && !SANDBOX) setState("error", { retry: () => startSession(current.websiteId, current.buttonId, current.product) });
+    }
+  }
+
+  function removeCode() {
+    if (!current) return;
+    current.code = null;
+    current.codeError = null;
+    current.codeOpen = false;
+    return startSession(current.websiteId, current.buttonId, current.product);
+  }
+
+  function renderPricing() {
+    if (!dialog || !current) return;
+    const price = dialog.modal.querySelector(".summary-price");
+    if (!price) return;
+    const pricing = current.pricing;
+    const product = current.product;
+    price.replaceChildren();
+    if (pricing && pricing.discount && Number(pricing.total) < Number(pricing.list)) {
+      price.append(element("span", "summary-was", formatPrice(Number(pricing.list), product.currency)), element("span", "", formatPrice(Number(pricing.total), product.currency)));
+    } else {
+      price.append(formatPrice(product.price, product.currency));
+    }
+  }
+
+  function renderCodeRow() {
+    if (!dialog || !current) return;
+    const row = dialog.modal.querySelector(".code");
+    if (!row) return;
+    row.replaceChildren();
+    const pricing = current.pricing;
+    const applied = current.code && pricing ? (pricing.discount ? pricing.discount.code : pricing.referral ? pricing.referral.code : null) : null;
+    if (applied) {
+      const chip = element("div", "code-applied");
+      chip.setAttribute("role", "status");
+      const text = element("span", "");
+      const label = pricing.discount ? labels.codeApplied : labels.codeReferral;
+      const [before, after] = label.split("{code}");
+      text.append(before || "", element("strong", "", applied), after || "");
+      if (pricing.discount) text.append(` (-${formatPrice(Number(pricing.discount.amount), current.product.currency)})`);
+      const remove = element("button", "code-remove", labels.codeRemove);
+      remove.type = "button";
+      remove.addEventListener("click", removeCode);
+      chip.append(text, remove);
+      row.appendChild(chip);
+      return;
+    }
+    if (!current.codeOpen) {
+      const toggle = element("button", "code-toggle", labels.codeToggle);
+      toggle.type = "button";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.addEventListener("click", () => {
+        current.codeOpen = true;
+        renderCodeRow();
+        const input = row.querySelector(".code-input");
+        if (input && typeof input.focus === "function") input.focus();
+      });
+      row.appendChild(toggle);
+      return;
+    }
+    const form = element("form", "code-form");
+    form.noValidate = true;
+    const input = element("input", "code-input");
+    input.type = "text";
+    input.name = "code";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.maxLength = 32;
+    input.placeholder = labels.codeLabel;
+    input.setAttribute("aria-label", labels.codeLabel);
+    if (current.draft) input.value = current.draft;
+    input.addEventListener("input", () => {
+      current.draft = input.value;
+    });
+    const apply = element("button", "code-apply", labels.codeApply);
+    apply.type = "submit";
+    apply.disabled = Boolean(current.busy);
+    form.append(input, apply);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      applyCode(input.value);
+    });
+    row.appendChild(form);
+    if (current.codeError) {
+      const error = element("p", "code-error", current.codeError);
+      error.id = "quickpay-code-error";
+      error.setAttribute("role", "alert");
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", error.id);
+      row.appendChild(error);
+    }
+  }
+
+  function openCheckout(websiteId, buttonId, product, opener, page) {
     if (checkoutOpen) return;
-    showDialog(themes.get(websiteId) || null, product, opener);
+    current = { websiteId, buttonId, product, page: page || null, code: null, pricing: null, codeOpen: false, codeError: null, busy: false, draft: "" };
+    showDialog(themes.get(websiteId) || null, product, opener, websiteId);
+    renderCodeRow();
     return startSession(websiteId, buttonId, product);
+  }
+
+  function preloaded(host) {
+    if (!ownOrigin() || typeof host.hasAttribute !== "function" || !host.hasAttribute("data-quickpay-preload")) return null;
+    try {
+      const data = JSON.parse(host.getAttribute("data-quickpay-preload") || "null");
+      return data && typeof data === "object" && data.button && typeof data.button === "object" ? data : null;
+    } catch {
+      return null;
+    }
   }
 
   async function hydrateButton(host) {
     const websiteId = host.getAttribute("website-id");
     const buttonId = host.getAttribute("checkout-button-id");
+    const page = host.getAttribute("page");
 
     if (!websiteId || !buttonId) {
       warn("a button is missing website-id or checkout-button-id");
       return;
     }
 
-    try {
-      renderSkeleton(host);
-    } catch (error) {
-      warn("could not draw the button:", error.message);
+    const preload = preloaded(host);
+    if (!preload) {
+      try {
+        renderSkeleton(host);
+      } catch (error) {
+        warn("could not draw the button:", error.message);
+      }
     }
     if (TEST.state === "loading") return;
 
     try {
-      const response = await fetch(
-        `${API}/api/checkout-button?website_id=${encodeURIComponent(websiteId)}&button_id=${encodeURIComponent(buttonId)}`
-      );
-      const data = await response.json();
+      let data = preload;
+      if (!data) {
+        const response = await fetch(
+          `${API}/api/checkout-button?website_id=${encodeURIComponent(websiteId)}&button_id=${encodeURIComponent(buttonId)}${URL_REF ? `&ref=${encodeURIComponent(URL_REF)}` : ""}`
+        );
+        data = await response.json();
+      }
 
       if (data.error) {
         warn(`button ${buttonId}: ${data.message}`);
@@ -806,11 +1098,13 @@
       applyLabels(data.labels);
       const theme = cleanTheme(data.theme);
       themes.set(websiteId, theme);
+      if (data.codes === true) codeSites.add(websiteId);
+      if (data.referral) rememberReferral(websiteId, data.referral);
       const product = { name: String(data.button.name), price: Number(data.button.price), currency: String(data.button.currency) };
       const sellable = TEST.state === "unavailable" ? false : Boolean(data.button.sellable);
       if (sellable) products.set(`${websiteId}:${buttonId}`, product);
-      renderButton(host, { button: { ...data.button, sellable } }, theme, (button) => openCheckout(websiteId, buttonId, product, button));
-      if (TEST.open && sellable) openCheckout(websiteId, buttonId, product, null);
+      renderButton(host, { button: { ...data.button, sellable } }, theme, (button) => openCheckout(websiteId, buttonId, product, button, page));
+      if (TEST.open && sellable) openCheckout(websiteId, buttonId, product, null, page);
     } catch (error) {
       warn(`button ${buttonId} failed to load:`, error.message);
       clearButton(host);
@@ -891,7 +1185,10 @@
       const product = products.get(`${websiteId}:${data.button_id}`);
       warn("the payment was not completed, nothing was charged");
       if (!product || checkoutOpen) return;
-      showDialog(themes.get(websiteId) || null, product, null);
+      const host = Array.from(elements).find((node) => node.getAttribute("website-id") === websiteId && node.getAttribute("checkout-button-id") === data.button_id);
+      current = { websiteId, buttonId: data.button_id, product, page: host ? host.getAttribute("page") : null, code: null, pricing: null, codeOpen: false, codeError: null, busy: false, draft: "" };
+      showDialog(themes.get(websiteId) || null, product, null, websiteId);
+      renderCodeRow();
       setState("error", { title: labels.notPaidTitle, message: labels.notPaidText, retry: () => startSession(websiteId, data.button_id, product) });
       return;
     }

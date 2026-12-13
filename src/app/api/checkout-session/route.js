@@ -11,6 +11,10 @@ import { stripeLocale } from "@/lib/locales";
 import { chargesEnabled } from "@/lib/guilds";
 import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
 import { ensurePaymentMethodDomain } from "@/lib/payment-methods";
+import { normaliseCode, HOLD_SECONDS } from "@/lib/discounts";
+import { normaliseAffiliateCode, pickAttribution } from "@/lib/affiliates";
+import { productPageUrl, siteUrl } from "@/lib/product-pages";
+import { attachHold, commerceMetadata, dropHold, ensureCoupon, holdUse, quoteCode } from "@/lib/commerce";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -25,6 +29,25 @@ export const SITE_NETWORK_LIMIT = 60;
 export const SITE_MAX_CLIENTS = 3000;
 export const SELLER_SESSION_LIMIT = 1200;
 export const SELLER_NETWORK_LIMIT = 120;
+export const CODE_TRY_LIMIT = 20;
+
+const CODE_MESSAGES = {
+  invalid: "That code is not valid",
+  expired: "That code has expired",
+  used_up: "That code has been used up",
+  product: "That code does not apply to this product",
+  currency: "That code does not apply to this product",
+  minimum: "This product is already at the lowest price",
+};
+
+const codeRefused = (reason) => json({ error: true, code_error: reason, message: CODE_MESSAGES[reason] ?? CODE_MESSAGES.invalid }, 422);
+
+const AFFILIATE_SELECT = { id: true, active: true, commissionPercent: true };
+
+async function findAffiliate(sellerId, code) {
+  if (!sellerId || !code) return null;
+  return prisma.affiliate.findFirst({ where: { sellerId, code }, select: AFFILIATE_SELECT });
+}
 
 async function siteAllows(websiteId, client) {
   const window = { windowMs: 60_000 };
@@ -88,6 +111,9 @@ export async function POST(request) {
   }
 
   const { website_id: websiteId, button_id: buttonId, return_url: returnUrl, dry_run: dryRun } = body ?? {};
+  const typedCode = normaliseCode(body?.code);
+  const refCode = normaliseAffiliateCode(body?.ref);
+  const refAt = Number.isFinite(Number(body?.ref_at)) ? Number(body.ref_at) : null;
   if (
     typeof websiteId !== "string" ||
     typeof buttonId !== "string" ||
@@ -106,13 +132,18 @@ export async function POST(request) {
       price: true,
       currency: true,
       redirectUrl: true,
+      pageEnabled: true,
+      pageSlug: true,
       website: {
         select: {
           domain: true,
           redirectUrl: true,
           checkoutTheme: true,
           locale: true,
-          owner: { select: { stripeAccountId: true, ...PLAN_FIELDS, feePercentOverride: true, deletedAt: true } },
+          linkOnly: true,
+          owner: {
+            select: { id: true, stripeAccountId: true, ...PLAN_FIELDS, feePercentOverride: true, deletedAt: true, affiliateCookieDays: true },
+          },
         },
       },
     },
@@ -137,7 +168,43 @@ export async function POST(request) {
   const sellerLimit = await sellerAllows(sellerAccount, client);
   if (!sellerLimit.ok) return tooManyRequests(sellerLimit.retryAfter, CORS);
 
-  const siteOrigin = normaliseOrigin(button.website.domain);
+  const page = typeof body?.page === "string" && button.pageEnabled && button.pageSlug && body.page === button.pageSlug ? button.pageSlug : null;
+  if (button.website.linkOnly && !page) {
+    return json({ error: true, message: "This product is sold on its product page" }, 409);
+  }
+
+  const owner = button.website.owner;
+  let discount = null;
+  let typedAffiliate = null;
+  if (typedCode) {
+    const tries = await rateLimit(`code-try:${websiteId}:${client}`, { limit: CODE_TRY_LIMIT, windowMs: 60 * 60_000 });
+    if (!tries.ok) return tooManyRequests(tries.retryAfter, CORS);
+    const [code, affiliate] = await Promise.all([
+      prisma.discountCode.findFirst({
+        where: { websiteId, code: typedCode },
+        select: { id: true, code: true, active: true, kind: true, percentOff: true, amountOff: true, currency: true, expiresAt: true, productIds: true, maxUses: true, usedCount: true },
+      }),
+      findAffiliate(owner.id, typedCode),
+    ]);
+    if (code) {
+      const quote = await quoteCode(prisma, code, { productId: button.id, amountMinor: amount, currency: button.currency });
+      if (!quote.ok) return codeRefused(quote.reason);
+      discount = { code, ...quote, listMinor: amount };
+    } else if (!affiliate?.active) {
+      return codeRefused("invalid");
+    }
+    typedAffiliate = affiliate;
+  }
+  const linked = refCode && refCode !== typedCode ? await findAffiliate(owner.id, refCode) : null;
+  const attribution = pickAttribution({
+    typed: typedAffiliate,
+    linked,
+    linkedAt: refAt,
+    days: owner.affiliateCookieDays ?? 30,
+  });
+  const total = discount ? discount.totalMinor : amount;
+
+  const siteOrigin = page ? normaliseOrigin(siteUrl()) : normaliseOrigin(button.website.domain);
   const onSite = (value) => {
     if (typeof value !== "string" || !value) return null;
     try {
@@ -147,12 +214,28 @@ export async function POST(request) {
       return null;
     }
   };
-  const destination = onSite(returnUrl) || onSite(button.redirectUrl) || onSite(button.website.redirectUrl) || siteOrigin;
+  const destination = page
+    ? productPageUrl(siteUrl(), page)
+    : onSite(returnUrl) || onSite(button.redirectUrl) || onSite(button.website.redirectUrl) || siteOrigin;
+  const pricing = !discount && attribution?.source !== "code" ? null : {
+    currency: button.currency,
+    list: fromMinorUnits(amount, button.currency),
+    total: fromMinorUnits(total, button.currency),
+    discount: discount ? { code: discount.code.code, amount: fromMinorUnits(discount.discountMinor, button.currency) } : null,
+    referral: attribution?.source === "code" ? { code: typedCode } : null,
+  };
 
   // Test pages inside quickpay stop here: every check above ran, but no Stripe session is created.
   if (dryRun === true) {
     const legal = buyerLegalLinks(undefined, button.website.locale);
-    return json({ error: false, dry_run: true, ...(legal ? { legal } : {}) });
+    return json({ error: false, dry_run: true, ...(pricing ? { pricing } : {}), ...(legal ? { legal } : {}) });
+  }
+
+  let hold = null;
+  if (discount && discount.code.maxUses !== null && discount.code.maxUses !== undefined) {
+    const held = await holdUse(prisma, discount.code, { productId: button.id, amountMinor: amount, currency: button.currency });
+    if (!held.hold) return codeRefused(held.quote.reason);
+    hold = held.hold;
   }
 
   const [invoices] = await Promise.all([
@@ -161,6 +244,14 @@ export async function POST(request) {
   ]);
 
   try {
+    const coupon = discount
+      ? await ensureCoupon(getStripe(), sellerAccount, {
+          codeId: discount.code.id,
+          code: discount.code.code,
+          currency: button.currency,
+          discountMinor: discount.discountMinor,
+        })
+      : null;
     const params =
       {
         ui_mode: "embedded_page",
@@ -176,11 +267,18 @@ export async function POST(request) {
             },
           },
         ],
+        ...(coupon ? { discounts: [{ coupon }] } : {}),
         payment_intent_data: {
-          application_fee_amount: applicationFee(amount, feePercentForUser(button.website.owner)),
+          application_fee_amount: applicationFee(total, feePercentForUser(button.website.owner)),
         },
         ...buyerInvoiceParams(invoices, { website_id: websiteId, button_id: button.id }),
-        metadata: { website_id: websiteId, button_id: button.id, button_name: button.name },
+        metadata: {
+          website_id: websiteId,
+          button_id: button.id,
+          button_name: button.name,
+          ...commerceMetadata({ discount, attribution, page }),
+        },
+        ...(hold ? { expires_at: Math.floor(Date.now() / 1000) + HOLD_SECONDS } : {}),
         return_url: paidReturnUrl(destination),
       };
     const branding = stripeBranding(button.website.checkoutTheme);
@@ -192,6 +290,7 @@ export async function POST(request) {
       console.error("checkout branding refused, retrying without it:", error?.code ?? null, error?.param ?? null);
       session = await getStripe().checkout.sessions.create(params, { stripeAccount: sellerAccount });
     }
+    if (hold) await attachHold(prisma, hold, session.id);
 
     const legal = buyerLegalLinks(undefined, button.website.locale);
     return json({
@@ -199,9 +298,11 @@ export async function POST(request) {
       client_secret: session.client_secret,
       publishable_key: process.env.STRIPE_PUBLISHABLE_KEY ?? null,
       stripe_account: sellerAccount,
+      ...(pricing ? { pricing } : {}),
       ...(legal ? { legal } : {}),
     });
   } catch (error) {
+    if (hold) await dropHold(prisma, hold).catch(() => {});
     console.error("checkout session failed:", error);
     return json({ error: true, message: "Could not start checkout" }, 502);
   }
