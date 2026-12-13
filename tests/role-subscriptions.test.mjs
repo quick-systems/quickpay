@@ -421,6 +421,16 @@ test("each renewal pays the platform fee of the seller's current plan", async ()
   assert.deepEqual(plain(w.calls), []);
 });
 
+test("a granted Network plan stops the platform fee on the next renewal", async () => {
+  const w = await world({ seller: { accountType: "BASIC", grantedPlan: "NETWORK", grantedPlanUntil: null } });
+  await w.subscribe();
+  await w.send("invoice.created", { id: "in_3", object: "invoice", status: "draft", amount_due: 2000, application_fee_amount: 100, parent: { subscription_details: { subscription: "sub_1" } } });
+  assert.deepEqual(plain(w.calls), [
+    ["subscriptions.update", "sub_1", { application_fee_percent: 0 }, "acct_1"],
+    ["invoices.update", "in_3", { application_fee_amount: 0 }, "acct_1"],
+  ]);
+});
+
 test("subscription events wait for STRIPE_CONNECT_APPLICATION_ID instead of being dropped", async () => {
   const sync = { handleRoleSubscriptionEvent: async () => assert.fail("must not run"), awaitedRoleSubscriptionPayment: async () => false };
   const webhook = await loadModule("src/app/api/webhooks/stripe/route.js", {

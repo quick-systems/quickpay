@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getBaseUrl, getStripe } from "@/lib/stripe";
 import { feePercentForUser } from "@/lib/fees";
+import { PLAN_FIELDS } from "@/lib/plans";
 import { notifyGuild } from "@/lib/notify";
 import { createPayLink, markCheckout, newPayLinkId } from "@/lib/pay-link";
 import { MIN_CHARGE_MINOR, toMinorUnits } from "@/lib/currencies";
@@ -25,7 +26,7 @@ const idOf = (value) => (typeof value === "string" ? value : value?.id ?? null);
 const OWNER_SELECT = {
   id: true,
   stripeAccountId: true,
-  accountType: true,
+  ...PLAN_FIELDS,
   feePercentOverride: true,
   deletedAt: true,
   deletionRequestedAt: true,

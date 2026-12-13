@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getStripe, platformApplicationId } from "@/lib/stripe";
 import { applicationFee, feePercentForUser } from "@/lib/fees";
+import { PLAN_FIELDS } from "@/lib/plans";
 import { notifyGuild } from "@/lib/notify";
 import { fromMinorUnits, isCurrency } from "@/lib/currencies";
 import { lockRoleStack } from "@/lib/deliveries";
@@ -281,7 +282,7 @@ export async function syncRoleSubscriptionFee(account, invoice) {
     select: { sellerId: true, stripeAccountId: true },
   });
   if (!row || row.stripeAccountId !== account) return;
-  const seller = await prisma.user.findUnique({ where: { id: row.sellerId }, select: { accountType: true, feePercentOverride: true } });
+  const seller = await prisma.user.findUnique({ where: { id: row.sellerId }, select: { ...PLAN_FIELDS, feePercentOverride: true } });
   if (!seller) return;
 
   const percent = Math.round(feePercentForUser(seller) * 100) / 100;
