@@ -148,6 +148,7 @@ Stripe test keys.
 | Issuer | `ISSUER_NAME`, `ISSUER_ADDRESS`, `ISSUER_VAT_NOTE`, `ISSUER_ACTIVITY_NOTE` | Printed on the platform's own documents. Empty uses the legal documents' name and address and the default VAT exemption and działalność nierejestrowana notes. |
 | Cron | `CRON_SECRET` | Bearer secret Vercel Cron sends to `/api/cron/platform-fees`. |
 | Admin | `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` | Empty password = `/admin` answers 404. |
+| Income limit | `MINIMUM_WAGE_<year>` | Minimum wage in PLN for the quarterly limit on `/admin/income`. 2026 and 2027 are built in. |
 | Bot | `BOT_SECRET` | Must equal the bot's `BOT_SECRET`. |
 | quickshop | `QUICKSHOP_DISCORD_CLIENT_ID`, `QUICKSHOP_DISCORD_CLIENT_SECRET`, `NEXT_PUBLIC_QUICKSHOP_URL`, `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `THEME_TOKEN_KEY`, `THEME_TOKEN_KEY_PREVIOUS` | Used by account deletion to revoke the quickshop grants. |
 | Legal | `LEGAL_V2_PUBLISHED`, `LEGAL_V2_ALLOW_DRAFT`, `LEGAL_PREVIEW_USER_IDS` | |
@@ -350,6 +351,38 @@ billing customer's name, email, address, preferred locales and tax IDs onto the
 fee customer and sets the issuer footer. A seller whose billing customer was
 deleted is skipped and logged. Billing history in both apps lists the invoices
 and credit notes of both customers, newest first.
+
+## Income record
+
+`/admin/income` is the owner's uproszczona ewidencja sprzedaży, read only from
+the platform Stripe account, one quarter at a time (Warsaw time):
+
+- paid plan invoices, on the day they were issued or paid, whichever came
+  first, less any credit applied before payment;
+- application fees on the day of the sale, and fee refunds on the day they were
+  made, as negative entries;
+- the part of a credit note given back after payment, on its date, as a
+  negative entry.
+
+The monthly platform fee documents and their credit notes are left out: they
+document the same application fees, which would otherwise count twice. The app
+of a fee comes from `orders` (quickshop) or `sales` (quickpay); the Pro and
+Network plans count for both apps.
+
+Amounts in other currencies use the NBP table A average rate of the last
+business day before the income day (weekends and Polish public holidays are
+skipped, and a day without a table steps back further), rounded half up to the
+grosz. Rates are kept in memory and in the Next fetch cache, since a published
+rate never changes. When NBP does not answer, the entries show "No rate yet",
+the totals leave them out and the CSV export answers 503 until it does.
+
+The quarterly limit of a działalność nierejestrowana is 225% of the minimum
+wage: 10,813.50 PLN in 2026 (4806 PLN, Dz.U. 2025 poz. 1242) and 11,137.50 PLN
+in 2027 (4950 PLN, Dz.U. 2026 poz. 1213). `MINIMUM_WAGE_<year>` adds or corrects
+a year. The page and the admin home warn from 80% and again at 100%, with the day
+the running total went over. `GET /api/admin/income/export?period=2026-Q4` (or a
+month, `2026-11`) downloads the record as CSV with semicolons and decimal commas,
+with the rate, table number, PLN amount and running total of every entry.
 
 ## Database TLS
 
