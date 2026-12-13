@@ -8,6 +8,12 @@ export const NEW_WEBSITE_STEPS = [
 ];
 
 export function newWebsiteErrors(stepId, draft) {
+  if (stepId === "address" && draft.linkOnly) {
+    const name = websiteName(draft.name);
+    if (name.error) return { name: name.error };
+    return name.value ? {} : { name: "Give your shop a name" };
+  }
+
   if (stepId === "address") {
     const site = websiteFormErrors({ domain: draft.domain, redirectUrl: "", name: draft.name });
     const errors = {};
@@ -34,17 +40,18 @@ export function firstInvalidStep(draft) {
 }
 
 export function newWebsitePayload(draft) {
+  const button = draft.skipButton ? null : { name: String(draft.buttonName ?? "").trim(), price: draft.price, currency: draft.currency };
+  if (draft.linkOnly) return { website: { linkOnly: true, name: websiteName(draft.name).value }, button };
   const site = websiteFormErrors({ domain: draft.domain, redirectUrl: "" });
   const website = { domain: site.origin ?? String(draft.domain ?? "").trim() };
   const name = websiteName(draft.name);
   if (name.value) website.name = name.value;
-  const button = draft.skipButton ? null : { name: String(draft.buttonName ?? "").trim(), price: draft.price, currency: draft.currency };
   return { website, button };
 }
 
 export function stepForApiError(message) {
   const text = String(message ?? "").toLowerCase();
-  if (text.includes("website url") || text.includes("already registered") || text.includes("already added")) return "address";
+  if (text.includes("website url") || text.includes("already registered") || text.includes("already added") || text.includes("shop a name")) return "address";
   return "review";
 }
 

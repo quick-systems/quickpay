@@ -1,0 +1,52 @@
+import { cache } from "react";
+
+import { prisma } from "@/lib/prisma";
+import { pageVisible, slugInput } from "@/lib/product-pages";
+import { publicCheckoutTheme } from "@/lib/checkout-theme";
+import { websiteLabel } from "@/lib/website-name";
+
+export const loadProductPage = cache(async (slug) => {
+  const checked = slugInput(slug);
+  if (checked.error) return null;
+  const button = await prisma.checkoutButton.findUnique({
+    where: { pageSlug: checked.value },
+    select: {
+      id: true,
+      name: true,
+      price: true,
+      currency: true,
+      description: true,
+      imageUrl: true,
+      pageEnabled: true,
+      pageSlug: true,
+      website: {
+        select: {
+          id: true,
+          name: true,
+          domain: true,
+          locale: true,
+          linkOnly: true,
+          checkoutTheme: true,
+          owner: { select: { id: true, stripeAccountId: true, deletedAt: true, deletionRequestedAt: true } },
+        },
+      },
+    },
+  });
+  if (!pageVisible(button)) return null;
+  const theme = publicCheckoutTheme(button.website.checkoutTheme);
+  const shop = theme?.branding?.shopName || websiteLabel(button.website);
+  return {
+    id: button.id,
+    slug: button.pageSlug,
+    name: button.name,
+    price: Number(button.price),
+    currency: button.currency,
+    description: button.description,
+    imageUrl: button.imageUrl,
+    websiteId: button.website.id,
+    locale: button.website.locale,
+    theme,
+    shop,
+    owner: button.website.owner,
+  };
+});

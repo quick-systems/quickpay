@@ -12,6 +12,8 @@ import { formatMoney } from "@/lib/currencies";
 import { normaliseOrigin } from "@/lib/origin";
 import { currencySummary, dominantCurrency, websiteLabel } from "@/lib/website-settings";
 import WebsiteButtons from "@/components/dash/WebsiteButtons";
+import WebsiteDiscounts from "@/components/dash/WebsiteDiscounts";
+import LinkOnlySettings from "@/components/dash/LinkOnlySettings";
 import WebsiteSettings from "@/components/dash/WebsiteSettings";
 import WebsiteWebhook from "@/components/dash/WebsiteWebhook";
 import WebsiteLanguage from "@/components/dash/WebsiteLanguage";
@@ -52,9 +54,36 @@ export default async function WebsitePage({ params, searchParams }) {
       locale: true,
       webhookUrl: true,
       webhookSecret: true,
+      linkOnly: true,
       buttons: {
         orderBy: { createdAt: "asc" },
-        select: { id: true, name: true, price: true, currency: true, redirectUrl: true },
+        select: {
+          id: true,
+          name: true,
+          price: true,
+          currency: true,
+          redirectUrl: true,
+          pageEnabled: true,
+          pageSlug: true,
+          description: true,
+          imageUrl: true,
+        },
+      },
+      discountCodes: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          code: true,
+          kind: true,
+          percentOff: true,
+          amountOff: true,
+          currency: true,
+          expiresAt: true,
+          productIds: true,
+          maxUses: true,
+          usedCount: true,
+          active: true,
+        },
       },
     },
   });
@@ -71,18 +100,30 @@ export default async function WebsitePage({ params, searchParams }) {
   const earned = moneyByCurrency(allTime);
   const sold = totalCount(earned);
   const buttons = website.buttons.map((button) => ({ ...button, price: Number(button.price) }));
+  const codes = website.discountCodes.map((code) => ({
+    ...code,
+    amountOff: code.amountOff === null ? null : Number(code.amountOff),
+    expiresAt: code.expiresAt ? code.expiresAt.toISOString() : null,
+  }));
+  const linkOnly = website.linkOnly;
+  const livePages = buttons.filter((button) => button.pageEnabled && button.pageSlug).length;
   const currencies = currencySummary(buttons);
   const mainCurrency = dominantCurrency(buttons);
   const stripeState = canSell ? "ready" : user.stripeAccountId ? "incomplete" : "disconnected";
   const siteOrigin = normaliseOrigin(website.domain) ?? website.domain;
   const status = !canSell
     ? { tone: "warning", label: "Payments off" }
-    : buttons.length > 0
-      ? { tone: "success", label: "Live" }
-      : { tone: "neutral", label: "Needs a button" };
+    : linkOnly
+      ? livePages > 0
+        ? { tone: "success", label: "Live" }
+        : { tone: "neutral", label: buttons.length > 0 ? "No page published" : "Needs a product" }
+      : buttons.length > 0
+        ? { tone: "success", label: "Live" }
+        : { tone: "neutral", label: "Needs a button" };
 
   const tabs = [
-    { key: "buttons", label: "Buttons", count: buttons.length },
+    { key: "buttons", label: linkOnly ? "Products" : "Buttons", count: buttons.length },
+    { key: "discounts", label: "Discounts", count: codes.length },
     { key: "settings", label: "Settings", alert: canSell ? null : "Stripe needs attention" },
     { key: "webhook", label: "Webhook" },
   ];
@@ -97,9 +138,14 @@ export default async function WebsitePage({ params, searchParams }) {
             <Badge tone={status.tone} dot>
               {status.label}
             </Badge>
-            {website.name && <span className="break-all font-mono text-xs text-white/55">{website.domain}</span>}
+            {linkOnly ? (
+              <span className="text-xs font-bold text-white/55">Product pages only</span>
+            ) : (
+              website.name && <span className="break-all font-mono text-xs text-white/55">{website.domain}</span>
+            )}
             <span>
-              {buttons.length} checkout button{buttons.length === 1 ? "" : "s"}
+              {linkOnly ? `${buttons.length} product${buttons.length === 1 ? "" : "s"}` : `${buttons.length} checkout button${buttons.length === 1 ? "" : "s"}`}
+              {livePages > 0 && !linkOnly ? `, ${livePages} page${livePages === 1 ? "" : "s"} live` : ""}
               {sold > 0 ? `, ${sold} sale${sold === 1 ? "" : "s"}` : ""}
             </span>
           </span>
@@ -107,7 +153,7 @@ export default async function WebsitePage({ params, searchParams }) {
         actions={
           <>
             <Link href={`/dash/websites/${website.id}/popup`} className={linkButtonClass}>
-              Popup design
+              {linkOnly ? "Page and popup design" : "Popup design"}
             </Link>
             {sold > 0 && (
               <Link href="/dash/sales?source=website" className={linkButtonClass}>
@@ -158,19 +204,25 @@ export default async function WebsitePage({ params, searchParams }) {
               siteOrigin={siteOrigin}
               websiteReturn={website.redirectUrl}
               defaultCurrency={mainCurrency}
+              linkOnly={linkOnly}
             />
           ),
+          discounts: <WebsiteDiscounts websiteId={website.id} codes={codes} buttons={buttons} defaultCurrency={mainCurrency} />,
           settings: (
             <div className="flex flex-col gap-6">
-              <WebsiteSettings
-                websiteId={website.id}
-                initialDomain={website.domain}
-                initialRedirectUrl={website.redirectUrl}
-                initialName={website.name}
-              />
+              {linkOnly ? (
+                <LinkOnlySettings websiteId={website.id} initialName={website.name} />
+              ) : (
+                <WebsiteSettings
+                  websiteId={website.id}
+                  initialDomain={website.domain}
+                  initialRedirectUrl={website.redirectUrl}
+                  initialName={website.name}
+                />
+              )}
               <WebsitePayments state={stripeState} feePercent={feePercentForUser(user)} currencies={currencies} />
               <WebsiteLanguage websiteId={website.id} initialLocale={website.locale ?? "en"} />
-              <DeleteWebsite websiteId={website.id} domain={website.domain} label={websiteLabel(website)} buttonCount={buttons.length} />
+              <DeleteWebsite websiteId={website.id} domain={linkOnly ? websiteLabel(website) : website.domain} label={websiteLabel(website)} buttonCount={buttons.length} />
             </div>
           ),
           webhook: <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={website.webhookSecret || ""} />,

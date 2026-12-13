@@ -13,6 +13,8 @@ import { buttonClass, labelClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import EmbedPreview from "@/components/dash/EmbedPreview";
+import ProductPageModal from "@/components/dash/ProductPageModal";
+import { productPageUrl } from "@/lib/product-pages";
 
 export function buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin }) {
   return {
@@ -51,7 +53,7 @@ function ReturnPageField({ value, onChange, error, siteOrigin, websiteReturn }) 
   );
 }
 
-function EditButtonModal({ button, siteOrigin, websiteReturn, onClose }) {
+function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly = false }) {
   const router = useRouter();
   const { toast } = useToast();
   const [name, setName] = useState(button.name);
@@ -96,8 +98,12 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose }) {
       onClose={onClose}
       busy={busy}
       size="sm"
-      title="Edit button"
-      description="The embed snippet stays the same. Buyers see the new name and price the next time the page loads, and checkouts still open at the old price are closed."
+      title={linkOnly ? "Edit product" : "Edit button"}
+      description={
+        linkOnly
+          ? "The page link stays the same. Buyers see the new name and price the next time the page loads, and checkouts still open at the old price are closed."
+          : "The embed snippet stays the same. Buyers see the new name and price the next time the page loads, and checkouts still open at the old price are closed."
+      }
       footer={
         <>
           <Button onClick={onClose} disabled={busy}>
@@ -157,13 +163,15 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose }) {
             )}
           </Field>
         </div>
-        <ReturnPageField
-          value={redirectUrl}
-          onChange={setRedirectUrl}
-          error={touched ? errors.redirectUrl : null}
-          siteOrigin={siteOrigin}
-          websiteReturn={websiteReturn}
-        />
+        {!linkOnly && (
+          <ReturnPageField
+            value={redirectUrl}
+            onChange={setRedirectUrl}
+            error={touched ? errors.redirectUrl : null}
+            siteOrigin={siteOrigin}
+            websiteReturn={websiteReturn}
+          />
+        )}
         {error && (
           <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             {error}
@@ -209,7 +217,7 @@ function EmbedSnippet({ websiteId, buttonId, origin }) {
   );
 }
 
-export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin, websiteReturn = null, defaultCurrency = "PLN" }) {
+export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin, websiteReturn = null, defaultCurrency = "PLN", linkOnly = false }) {
   const router = useRouter();
   const { confirm } = usePopup();
   const { toast } = useToast();
@@ -223,6 +231,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [paging, setPaging] = useState(null);
 
   const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin });
 
@@ -254,7 +263,8 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
         setRedirectUrl("");
         setShowReturn(false);
         setTouched(false);
-        setExpanded(data.button?.id ?? null);
+        setExpanded(linkOnly ? null : data.button?.id ?? null);
+        if (linkOnly && data.button) setPaging({ ...data.button, pageEnabled: false, pageSlug: null, description: null, imageUrl: null });
         toast("Button added", `${data.button?.name ?? name} is ready to embed.`, { type: "success" });
         router.refresh();
       }
@@ -297,7 +307,11 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
       id="website-buttons"
       label="CHECKOUT BUTTONS"
       title="What you sell here"
-      description="Each button is one item at one price. Paste its snippet wherever it should appear on your site."
+      description={
+        linkOnly
+          ? "Each product is one item at one price, sold on its own page. Share the link or the QR code anywhere."
+          : "Each button is one item at one price. Paste its snippet wherever it should appear on your site, or publish it as a product page with its own link."
+      }
     >
       <form onSubmit={create} noValidate className="mt-6 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
         <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_7rem]">
@@ -350,7 +364,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
           </Field>
         </div>
 
-        {showReturn ? (
+        {showReturn && !linkOnly ? (
           <div className="qp-dash-enter mt-3">
             <ReturnPageField
               value={redirectUrl}
@@ -369,7 +383,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
         )}
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          {!showReturn ? (
+          {!showReturn && !linkOnly ? (
             <Button variant="ghost" size="sm" onClick={() => setShowReturn(true)} aria-expanded="false">
               Set a fallback return page
             </Button>
@@ -377,14 +391,18 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
             <span />
           )}
           <Button type="submit" variant="primary" busy={busy}>
-            {busy ? "Adding" : "Add button"}
+            {busy ? "Adding" : linkOnly ? "Add product" : "Add button"}
           </Button>
         </div>
       </form>
 
       <div className="mt-6 min-w-0">
         {buttons.length === 0 ? (
-          <Empty title="No buttons yet">Name what you sell and set a price above. You get a snippet to paste into your page.</Empty>
+          <Empty title={linkOnly ? "No products yet" : "No buttons yet"}>
+            {linkOnly
+              ? "Name what you sell and set a price above. You then publish it as a page with its own link and QR code."
+              : "Name what you sell and set a price above. You get a snippet to paste into your page, and can publish it as a product page too."}
+          </Empty>
         ) : (
           <ul className="grid grid-cols-1 min-w-0 gap-2">
             {buttons.map((button) => {
@@ -398,6 +416,17 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                         {button.name}
                       </p>
                       <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-white/40">
+                        {button.pageEnabled && button.pageSlug ? (
+                          <a
+                            href={productPageUrl(origin, button.pageSlug)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-w-0 items-center gap-1.5 rounded font-mono text-emerald-300/90 outline-none hover:text-emerald-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
+                          >
+                            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300" />
+                            <span className="truncate">/p/{button.pageSlug}</span>
+                          </a>
+                        ) : null}
                         <span className="truncate font-mono">{button.id}</span>
                         {path && (
                           <span className="min-w-0 truncate" title={button.redirectUrl}>
@@ -407,15 +436,20 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                       </p>
                     </div>
                     <span className="font-bold tabular-nums text-white">{formatMoney(button.price, button.currency)}</span>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <Button
-                        size="sm"
-                        variant={open ? "primary" : "secondary"}
-                        aria-expanded={open}
-                        aria-label={`${open ? "Hide" : "Show"} the embed snippet for ${button.name}`}
-                        onClick={() => setExpanded(open ? null : button.id)}
-                      >
-                        {open ? "Hide" : "Embed"}
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                      {!linkOnly && (
+                        <Button
+                          size="sm"
+                          variant={open ? "primary" : "secondary"}
+                          aria-expanded={open}
+                          aria-label={`${open ? "Hide" : "Show"} the embed snippet for ${button.name}`}
+                          onClick={() => setExpanded(open ? null : button.id)}
+                        >
+                          {open ? "Hide" : "Embed"}
+                        </Button>
+                      )}
+                      <Button size="sm" onClick={() => setPaging(button)} aria-label={`Product page for ${button.name}`}>
+                        Page
                       </Button>
                       <Button size="sm" onClick={() => setEditing(button)} aria-label={`Edit ${button.name}`}>
                         Edit
@@ -426,7 +460,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                     </div>
                   </div>
 
-                  {open && <EmbedSnippet websiteId={websiteId} buttonId={button.id} origin={origin} />}
+                  {open && !linkOnly && <EmbedSnippet websiteId={websiteId} buttonId={button.id} origin={origin} />}
                 </li>
               );
             })}
@@ -436,13 +470,22 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
 
       {buttons.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-medium text-white/40">
-          <Badge>{buttons.length} button{buttons.length === 1 ? "" : "s"}</Badge>
-          <span>Editing a button keeps its snippet. Deleting it breaks every copy of the snippet.</span>
+          <Badge>
+            {buttons.length} {linkOnly ? "product" : "button"}
+            {buttons.length === 1 ? "" : "s"}
+          </Badge>
+          <span>
+            {linkOnly
+              ? "Editing a product keeps its page link. Deleting it takes the page down."
+              : "Editing a button keeps its snippet and page link. Deleting it breaks every copy of the snippet and takes its page down."}
+          </span>
         </div>
       )}
 
+      {paging && <ProductPageModal key={paging.id} button={buttons.find((item) => item.id === paging.id) ?? paging} base={origin} onClose={() => setPaging(null)} />}
+
       {editing && (
-        <EditButtonModal key={editing.id} button={editing} siteOrigin={siteOrigin} websiteReturn={websiteReturn} onClose={() => setEditing(null)} />
+        <EditButtonModal key={editing.id} button={editing} siteOrigin={siteOrigin} websiteReturn={websiteReturn} linkOnly={linkOnly} onClose={() => setEditing(null)} />
       )}
     </Panel>
   );

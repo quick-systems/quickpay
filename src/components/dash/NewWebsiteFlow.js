@@ -10,7 +10,7 @@ import { normaliseOrigin } from "@/lib/origin";
 import { WEBSITE_NAME_MAX, websiteLabel, websiteName } from "@/lib/website-name";
 import { NEW_WEBSITE_STEPS, firstInvalidStep, newWebsiteErrors, newWebsitePayload, stepForApiError } from "@/lib/onboarding";
 import { Badge, Button, Field, inputClass } from "@/components/ui/controls";
-import { buttonClass, labelClass, panelClass } from "@/components/ui/styles";
+import { buttonClass, choiceClass, labelClass, panelClass } from "@/components/ui/styles";
 import { BackLink, CheckIcon, PageHeader, StepProgress, SuccessMark } from "@/components/dash/ui";
 
 const STRIPE = {
@@ -36,13 +36,14 @@ function priceLabel(price, currency) {
   return formatMoney(amount, currency);
 }
 
-function Journey({ step, origin, buttonLabel, stripe }) {
+function Journey({ step, origin, buttonLabel, stripe, linkOnly }) {
   const items = [
     {
       key: "click",
-      title: "A buyer clicks your button",
-      detail: buttonLabel ?? "Your checkout button",
-      where: origin ?? "your website",
+      title: linkOnly ? "A buyer opens your product page" : "A buyer clicks your button",
+      detail: buttonLabel ?? (linkOnly ? "Your product, with its own link and QR code" : "Your checkout button"),
+      where: linkOnly ? "a link you share anywhere" : origin ?? "your website",
+      plain: linkOnly,
       live: step === "address" || step === "button",
     },
     {
@@ -56,8 +57,9 @@ function Journey({ step, origin, buttonLabel, stripe }) {
     },
     {
       key: "back",
-      title: "They come back to your page",
-      detail: `${origin ?? "https://your.site"}/...?quickpay=paid`,
+      title: linkOnly ? "They see a thank you on the page" : "They come back to your page",
+      detail: linkOnly ? "Stripe emails the receipt" : `${origin ?? "https://your.site"}/...?quickpay=paid`,
+      plain: linkOnly,
       where: null,
       live: false,
     },
@@ -95,14 +97,16 @@ function Journey({ step, origin, buttonLabel, stripe }) {
           );
         })}
       </ol>
-      <p className="mt-3 text-xs font-medium text-white/40">Nothing goes live until you paste the snippet into your page.</p>
+      <p className="mt-3 text-xs font-medium text-white/40">
+        {linkOnly ? "Nothing goes live until you publish a product page." : "Nothing goes live until you paste the snippet into your page."}
+      </p>
     </aside>
   );
 }
 
 function Done({ result, stripe }) {
   const checks = [
-    { label: "Website added", text: result.name ? `${result.name}, ${result.domain}` : result.domain, done: true },
+    { label: result.linkOnly ? "Shop added" : "Website added", text: result.linkOnly ? `${result.name}, product pages only` : result.name ? `${result.name}, ${result.domain}` : result.domain, done: true },
     {
       label: result.button ? "First button ready" : "No button yet",
       text: result.button ? `${result.button.name}, ${formatMoney(result.button.price, result.button.currency)}` : result.buttonError ?? "Add one on the website page.",
@@ -118,7 +122,13 @@ function Done({ result, stripe }) {
         <span className="break-all">{websiteLabel(result)}</span> is set up
       </h1>
       <p className="mt-2 max-w-sm text-sm font-medium text-white/50">
-        {result.button ? "Copy the snippet for your button and paste it where it should appear." : "Create a checkout button, then paste its snippet into your page."}
+        {result.linkOnly
+          ? result.button
+            ? "Publish your product page, then share its link or QR code."
+            : "Add a product, then publish its page and share the link."
+          : result.button
+            ? "Copy the snippet for your button and paste it where it should appear."
+            : "Create a checkout button, then paste its snippet into your page."}
       </p>
 
       <ul className="mt-8 flex w-full flex-col gap-2 text-left">
@@ -149,7 +159,7 @@ function Done({ result, stripe }) {
 
       <div className="mt-8 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
         <Link href={`/dash/websites/${encodeURIComponent(result.id)}`} className={buttonClass("primary", "lg")}>
-          {result.button ? "Get the snippet" : "Add a button"}
+          {result.linkOnly ? (result.button ? "Publish the page" : "Add a product") : result.button ? "Get the snippet" : "Add a button"}
           {ARROW}
         </Link>
         {stripe !== "ready" && (
@@ -171,6 +181,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
   const [draft, setDraft] = useState({
+    linkOnly: false,
     domain: "",
     name: "",
     skipButton: false,
@@ -191,7 +202,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
   const price = draft.skipButton ? null : priceLabel(draft.price, draft.currency);
   const buttonLabel = !draft.skipButton && draft.buttonName.trim() ? `${draft.buttonName.trim()}${price ? ` · ${price}` : ""}` : null;
   const dirty = Boolean(draft.domain.trim() || draft.name.trim() || draft.buttonName.trim());
-  const siteLabel = websiteName(draft.name).value ?? origin ?? draft.domain.trim();
+  const siteLabel = websiteName(draft.name).value ?? (draft.linkOnly ? "" : origin ?? draft.domain.trim());
 
   useEffect(() => {
     if (!dirty || creating || result) return;
@@ -211,7 +222,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
       return;
     }
     const target = { address: domainRef, button: nameRef }[current.id];
-    (target?.current ?? headingRef.current)?.focus();
+    (target?.current ?? (current.id === "address" ? siteNameRef.current : null) ?? headingRef.current)?.focus();
   }, [step, current.id, result]);
 
   const update = (patch) => {
@@ -229,7 +240,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
     if (Object.keys(errors).length > 0) {
       setShown((value) => ({ ...value, [current.id]: true }));
       const target = errors.domain ? domainRef : errors.name ? siteNameRef : nameRef;
-      target.current?.focus();
+      (target.current ?? siteNameRef.current)?.focus();
       return;
     }
     go(Math.min(NEW_WEBSITE_STEPS.length - 1, step + 1));
@@ -295,7 +306,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
       }
     }
 
-    setResult({ id: website.id, domain: website.domain, name: website.name ?? null, button, buttonError });
+    setResult({ id: website.id, domain: website.domain, name: website.name ?? null, linkOnly: Boolean(website.linkOnly), button, buttonError });
     setCreating(false);
   };
 
@@ -325,7 +336,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
 
   const summary = [
     { term: "Name", value: siteLabel, target: 0 },
-    { term: "Address", value: origin ?? draft.domain, target: 0 },
+    { term: "Address", value: draft.linkOnly ? "Product pages only" : origin ?? draft.domain, target: 0 },
     { term: "First button", value: draft.skipButton ? "Skipped, add one later" : buttonLabel, target: 1 },
   ];
 
@@ -333,8 +344,8 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
       <PageHeader
         back={{ href: "/dash/websites", label: "WEBSITES" }}
-        title={first ? "Sell on your website" : "Add a website"}
-        description="Three short steps. You can change everything later in the website settings."
+        title={first ? "Sell on your website or by link" : "Add a website"}
+        description="Three short steps. No website? Sell through product pages with their own link and QR code."
       />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -345,9 +356,34 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
             {current.id === "address" && (
               <>
                 {heading("Where do you sell?")}
-                <p className="mt-1.5 text-sm font-medium text-white/50">
-                  The address of the site the buttons go on. After paying, buyers come back to the page they bought on, and only ever to this address.
-                </p>
+                <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Where you sell">
+                  {[
+                    { value: false, title: "On my website", text: "Embed checkout buttons in your own pages." },
+                    { value: true, title: "No website yet", text: "Product pages on quickpay with a link and QR code." },
+                  ].map((option) => (
+                    <button
+                      key={option.title}
+                      type="button"
+                      role="radio"
+                      aria-checked={draft.linkOnly === option.value}
+                      onClick={() => update({ linkOnly: option.value })}
+                      className={`${choiceClass(draft.linkOnly === option.value)} flex-col items-start gap-1 px-4 py-3`}
+                    >
+                      <span className="text-sm font-bold">{option.title}</span>
+                      <span className="text-xs font-medium text-white/50">{option.text}</span>
+                    </button>
+                  ))}
+                </div>
+                {draft.linkOnly ? (
+                  <p className="mt-5 text-sm font-medium text-white/50">
+                    Every product gets a public page at a quickpay link, with the same Stripe checkout. Share it in Discord, on social media or as a QR code. After paying, buyers stay on the page.
+                  </p>
+                ) : (
+                  <p className="mt-5 text-sm font-medium text-white/50">
+                    The address of the site the buttons go on. After paying, buyers come back to the page they bought on, and only ever to this address.
+                  </p>
+                )}
+                {!draft.linkOnly && (
                 <Field
                   className="mt-6"
                   label="Website address"
@@ -375,12 +411,17 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
                     />
                   )}
                 </Field>
+                )}
                 <Field
                   className="mt-5"
-                  label="Name"
-                  optional
+                  label={draft.linkOnly ? "Shop name" : "Name"}
+                  optional={!draft.linkOnly}
                   error={visible.name}
-                  hint={`How the site shows up in your dashboard and sales. Empty uses ${origin ?? "the address"}.`}
+                  hint={
+                    draft.linkOnly
+                      ? "How the shop shows up in your dashboard and sales."
+                      : `How the site shows up in your dashboard and sales. Empty uses ${origin ?? "the address"}.`
+                  }
                 >
                   {({ id, invalid, describedBy }) => (
                     <input
@@ -403,7 +444,9 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
             {current.id === "button" && (
               <>
                 {heading("What is the first thing you sell?")}
-                <p className="mt-1.5 text-sm font-medium text-white/50">One button is one item at one price. You get a snippet for it next.</p>
+                <p className="mt-1.5 text-sm font-medium text-white/50">
+                  {draft.linkOnly ? "One product is one item at one price. You publish its page next." : "One button is one item at one price. You get a snippet for it next."}
+                </p>
                 <div className="mt-6 grid grid-cols-[minmax(0,1fr)_7rem] gap-4 sm:grid-cols-[minmax(0,1fr)_8rem_7rem]">
                   <Field className="col-span-2 sm:col-span-1" label="Item" error={visible.buttonName} counter={`${draft.buttonName.length}/${BUTTON_NAME_MAX}`}>
                     {({ id, invalid, describedBy }) => (
@@ -517,7 +560,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
           </div>
         </form>
 
-        <Journey step={current.id} origin={origin} buttonLabel={buttonLabel} stripe={stripe} />
+        <Journey step={current.id} origin={origin} buttonLabel={buttonLabel} stripe={stripe} linkOnly={draft.linkOnly} />
       </div>
     </div>
   );

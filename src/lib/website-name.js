@@ -10,7 +10,10 @@ export function websiteName(value) {
   return { value: name };
 }
 
+export const isLinkOnlyDomain = (domain) => typeof domain === "string" && /^https:\/\/pages-[a-z0-9]+\.invalid$/.test(domain);
+
 export function websiteLabel(website) {
   const name = typeof website?.name === "string" ? website.name.trim() : "";
+  if (!name && isLinkOnlyDomain(website?.domain)) return "Product pages";
   return name || website?.domain || "";
 }

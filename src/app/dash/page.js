@@ -225,7 +225,7 @@ export default async function DashOverview() {
     prisma.website.findMany({
       where: { ownerId: user.id },
       orderBy: { domain: "asc" },
-      select: { id: true, name: true, domain: true, _count: { select: { buttons: true } } },
+      select: { id: true, name: true, domain: true, linkOnly: true, _count: { select: { buttons: true } } },
     }),
     loadOverview(user.id),
     chargesEnabled(user.stripeAccountId),
@@ -421,13 +421,13 @@ export default async function DashOverview() {
                       className={`${panelClass} flex items-center justify-between gap-4 p-4 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:border-[#b66dff]/60 focus-visible:ring-2 focus-visible:ring-[#b66dff]/40 sm:p-5`}
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-bold text-white" title={website.domain}>
+                        <p className="truncate font-bold text-white" title={website.linkOnly ? websiteLabel(website) : website.domain}>
                           {websiteLabel(website)}
                         </p>
                         <p className="mt-1 truncate text-xs font-medium text-white/45">
-                          {website.name && (
+                          {(website.name || website.linkOnly) && (
                             <>
-                              {website.domain}
+                              {website.linkOnly ? "Product pages" : website.domain}
                               <span aria-hidden="true"> · </span>
                             </>
                           )}

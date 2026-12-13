@@ -6,6 +6,7 @@ import { ok, fail } from "@/lib/api";
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
 import { websiteName } from "@/lib/website-name";
+import { linkOnlyDomain } from "@/lib/product-pages";
 
 const CLOSED = Symbol("closed");
 const TAKEN = Symbol("taken");
@@ -17,7 +18,7 @@ export async function GET() {
   const websites = await prisma.website.findMany({
     where: { ownerId: session.user.id },
     orderBy: { domain: "asc" },
-    select: { id: true, name: true, domain: true, redirectUrl: true, _count: { select: { buttons: true } } },
+    select: { id: true, name: true, domain: true, redirectUrl: true, linkOnly: true, _count: { select: { buttons: true } } },
   });
 
   return ok({ websites });
@@ -34,12 +35,14 @@ export async function POST(request) {
     return fail("Body must be JSON");
   }
 
-  const domain = normaliseOrigin(body?.domain);
+  const linkOnly = body?.linkOnly === true;
+  const domain = linkOnly ? linkOnlyDomain(crypto.randomBytes(8).toString("hex")) : normaliseOrigin(body?.domain);
   if (!domain) return fail("Enter a valid website URL, for example https://shop.example.com");
-  const redirect = returnAddress(body?.redirectUrl, domain);
+  const redirect = linkOnly ? { value: null } : returnAddress(body?.redirectUrl, domain);
   if (redirect.error) return fail(redirect.error);
   const name = websiteName(body?.name);
   if (name.error) return fail(name.error);
+  if (linkOnly && !name.value) return fail("Give your shop a name");
 
   const userId = session.user.id;
   const gate = await legalGate(userId, SELLER_DOCUMENTS);
@@ -59,9 +62,10 @@ export async function POST(request) {
         domain,
         name: name.value,
         redirectUrl: redirect.value,
+        linkOnly,
         webhookSecret: `whsec_${crypto.randomBytes(24).toString("hex")}`,
       },
-      select: { id: true, name: true, domain: true },
+      select: { id: true, name: true, domain: true, linkOnly: true },
     });
   });
   if (website === CLOSED) return fail("This account is being deleted", 409);

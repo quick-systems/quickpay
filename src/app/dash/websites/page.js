@@ -15,7 +15,7 @@ async function loadWebsites(userId) {
     prisma.website.findMany({
       where: { ownerId: userId },
       orderBy: { domain: "asc" },
-      select: { id: true, name: true, domain: true, webhookUrl: true, _count: { select: { buttons: true } } },
+      select: { id: true, name: true, domain: true, webhookUrl: true, linkOnly: true, _count: { select: { buttons: true } } },
     }),
     prisma.sale.groupBy({
       by: ["websiteId"],
@@ -83,10 +83,14 @@ export default async function WebsitesPage() {
                       <p className="truncate font-bold text-white" title={websiteLabel(website)}>
                         {websiteLabel(website)}
                       </p>
-                      {website.name && (
-                        <p className="mt-0.5 truncate font-mono text-[11px] text-white/40" title={website.domain}>
-                          {website.domain}
-                        </p>
+                      {website.linkOnly ? (
+                        <p className="mt-0.5 truncate text-[11px] font-medium text-white/40">Product pages only</p>
+                      ) : (
+                        website.name && (
+                          <p className="mt-0.5 truncate font-mono text-[11px] text-white/40" title={website.domain}>
+                            {website.domain}
+                          </p>
+                        )
                       )}
                     </div>
                     <Badge tone={live ? "success" : "neutral"} dot>
