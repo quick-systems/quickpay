@@ -1,0 +1,44 @@
+import { getSession } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
+import { ok, fail } from "@/lib/api";
+import { affiliateInput } from "@/lib/affiliates";
+import { AFFILIATE_SELECT, accountFor, affiliateView } from "@/lib/affiliate-accounts";
+
+const MAX_AFFILIATES = 500;
+
+export async function POST(request) {
+  const session = await getSession();
+  if (!session?.user?.id) return fail("Not signed in", 401);
+  const sellerId = session.user.id;
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return fail("Body must be JSON");
+  }
+
+  const input = affiliateInput(body);
+  if (input.error) return fail(input.error);
+
+  const [count, clash, seller] = await Promise.all([
+    prisma.affiliate.count({ where: { sellerId } }),
+    prisma.affiliate.findFirst({ where: { sellerId, code: input.data.code }, select: { id: true } }),
+    prisma.user.findUnique({ where: { id: sellerId }, select: { email: true, deletedAt: true, deletionRequestedAt: true } }),
+  ]);
+  if (!seller || seller.deletedAt || seller.deletionRequestedAt) return fail("This account is being deleted", 409);
+  if (count >= MAX_AFFILIATES) return fail(`You can have at most ${MAX_AFFILIATES} affiliates`, 409);
+  if (clash) return fail("Another affiliate already uses that code", 409);
+  if (input.data.email && input.data.email === String(seller.email ?? "").toLowerCase()) return fail("That is your own email. Use the affiliate's email, or leave it empty");
+
+  try {
+    const affiliate = await prisma.affiliate.create({
+      data: { ...input.data, sellerId, userId: await accountFor(input.data.email, sellerId) },
+      select: AFFILIATE_SELECT,
+    });
+    return ok({ affiliate: affiliateView(affiliate) }, { status: 201 });
+  } catch (error) {
+    if (error?.code === "P2002") return fail("Another affiliate already uses that code", 409);
+    throw error;
+  }
+}

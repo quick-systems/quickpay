@@ -11,6 +11,7 @@ const NAV = [
   { href: "/dash", label: "Overview", match: ["/dash/guilds"] },
   { href: "/dash/sales", label: "Sales" },
   { href: "/dash/websites", label: "Websites" },
+  { href: "/dash/affiliates", label: "Affiliates" },
   { href: "/dash/payouts", label: "Payouts" },
   { href: "/dash/account", label: "Account", mobileOnly: true },
 ];

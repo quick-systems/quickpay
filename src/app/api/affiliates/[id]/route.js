@@ -1,0 +1,53 @@
+import { getSession } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
+import { ok, fail } from "@/lib/api";
+import { affiliateInput } from "@/lib/affiliates";
+import { AFFILIATE_SELECT, accountFor, affiliateView } from "@/lib/affiliate-accounts";
+
+export async function PATCH(request, { params }) {
+  const session = await getSession();
+  if (!session?.user?.id) return fail("Not signed in", 401);
+  const sellerId = session.user.id;
+
+  const { id } = await params;
+  const current = await prisma.affiliate.findFirst({ where: { id, sellerId }, select: { id: true, email: true } });
+  if (!current) return fail("Unknown affiliate", 404);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return fail("Body must be JSON");
+  }
+
+  const input = affiliateInput(body, { editing: true });
+  if (input.error) return fail(input.error);
+
+  const data = { ...input.data };
+  if ("email" in data && data.email !== current.email) {
+    const seller = await prisma.user.findUnique({ where: { id: sellerId }, select: { email: true } });
+    if (data.email && data.email === String(seller?.email ?? "").toLowerCase()) return fail("That is your own email. Use the affiliate's email, or leave it empty");
+    data.userId = await accountFor(data.email, sellerId);
+  }
+
+  const affiliate = await prisma.affiliate.update({ where: { id }, data, select: AFFILIATE_SELECT });
+  return ok({ affiliate: affiliateView(affiliate) });
+}
+
+export async function DELETE(request, { params }) {
+  const session = await getSession();
+  if (!session?.user?.id) return fail("Not signed in", 401);
+
+  const { id } = await params;
+  const current = await prisma.affiliate.findFirst({
+    where: { id, sellerId: session.user.id },
+    select: { id: true, _count: { select: { referrals: true, payouts: true } } },
+  });
+  if (!current) return fail("Unknown affiliate", 404);
+  if (current._count.referrals > 0 || current._count.payouts > 0) {
+    return fail("This affiliate has sales or payouts on record. Turn them off instead, so the history stays.", 409);
+  }
+
+  await prisma.affiliate.delete({ where: { id } });
+  return ok({ deleted: true });
+}
