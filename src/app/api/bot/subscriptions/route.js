@@ -25,7 +25,7 @@ export async function GET(request) {
       OR: [{ status: { notIn: ENDED_STATUSES } }, { endedAt: { gte: new Date(Date.now() - RECENTLY_ENDED_MS) } }],
     },
     orderBy: { createdAt: "desc" },
-    take: 10,
+    take: 6,
     select: {
       id: true,
       productName: true,

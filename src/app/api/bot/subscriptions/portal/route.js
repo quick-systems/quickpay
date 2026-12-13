@@ -46,7 +46,7 @@ export async function POST(request) {
 
   const limited = await rateLimit(`subscription-portal:${userId}`, { limit: 10, windowMs: 60_000 });
   if (!limited.ok) {
-    return Response.json({ error: true, message: "You are starting checkouts too quickly. Try again in a minute." }, { status: 429 });
+    return Response.json({ error: true, message: "Try again in a moment." }, { status: 429 });
   }
 
   const guild = await prisma.guild.findUnique({ where: { id: row.guildId }, select: { locale: true } });
