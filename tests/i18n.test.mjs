@@ -8,7 +8,7 @@ import { loadModule } from "./helpers.mjs";
 const pure = { Intl, Math, JSON, URL };
 const i18n = await loadModule("src/lib/i18n.js", {}, pure);
 
-const AREA_FILES = ["common", "overview", "websites", "guild", "guild-products", "sales", "account", "affiliates", "tips", "editors"];
+const AREA_FILES = ["common", "overview", "websites", "guild", "guild-products", "subscriptions", "sales", "account", "affiliates", "tips", "editors"];
 const areas = {};
 for (const name of AREA_FILES) areas[name] = (await loadModule(`src/content/i18n/pl/${name}.js`, {})).default;
 const api = (await loadModule("src/content/i18n/pl/api.js", {})).default;
