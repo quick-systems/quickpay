@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { feePercentForUser, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/fees";
+import { feePercentForUser, formatPercent, planCatalog, planOf } from "@/lib/plans";
 import PayoutsPanel from "@/components/dash/PayoutsPanel";
 import BuyerInvoices from "@/components/dash/BuyerInvoices";
 import PaymentMethods from "@/components/dash/PaymentMethods";
@@ -30,8 +30,18 @@ export default async function PayoutsPage() {
   });
 
   const feePercent = feePercentForUser(user);
-  const isPro = user.accountType === "PRO";
+  const plans = planCatalog();
+  const plan = planOf(user);
+  const current = plans[plan];
+  const paid = plan !== "BASIC";
   const custom = user.feePercentOverride != null;
+  const planHint = paid
+    ? current.feePercent === 0
+      ? `No platform fee while ${current.name} is active`
+      : `${formatPercent(current.feePercent)} per sale while ${current.name} is active`
+    : `Pro lowers the fee to ${formatPercent(plans.PRO.feePercent)} and Network ${
+        plans.NETWORK.feePercent === 0 ? "removes it" : `to ${formatPercent(plans.NETWORK.feePercent)}`
+      }`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -52,22 +62,18 @@ export default async function PayoutsPage() {
           label="YOUR FEE"
           hint={custom ? "A custom rate set for your account, on top of Stripe's own processing fee" : "Per sale, on top of Stripe's own processing fee"}
         >
-          {feePercent}%
+          {formatPercent(feePercent)}
         </StatCard>
         <StatCard
           label="PLAN"
-          hint={
-            isPro
-              ? `${PRO_FEE_PERCENT}% per sale while Pro is active`
-              : `Go Pro for ${PRO_FEE_PERCENT}% platform fees on every sale, $${PRO_PRICE_MONTHLY}/mo`
-          }
+          hint={planHint}
           footer={
             <Link href="/dash/account" className={`mt-1 w-fit text-xs ${textLinkClass}`}>
-              {isPro ? "Manage plan" : "Compare plans"}
+              {paid ? "Manage plan" : "Compare plans"}
             </Link>
           }
         >
-          {isPro ? "Pro" : "Basic"}
+          {current.name}
         </StatCard>
       </StatGrid>
 

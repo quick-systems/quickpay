@@ -3,7 +3,9 @@ import DeleteAccount from "@/components/dash/DeleteAccount";
 import AccountActions from "@/components/dash/AccountActions";
 import PlanActions from "@/components/dash/PlanActions";
 import BillingHistory from "@/components/dash/BillingHistory";
-import { feePercentForUser, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/fees";
+import { feePercentForUser, formatPercent, planCatalog, planOf } from "@/lib/plans";
+import { subscriptionSummary } from "@/lib/plan-billing";
+import { planCards } from "@/lib/plan-view";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { confirmationPhrase, deletionBlockers } from "@/lib/account-deletion";
 import { Badge } from "@/components/ui/controls";
@@ -17,30 +19,32 @@ export default async function AccountPage() {
   const user = await requireUser();
   const blockers = await deletionBlockers(user.id).catch(() => []);
   const quickshopUrl = process.env.NEXT_PUBLIC_QUICKSHOP_URL || "https://quickshop.kotelek.dev";
-  const isPro = user.accountType === "PRO";
+  const plans = planCatalog();
+  const plan = planOf(user);
+  const current = plans[plan];
+  const paid = plan !== "BASIC";
   const feePercent = feePercentForUser(user);
   const custom = user.feePercentOverride != null;
 
   let planNotice = null;
-  if (isPro && user.stripeSubscriptionId && isStripeConfigured()) {
-    try {
-      const sub = await getStripe().subscriptions.retrieve(user.stripeSubscriptionId);
-      if (sub.cancel_at_period_end) {
-        const endTs = sub.cancel_at || sub.current_period_end || sub.items?.data?.[0]?.current_period_end;
-        if (endTs) {
-          planNotice = `Your Pro plan is set to cancel. It stays active until ${dayFormat.format(new Date(endTs * 1000))}.`;
-        }
-      }
-    } catch {
-      planNotice = null;
+  let currency = null;
+  if (paid && user.stripeSubscriptionId && isStripeConfigured()) {
+    const summary = await subscriptionSummary(getStripe(), user).catch(() => null);
+    currency = summary?.currency ?? null;
+    if (summary?.cancelAt) {
+      planNotice = `Your ${current.name} plan is set to cancel. It stays active until ${dayFormat.format(new Date(summary.cancelAt))}.`;
     }
   }
 
   const feeLine = custom
-    ? `${feePercent}% per sale, a custom rate set for your account.`
-    : isPro
-      ? `${feePercent}% per sale while Pro is active.`
-      : `${feePercent}% per sale. Pro lowers it to ${PRO_FEE_PERCENT}% for $${PRO_PRICE_MONTHLY} a month.`;
+    ? `${formatPercent(feePercent)} per sale, a custom rate set for your account.`
+    : paid
+      ? feePercent === 0
+        ? `No platform fee while ${current.name} is active.`
+        : `${formatPercent(feePercent)} per sale while ${current.name} is active.`
+      : `${formatPercent(feePercent)} per sale on Free. Pro lowers it to ${formatPercent(plans.PRO.feePercent)}${
+          plans.NETWORK.feePercent === 0 ? " and Network removes it." : ` and Network to ${formatPercent(plans.NETWORK.feePercent)}.`
+        }`;
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
@@ -49,10 +53,10 @@ export default async function AccountPage() {
       <Panel
         id="plan"
         label="PLAN"
-        title={isPro ? "Pro plan" : "Basic plan"}
+        title={`${current.name} plan`}
         actions={
-          <Badge tone={isPro ? "accent" : "neutral"} dot={isPro}>
-            {isPro ? "Pro" : "Basic"}
+          <Badge tone={paid ? "accent" : "neutral"} dot={paid}>
+            {current.name}
           </Badge>
         }
         className="qp-dash-enter"
@@ -63,7 +67,7 @@ export default async function AccountPage() {
             {planNotice}
           </p>
         )}
-        <PlanActions isPro={isPro} price={PRO_PRICE_MONTHLY} proFee={PRO_FEE_PERCENT} />
+        <PlanActions plan={plan} currency={currency} cards={planCards(plans)} feeOverride={custom} />
 
         <div className="mt-6 border-t border-white/5 pt-6">
           <p className="mb-3 text-sm font-bold text-white">Stripe and session</p>

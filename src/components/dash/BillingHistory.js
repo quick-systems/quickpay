@@ -22,7 +22,7 @@ const DOCUMENT_ICON = (
   </svg>
 );
 
-function DocumentRow({ title, badge, number, created, amount, pdf, url, name }) {
+function DocumentRow({ title, badge, note, number, created, amount, pdf, url, name }) {
   return (
     <li className="qp-rise flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 flex-1">
@@ -35,6 +35,7 @@ function DocumentRow({ title, badge, number, created, amount, pdf, url, name }) 
           <time dateTime={new Date(created).toISOString()} className="text-white/45">
             {dayFormat.format(new Date(created))}
           </time>
+          {note && <span className="text-white/45">{note}</span>}
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -108,7 +109,13 @@ export default function BillingHistory() {
       id="billing"
       label="BILLING"
       title="Invoices"
-      description="Invoices and credit notes for your Pro plan, issued by Stripe. Billing details sets the name, address and VAT ID printed on them."
+      description={
+        <>
+          Invoices for your plan, a monthly document for the platform fees taken from your sales, and credit notes for refunds. Billing
+          details sets the name, address and, if you have one, the company name and tax ID printed on them. Private individuals get
+          documents with name and address only.
+        </>
+      }
       className="qp-dash-enter"
       actions={
         data?.customer && (
@@ -143,7 +150,8 @@ export default function BillingHistory() {
           </div>
         ) : invoices.length === 0 && creditNotes.length === 0 ? (
           <EmptyState icon={DOCUMENT_ICON} title="No invoices yet">
-            Each Pro payment gets an invoice here, with a PDF for your records.
+            Each plan payment gets an invoice here, and each month with platform fees gets a fee document, all with a PDF for your
+            records.
           </EmptyState>
         ) : (
           <div className="flex flex-col gap-5">
@@ -152,8 +160,14 @@ export default function BillingHistory() {
                 {invoices.map((invoice) => (
                   <DocumentRow
                     key={invoice.id}
-                    title={invoice.description || "Invoice"}
-                    badge={<Badge tone={TONE[invoice.status] ?? "neutral"}>{invoice.statusLabel}</Badge>}
+                    title={invoice.description || (invoice.kind === "platform_fees" ? "Platform fees" : "Invoice")}
+                    badge={
+                      <>
+                        <Badge tone={TONE[invoice.status] ?? "neutral"}>{invoice.statusLabel}</Badge>
+                        {invoice.kind === "platform_fees" && <Badge tone="accent">Platform fees</Badge>}
+                      </>
+                    }
+                    note={invoice.kind === "platform_fees" ? "Collected from your sales as they happened" : null}
                     number={invoice.number}
                     created={invoice.created}
                     amount={formatMoney(invoice.total, invoice.currency)}

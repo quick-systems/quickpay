@@ -29,8 +29,8 @@ function blockerLines(blocker, quickshopUrl) {
       };
     case "pro_subscription":
       return {
-        title: "Your Pro plan is still active",
-        hint: "Cancel Pro with Manage plan above. You can delete the account once the subscription has ended.",
+        title: "Your paid plan is still active",
+        hint: "Cancel it with Manage plan above. You can delete the account once the subscription has ended.",
         links: [],
       };
     case "open_disputes":
