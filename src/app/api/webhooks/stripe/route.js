@@ -13,6 +13,7 @@ import { fromMinorUnits } from "@/lib/currencies";
 import { claimCodeForSale, CODE_PENDING, LIMIT_EXCEEDED, OUT_OF_CODES } from "@/lib/product-codes";
 import { lockRoleStack } from "@/lib/deliveries";
 import { isQuickpayPro } from "@/lib/subscription";
+import { creditRefunds, invoiceApp, paymentDocuments, stripeDocumentUrl } from "@/lib/billing-documents";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REVERSAL_RETRY_MS = 3 * DAY_MS;
@@ -174,6 +175,9 @@ async function recordSale(event) {
       return;
     }
 
+    const invoice = idOf(session.invoice)
+      ? await paymentDocuments(getStripe(), { invoiceId: idOf(session.invoice), stripeAccount: event.account })
+      : null;
     await deliverWebhook(website.webhookUrl, website.webhookSecret, "payment.completed", {
       sale_id: sale.id,
       website_id: website.id,
@@ -183,6 +187,9 @@ async function recordSale(event) {
       currency,
       customer_email: customerEmail,
       payment_intent: paymentIntentId,
+      receipt_url: stripeDocumentUrl(chargeOf(intent)?.receipt_url),
+      invoice_url: invoice?.invoiceUrl ?? null,
+      invoice_pdf: invoice?.invoicePdf ?? null,
       created_at: sale.createdAt.toISOString(),
     });
     if (sale.slot) {
@@ -586,6 +593,7 @@ async function refundLatestInvoice(sub) {
     } catch (error) {
       if (error?.code !== "charge_already_refunded") throw error;
     }
+    if (intent) await creditRefund(intent, null);
     refunded = invoiceId;
   }
   return refunded;
@@ -678,9 +686,26 @@ async function handleFailed(event) {
   });
 }
 
+async function creditRefund(paymentIntentId, stripeAccount) {
+  if (!paymentIntentId) return;
+  try {
+    await creditRefunds(getStripe(), {
+      paymentIntentId,
+      stripeAccount,
+      owns: stripeAccount ? null : (invoice) => invoiceApp(invoice) !== "quickshop",
+    });
+  } catch (error) {
+    console.error(`credit note for refunded payment ${paymentIntentId} failed:`, error?.code ?? error?.message ?? error);
+  }
+}
+
 async function handleRefund(event) {
   const charge = event.data.object;
-  if (!event.account || !charge.refunded) return;
+  if (!event.account) {
+    await creditRefund(idOf(charge?.payment_intent), null);
+    return;
+  }
+  if (!charge.refunded) return;
   const paymentIntentId = typeof charge?.payment_intent === "string" ? charge.payment_intent : null;
   if (!paymentIntentId) return;
 
@@ -711,6 +736,7 @@ async function handleRefund(event) {
     return;
   }
   if (sale.seller.stripeAccountId !== event.account) return;
+  await creditRefund(paymentIntentId, event.account);
   if (sale.refundedAt) return;
 
   const claimed = await prisma.$transaction(async (tx) => {

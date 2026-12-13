@@ -3,6 +3,7 @@ import { getSession } from "@/lib/session";
 import { ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { logRefundFailure, refundAlreadyDone, refundFailureMessage, refundPayment } from "@/lib/refunds";
+import { creditRefunds } from "@/lib/billing-documents";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,10 @@ export async function POST(request, { params }) {
       return fail(refundFailureMessage(e), 502);
     }
   }
+
+  await creditRefunds(getStripe(), { paymentIntentId: sale.paymentIntentId, stripeAccount: seller.stripeAccountId }).catch((error) =>
+    console.error(`credit note for sale ${sale.id} failed:`, error?.code ?? error?.message ?? error)
+  );
 
   // charge.refunded records completion and sends notifications after Stripe confirms it.
   return ok({ pending: true });
