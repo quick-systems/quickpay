@@ -76,8 +76,8 @@ function PeriodNav({ period, latest }) {
             <Link
               key={quarter}
               href={pageHref(quarter)}
-              aria-current={period.quarter === quarter && period.kind === "quarter" ? "page" : undefined}
-              className={segmentClass(period.quarter === quarter && period.kind === "quarter")}
+              aria-current={period.id === quarter ? "page" : undefined}
+              className={segmentClass(period.quarter === quarter)}
             >
               {quarter.slice(5)}
             </Link>
