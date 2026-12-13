@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getStripe, isStripeConfigured, platformApplicationId } from "@/lib/stripe";
 import { feePercentForUser, applicationFee } from "@/lib/fees";
+import { PLAN_FIELDS } from "@/lib/plans";
 import { rateLimit, clientIp, networkKey, tooManyRequests } from "@/lib/rate-limit";
 import { normaliseOrigin } from "@/lib/origin";
 import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies";
@@ -111,7 +112,7 @@ export async function POST(request) {
           redirectUrl: true,
           checkoutTheme: true,
           locale: true,
-          owner: { select: { stripeAccountId: true, accountType: true, feePercentOverride: true, deletedAt: true } },
+          owner: { select: { stripeAccountId: true, ...PLAN_FIELDS, feePercentOverride: true, deletedAt: true } },
         },
       },
     },

@@ -77,12 +77,55 @@ export function planCatalog(vars = PLAN_ENV) {
   };
 }
 
-/** Accepts a user row, an accountType or a plan key ("free", "pro", "network"). */
-export function planOf(value) {
-  const raw = typeof value === "string" ? value : value?.accountType;
+const PLAN_RANK = { BASIC: 0, PRO: 1, NETWORK: 2 };
+
+const planId = (raw) => {
   const id = String(raw ?? "").toUpperCase();
-  if (id === "PRO" || id === "NETWORK") return id;
-  return "BASIC";
+  return id === "PRO" || id === "NETWORK" ? id : "BASIC";
+};
+
+/** The user fields a plan check reads: the subscription plan in accountType and any grant. */
+export const PLAN_FIELDS = Object.freeze({ accountType: true, grantedPlan: true, grantedPlanUntil: true });
+
+/** A grant that still runs: Pro or Network, with no end date or one still ahead. */
+export function activeGrant(user, now = new Date()) {
+  const plan = planId(user?.grantedPlan);
+  if (plan === "BASIC") return null;
+  if (user.grantedPlanUntil == null) return { plan, until: null };
+  const until = new Date(user.grantedPlanUntil);
+  return until.getTime() > new Date(now).getTime() ? { plan, until } : null;
+}
+
+/** The plan a seller has now: the higher of the subscription plan and an unexpired grant. */
+export function planStatus(user, now = new Date()) {
+  const subscribed = planId(user?.accountType);
+  const grant = activeGrant(user, now);
+  const granted = Boolean(grant) && PLAN_RANK[grant.plan] > PLAN_RANK[subscribed];
+  return { plan: granted ? grant.plan : subscribed, subscribed, grant, granted };
+}
+
+export const effectivePlan = (user, now) => planStatus(user, now).plan;
+
+/**
+ * Accepts a plan id, a plan key ("free", "pro", "network") or a user row. A row gives the plan the
+ * seller has now, grant included; pass row.accountType for the subscription plan alone.
+ */
+export function planOf(value) {
+  return value && typeof value === "object" ? effectivePlan(value) : planId(value);
+}
+
+/** Whether a grant already gives everything in this plan, so there is nothing to buy. */
+export const grantCovers = (grant, plan) => Boolean(grant) && PLAN_RANK[planId(grant.plan)] >= PLAN_RANK[planOf(plan)];
+
+/** Prisma filter for users whose subscription or unexpired grant is one of these plans. */
+export function planWhere(plans, now = new Date()) {
+  const ids = plans.map(planId);
+  return {
+    OR: [
+      { accountType: { in: ids } },
+      { grantedPlan: { in: ids.filter((id) => id !== "BASIC") }, OR: [{ grantedPlanUntil: null }, { grantedPlanUntil: { gt: now } }] },
+    ],
+  };
 }
 
 export function planFromKey(key) {
@@ -99,12 +142,11 @@ export const hasProThemes = (value, vars = PLAN_ENV) => planCatalog(vars)[planOf
 
 /** The cut that applies to a seller; a per-seller override always wins. */
 export function feePercentForUser(user, vars = PLAN_ENV) {
-  const seller = typeof user === "string" ? { accountType: user } : user;
-  if (seller?.feePercentOverride != null && String(seller.feePercentOverride).trim() !== "") {
-    const override = Number(seller.feePercentOverride);
+  if (user?.feePercentOverride != null && String(user.feePercentOverride).trim() !== "") {
+    const override = Number(user.feePercentOverride);
     if (Number.isFinite(override) && override >= 0) return override;
   }
-  return planCatalog(vars)[planOf(seller)].feePercent;
+  return planCatalog(vars)[planOf(user)].feePercent;
 }
 
 export function planCurrency(value) {
@@ -128,6 +170,33 @@ export function formatPlanAmount(amount, currency) {
 
 export const formatPlanPrice = (plan, currency, vars = PLAN_ENV) =>
   formatPlanAmount(planPrice(plan, currency, vars), currency);
+
+const PLAN_DATE = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+export const formatPlanDate = (value) => PLAN_DATE.format(new Date(value));
+
+/** "Network, granted", or "Network, granted until 31 December 2026" when the grant ends. */
+export function grantLabel(grant, vars = PLAN_ENV) {
+  if (!grant) return null;
+  const name = planCatalog(vars)[planId(grant.plan)].name;
+  return grant.until ? `${name}, granted until ${formatPlanDate(grant.until)}` : `${name}, granted`;
+}
+
+/** "Network", or "Network, granted" when a grant is what gives the seller the plan. */
+export const planLabel = ({ plan, granted }, vars = PLAN_ENV) => (granted ? `${planName(plan, vars)}, granted` : planName(plan, vars));
+
+/** One line for the account pages about a grant, or null without one. Takes planStatus(), or the same fields from the API. */
+export function grantNotice({ subscribed, grant, granted }, vars = PLAN_ENV) {
+  if (!grant) return null;
+  const catalog = planCatalog(vars);
+  const name = catalog[planId(grant.plan)].name;
+  const until = grant.until ? ` until ${formatPlanDate(grant.until)}` : "";
+  if (!granted) return `${name} is also granted to your account${until}, so you keep it if the subscription ends.`;
+  const paying = planId(subscribed) === "BASIC" ? "" : ` You also pay for ${catalog[planId(subscribed)].name}, which applies again when the grant ends.`;
+  return `${name} is granted to your account${until || " with no end date"}.${paying}`;
+}
+
+/** A grant for the browser, with its last moment as an ISO string. */
+export const grantJson = (grant) => (grant ? { plan: grant.plan, until: grant.until ? new Date(grant.until).toISOString() : null } : null);
 
 export function formatPercent(value) {
   const number = Number(value);

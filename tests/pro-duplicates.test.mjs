@@ -318,3 +318,33 @@ test("a quickshop subscription is never canceled as a duplicate by quickpay", as
   assert.equal(calls(log, "refunds.create").length, 0);
   assert.equal(world.tables.user[0].stripeSubscriptionId, "sub_1");
 });
+
+test("subscription events never touch a granted plan, and the grant still applies after the subscription ends", async () => {
+  const plans = await loadModule("src/lib/plans.js", {}, { Intl, Math, JSON, URL });
+  const grant = { grantedPlan: "NETWORK", grantedPlanUntil: null, grantedPlanNote: "owner" };
+  const world = memoryPrisma({ user: [user({ ...grant, stripeCustomerId: "cus_1" })] });
+  const { stripe, subscriptions } = fakeStripe();
+  subscriptions.set("sub_1", { id: "sub_1", customer: "cus_1", status: "active", items: PRO_ITEMS, metadata: { userId: "user_1" } });
+  const send = await webhookRoute(world, stripe, []);
+  const row = () => world.tables.user[0];
+
+  await send(completed("sub_1"));
+  assert.equal(row().accountType, "PRO");
+  subscriptions.get("sub_1").status = "canceled";
+  await send({ id: "evt_gone", type: "customer.subscription.deleted", account: null, data: { object: { id: "sub_1", status: "canceled", metadata: { userId: "user_1" } } } });
+  assert.equal(row().accountType, "BASIC");
+  assert.deepEqual([row().grantedPlan, row().grantedPlanUntil, row().grantedPlanNote], ["NETWORK", null, "owner"]);
+  assert.equal(plans.planOf(row()), "NETWORK");
+  for (const { args } of world.calls.filter((call) => call.model === "user" && call.op.startsWith("update"))) {
+    assert.ok(!Object.keys(args.data).some((key) => key.startsWith("granted")), JSON.stringify(args.data));
+  }
+});
+
+test("a seller on a granted plan can still subscribe", async () => {
+  const world = memoryPrisma({ user: [user({ grantedPlan: "NETWORK", grantedPlanUntil: null, grantedPlanNote: "owner" })] });
+  const { stripe, log } = fakeStripe();
+  const route = await checkoutRoute(world, stripe);
+  const response = await route.POST(new Request("https://quickpay.test/api/subscription/checkout", { method: "POST", body: JSON.stringify({ plan: "network" }) }));
+  assert.equal(response.status, 200);
+  assert.equal(calls(log, "checkout.sessions.create").length, 1);
+});

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { checkBotSecret } from "@/lib/bot-auth";
 import { getStripe, isStripeConfigured, getBaseUrl, platformApplicationId } from "@/lib/stripe";
 import { feePercentForUser, applicationFee } from "@/lib/fees";
+import { PLAN_FIELDS } from "@/lib/plans";
 import { notifyGuild } from "@/lib/notify";
 import { createPayLink, markCheckout, newPayLinkId } from "@/lib/pay-link";
 import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies";
@@ -21,7 +22,7 @@ const MAX_OPEN_HOLDS = 3;
 const OWNER_SELECT = {
   id: true,
   stripeAccountId: true,
-  accountType: true,
+  ...PLAN_FIELDS,
   feePercentOverride: true,
   deletedAt: true,
   deletionRequestedAt: true,

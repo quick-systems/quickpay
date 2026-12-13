@@ -51,7 +51,7 @@ export async function POST(request) {
   });
   if (!user) return fail("Not signed in", 401);
   if (user.deletedAt || user.deletionRequestedAt) return fail("This account is being deleted", 409);
-  if (isPaidPlan(user)) return fail(ALREADY_SUBSCRIBED, 409);
+  if (isPaidPlan(user.accountType)) return fail(ALREADY_SUBSCRIBED, 409);
   const gate = await legalGate(user.id, PRO_DOCUMENTS);
   if (gate) return gate;
 

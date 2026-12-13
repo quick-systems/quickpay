@@ -4,6 +4,7 @@ import { ok, fail } from "@/lib/api";
 import { isStripeConfigured } from "@/lib/stripe";
 import { getAccountStatus } from "@/lib/stripe-connect";
 import { feePercentForUser } from "@/lib/fees";
+import { PLAN_FIELDS } from "@/lib/plans";
 
 export async function GET() {
   const session = await getSession();
@@ -11,7 +12,7 @@ export async function GET() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { stripeAccountId: true, accountType: true, feePercentOverride: true },
+    select: { stripeAccountId: true, ...PLAN_FIELDS, feePercentOverride: true },
   });
 
   const feePercent = feePercentForUser(user);
