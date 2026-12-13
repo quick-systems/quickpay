@@ -8,7 +8,7 @@ let nextId = 1;
 
 const ACCENT = {
   default: "#b66dff",
-  success: "#b66dff",
+  success: "#34d399",
   error: "#f87171",
 };
 
@@ -44,36 +44,44 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[10000] flex w-[min(92vw,22rem)] flex-col gap-2">
+      <div
+        role="region"
+        aria-label="Notifications"
+        aria-live="polite"
+        className="pointer-events-none fixed bottom-4 right-4 z-[10000] flex w-[min(calc(100vw-2rem),22rem)] flex-col gap-2"
+      >
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="pointer-events-auto overflow-hidden rounded-xl border border-white/10 bg-[#0d0a12] shadow-2xl"
-            style={{
-              animation: t.leaving
-                ? "qpToastOut 0.25s ease forwards"
-                : "qpToastIn 0.3s cubic-bezier(0.16,1,0.3,1) both",
-            }}
+            role={t.type === "error" ? "alert" : undefined}
+            className={`pointer-events-auto overflow-hidden rounded-xl border border-white/10 bg-[#0d0d0f]/95 shadow-2xl shadow-black/60 backdrop-blur ${
+              t.leaving ? "qp-toast-out" : "qp-toast-in"
+            }`}
           >
             <div className="flex items-start gap-3 p-4">
               <span
-                className="mt-1 h-full w-1 shrink-0 self-stretch rounded-full"
+                aria-hidden="true"
+                className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
                 style={{ backgroundColor: ACCENT[t.type] || ACCENT.default }}
               />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-white">{t.title}</p>
-                {t.message && <p className="mt-0.5 text-xs font-medium text-white/50">{t.message}</p>}
+                <p className="break-words text-sm font-bold text-white">{t.title}</p>
+                {t.message && <p className="mt-0.5 break-words text-xs font-medium text-white/55">{t.message}</p>}
               </div>
               <button
+                type="button"
                 onClick={() => dismiss(t.id)}
                 aria-label="Dismiss"
-                className="shrink-0 cursor-pointer text-white/30 transition-colors duration-200 hover:text-white"
+                className="-mr-1.5 -mt-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/35 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60"
               >
-                &times;
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5" aria-hidden="true">
+                  <path d="M5 5l10 10M15 5 5 15" strokeLinecap="round" />
+                </svg>
               </button>
             </div>
             <div
-              className="h-0.5 origin-left"
+              aria-hidden="true"
+              className="h-0.5 origin-left opacity-60"
               style={{
                 backgroundColor: ACCENT[t.type] || ACCENT.default,
                 animation: `qpToastBar ${t.duration}ms linear forwards`,

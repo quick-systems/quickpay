@@ -123,7 +123,7 @@ function CopyButton({ value, label }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast("Couldn't copy", "Your browser blocked clipboard access.", { type: "error" });
+      toast("Could not copy", "Your browser blocked clipboard access.", { type: "error" });
     }
   };
 
@@ -136,7 +136,7 @@ function CopyButton({ value, label }) {
 
 function StockTile({ label, hint, value, tone }) {
   return (
-    <div className="min-w-0 bg-[#0d0a12] px-3 py-3 sm:px-4">
+    <div className="min-w-0 bg-[#0d0d0f] px-3 py-3 sm:px-4">
       <p className="truncate font-mono text-[10px] tracking-[0.25em] text-white/40">{label}</p>
       <p className={`mt-1 text-xl font-black ${tone ?? "text-white"}`}>{value ?? <Skeleton className="mt-1 h-5 w-10" />}</p>
       {hint && <p className="mt-0.5 truncate text-[11px] font-medium text-white/35">{hint}</p>}
@@ -229,7 +229,7 @@ function CodesBody({ product, onChanged }) {
       });
       const body = await response.json();
       if (body.error) {
-        toast("Couldn't add codes", body.message, { type: "error" });
+        toast("Could not add codes", body.message, { type: "error" });
       } else {
         const details = [
           body.duplicates > 0 ? `${body.duplicates} already existed` : null,
@@ -249,7 +249,7 @@ function CodesBody({ product, onChanged }) {
         onChanged?.();
       }
     } catch {
-      toast("Couldn't add codes", "Check your connection and try again.", { type: "error" });
+      toast("Could not add codes", "Check your connection and try again.", { type: "error" });
     }
     setAdding(false);
   };
@@ -287,7 +287,7 @@ function CodesBody({ product, onChanged }) {
       }
       setDraft((prev) => (prev.trim() ? `${prev.replace(/\s+$/, "")}\n${content}` : content));
     };
-    reader.onerror = () => toast("Couldn't read file", "Try again or paste the codes instead.", { type: "error" });
+    reader.onerror = () => toast("Could not read file", "Try again or paste the codes instead.", { type: "error" });
     reader.readAsText(file);
   };
 
@@ -409,7 +409,7 @@ function CodesBody({ product, onChanged }) {
         {result.error && (
           <Notice
             tone="danger"
-            title="Couldn't load codes"
+            title="Could not load codes"
             action={
               <Button size="sm" onClick={reload} busy={pending}>
                 Try again

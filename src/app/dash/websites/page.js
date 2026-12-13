@@ -65,20 +65,24 @@ export default async function WebsitesPage() {
         </Empty>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
-          {websites.map((website) => {
+          {websites.map((website, index) => {
             const stats = byWebsite.get(website.id);
             const sold = stats?._count._all ?? 0;
             const last = stats?._max.createdAt ?? null;
             const live = website._count.buttons > 0;
             return (
-              <li key={website.id} className="qp-dash-enter">
+              <li key={website.id} className="qp-rise" style={{ "--i": Math.min(index, 6) }}>
                 <Link
                   href={`/dash/websites/${website.id}`}
-                  className={`${panelClass} group flex h-full flex-col gap-4 p-5 outline-none transition-colors duration-200 hover:border-[#b66dff]/40 focus-visible:border-[#b66dff]/60`}
+                  className={`${panelClass} group flex h-full flex-col gap-4 p-5 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:border-[#b66dff]/60 focus-visible:ring-2 focus-visible:ring-[#b66dff]/40`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 truncate font-bold text-white">{website.domain}</p>
-                    <Badge tone={live ? "accent" : "warning"}>{live ? "Live" : "Needs a button"}</Badge>
+                    <p className="min-w-0 truncate font-bold text-white" title={website.domain}>
+                      {website.domain}
+                    </p>
+                    <Badge tone={live ? "success" : "warning"} dot>
+                      {live ? "Live" : "Needs a button"}
+                    </Badge>
                   </div>
                   <dl className="grid grid-cols-3 gap-3 text-xs">
                     <div>

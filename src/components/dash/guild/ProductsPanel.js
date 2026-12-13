@@ -50,13 +50,13 @@ export default function ProductsPanel({ guildId, guildName, products, roles, rol
         body: JSON.stringify(body),
       });
       const data = await response.json();
-      if (data.error) toast("Couldn't update product", data.message, { type: "error" });
+      if (data.error) toast("Could not update product", data.message, { type: "error" });
       else {
         toast(message, "", { type: "success" });
         router.refresh();
       }
     } catch {
-      toast("Couldn't update product", "Check your connection and try again.", { type: "error" });
+      toast("Could not update product", "Check your connection and try again.", { type: "error" });
     }
     setBusyId(null);
   };
@@ -148,7 +148,7 @@ export default function ProductsPanel({ guildId, guildName, products, roles, rol
           {visible.map((product) => (
             <li
               key={product.id}
-              className={`rounded-2xl border bg-[#0d0a12] p-5 transition-colors duration-200 ${
+              className={`rounded-2xl border bg-[#0d0d0f] p-5 transition-colors duration-200 ${
                 product.active ? "border-white/10 hover:border-white/20" : "border-dashed border-white/10"
               }`}
             >

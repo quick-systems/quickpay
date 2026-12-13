@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { initials } from "@/lib/dash-stats";
+import { buttonClass, surfaceClass } from "@/components/ui/styles";
 
 export function GuildAvatar({ name, icon, size = "md" }) {
   const box = size === "lg" ? "h-14 w-14 rounded-2xl text-base" : "h-11 w-11 rounded-full text-sm";
@@ -13,7 +14,7 @@ export function GuildAvatar({ name, icon, size = "md" }) {
   return (
     <span
       aria-hidden="true"
-      className={`${box} flex shrink-0 items-center justify-center border border-white/10 bg-gradient-to-br from-[#611aa8]/30 to-white/5 font-black text-white/70`}
+      className={`${box} flex shrink-0 items-center justify-center border border-white/10 bg-[#611aa8]/20 font-black text-white/75`}
     >
       {initials(name) || "?"}
     </span>
@@ -22,23 +23,33 @@ export function GuildAvatar({ name, icon, size = "md" }) {
 
 export default function GuildCard({ guild, inviteUrl }) {
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-[#0d0a12] p-4 transition-colors duration-200 hover:border-[#b66dff]/40">
+    <div className={`flex items-center gap-4 rounded-2xl border border-white/10 ${surfaceClass} p-4 transition-colors duration-200 hover:border-white/20`}>
       <GuildAvatar name={guild.name} icon={guild.icon} />
 
       <div className="min-w-0 flex-1">
         <p className="truncate font-bold text-white">{guild.name}</p>
         <p className="mt-1 text-xs font-medium text-white/45">
-          {guild.botAdded
-            ? `${guild.productCount} product${guild.productCount === 1 ? "" : "s"}`
-            : "Bot not added yet"}
+          {!guild.botAdded
+            ? "Bot not added yet"
+            : !guild.setupCompleted && guild.productCount === 0
+              ? "Bot added, setup not finished"
+              : `${guild.productCount} product${guild.productCount === 1 ? "" : "s"}`}
         </p>
       </div>
 
-      {guild.botAdded ? (
+      {guild.botAdded && !guild.setupCompleted && guild.productCount === 0 ? (
+        <Link
+          href={`/dash/guilds/${guild.id}/welcome`}
+          aria-label={`Set up ${guild.name}`}
+          className={`${buttonClass("primary", "sm")} shrink-0`}
+        >
+          Set up
+        </Link>
+      ) : guild.botAdded ? (
         <Link
           href={`/dash/guilds/${guild.id}`}
           aria-label={`Manage ${guild.name}`}
-          className="shrink-0 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 outline-none transition-colors duration-200 hover:border-[#b66dff]/40 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
+          className={`${buttonClass("secondary", "sm")} shrink-0`}
         >
           Manage
         </Link>
@@ -46,7 +57,7 @@ export default function GuildCard({ guild, inviteUrl }) {
         <a
           href={inviteUrl}
           aria-label={`Add the bot to ${guild.name}`}
-          className="shrink-0 rounded-xl bg-[#611aa8] px-4 py-2 text-sm font-bold text-white outline-none transition-colors duration-200 hover:bg-[#7a2bcc] focus-visible:ring-2 focus-visible:ring-[#b66dff]/60"
+          className={`${buttonClass("primary", "sm")} shrink-0`}
         >
           Add bot
         </a>

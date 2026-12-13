@@ -231,7 +231,7 @@ function SaleCard({ sale }) {
 
   return (
     <li
-      className={`rounded-2xl border bg-[#0d0a12] p-4 transition-colors duration-200 ${
+      className={`rounded-2xl border bg-[#0d0d0f] p-4 transition-colors duration-200 ${
         sale.attention ? "border-amber-300/25" : "border-white/10"
       }`}
     >
@@ -264,11 +264,11 @@ function SaleCard({ sale }) {
   );
 }
 
-const TH = "sticky top-0 z-10 border-b border-white/10 bg-[#0d0a12]/95 px-4 py-3 font-mono text-[10px] font-medium tracking-[0.2em] text-white/45 backdrop-blur";
+const TH = "sticky top-0 z-10 border-b border-white/10 bg-[#0d0d0f]/95 px-4 py-3 font-mono text-[10px] font-medium tracking-[0.2em] text-white/45 backdrop-blur";
 
 function SalesTable({ rows }) {
   return (
-    <div className="hidden rounded-2xl border border-white/10 bg-[#0d0a12] md:block">
+    <div className="hidden rounded-2xl border border-white/10 bg-[#0d0d0f] md:block">
       <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm">
         <caption className="sr-only">Sales</caption>
         <colgroup>

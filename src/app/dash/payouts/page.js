@@ -67,7 +67,7 @@ export default async function PayoutsPage() {
 
       {withdrawals.length > 0 && (
         <Section id="earlier" title="Earlier payouts" description="Requested before Stripe started paying you directly.">
-          <div className="rounded-2xl border border-white/10 bg-[#0d0a12]">
+          <div className="rounded-2xl border border-white/10 bg-[#0d0d0f]">
             <table className="w-full border-separate border-spacing-0 text-left text-sm">
               <caption className="sr-only">Earlier payouts</caption>
               <thead>

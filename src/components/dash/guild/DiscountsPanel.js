@@ -52,7 +52,7 @@ function CopyButton({ value, label }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast("Couldn't copy", "Your browser blocked clipboard access.", { type: "error" });
+      toast("Could not copy", "Your browser blocked clipboard access.", { type: "error" });
     }
   };
 
@@ -127,7 +127,7 @@ function CreateForm({ guildId, onCreated }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-2xl border border-white/10 bg-[#0d0a12] p-5 sm:p-6">
+    <form onSubmit={submit} noValidate className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
       <p className="font-mono text-[10px] tracking-[0.25em] text-white/40">NEW CODE</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_7rem_9rem_auto] sm:items-start">
         <Field label="Code" error={show("code")}>
@@ -372,7 +372,7 @@ export default function DiscountsPanel({ guildId, initialCodes }) {
       const body = await response.json().catch(() => ({ error: true }));
       if (body.error) {
         replace({ id: code.id, active: !active });
-        toast("Couldn't update code", body.message || "Try again in a moment.", { type: "error" });
+        toast("Could not update code", body.message || "Try again in a moment.", { type: "error" });
       } else {
         if (body.code) replace(body.code);
         toast(active ? "Code turned on" : "Code turned off", active ? `${code.code} works at checkout again.` : `${code.code} no longer works at checkout.`, {
@@ -382,7 +382,7 @@ export default function DiscountsPanel({ guildId, initialCodes }) {
       }
     } catch {
       replace({ id: code.id, active: !active });
-      toast("Couldn't update code", "Check your connection and try again.", { type: "error" });
+      toast("Could not update code", "Check your connection and try again.", { type: "error" });
     }
     setToggling((prev) => {
       const next = new Set(prev);
@@ -441,7 +441,7 @@ export default function DiscountsPanel({ guildId, initialCodes }) {
             return (
               <li
                 key={code.id}
-                className={`flex flex-col gap-3 rounded-2xl border bg-[#0d0a12] p-4 transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
+                className={`flex flex-col gap-3 rounded-2xl border bg-[#0d0d0f] p-4 transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
                   muted ? "border-dashed border-white/10" : "border-white/10 hover:border-white/20"
                 }`}
               >

@@ -8,7 +8,7 @@ export default function Loading() {
       <StatGridSkeleton count={4} />
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <div className="rounded-2xl border border-white/10 bg-[#0d0a12] p-6 lg:col-span-3" aria-hidden="true">
+        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 lg:col-span-3" aria-hidden="true">
           <Skeleton className="h-2.5 w-32" />
           <Skeleton className="mt-3 h-8 w-40" />
           <Skeleton className="mt-8 h-24 w-full rounded-xl" />

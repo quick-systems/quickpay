@@ -6,7 +6,7 @@ import { feePercentForUser, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/fee
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { confirmationPhrase, deletionBlockers } from "@/lib/account-deletion";
 import { Badge } from "@/components/ui/controls";
-import { PageHeader, linkButtonClass } from "@/components/dash/ui";
+import { PageHeader, Panel, linkButtonClass } from "@/components/dash/ui";
 
 export const metadata = { title: "Account" };
 
@@ -43,19 +43,22 @@ export default async function AccountPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <PageHeader eyebrow="ACCOUNT" title={user.name || "Your account"} description={user.email} />
+      <PageHeader eyebrow="ACCOUNT" title={user.name || "Your account"} description={user.email ? <span className="break-all">{user.email}</span> : null} />
 
-      <section aria-labelledby="plan-title" className="qp-dash-enter rounded-2xl border border-white/10 bg-[#0d0a12] p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="font-mono text-[10px] tracking-[0.3em] text-white/45">PLAN</p>
-          <Badge tone={isPro ? "accent" : "neutral"}>{isPro ? "Pro" : "Basic"}</Badge>
-        </div>
-        <h2 id="plan-title" className="mt-3 text-lg font-bold text-white">
-          {isPro ? "Pro plan" : "Basic plan"}
-        </h2>
+      <Panel
+        id="plan"
+        label="PLAN"
+        title={isPro ? "Pro plan" : "Basic plan"}
+        actions={
+          <Badge tone={isPro ? "accent" : "neutral"} dot={isPro}>
+            {isPro ? "Pro" : "Basic"}
+          </Badge>
+        }
+        className="qp-dash-enter"
+      >
         <p className="mt-2 text-sm font-medium text-white/55">{feeLine}</p>
         {planNotice && (
-          <p className="mt-4 rounded-xl border border-[#b66dff]/30 bg-[#b66dff]/10 px-4 py-3 text-sm font-medium text-[#e2c9ff]">
+          <p className="mt-4 rounded-xl border border-[#b66dff]/30 bg-[#611aa8]/10 px-4 py-3 text-sm font-medium text-[#e2c9ff]">
             {planNotice}
           </p>
         )}
@@ -65,21 +68,19 @@ export default async function AccountPage() {
           <p className="mb-3 text-sm font-bold text-white">Stripe and session</p>
           <AccountActions hasStripe={Boolean(user.stripeAccountId)} />
         </div>
-      </section>
+      </Panel>
 
-      <section aria-labelledby="data-title" className="qp-dash-enter rounded-2xl border border-white/10 bg-[#0d0a12] p-6 sm:p-8">
-        <p className="font-mono text-[10px] tracking-[0.3em] text-white/45">YOUR DATA</p>
-        <h2 id="data-title" className="mt-3 text-lg font-bold text-white">
-          Download your data
-        </h2>
-        <p className="mt-2 text-sm font-medium text-white/55">
-          Everything stored about your account on quickpay and quickshop as a JSON file: servers, websites, sales, shops,
-          orders and purchases.
-        </p>
+      <Panel
+        id="data"
+        label="YOUR DATA"
+        title="Download your data"
+        className="qp-dash-enter"
+        description="Everything stored about your account on quickpay and quickshop as a JSON file: servers, websites, sales, shops, orders and purchases."
+      >
         <a href="/api/account/export" download className={`mt-6 ${linkButtonClass}`}>
           Download data
         </a>
-      </section>
+      </Panel>
 
       <DeleteAccount phrase={confirmationPhrase(user)} blockers={blockers} quickshopUrl={quickshopUrl} />
     </div>

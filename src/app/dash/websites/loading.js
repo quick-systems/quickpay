@@ -7,7 +7,7 @@ export default function Loading() {
       <HeaderSkeleton action />
       <div className="grid gap-3 sm:grid-cols-2" aria-hidden="true">
         {[0, 1].map((key) => (
-          <div key={key} className="rounded-2xl border border-white/10 bg-[#0d0a12] p-5">
+          <div key={key} className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5">
             <div className="flex justify-between gap-3">
               <Skeleton className="h-4 w-44 max-w-full" />
               <Skeleton className="h-5 w-14 rounded-full" />

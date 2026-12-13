@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
 
 import { Badge, Notice } from "@/components/ui/controls";
+import { buttonClass, labelClass, surfaceClass } from "@/components/ui/styles";
+import { BackLink } from "@/components/dash/ui";
+import { TabList, TabPanel, useTabState } from "@/components/dash/Tabs";
 import { formatMoney } from "@/lib/currencies";
 import ProductsPanel from "@/components/dash/guild/ProductsPanel";
 import OrdersPanel from "@/components/dash/guild/OrdersPanel";
@@ -34,8 +36,7 @@ function PaymentStatus({ payments }) {
   };
   const item = map[payments.state] ?? map.no_owner;
   return (
-    <Badge tone={item.tone}>
-      <span className={`h-1.5 w-1.5 rounded-full ${item.tone === "success" ? "bg-emerald-300" : "bg-amber-300"}`} />
+    <Badge tone={item.tone} dot>
       {item.label}
     </Badge>
   );
@@ -43,11 +44,7 @@ function PaymentStatus({ payments }) {
 
 function SettingsButton({ onClick, children }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-[#b66dff]/40 hover:text-white"
-    >
+    <button type="button" onClick={onClick} className={buttonClass("secondary")}>
       {children}
     </button>
   );
@@ -75,10 +72,7 @@ function PaymentBanner({ payments, onOpenSettings }) {
         tone="warning"
         title={finishing ? "Finish Stripe setup to start selling" : "Connect Stripe to start selling"}
         action={
-          <Link
-            href="/dash/payouts"
-            className="inline-flex rounded-xl bg-[#611aa8] px-4 py-2.5 text-sm font-bold text-white transition-colors duration-200 hover:bg-[#7a2bcc]"
-          >
+          <Link href="/dash/payouts" className={buttonClass("primary")}>
             {finishing ? "Finish setup" : "Connect Stripe"}
           </Link>
         }
@@ -121,33 +115,12 @@ function PaymentBanner({ payments, onOpenSettings }) {
 }
 
 export default function GuildWorkspace({ initialTab, guild, payments, revenue, products, roles, orders, codes, notifications, region = { locale: "en", currency: "PLN" } }) {
-  const [tab, setTab] = useState(TABS.some((t) => t.key === initialTab) ? initialTab : "products");
-
-  const select = useCallback((key) => {
-    setTab(key);
-    const url = new URL(window.location.href);
-    if (key === "products") url.searchParams.delete("tab");
-    else url.searchParams.set("tab", key);
-    window.history.replaceState(null, "", url);
-  }, []);
+  const [tab, select] = useTabState(TABS, initialTab);
 
   const attention = orders.filter((o) => ATTENTION.has(o.status)).length;
   const onSale = products.filter((p) => p.active).length;
   const counts = { products: products.length, orders: orders.length, discounts: codes.length };
   const sortedRevenue = [...revenue].sort((a, b) => b.count - a.count || b.amount - a.amount || a.currency.localeCompare(b.currency));
-
-  const onKeyDown = (event) => {
-    const index = TABS.findIndex((t) => t.key === tab);
-    let next = null;
-    if (event.key === "ArrowRight") next = TABS[(index + 1) % TABS.length].key;
-    if (event.key === "ArrowLeft") next = TABS[(index - 1 + TABS.length) % TABS.length].key;
-    if (event.key === "Home") next = TABS[0].key;
-    if (event.key === "End") next = TABS[TABS.length - 1].key;
-    if (!next) return;
-    event.preventDefault();
-    select(next);
-    document.getElementById(`tab-${next}`)?.focus();
-  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -155,15 +128,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
         <div className="flex min-w-0 items-center gap-4">
           <GuildAvatar name={guild.name} icon={guild.icon} size="lg" />
           <div className="min-w-0">
-            <Link
-              href="/dash"
-              className="inline-flex items-center gap-1.5 rounded font-mono text-xs tracking-[0.2em] text-[#b66dff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
-            >
-              <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M10 3 5 8l5 5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              SERVERS
-            </Link>
+            <BackLink href="/dash" label="OVERVIEW" />
             <h1 className="mt-1 truncate text-2xl font-black text-white">{guild.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <PaymentStatus payments={payments} />
@@ -200,42 +165,18 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
       </section>
 
       <div>
-        <div
-          role="tablist"
-          aria-label="Server sections"
-          onKeyDown={onKeyDown}
-          className="qp-scroll flex gap-1 overflow-x-auto border-b border-white/10"
-        >
-          {TABS.map((item) => {
-            const active = tab === item.key;
-            const count = counts[item.key];
-            return (
-              <button
-                key={item.key}
-                type="button"
-                role="tab"
-                id={`tab-${item.key}`}
-                aria-selected={active}
-                aria-controls={`panel-${item.key}`}
-                tabIndex={active ? 0 : -1}
-                onClick={() => select(item.key)}
-                className={`relative -mb-px flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-t-lg border-b-2 px-4 py-3 text-sm font-bold outline-none transition-colors duration-200 focus-visible:bg-white/5 focus-visible:text-white ${
-                  active ? "border-[#b66dff] text-white" : "border-transparent text-white/45 hover:text-white/80"
-                }`}
-              >
-                {item.label}
-                {typeof count === "number" && count > 0 && (
-                  <span className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/50">{count}</span>
-                )}
-                {item.key === "orders" && attention > 0 && (
-                  <span className="h-2 w-2 rounded-full bg-amber-300" aria-label={`${attention} need attention`} />
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <TabList
+          label="Server sections"
+          value={tab}
+          onSelect={select}
+          tabs={TABS.map((item) => ({
+            ...item,
+            count: counts[item.key],
+            alert: item.key === "orders" && attention > 0 ? `${attention} need attention` : null,
+          }))}
+        />
 
-        <div key={tab} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="qp-dash-enter pt-6">
+        <TabPanel key={tab} value={tab} tabKey={tab}>
           {tab === "products" && (
             <ProductsPanel guildId={guild.id} guildName={guild.name} products={products} roles={roles} rolesSynced={guild.rolesSynced} defaultCurrency={region.currency} />
           )}
@@ -254,7 +195,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
               />
             </div>
           )}
-        </div>
+        </TabPanel>
       </div>
     </div>
   );
@@ -262,8 +203,8 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
 
 function Stat({ label, children, highlight = false }) {
   return (
-    <div className="min-w-0 bg-[#0d0a12] px-5 py-5">
-      <p className="font-mono text-[10px] tracking-[0.25em] text-white/45">{label}</p>
+    <div className={`min-w-0 ${surfaceClass} px-5 py-5 sm:px-6`}>
+      <p className={labelClass}>{label}</p>
       <div className={`mt-2 break-words text-2xl font-black tabular-nums ${highlight ? "text-amber-300" : "text-white"}`}>{children}</div>
     </div>
   );

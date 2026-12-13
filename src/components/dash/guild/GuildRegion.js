@@ -5,10 +5,15 @@ import { useRouter } from "next/navigation";
 
 import { useToast } from "@/components/ToastContext";
 import { BotLanguagePreview, CurrencyGrid, LanguageGrid } from "@/components/dash/guild/RegionPicker";
+import { Button } from "@/components/ui/controls";
+import { labelClass } from "@/components/ui/styles";
+import { Panel } from "@/components/dash/ui";
 
-export default function GuildRegion({ guildId, locale: savedLocale, currency: savedCurrency }) {
-  const [locale, setLocale] = useState(savedLocale);
-  const [currency, setCurrency] = useState(savedCurrency);
+export default function GuildRegion({ guildId, locale: initialLocale, currency: initialCurrency }) {
+  const [savedLocale, setSavedLocale] = useState(initialLocale);
+  const [savedCurrency, setSavedCurrency] = useState(initialCurrency);
+  const [locale, setLocale] = useState(initialLocale);
+  const [currency, setCurrency] = useState(initialCurrency);
   const [busy, setBusy] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
@@ -17,63 +22,66 @@ export default function GuildRegion({ guildId, locale: savedLocale, currency: sa
   const save = async () => {
     setBusy(true);
     try {
-      const response = await fetch(`/api/guilds/${guildId}`, {
+      const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ locale, currency }),
       });
-      const data = await response.json();
-      if (data.error) toast("Couldn't save", data.message, { type: "error" });
+      const data = await response.json().catch(() => ({ error: true }));
+      if (data.error) toast("Could not save", data.message || "Try again in a moment.", { type: "error" });
       else {
-        toast("Language and currency saved", "The bot picks it up within a minute.");
+        setSavedLocale(locale);
+        setSavedCurrency(currency);
+        toast("Language and currency saved", "The bot picks it up within a minute.", { type: "success" });
         router.refresh();
       }
     } catch {
-      toast("Couldn't save", "Please try again.", { type: "error" });
+      toast("Could not save", "Check your connection and try again.", { type: "error" });
     }
     setBusy(false);
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#0d0a12] p-8">
-      <h2 className="text-xl font-bold text-white">Language and currency</h2>
-      <p className="mt-2 text-sm font-medium text-white/50">
-        Buyers see the bot, the payment pages and the Stripe checkout in this language. Product names stay as you write them.
-      </p>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="flex flex-col gap-6">
+    <Panel
+      id="guild-region"
+      label="LANGUAGE AND CURRENCY"
+      title="How your shop speaks"
+      description="Buyers see the bot, the payment pages and the Stripe checkout in this language. Product names stay as you write them."
+    >
+      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="flex min-w-0 flex-col gap-6">
           <div>
             <p className="mb-3 text-sm font-bold text-white">Language</p>
             <LanguageGrid value={locale} onChange={setLocale} disabled={busy} />
           </div>
           <div>
-            <p className="mb-1 text-sm font-bold text-white">Default currency</p>
-            <p className="mb-3 text-xs font-medium text-white/40">New products start in this currency. Each product can still use its own.</p>
+            <p className="text-sm font-bold text-white">Default currency</p>
+            <p className="mb-3 mt-1 text-xs font-medium text-white/45">New products start in this currency. Each product can still use its own.</p>
             <CurrencyGrid value={currency} onChange={setCurrency} disabled={busy} />
           </div>
         </div>
         <div className="lg:sticky lg:top-6 lg:self-start">
-          <p className="mb-3 font-mono text-[10px] tracking-[0.3em] text-white/35">PREVIEW</p>
+          <p className={`mb-3 ${labelClass}`}>PREVIEW</p>
           <BotLanguagePreview locale={locale} />
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={save}
-          disabled={!dirty || busy}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-[#611aa8] to-[#b66dff] px-5 py-2.5 text-sm font-bold text-white outline-none transition-opacity duration-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/50 disabled:cursor-not-allowed disabled:opacity-40"
-        >
+      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-white/5 pt-5">
+        <Button variant="primary" onClick={save} busy={busy} disabled={!dirty}>
           {busy ? "Saving" : "Save"}
-        </button>
+        </Button>
         {dirty && !busy && (
-          <button type="button" onClick={() => { setLocale(savedLocale); setCurrency(savedCurrency); }} className="cursor-pointer rounded-lg px-2 text-sm font-bold text-white/50 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setLocale(savedLocale);
+              setCurrency(savedCurrency);
+            }}
+          >
             Undo
-          </button>
+          </Button>
         )}
       </div>
-    </div>
+    </Panel>
   );
 }

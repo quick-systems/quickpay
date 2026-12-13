@@ -252,7 +252,7 @@ function DeliverableCard({ id, kind, on, onToggle, title, text, invalid, childre
         </span>
         <span
           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors duration-200 ${
-            on ? "border-[#b66dff] bg-[#b66dff] text-[#0d0a12]" : "border-white/20"
+            on ? "border-[#b66dff] bg-[#b66dff] text-[#0d0d0f]" : "border-white/20"
           }`}
           aria-hidden="true"
         >
@@ -711,7 +711,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
         <form id={ids.form} noValidate onSubmit={submit} onKeyDown={onFormKeyDown} className="flex min-w-0 flex-col gap-8">
           {serverError && !serverError.field && (
             <div role="alert">
-              <Notice tone="danger" title="Couldn't save the product">
+              <Notice tone="danger" title="Could not save the product">
                 {serverError.message}
               </Notice>
             </div>
@@ -796,7 +796,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
                     value={form.currency}
                     aria-invalid={invalid || undefined}
                     onChange={(event) => update({ currency: event.target.value })}
-                    className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0a12]`}
+                    className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}
                   >
                     {CURRENCIES.map((currency) => (
                       <option key={currency.code} value={currency.code}>

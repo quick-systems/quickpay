@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ToastContext";
+import { Button, Field, Switch, inputClass } from "@/components/ui/controls";
+import { Panel } from "@/components/dash/ui";
+import { discordWebhookUrl } from "@/lib/discord-webhook";
 
 const EVENTS = [
   { key: "paymentSuccess", label: "New sale", desc: "A payment went through." },
@@ -20,28 +23,11 @@ const DEFAULT_EVENTS = {
   disputes: true,
 };
 
-function Switch({ on, onClick, disabled }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      role="switch"
-      aria-checked={on}
-      className={`relative h-6 w-11 shrink-0 rounded-full duration-200 ${
-        disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"
-      } ${on ? "bg-[#611aa8]" : "bg-white/10"}`}
-    >
-      <span
-        className={`absolute top-1 h-4 w-4 rounded-full bg-white duration-200 ${on ? "left-6" : "left-1"}`}
-      />
-    </button>
-  );
-}
-
 export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, notifications }) {
   const [enabled, setEnabled] = useState(notifyOnSale);
+  const [savedUrl, setSavedUrl] = useState(webhookUrl || "");
   const [url, setUrl] = useState(webhookUrl || "");
+  const [savedEvents, setSavedEvents] = useState({ ...DEFAULT_EVENTS, ...(notifications || {}) });
   const [events, setEvents] = useState({ ...DEFAULT_EVENTS, ...(notifications || {}) });
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -59,14 +45,14 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
       });
       const data = await response.json();
       if (data.error) {
-        toast("Couldn't save", data.message, { type: "error" });
+        toast("Could not save", data.message || "Try again in a moment.", { type: "error" });
       } else {
         saved = true;
         if (successMsg) toast(successMsg);
         router.refresh();
       }
     } catch {
-      toast("Couldn't save", "Please try again.", { type: "error" });
+      toast("Could not save", "Check your connection and try again.", { type: "error" });
     }
     setBusy(false);
     return saved;
@@ -82,7 +68,20 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
     setEvents((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const save = () => patch({ webhookUrl: url, notifications: events }, "Notifications saved");
+  const urlError = url.trim() && !discordWebhookUrl(url) ? "That is not a Discord webhook URL" : null;
+  const urlDirty = url.trim() !== savedUrl;
+  const eventsDirty = EVENTS.some((event) => Boolean(events[event.key]) !== Boolean(savedEvents[event.key]));
+  const dirty = urlDirty || eventsDirty;
+
+  const save = async () => {
+    if (urlError || !dirty) return;
+    if (await patch({ webhookUrl: url, notifications: events }, "Notifications saved")) {
+      const next = url.trim() ? discordWebhookUrl(url) : "";
+      setSavedUrl(next);
+      setUrl(next);
+      setSavedEvents(events);
+    }
+  };
 
   const sendTest = async () => {
     setTesting(true);
@@ -98,76 +97,90 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#0d0a12] p-8">
-      <h2 className="text-xl font-bold text-white">Notifications</h2>
-      <p className="mt-2 text-sm font-medium text-white/50">
-        Post a message to a Discord channel when things happen in your shop.
+    <Panel
+      id="guild-notifications"
+      label="NOTIFICATIONS"
+      title="Alerts in your Discord"
+      description="Post a message to a channel of your choice when something happens in your shop."
+      actions={<Switch on={enabled} onChange={toggleMaster} disabled={busy} label="Sale alerts" />}
+    >
+      <p className="mt-3 text-xs font-medium text-white/45" aria-live="polite">
+        {enabled ? "On. The events you pick below are posted to your channel." : "Off. Nothing is posted."}
       </p>
 
-      <div
-        className={`mt-6 flex w-full items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 p-4 duration-200 ${busy ? "opacity-60" : ""}`}
+      <Field
+        className="mt-6"
+        label="Discord webhook URL"
+        error={urlError}
+        hint="In Discord: Server Settings, Integrations, Webhooks, New Webhook, then Copy Webhook URL."
       >
-        <span>
-          <span className="block font-bold text-white">Sale alerts</span>
-          <span className="mt-1 block text-xs font-medium text-white/40">
-            {enabled ? "On - events below are sent to your channel" : "Off - nothing is sent"}
-          </span>
-        </span>
-        <Switch on={enabled} onClick={toggleMaster} disabled={busy} />
-      </div>
-
-      <div className="mt-4">
-        <label htmlFor="webhook" className="text-sm font-bold text-white">
-          Discord webhook URL
-        </label>
-        <p className="mt-1 text-xs font-medium text-white/40">
-          Server Settings -&gt; Integrations -&gt; Webhooks -&gt; New Webhook -&gt; Copy URL.
-        </p>
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-          <input
-            id="webhook"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://discord.com/api/webhooks/..."
-            className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none duration-200 placeholder:text-white/25 focus:border-[#b66dff]/40"
-          />
-          <button
-            onClick={sendTest}
-            disabled={testing || busy}
-            className="shrink-0 cursor-pointer rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-bold text-white/80 duration-200 hover:border-[#b66dff]/40 hover:text-white disabled:opacity-50"
-          >
-            {testing ? "Sending..." : "Send test"}
-          </button>
-        </div>
-      </div>
-
-      <div className={`mt-6 border-t border-white/5 pt-6 duration-200 ${enabled ? "" : "opacity-40"}`}>
-        <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">NOTIFY ME ABOUT</p>
-        <div className="mt-4 grid gap-2">
-          {EVENTS.map((event) => (
-            <div
-              key={event.key}
-              className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 p-4"
+        {({ id, invalid, describedBy }) => (
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id={id}
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              placeholder="https://discord.com/api/webhooks/..."
+              autoComplete="off"
+              inputMode="url"
+              spellCheck={false}
+              aria-invalid={invalid || undefined}
+              aria-describedby={describedBy}
+              className={`${inputClass} sm:flex-1`}
+            />
+            <Button
+              onClick={sendTest}
+              busy={testing}
+              disabled={busy || urlDirty || !savedUrl}
+              title={urlDirty ? "Save the new URL first" : undefined}
+              className="shrink-0"
             >
-              <div className="min-w-0">
-                <p className="font-bold text-white">{event.label}</p>
-                <p className="mt-0.5 text-xs font-medium text-white/40">{event.desc}</p>
-              </div>
-              <Switch on={events[event.key]} onClick={() => toggleEvent(event.key)} disabled={!enabled} />
-            </div>
-          ))}
-        </div>
-      </div>
+              {testing ? "Sending" : "Send test"}
+            </Button>
+          </div>
+        )}
+      </Field>
 
-      <div className="mt-6 flex items-center gap-4">
-        <button
-          onClick={save}
-          disabled={busy}
-          className="cursor-pointer rounded-xl bg-[#611aa8] px-6 py-2.5 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc] disabled:opacity-50"
-        >
-          {busy ? "Saving..." : "Save notifications"}
-        </button>
+      <fieldset className={`mt-6 border-t border-white/5 pt-6 transition-opacity duration-200 ${enabled ? "" : "opacity-45"}`} disabled={!enabled}>
+        <legend className="sr-only">Notify me about</legend>
+        <p aria-hidden="true" className="font-mono text-[10px] tracking-[0.25em] text-white/40">NOTIFY ME ABOUT</p>
+        <ul className="mt-4 divide-y divide-white/5 rounded-xl border border-white/10">
+          {EVENTS.map((event) => (
+            <li key={event.key} className="flex items-center justify-between gap-4 px-4 py-3.5">
+              <div className="min-w-0">
+                <p id={`event-${event.key}`} className="text-sm font-bold text-white">
+                  {event.label}
+                </p>
+                <p className="mt-0.5 text-xs font-medium text-white/45">{event.desc}</p>
+              </div>
+              <Switch
+                size="sm"
+                on={Boolean(events[event.key])}
+                onChange={() => toggleEvent(event.key)}
+                disabled={!enabled}
+                aria-labelledby={`event-${event.key}`}
+              />
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+
+      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-white/5 pt-5">
+        <Button variant="primary" onClick={save} busy={busy} disabled={!dirty || Boolean(urlError)}>
+          {busy ? "Saving" : "Save notifications"}
+        </Button>
+        {dirty && !busy && (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setUrl(savedUrl);
+              setEvents(savedEvents);
+            }}
+          >
+            Undo
+          </Button>
+        )}
       </div>
-    </div>
+    </Panel>
   );
 }

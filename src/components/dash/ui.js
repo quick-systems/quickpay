@@ -3,32 +3,38 @@ import Link from "next/link";
 import CountUp from "@/components/CountUp";
 import { formatMoney } from "@/lib/currencies";
 import { barHeights, trendLabel } from "@/lib/dash-stats";
+import { buttonClass, labelClass, panelClass, surfaceClass, textLinkClass } from "@/components/ui/styles";
 
-export const panelClass = "rounded-2xl border border-white/10 bg-[#0d0a12]";
+export { buttonClass, labelClass, panelClass, surfaceClass, textLinkClass };
 
-export const linkButtonClass =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-bold text-white/80 outline-none transition-colors duration-200 hover:border-[#b66dff]/40 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50";
+export const linkButtonClass = buttonClass("secondary");
 
-export const primaryLinkClass =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#611aa8] px-4 py-2.5 text-sm font-bold text-white outline-none transition-colors duration-200 hover:bg-[#7a2bcc] focus-visible:ring-2 focus-visible:ring-[#b66dff]/60";
+export const primaryLinkClass = buttonClass("primary");
 
-export const textLinkClass =
-  "rounded font-bold text-[#c99bff] underline decoration-[#b66dff]/30 underline-offset-4 outline-none transition-colors duration-200 hover:text-white hover:decoration-white/40 focus-visible:ring-2 focus-visible:ring-[#b66dff]/50";
+const BACK_ARROW = (
+  <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <path d="M10 3 5 8l5 5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export function BackLink({ href, label }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex max-w-full items-center gap-1.5 rounded font-mono text-xs tracking-[0.2em] text-[#b66dff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
+    >
+      {BACK_ARROW}
+      <span className="truncate">{label}</span>
+    </Link>
+  );
+}
 
 export function PageHeader({ eyebrow, title, description, actions, back }) {
   return (
     <header className="qp-dash-enter flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         {back ? (
-          <Link
-            href={back.href}
-            className="inline-flex items-center gap-1.5 rounded font-mono text-xs tracking-[0.2em] text-[#b66dff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
-          >
-            <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M10 3 5 8l5 5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            {back.label}
-          </Link>
+          <BackLink href={back.href} label={back.label} />
         ) : (
           eyebrow && <p className="font-mono text-xs tracking-[0.3em] text-[#b66dff]">{eyebrow}</p>
         )}
@@ -95,8 +101,8 @@ export function TrendPill({ trend, invert = false, period = "vs previous 30 days
 export function StatCard({ label, children, hint, trend, invertTrend = false, tone = "default", footer }) {
   const valueTone = tone === "warning" ? "text-amber-300" : tone === "muted" ? "text-white/60" : "text-white";
   return (
-    <div className="flex min-w-0 flex-col gap-2 bg-[#0d0a12] px-5 py-5 sm:px-6">
-      <p className="font-mono text-[10px] tracking-[0.25em] text-white/45">{label}</p>
+    <div className={`flex min-w-0 flex-col gap-2 ${surfaceClass} px-5 py-5 sm:px-6`}>
+      <p className={labelClass}>{label}</p>
       <div className={`break-words text-2xl font-black leading-tight tabular-nums ${valueTone}`}>{children}</div>
       {trend && <TrendPill trend={trend} invert={invertTrend} />}
       {hint && <p className="text-xs font-medium text-white/40">{hint}</p>}
@@ -180,5 +186,112 @@ export function Empty({ title, children, action, icon }) {
       {children && <p className="max-w-sm text-sm font-medium text-white/45">{children}</p>}
       {action && <div className="mt-1 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
+  );
+}
+
+const PANEL_BORDERS = {
+  default: "border-white/10",
+  accent: "border-[#b66dff]/40",
+  warning: "border-amber-300/25",
+  danger: "border-red-500/25",
+};
+
+export function Panel({ id, label, title, description, actions, tone = "default", className = "", children, as: Tag = "section" }) {
+  const headingId = id && title ? `${id}-title` : undefined;
+  return (
+    <Tag
+      id={id}
+      aria-labelledby={Tag === "section" ? headingId : undefined}
+      className={`min-w-0 rounded-2xl border ${PANEL_BORDERS[tone] ?? PANEL_BORDERS.default} ${surfaceClass} p-5 sm:p-8 ${className}`}
+    >
+      {(label || title || actions) && (
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            {label && <p className={tone === "danger" ? "font-mono text-[10px] tracking-[0.25em] text-red-300/75" : labelClass}>{label}</p>}
+            {title && (
+              <h2 id={headingId} className={`${label ? "mt-3" : ""} break-words text-lg font-bold text-white`}>
+                {title}
+              </h2>
+            )}
+            {description && <div className="mt-1.5 max-w-2xl break-words text-sm font-medium text-white/50">{description}</div>}
+          </div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        </div>
+      )}
+      {children}
+    </Tag>
+  );
+}
+
+export function ErrorState({ title = "Something went wrong", children, action }) {
+  return (
+    <div role="alert" className="flex flex-col items-center gap-3 rounded-2xl border border-red-500/20 bg-red-500/[0.04] px-6 py-10 text-center">
+      <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-red-500/25 bg-red-500/10 text-red-300" aria-hidden="true">
+        <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M10 6v5m0 3h.01M8.3 3.3 2.2 14a2 2 0 0 0 1.7 3h12.2a2 2 0 0 0 1.7-3L11.7 3.3a2 2 0 0 0-3.4 0Z" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      <p className="text-sm font-bold text-white">{title}</p>
+      {children && <div className="max-w-sm text-sm font-medium text-white/55">{children}</div>}
+      {action && <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div>}
+    </div>
+  );
+}
+
+export function CheckIcon({ className = "h-3 w-3" }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+      <path d="m4 8.5 2.5 2.5L12 5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function StepProgress({ steps, current, label = "Setup steps" }) {
+  const active = steps[current];
+  return (
+    <div className="flex flex-col gap-2">
+      <ol className="flex items-center gap-1.5" aria-label={label}>
+        {steps.map((step, index) => {
+          const done = index < current;
+          const here = index === current;
+          return (
+            <li key={step.id} className="flex min-w-0 flex-1 flex-col gap-2" aria-current={here ? "step" : undefined}>
+              <span className="relative h-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                <span
+                  className="qp-step-fill absolute inset-0 origin-left rounded-full bg-[#b66dff]"
+                  style={{ transform: `scaleX(${done || here ? 1 : 0})`, transitionDelay: here ? "120ms" : "0ms" }}
+                />
+              </span>
+              <span
+                className={`hidden min-w-0 items-center gap-1.5 font-mono text-[10px] tracking-[0.2em] transition-colors duration-300 sm:flex ${
+                  here ? "text-white" : done ? "text-white/50" : "text-white/25"
+                }`}
+              >
+                {done && <CheckIcon className="h-2.5 w-2.5 shrink-0 text-[#b66dff]" />}
+                <span className="truncate">{step.label.toUpperCase()}</span>
+                <span className="sr-only">{done ? " (done)" : here ? " (current)" : ""}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="font-mono text-[10px] tracking-[0.2em] text-white/45 sm:hidden" aria-hidden="true">
+        STEP {current + 1} OF {steps.length}
+        {active ? ` · ${active.label.toUpperCase()}` : ""}
+      </p>
+      <p className="sr-only" aria-live="polite">
+        {active ? `Step ${current + 1} of ${steps.length}: ${active.label}` : ""}
+      </p>
+    </div>
+  );
+}
+
+export function SuccessMark({ className = "h-14 w-14" }) {
+  return (
+    <span className={`qp-pop relative flex shrink-0 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10 text-emerald-300 ${className}`} aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="h-1/2 w-1/2" fill="none" stroke="currentColor" strokeWidth="2.4">
+        <path className="qp-check-draw" d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
+      </svg>
+    </span>
   );
 }

@@ -3,6 +3,9 @@
 import { signIn, signOut } from "next-auth/react";
 import { useState } from "react";
 
+import { Button, inputClass } from "@/components/ui/controls";
+import { surfaceClass } from "@/components/ui/styles";
+
 function blockerLines(blocker, quickshopUrl) {
   const items = Array.isArray(blocker?.items) ? blocker.items : [];
   switch (blocker?.code) {
@@ -97,10 +100,10 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
   };
 
   return (
-    <div id="delete-account" className="rounded-2xl border border-red-500/20 bg-[#0d0a12] p-8">
-      <p className="font-mono text-[10px] tracking-[0.3em] text-red-400/70">DANGER ZONE</p>
-      <h2 className="mt-3 text-lg font-bold text-white">Delete account</h2>
-      <p className="mt-2 text-sm font-medium text-white/40">
+    <section id="delete-account" aria-labelledby="delete-account-title" className={`rounded-2xl border border-red-500/25 ${surfaceClass} p-5 sm:p-8`}>
+      <p className="font-mono text-[10px] tracking-[0.25em] text-red-300/75">DANGER ZONE</p>
+      <h2 id="delete-account-title" className="mt-3 text-lg font-bold text-white">Delete account</h2>
+      <p className="mt-2 text-sm font-medium text-white/50">
         <span className="font-bold text-white/60">quickpay</span> and{" "}
         <span className="font-bold text-white/60">quickshop</span> share one account, so this closes both. This cannot be
         undone.
@@ -157,26 +160,19 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
           <p className="text-sm font-medium text-[#d9bbff]">
             For your safety, sign in with Discord again and delete within 10 minutes.
           </p>
-          <button
-            onClick={reauthenticate}
-            className="mt-3 cursor-pointer rounded-xl bg-[#611aa8] px-5 py-2.5 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc]"
-          >
+          <Button variant="primary" className="mt-3" onClick={reauthenticate}>
             Sign in again
-          </button>
+          </Button>
         </div>
       )}
 
       {!open ? (
-        <button
-          onClick={() => setOpen(true)}
-          disabled={blocked}
-          className="mt-6 cursor-pointer rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-2.5 text-sm font-bold text-red-400 transition-colors duration-200 hover:border-red-500/60 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-40"
-        >
+        <Button variant="dangerGhost" className="mt-6" onClick={() => setOpen(true)} disabled={blocked}>
           Delete my account
-        </button>
+        </Button>
       ) : (
-        <div className="mt-6">
-          <label htmlFor="confirm" className="text-sm font-medium text-white/50">
+        <div className="qp-dash-enter mt-6">
+          <label htmlFor="confirm" className="text-sm font-medium text-white/55">
             Type <span className="font-mono font-bold text-white">{phrase}</span> to confirm.
           </label>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row">
@@ -185,26 +181,33 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
               value={confirm}
               onChange={(event) => setConfirm(event.target.value)}
               autoComplete="off"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-red-500/40 sm:max-w-xs"
+              spellCheck={false}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "confirm-error" : undefined}
+              className={`${inputClass} focus:border-red-500/50 sm:max-w-xs`}
               placeholder={phrase}
             />
-            <button
-              onClick={remove}
-              disabled={!ready}
-              className="shrink-0 cursor-pointer rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white transition-colors duration-200 hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {busy ? "Deleting..." : "Delete forever"}
-            </button>
-            <button
-              onClick={() => { setOpen(false); setConfirm(""); setError(null); }}
-              className="shrink-0 cursor-pointer rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-bold text-white/70 transition-colors duration-200 hover:text-white"
+            <Button variant="danger" onClick={remove} disabled={!ready} busy={busy} className="shrink-0">
+              {busy ? "Deleting" : "Delete forever"}
+            </Button>
+            <Button
+              className="shrink-0"
+              onClick={() => {
+                setOpen(false);
+                setConfirm("");
+                setError(null);
+              }}
             >
               Cancel
-            </button>
+            </Button>
           </div>
-          {error && <p className="mt-3 text-sm font-medium text-red-400">{error}</p>}
+          {error && (
+            <p id="confirm-error" role="alert" className="mt-3 text-sm font-medium text-red-400">
+              {error}
+            </p>
+          )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

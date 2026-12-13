@@ -20,13 +20,13 @@ export default function SaleActions({ saleId, itemName, amountLabel, canRetry, c
       const response = await fetch(`/api/sales/${saleId}/redeliver`, { method: "POST" });
       const data = await response.json().catch(() => ({ error: true }));
       if (data.error) {
-        toast("Couldn't retry delivery", data.message || "Try again in a moment.", { type: "error" });
+        toast("Could not retry delivery", data.message || "Try again in a moment.", { type: "error" });
       } else {
         toast("Delivery queued", "The bot will try to deliver this order again shortly.", { type: "success" });
         router.refresh();
       }
     } catch {
-      toast("Couldn't retry delivery", "Check your connection and try again.", { type: "error" });
+      toast("Could not retry delivery", "Check your connection and try again.", { type: "error" });
     }
     setRetrying(false);
   };

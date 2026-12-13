@@ -137,7 +137,7 @@ export default function Modal({
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border bg-[#0d0a12] shadow-2xl outline-none transition-all duration-200 ease-out sm:rounded-2xl ${accent} ${
+        className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border bg-[#0d0d0f] shadow-2xl outline-none transition-all duration-200 ease-out sm:rounded-2xl ${accent} ${
           WIDTHS[size] ?? WIDTHS.md
         } ${shown ? "translate-y-0 opacity-100 sm:scale-100" : "translate-y-6 opacity-0 sm:translate-y-2 sm:scale-[0.98]"}`}
       >

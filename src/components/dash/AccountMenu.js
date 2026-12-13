@@ -14,6 +14,7 @@ const DEFAULT_LINKS = [
 export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS }) {
   const [open, setOpen] = useState(false);
   const container = useRef(null);
+  const toggle = useRef(null);
 
   useEffect(() => {
     if (!open) return;
@@ -22,14 +23,21 @@ export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS 
       if (!container.current?.contains(event.target)) setOpen(false);
     };
     const onKey = (event) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      toggle.current?.focus();
+    };
+    const onFocus = (event) => {
+      if (!container.current?.contains(event.target)) setOpen(false);
     };
 
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocus);
     return () => {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocus);
     };
   }, [open]);
 
@@ -44,10 +52,13 @@ export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS 
   return (
     <div ref={container} className="relative">
       <button
+        ref={toggle}
+        type="button"
         onClick={() => setOpen((value) => !value)}
-        aria-haspopup="menu"
         aria-expanded={open}
-        className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-[#0d0a12] py-1.5 pl-1.5 pr-3 duration-200 hover:border-[#b66dff]/40"
+        aria-controls="account-menu"
+        aria-label={`Account menu for ${name || "your account"}`}
+        className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-1.5 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 sm:pr-3"
       >
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -61,9 +72,9 @@ export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS 
       </button>
 
       <div
-        role="menu"
-        className={`absolute right-0 top-[calc(100%+8px)] z-50 w-56 origin-top-right rounded-xl border border-white/10 bg-[#0d0a12] p-1 duration-200 ${
-          open ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"
+        id="account-menu"
+        className={`absolute right-0 top-[calc(100%+8px)] z-50 w-60 origin-top-right rounded-xl border border-white/10 bg-[#0d0d0f]/95 p-1 shadow-2xl shadow-black/60 backdrop-blur transition-[opacity,transform,visibility] duration-200 motion-reduce:transition-none ${
+          open ? "visible scale-100 opacity-100" : "invisible pointer-events-none scale-95 opacity-0"
         }`}
       >
         <div className="border-b border-white/5 px-3 py-3">
@@ -76,14 +87,15 @@ export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS 
             key={link.href}
             href={link.href}
             onClick={() => setOpen(false)}
-            className="block rounded-lg px-3 py-2 text-sm font-semibold text-white/70 duration-200 hover:bg-white/5 hover:text-white"
+            className="block rounded-lg px-3 py-2 text-sm font-semibold text-white/70 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white"
           >
             {link.label}
           </Link>
         ))}
         <button
+          type="button"
           onClick={() => signOut({ callbackUrl: "/" })}
-          className="block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-semibold text-white/70 duration-200 hover:bg-white/5 hover:text-red-400"
+          className="block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-semibold text-white/70 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-red-400 focus-visible:bg-white/5 focus-visible:text-red-400"
         >
           Sign out
         </button>

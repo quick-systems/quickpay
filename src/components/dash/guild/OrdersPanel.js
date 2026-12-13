@@ -101,7 +101,7 @@ function CopyButton({ value, label, className = "" }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast("Couldn't copy", "Your browser blocked clipboard access.", { type: "error" });
+      toast("Could not copy", "Your browser blocked clipboard access.", { type: "error" });
     }
   };
 
@@ -355,7 +355,7 @@ export default function OrdersPanel({ orders }) {
       const response = await fetch(`/api/sales/${order.id}/redeliver`, { method: "POST" });
       const body = await response.json().catch(() => ({ error: true }));
       if (body.error) {
-        toast("Couldn't queue delivery", body.message || "Try again in a moment.", { type: "error" });
+        toast("Could not queue delivery", body.message || "Try again in a moment.", { type: "error" });
       } else {
         toast(
           order.status === "delivered" ? "Sending again" : "Delivery queued",
@@ -367,7 +367,7 @@ export default function OrdersPanel({ orders }) {
         router.refresh();
       }
     } catch {
-      toast("Couldn't queue delivery", "Check your connection and try again.", { type: "error" });
+      toast("Could not queue delivery", "Check your connection and try again.", { type: "error" });
     }
     setRetrying(false);
   };
@@ -515,7 +515,7 @@ export default function OrdersPanel({ orders }) {
           {filter === "attention" && !query.trim() ? "Nothing needs your attention right now." : "Try another filter or search."}
         </EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d0a12]">
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d0f]">
           <div
             className="hidden gap-4 border-b border-white/10 px-5 py-3 font-mono text-[10px] tracking-[0.25em] text-white/40 md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_9rem]"
             aria-hidden="true"

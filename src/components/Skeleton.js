@@ -4,7 +4,7 @@ export function Skeleton({ className = "" }) {
 
 export function RowSkeleton() {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d0a12] p-5" aria-hidden="true">
+    <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-5" aria-hidden="true">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <Skeleton className="h-10 w-10 rounded-full" />
         <div className="min-w-0 flex-1">
@@ -19,7 +19,7 @@ export function RowSkeleton() {
 
 export function CardSkeleton() {
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#0d0a12] p-8" aria-hidden="true">
+    <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8" aria-hidden="true">
       <Skeleton className="h-2.5 w-24" />
       <Skeleton className="mt-4 h-7 w-40 max-w-full" />
       <Skeleton className="mt-6 h-24 w-full rounded-xl" />
@@ -45,7 +45,7 @@ export function StatGridSkeleton({ count = 4 }) {
   return (
     <div className={`grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 ${cols}`} aria-hidden="true">
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="bg-[#0d0a12] px-5 py-5 sm:px-6">
+        <div key={index} className="bg-[#0d0d0f] px-5 py-5 sm:px-6">
           <Skeleton className="h-2.5 w-24" />
           <Skeleton className="mt-3 h-7 w-28" />
           <Skeleton className="mt-3 h-4 w-36 rounded-full" />
@@ -57,7 +57,7 @@ export function StatGridSkeleton({ count = 4 }) {
 
 export function TableSkeleton({ rows = 6, columns = 5 }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#0d0a12]" aria-hidden="true">
+    <div className="rounded-2xl border border-white/10 bg-[#0d0d0f]" aria-hidden="true">
       <div className="flex gap-6 border-b border-white/10 px-4 py-3.5">
         {Array.from({ length: columns }, (_, index) => (
           <Skeleton key={index} className={`h-2.5 ${index === 0 ? "w-24" : "w-16"} ${index === columns - 1 ? "ml-auto" : ""}`} />
@@ -84,5 +84,44 @@ export function LoadingStatus({ label = "Loading" }) {
     <p role="status" className="sr-only">
       {label}
     </p>
+  );
+}
+
+export function TabsSkeleton({ count = 3 }) {
+  return (
+    <div className="flex gap-5 border-b border-white/10 pb-3" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <Skeleton key={index} className={`h-4 ${index === 0 ? "w-20" : "w-16"}`} />
+      ))}
+    </div>
+  );
+}
+
+export function WizardSkeleton({ steps = 4, aside = true }) {
+  return (
+    <div className={`grid gap-8 ${aside ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`} aria-hidden="true">
+      <div className="flex flex-col gap-5">
+        <div className="flex gap-1.5">
+          {Array.from({ length: steps }, (_, index) => (
+            <Skeleton key={index} className="h-1 flex-1 rounded-full" />
+          ))}
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+          <Skeleton className="h-6 w-64 max-w-full" />
+          <Skeleton className="mt-3 h-3.5 w-80 max-w-full" />
+          <Skeleton className="mt-8 h-12 w-full rounded-xl" />
+        </div>
+        <div className="flex justify-between">
+          <Skeleton className="h-10 w-20 rounded-xl" />
+          <Skeleton className="h-11 w-32 rounded-xl" />
+        </div>
+      </div>
+      {aside && (
+        <div className="hidden lg:block">
+          <Skeleton className="h-2.5 w-32" />
+          <Skeleton className="mt-3 h-64 w-full rounded-2xl" />
+        </div>
+      )}
+    </div>
   );
 }

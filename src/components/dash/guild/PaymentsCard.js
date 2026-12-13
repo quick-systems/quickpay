@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { legalFetch } from "@/lib/legal-client";
 
 import Modal from "@/components/ui/Modal";
+import { Panel } from "@/components/dash/ui";
+import { buttonClass } from "@/components/ui/styles";
 import { Badge, Button, Field, inputClass } from "@/components/ui/controls";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
@@ -213,10 +215,7 @@ export default function PaymentsCard({ guildId, payments }) {
     });
 
   const stripeLink = (label) => (
-    <Link
-      href="/dash/payouts"
-      className="inline-flex justify-center rounded-xl bg-[#611aa8] px-4 py-2.5 text-sm font-bold text-white transition-colors duration-200 hover:bg-[#7a2bcc]"
-    >
+    <Link href="/dash/payouts" className={buttonClass("primary")}>
       {label}
     </Link>
   );
@@ -248,14 +247,17 @@ export default function PaymentsCard({ guildId, payments }) {
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#0d0a12] p-6 sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-white">Payouts</h2>
-          <p className="mt-1 text-sm font-medium text-white/50">The Stripe account that receives money from /buy in this server.</p>
-        </div>
-        <Badge tone={state.tone}>{state.label}</Badge>
-      </div>
+    <Panel
+      id="guild-payouts"
+      label="PAYOUTS"
+      title="Who gets paid"
+      description="The Stripe account that receives money from /buy in this server."
+      actions={
+        <Badge tone={state.tone} dot>
+          {state.label}
+        </Badge>
+      }
+    >
 
       <div className="mt-6 flex flex-col gap-4 rounded-xl border border-white/10 bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
@@ -316,6 +318,6 @@ export default function PaymentsCard({ guildId, payments }) {
           }}
         />
       )}
-    </div>
+    </Panel>
   );
 }

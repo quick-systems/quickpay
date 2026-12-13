@@ -78,7 +78,7 @@ export default function DashHeader({ user }) {
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b border-white/10 bg-[#090013]/85 backdrop-blur-md transition-transform duration-300 motion-reduce:transition-none ${
+      className={`sticky top-0 z-50 border-b border-white/10 bg-black/80 backdrop-blur-md transition-transform duration-300 motion-reduce:transition-none ${
         hidden && !menuOpen ? "-translate-y-full" : "translate-y-0"
       }`}
     >
@@ -124,7 +124,7 @@ export default function DashHeader({ user }) {
         <nav
           id="dash-mobile-nav"
           aria-label="Dashboard"
-          className="qp-menu-in border-t border-white/10 bg-[#090013]/95 px-4 pb-4 pt-2 md:hidden"
+          className="qp-menu-in border-t border-white/10 bg-black/95 px-4 pb-4 pt-2 md:hidden"
         >
           <div className="mx-auto flex max-w-6xl flex-col gap-1">
             {NAV.map((item) => (
