@@ -25,6 +25,7 @@ export const DOCS = [
         items: [
           "In a Discord server: add the quickpay bot, create products, and members buy with `/buy`. Once the payment clears, the bot grants the role, sends the unique code and DMs your message.",
           "On your own website: register the site, create a checkout button and paste one snippet. Buyers pay in an embedded Stripe checkout, and your server can receive a signed webhook for every payment.",
+          "Without a website: publish a product page on quickpay and share its link or QR code. It uses the same checkout as the website buttons.",
         ],
       },
       { type: "h", text: "What you need" },
@@ -53,7 +54,8 @@ export const DOCS = [
         rows: [
           ["Overview", "A setup checklist (\"Connect Stripe\", \"Add a place to sell\", \"List something to sell\", \"Make your first sale\"), key numbers, undelivered Discord orders, latest sales, \"Your servers\" and \"Your websites\"."],
           ["Sales", "Every payment your Stripe account received from servers and websites, with filters, search, refunds and the CSV export."],
-          ["Websites", "Your registered websites, their checkout buttons, popup design, language and webhook."],
+          ["Websites", "Your registered websites and product page shops, their checkout buttons, product pages, discount codes, popup design, language and webhook."],
+          ["Affiliates", "Partners who send you buyers, their links and codes, the commission they earned after refunds, and the payouts you recorded. If a seller added you as an affiliate, your own sales and commission are here too."],
           ["Payouts", "Your Stripe account, the payment methods buyers can use, your fee and plan, and payouts from before the move to Stripe Connect."],
           ["Account", "Your plan, Stripe and sign out, the data download and account deletion. On a phone it is in the menu; on a larger screen it is under your avatar."],
         ],
@@ -310,7 +312,7 @@ export const DOCS = [
           "A use is held as soon as the checkout link is created, so two buyers can never take the last use. If the link expires unpaid or a delayed payment fails, the use is given back. A buyer who only closes checkout keeps the use until the link expires (24 hours, or 31 minutes for products with unique codes or a buyer limit). Running `/buy` again with the same code and product reuses the open link instead of holding a second use.",
           "A discounted price never goes below 2.00 (200 JPY), so a 100% code still charges that minimum.",
           "Turn a code off to stop it without losing its numbers. \"Used up\" shows when it reached its max uses.",
-          "Discount codes work in Discord only. Website checkout buttons have no discount codes.",
+          "These codes work in Discord only. Websites and product pages have their own codes with more options, see \"Website discount codes\".",
         ],
       },
     ],
@@ -475,7 +477,7 @@ export const DOCS = [
     title: "Add a website",
     summary: "Register a website to sell from.",
     blocks: [
-      { type: "p", text: "Open \"Websites\" and click \"Add website\" (\"Add your first website\" on an empty list). The setup has three steps: \"Address\", where you enter the address you sell from as \"Website address\", including the protocol and the port if you use one, for example `https://shop.example.com` or `http://localhost:3000`, and optionally a \"Name\" of up to 60 characters; \"First button\", where you can create your first checkout button or click \"Skip for now\"; and \"Review\", where \"Add website\" saves it. \"Get the snippet\" then opens the website page." },
+      { type: "p", text: "Open \"Websites\" and click \"Add website\" (\"Add your first website\" on an empty list). Pick \"On my website\", or \"No website yet\" to sell through product pages only (see \"Product pages\"). The setup has three steps: \"Address\", where you enter the address you sell from as \"Website address\", including the protocol and the port if you use one, for example `https://shop.example.com` or `http://localhost:3000`, and optionally a \"Name\" of up to 60 characters; \"First button\", where you can create your first checkout button or click \"Skip for now\"; and \"Review\", where \"Add website\" saves it. \"Get the snippet\" then opens the website page." },
       {
         type: "list",
         items: [
@@ -523,8 +525,73 @@ export const DOCS = [
           "The browser console shows `quickpay` warnings, for example for a wrong website-id or checkout-button-id.",
         ],
       },
+      { type: "p", text: "\"Page\" next to a button publishes it as a product page with its own link and QR code, see \"Product pages\"." },
       { type: "h", text: "Edit or delete a button" },
       { type: "p", text: "\"Edit\" changes the name, price and currency with the same rules as above. The snippet stays the same, buyers see the change the next time the page loads, and checkouts still open at the old price are closed. \"Delete\" stops the button wherever it is embedded and closes its open checkouts; its sales stay in your history." },
+    ],
+  },
+  {
+    section: "Websites",
+    slug: "website-discounts",
+    title: "Website discount codes",
+    summary: "Percent or fixed amount codes for buttons and product pages.",
+    blocks: [
+      { type: "p", text: "Open the \"Discounts\" tab of a website page and click \"New code\". A website's codes work on its embedded buttons and on its product pages. Discord servers keep their own codes, see \"Discount codes\"." },
+      {
+        type: "table",
+        head: ["Field", "Rules"],
+        rows: [
+          ["Code", "2 to 32 characters: letters, numbers, `-` or `_`. Saved in capitals, unique per website. \"Generate\" makes a random one. It cannot be renamed later."],
+          ["Discount", "\"Percent\" (a whole number from 1 to 100) or \"Fixed amount\" in one currency, for example 5.00 EUR. A fixed amount only works on products priced in that currency."],
+          ["Max uses", "Empty means no limit. When editing, it cannot go below the uses so far."],
+          ["Last day", "Optional. The code works until the end of that day in your time zone, then shows as \"Ended\"."],
+          ["Works on", "\"Every product\" of the website, or \"Chosen products\" picked from its buttons."],
+        ],
+      },
+      { type: "p", text: "Once the website has a code that is on, the checkout popup shows \"Have a code?\" above the payment form. The buyer types the code and clicks \"Apply\". The popup shows the old and the new price, and the Stripe form, the receipt and the invoice show the discount as its own line. A wrong, ended, used up or unrelated code is explained right under the field and nothing is charged." },
+      {
+        type: "list",
+        items: [
+          "The quickpay fee is worked out from the discounted price, never from the full one.",
+          "A discounted price never goes below 2.00 (200 JPY), so a 100% code still charges that minimum. If the product already costs the minimum, the code is refused.",
+          "For a code with max uses, a use is held while the buyer has the checkout open (about 30 minutes), so the last use can never be taken twice. If they leave without paying, the use comes back when Stripe closes the checkout. A use only counts in the list once the payment succeeds.",
+          "Turn a code off to stop it without losing its numbers. Editing a code does not change checkouts that are already open.",
+          "Each discounted sale keeps the code and the amount taken off. They are in the \"Sales\" CSV export (`discount_code`, `discount_amount`), and the `payment.completed` webhook carries `discount_code`.",
+          "Stripe shows the discount as a coupon named after the code. quickpay creates these coupons on your Stripe account the first time a code gives a certain amount off and reuses them after that. Leave them in place: deleting one in Stripe only makes quickpay create it again.",
+        ],
+      },
+    ],
+  },
+  {
+    section: "Websites",
+    slug: "product-pages",
+    title: "Product pages",
+    summary: "A public page with a link and a QR code, no website needed.",
+    blocks: [
+      { type: "p", text: "Any checkout button can also be a product page at `quickpay.kotelek.dev/p/<address>`, with its name, description, image, price and the same checkout. On the \"Buttons\" tab of a website page, click \"Page\" next to a button." },
+      {
+        type: "table",
+        head: ["Setting", "What it does"],
+        rows: [
+          ["Public page", "On: anyone with the link can see the page and buy. Off: the link shows a not found page. Pages start off."],
+          ["Address", "3 to 48 lowercase letters, numbers and single dashes, unique across quickpay. A random one is suggested. Changing it breaks the old link."],
+          ["Description", "Optional, up to 2000 characters. Empty lines start a new paragraph."],
+          ["Image link", "Optional. An https link to an image, shown on the page and in link previews."],
+        ],
+      },
+      { type: "p", text: "After \"Save page\" with the page on, the window shows the link with \"Copy\" and \"Open page\", and a QR code you can download as a PNG for posters, stream overlays or packaging." },
+      {
+        type: "list",
+        items: [
+          "The page uses the website's popup design: colors, font, corner radius, logo, shop name, text under the name and footer. Change them in \"Popup design\".",
+          "It speaks the website's checkout language, and buyers pay in the same popup as on your site, with discount and referral codes.",
+          "After paying, the buyer stays on the product page and sees a thank you. Stripe emails the receipt.",
+          "Shared links show a preview with the name, the price and your image, or a card in your colors when there is no image. Pages are not listed in search engines.",
+          "Your website buttons keep working as before. Editing a button's name or price changes the page too; deleting the button takes the page down.",
+        ],
+      },
+      { type: "h", text: "No website at all" },
+      { type: "p", text: "Click \"Add website\" and pick \"No website yet\". Give the shop a name, add a first product and save. The shop has a \"Products\" tab instead of \"Buttons\", no embed snippets and no website address, and every product sells on its page. Discounts, popup design, language and the payment webhook work the same as for a website." },
     ],
   },
   {
@@ -584,7 +651,7 @@ export const DOCS = [
         type: "table",
         head: ["Event", "When", "data"],
         rows: [
-          ["`payment.completed`", "A payment succeeded. For delayed payment methods, once the money arrived.", "As above. `amount` is what the buyer paid, in major units (9.99, not 999). `receipt_url` is Stripe's receipt from your account; `invoice_url` and `invoice_pdf` link the invoice when Invoices for buyers is on, otherwise `null`."],
+          ["`payment.completed`", "A payment succeeded. For delayed payment methods, once the money arrived.", "As above. `amount` is what the buyer paid, in major units (9.99, not 999), after any discount. `discount_code` is added when the buyer used a website discount code. `receipt_url` is Stripe's receipt from your account; `invoice_url` and `invoice_pdf` link the invoice when Invoices for buyers is on, otherwise `null`."],
           ["`payment.refunded`", "The payment was fully refunded, from quickpay or from Stripe. A partial refund sends nothing.", "`sale_id`, `website_id`, `product`, `amount`, `currency`, `customer_email`, `payment_intent`."],
           ["`payment.disputed`", "The buyer opened a dispute, or Stripe updated it.", "The refund fields plus `dispute_id`, `status` and `reason`, with Stripe's values."],
           ["`payment.dispute_closed`", "The dispute closed.", "The disputed fields plus `outcome`: `won`, `lost` or `other`."],
@@ -610,6 +677,7 @@ export const DOCS = [
           ["The button is greyed out", "Stripe does not accept payments for your account yet: connect or finish it on \"Payouts\"."],
           ["Clicking does nothing, or the popup closes at once", "Check the console for a `quickpay` warning. Common causes: a content blocker on `js.stripe.com`, or Stripe setup that became incomplete since the page loaded."],
           ["The buyer lands on the home page after paying", "The page's origin differs from the registered one (for example www and no www). Register the exact origin."],
+          ["There is no \"Have a code?\" link", "It only shows when the website has a code that is on, or you have an affiliate who is on. Reload the page after creating one."],
           ["The webhook test fails", "The URL must be https on a public host and answer 2xx within 5 seconds. The error shows the status your endpoint returned."],
           ["Signatures never match", "Verify the raw body, use the current secret (after \"Rotate\", update your server) and keep `sha256=` in the comparison."],
         ],
@@ -766,7 +834,60 @@ export const DOCS = [
           "Sales of servers you manage but whose payouts go to someone else are not listed here; they are in that server's \"Orders\".",
         ],
       },
-      { type: "p", text: "\"Export CSV\" downloads all your sales, whatever the filter, as `quickpay-sales.csv` with the columns `date`, `source`, `item`, `amount`, `currency`, `customer_email`, `channel` (website or server name), `refunded`, `delivery_status`, `role_expires_at`, `role_removed_at` and `dispute`. Amounts use the currency's own decimals: two for most, none for JPY. A sale of a deleted website has an empty `channel`." },
+      { type: "p", text: "\"Export CSV\" downloads all your sales, whatever the filter, as `quickpay-sales.csv` with the columns `date`, `source`, `item`, `amount`, `currency`, `customer_email`, `channel` (website or server name), `refunded`, `delivery_status`, `role_expires_at`, `role_removed_at`, `dispute`, `discount_code` and `discount_amount`. Amounts use the currency's own decimals: two for most, none for JPY. A sale of a deleted website has an empty `channel`." },
+    ],
+  },
+  {
+    section: "Money",
+    slug: "affiliates",
+    title: "Affiliates and referrals",
+    summary: "Track partners' sales and commission; you pay them yourself.",
+    blocks: [
+      { type: "p", text: "Open \"Affiliates\" and click \"New affiliate\". Give them a \"Name\", a \"Code\" (2 to 32 letters, numbers, `-` or `_`, unique among your affiliates, made from the name unless you type one), a \"Commission\" in percent (above 0 and up to 100, two decimals at most) and, optionally, \"Their quickpay email\"." },
+      { type: "h", text: "How a sale is attributed" },
+      {
+        type: "list",
+        items: [
+          "Referral link: any page of your website or any of your product pages with `?ref=CODE` added, for example `https://shop.example.com/?ref=ALEX`. \"Links\" on an affiliate lists ready made links for your sites and published product pages.",
+          "Code: the buyer types the affiliate's code in the \"Have a code?\" field of the checkout. It gives no discount unless a discount code with the same text exists.",
+          "First touch: the first valid referral link a buyer opens is remembered on that site in a cookie for the number of days set under ATTRIBUTION (30 by default, 1 to 365). A later link does not replace it. A code typed at checkout always wins.",
+          "Only payments on your website buttons and product pages count. Discord sales are not attributed.",
+          "The cookie is set on your own website (and on quickpay for product pages). Mention it in your site's cookie notice.",
+        ],
+      },
+      { type: "h", text: "Commission" },
+      { type: "p", text: "Each attributed sale shows in \"Latest commissions\" with the commission rate at the time of the sale. Commission is the rate times what the buyer actually paid (after any discount), minus refunds: a partial refund lowers it, a full refund or a lost dispute cancels it. Changing an affiliate's rate only affects later sales." },
+      {
+        type: "table",
+        head: ["Status", "Meaning"],
+        rows: [
+          ["Unpaid", "Earned and not yet marked as paid."],
+          ["Paid", "Included in a payout you recorded."],
+          ["Refunded", "Fully refunded before any payout, so nothing is owed."],
+          ["Refunded after payout", "Refunded after you paid it. The difference is taken off what you owe next."],
+          ["Dispute lost", "The buyer won a chargeback, so there is no commission."],
+        ],
+      },
+      { type: "h", text: "Paying affiliates" },
+      { type: "p", text: "quickpay does not pay affiliates. Every payment is a direct charge on your own Stripe account: the money lands in your balance and quickpay only receives its platform fee. Stripe lets a platform take money out of a connected account's balance (account debits) only for accounts where the platform carries the risk of negative balances, which is not how quickpay accounts are set up, and splitting a direct charge to a third party is not something Stripe offers. So the commission stays with you and you pay it yourself, by bank transfer, PayPal or whatever you agreed." },
+      {
+        type: "steps",
+        items: [
+          "Check \"Owed\" on the affiliate, or OWED NOW at the top for all of them.",
+          "Pay the affiliate outside quickpay.",
+          "Click \"Mark as paid\", pick the currency if they earned in several, add a note such as the transfer reference and confirm. The whole owed amount is recorded as one payout and their unpaid sales turn \"Paid\".",
+        ],
+      },
+      { type: "p", text: "\"Export commissions\" downloads `quickpay-affiliate-commissions.csv` with `date`, `affiliate`, `affiliate_code`, `source` (`link` or `code`), `product`, `currency`, `sale_amount`, `refunded`, `commission_percent`, `commission`, `status` and `settled_at`. \"Export payouts\" downloads `quickpay-affiliate-payouts.csv` with `date`, `affiliate`, `affiliate_code`, `currency`, `amount` and `note`." },
+      { type: "h", text: "What affiliates see" },
+      { type: "p", text: "If you entered an email and the affiliate signs in to quickpay with it, their \"Affiliates\" page shows \"Programs you are part of\": your name, their code and rate, their links, their sales with the commission and status, what you marked as paid and what is still owed. They never see buyer details. Without a quickpay account they see nothing, so share the numbers with them yourself, for example from the export." },
+      {
+        type: "list",
+        items: [
+          "Turn an affiliate off to stop new sales counting; their history stays. \"Delete\" only appears while they have no sales or payouts.",
+          "The code cannot be changed. Create a new affiliate for a new code.",
+        ],
+      },
     ],
   },
   {
