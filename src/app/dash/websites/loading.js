@@ -5,7 +5,7 @@ export default function Loading() {
     <div className="flex flex-col gap-6">
       <LoadingStatus label="Loading websites" />
       <HeaderSkeleton action />
-      <div className="grid gap-3 sm:grid-cols-2" aria-hidden="true">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-hidden="true">
         {[0, 1].map((key) => (
           <div key={key} className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5">
             <div className="flex justify-between gap-3">

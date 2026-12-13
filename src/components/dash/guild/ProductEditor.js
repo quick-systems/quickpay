@@ -707,7 +707,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
         </>
       }
     >
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <form id={ids.form} noValidate onSubmit={submit} onKeyDown={onFormKeyDown} className="flex min-w-0 flex-col gap-8">
           {serverError && !serverError.field && (
             <div role="alert">

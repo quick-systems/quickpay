@@ -11,7 +11,7 @@ const choice = (active) =>
 
 export function LanguageGrid({ value, onChange, disabled = false, label = "Bot and checkout language" }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid gap-2 sm:grid-cols-2">
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {LOCALES.map((option) => {
         const active = value === option.code;
         return (

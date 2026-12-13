@@ -144,7 +144,7 @@ export default function ProductsPanel({ guildId, guildName, products, roles, rol
       ) : visible.length === 0 ? (
         <EmptyState title={filter === "paused" ? "No paused products" : "No products on sale"} />
       ) : (
-        <ul className="grid gap-3">
+        <ul className="grid grid-cols-1 gap-3">
           {visible.map((product) => (
             <li
               key={product.id}

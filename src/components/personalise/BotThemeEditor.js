@@ -111,7 +111,7 @@ function Editor({ guildId, initial }) {
       <SavedBanner message={notice} />
       <ErrorBanner message={failure?.message} errors={failure?.errors} />
 
-      <div className="grid items-start gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d0a12] xl:max-h-[calc(100vh-180px)] xl:overflow-y-auto">
           <EditorSection title="Presets" description="Presets change colors, headings, separators and wording.">
             <PresetGallery
@@ -122,7 +122,7 @@ function Editor({ guildId, initial }) {
             />
           </EditorSection>
           <EditorSection title="Colors" description="The colored bar on each panel. HEX only.">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
               {BOT_COLOR_KEYS.map((key) => (
                 <ColorPicker
                   key={key}

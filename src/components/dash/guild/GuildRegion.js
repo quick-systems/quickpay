@@ -48,7 +48,7 @@ export default function GuildRegion({ guildId, locale: initialLocale, currency: 
       title="How your shop speaks"
       description="Buyers see the bot, the payment pages and the Stripe checkout in this language. Product names stay as you write them."
     >
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-w-0 flex-col gap-6">
           <div>
             <p className="mb-3 text-sm font-bold text-white">Language</p>

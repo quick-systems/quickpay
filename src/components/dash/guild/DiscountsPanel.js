@@ -129,7 +129,7 @@ function CreateForm({ guildId, onCreated }) {
   return (
     <form onSubmit={submit} noValidate className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
       <p className="font-mono text-[10px] tracking-[0.25em] text-white/40">NEW CODE</p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_7rem_9rem_auto] sm:items-start">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_7rem_9rem_auto] sm:items-start">
         <Field label="Code" error={show("code")}>
           {({ id, invalid }) => (
             <div className="flex gap-2">
@@ -434,7 +434,7 @@ export default function DiscountsPanel({ guildId, initialCodes }) {
       {codes.length === 0 ? (
         <EmptyState title="No discount codes yet">Create a code above and share it with your members.</EmptyState>
       ) : (
-        <ul className="grid gap-2">
+        <ul className="grid grid-cols-1 gap-2">
           {codes.map((code) => {
             const usedUp = isUsedUp(code);
             const muted = !code.active || usedUp;

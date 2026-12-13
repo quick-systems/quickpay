@@ -338,7 +338,7 @@ export default async function DashOverview() {
         </StatCard>
       </StatGrid>
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <Section className="lg:col-span-3" id="revenue" title="Revenue">
           <RevenueChart primary={data.primary} days={data.days} period={data.period} />
         </Section>
@@ -358,7 +358,7 @@ export default async function DashOverview() {
         </Section>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <Section
           id="servers"
           title="Your servers"
@@ -406,7 +406,7 @@ export default async function DashOverview() {
               Add a domain, create a checkout button, then paste one snippet into your page.
             </Empty>
           ) : (
-            <ul className="grid gap-2">
+            <ul className="grid grid-cols-1 gap-2">
               {websites.map((website) => {
                 const live = website._count.buttons > 0;
                 const sold = data.websiteSales.get(website.id) ?? 0;

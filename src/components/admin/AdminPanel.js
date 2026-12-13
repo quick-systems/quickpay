@@ -144,7 +144,7 @@ export default function AdminPanel({ stats, tester }) {
             <p className="mb-2 font-mono text-[10px] tracking-[0.24em] text-white/30">ALL TIME</p>
             <CurrencyTable rows={fees.allTime} empty="No completed sales yet" />
           </div>
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div>
               <p className="mb-2 font-mono text-[10px] tracking-[0.24em] text-white/30">LAST 30 DAYS</p>
               <CurrencyTable rows={fees.last30} empty="Nothing in 30 days" />

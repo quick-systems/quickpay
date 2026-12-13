@@ -388,7 +388,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
         {buttons.length === 0 ? (
           <Empty title="No buttons yet">Name what you sell and set a price above. You get a snippet to paste into your page.</Empty>
         ) : (
-          <ul className="grid min-w-0 gap-2">
+          <ul className="grid grid-cols-1 min-w-0 gap-2">
             {buttons.map((button) => {
               const open = expanded === button.id;
               const path = returnPath(button.redirectUrl, siteOrigin);

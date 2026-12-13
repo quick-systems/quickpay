@@ -99,7 +99,7 @@ export function TabsSkeleton({ count = 3 }) {
 
 export function WizardSkeleton({ steps = 4, aside = true }) {
   return (
-    <div className={`grid gap-8 ${aside ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`} aria-hidden="true">
+    <div className={`grid grid-cols-1 gap-8 ${aside ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`} aria-hidden="true">
       <div className="flex flex-col gap-5">
         <div className="flex gap-1.5">
           {Array.from({ length: steps }, (_, index) => (

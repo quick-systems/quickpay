@@ -111,7 +111,7 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
       <form onSubmit={next} noValidate className="flex flex-col gap-5">
         <StepProgress steps={STEPS} current={step} label="Server setup steps" />
 
-        <div key={current.id} className={`${panelClass} ${direction > 0 ? "qp-step-forward" : "qp-step-back"} grid gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_300px]`}>
+        <div key={current.id} className={`${panelClass} ${direction > 0 ? "qp-step-forward" : "qp-step-back"} grid grid-cols-1 gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_300px]`}>
           <div className="min-w-0">
             {current.id === "language" && (
               <>

@@ -19,7 +19,7 @@ export default function Loading() {
         <Skeleton className="h-4 w-20" />
         <Skeleton className="h-4 w-16" />
       </div>
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         <RowSkeleton />
         <RowSkeleton />
         <RowSkeleton />

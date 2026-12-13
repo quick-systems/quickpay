@@ -125,7 +125,7 @@ export default function EmbedTester({ signedIn, websites }) {
   }
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
       <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#0d0a12] p-5">
         <label className="block">
           <span className="mb-1.5 block font-mono text-[10px] tracking-[0.2em] text-white/35">WEBSITE</span>

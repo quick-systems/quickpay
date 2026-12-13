@@ -32,7 +32,7 @@ export default function AddBotIntro({ guild, inviteUrl }) {
           Discord asks you to confirm, then brings you straight back here to pick a language, a currency and your first
           product.
         </p>
-        <ul className="mx-auto mt-8 grid max-w-md gap-2 text-left">
+        <ul className="mx-auto mt-8 grid grid-cols-1 max-w-md gap-2 text-left">
           {BOT_DOES.map((line, index) => (
             <li
               key={line}

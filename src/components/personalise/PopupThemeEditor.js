@@ -148,7 +148,7 @@ function Editor({ websiteId, domain, sample, initial }) {
         <p className="rounded-xl border border-amber-400/30 bg-amber-400/[0.06] px-4 py-2.5 text-xs font-medium text-amber-300">{server.warnings[0].message}</p>
       ) : null}
 
-      <div className="grid items-start gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d0a12] xl:max-h-[calc(100vh-180px)] xl:overflow-y-auto">
           <EditorSection title="Presets" description="Each preset changes colors, shape, type and layout. Your texts stay.">
             <PresetGallery
@@ -159,7 +159,7 @@ function Editor({ websiteId, domain, sample, initial }) {
             />
           </EditorSection>
           <EditorSection title="Colors" description="Every color is checked on the server. HEX only.">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">{CHECKOUT_COLOR_KEYS.map(color)}</div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">{CHECKOUT_COLOR_KEYS.map(color)}</div>
           </EditorSection>
           <EditorSection title="Shape and spacing" defaultOpen={false}>
             <SliderSetting label="Popup corner radius" value={theme.appearance.radius} min={0} max={CHECKOUT_LIMITS.radiusMax} defaultValue={defaults.appearance.radius} onChange={(value) => editor.set("appearance.radius", value)} />

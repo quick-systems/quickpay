@@ -49,7 +49,7 @@ export function PageHeader({ eyebrow, title, description, actions, back }) {
 export function Section({ id, title, description, action, children, className = "" }) {
   const headingId = id ? `${id}-title` : undefined;
   return (
-    <section aria-labelledby={headingId} className={`qp-dash-enter flex flex-col gap-4 ${className}`}>
+    <section aria-labelledby={headingId} className={`qp-dash-enter flex min-w-0 flex-col gap-4 ${className}`}>
       {(title || action) && (
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">

@@ -337,7 +337,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
         description="Three short steps. You can change everything later in the website settings."
       />
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <form onSubmit={onSubmit} noValidate className="flex min-w-0 flex-col gap-5">
           <StepProgress steps={NEW_WEBSITE_STEPS} current={step} label="Website setup steps" />
 

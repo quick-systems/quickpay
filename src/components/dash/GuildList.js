@@ -49,7 +49,7 @@ export default function GuildList({ guilds }) {
           </button>
         </div>
       ) : (
-        <ul className="qp-scroll grid max-h-[26rem] gap-2 overflow-y-auto pr-1">
+        <ul className="qp-scroll grid grid-cols-1 max-h-[26rem] gap-2 overflow-y-auto pr-1">
           {filtered.map((guild) => (
             <li key={guild.id}>
               <GuildCard guild={guild} inviteUrl={guild.inviteUrl} />

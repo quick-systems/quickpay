@@ -479,7 +479,7 @@ export default async function SalesPage({ searchParams }) {
                 {data.filteredCount === 1 ? "1 sale" : `Showing ${from} to ${to} of ${data.filteredCount} sales`}
               </p>
               <SalesTable rows={data.rows} />
-              <ul className="grid gap-2 md:hidden">
+              <ul className="grid grid-cols-1 gap-2 md:hidden">
                 {data.rows.map((sale) => (
                   <SaleCard key={sale.id} sale={sale} />
                 ))}
