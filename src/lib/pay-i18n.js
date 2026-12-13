@@ -743,5 +743,9 @@ export function popupLabels(locale) {
     noticeTerms: t("noticeTerms"),
     noticeAnd: t("noticeAnd"),
     noticePrivacy: t("noticePrivacy"),
+    loading: t("openingStripe"),
+    errorTitle: t("loadFailedTitle"),
+    errorText: t("loadFailedText"),
+    retry: t("tryAgain"),
   };
 }

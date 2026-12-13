@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/currencies";
+import EmbedTester from "@/components/admin/EmbedTester";
 
 const Card = ({ label, value, sub, accent = false }) => (
   <div
@@ -70,7 +71,7 @@ const when = (value) =>
     minute: "2-digit",
   });
 
-export default function AdminPanel({ stats }) {
+export default function AdminPanel({ stats, tester }) {
   const router = useRouter();
 
   async function signOut() {
@@ -334,9 +335,13 @@ export default function AdminPanel({ stats }) {
         </div>
       </Section>
 
+      <Section title="Test website checkout" note="Your own websites only. Stops before payment">
+        <EmbedTester signedIn={tester?.signedIn ?? false} websites={tester?.websites ?? []} />
+      </Section>
+
       <p className="mt-14 text-xs font-medium text-white/20">
-        Read only. Refunds, payouts and account changes happen in Stripe or the database, both of
-        which keep an audit trail this page would not.
+        Read only, apart from the checkout test above, which is rate limited and written to the admin
+        audit log. Refunds, payouts and account changes happen in Stripe or the database.
       </p>
     </div>
   );

@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import vm from "node:vm";
 
+import { json, runEmbed } from "./fake-dom.mjs";
 import { checkoutThemeModule, loadModule } from "./helpers.mjs";
 
 const globals = { URL, Math, Symbol, process: { env: {} } };
@@ -199,29 +198,8 @@ test("checkout never returns a buyer to a stored address on another origin", asy
 });
 
 test("the embed shows yen prices without decimals", async () => {
-  const source = await readFile(new URL("../public/quickpay.v1.js", import.meta.url), "utf8");
-  const node = (tag) => ({
-    tag,
-    style: { removeProperty() {}, setProperty() {} },
-    removeAttribute() {},
-    setAttribute() {},
-    addEventListener() {},
-    replaceChildren(...children) { this.children = children; },
+  const embed = await runEmbed({
+    fetch: async () => json({ error: false, button: { id: "btn_1", name: "Gold", price: 1200, currency: "JPY", sellable: true }, theme: null, labels: null }),
   });
-  const host = { ...node("quickpay-checkout-button"), getAttribute: (name) => ({ "website-id": "web_1", "checkout-button-id": "btn_1" })[name] ?? null };
-  const document = {
-    currentScript: null,
-    readyState: "complete",
-    head: { appendChild() {} },
-    getElementById: () => ({}),
-    createElement: node,
-    querySelectorAll: () => [host],
-    addEventListener() {},
-  };
-  const window = { location: { href: "https://shop.example/" }, history: { replaceState() {} } };
-  const fetch = async () => ({ json: async () => ({ error: false, button: { id: "btn_1", name: "Gold", price: 1200, currency: "JPY", sellable: true }, theme: null, labels: null }) });
-  const context = vm.createContext({ document, window, URL, HTMLScriptElement: class {}, fetch, console: { log() {}, warn() {} } });
-  vm.runInContext(source, context);
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(host.children[0].textContent, "Buy Gold - 1200 JPY");
+  assert.equal(embed.button().textContent, "Buy Gold - 1200 JPY");
 });

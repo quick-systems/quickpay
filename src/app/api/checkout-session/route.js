@@ -73,7 +73,7 @@ export async function POST(request) {
     return json({ error: true, message: "Body must be JSON" }, 400);
   }
 
-  const { website_id: websiteId, button_id: buttonId, return_url: returnUrl } = body ?? {};
+  const { website_id: websiteId, button_id: buttonId, return_url: returnUrl, dry_run: dryRun } = body ?? {};
   if (
     typeof websiteId !== "string" ||
     typeof buttonId !== "string" ||
@@ -134,6 +134,12 @@ export async function POST(request) {
     }
   };
   const destination = onSite(returnUrl) || onSite(button.redirectUrl) || onSite(button.website.redirectUrl) || siteOrigin;
+
+  // Test pages inside quickpay stop here: every check above ran, but no Stripe session is created.
+  if (dryRun === true) {
+    const legal = buyerLegalLinks(undefined, button.website.locale);
+    return json({ error: false, dry_run: true, ...(legal ? { legal } : {}) });
+  }
 
   try {
     const params =

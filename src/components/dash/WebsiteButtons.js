@@ -8,6 +8,7 @@ import Modal from "@/components/ui/Modal";
 import { Button, Field, inputClass as fieldClass } from "@/components/ui/controls";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
+import EmbedPreview from "@/components/dash/EmbedPreview";
 
 export function buttonFormErrors({ name, price, currency }) {
   return { name: buttonName(name).error ?? null, price: buttonPrice(price, currency).error ?? null };
@@ -161,6 +162,7 @@ function EmbedSnippet({ websiteId, buttonId, origin }) {
       <pre className="mt-3 min-w-0 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-white/60">
         <code>{snippet}</code>
       </pre>
+      <EmbedPreview websiteId={websiteId} buttonId={buttonId} />
     </div>
   );
 }

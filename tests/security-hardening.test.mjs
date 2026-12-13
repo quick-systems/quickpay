@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { runEmbed } from "./fake-dom.mjs";
 import { loadModule } from "./helpers.mjs";
 
 const roles = await loadModule("src/lib/roles.js", {});
@@ -268,23 +269,17 @@ test("a refund that lands before delivery never strips a role the buyer already 
 
 async function embedApiOrigin(currentScript, HTMLScriptElement) {
   const fetched = [];
-  const element = { getAttribute: (name) => ({ "website-id": "web_1", "checkout-button-id": "btn_1" })[name] ?? null };
-  const document = {
-    currentScript,
-    readyState: "complete",
-    getElementById: () => ({}),
-    querySelectorAll: () => [element],
-    addEventListener: () => {},
-  };
-  const window = { location: { href: "https://shop.example/" }, history: { replaceState: () => {} } };
-  const vm = await import("node:vm");
-  const source = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../public/quickpay.v1.js", import.meta.url), "utf8"));
-  const context = vm.createContext({
-    document, window, URL, HTMLScriptElement, console: { log: () => {}, warn: () => {} },
-    fetch: async (url) => { fetched.push(String(url)); throw new Error("offline"); },
+  const embed = await runEmbed({
+    fetch: async (url) => {
+      fetched.push(url);
+      throw new Error("offline");
+    },
+    before: ({ document }) => {
+      document.currentScript = currentScript;
+    },
+    scriptClass: HTMLScriptElement,
   });
-  vm.runInContext(source, context);
-  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(embed.requests.length, 1);
   return new URL(fetched[0]).origin;
 }
 

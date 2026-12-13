@@ -19,18 +19,42 @@
 
   const API = apiOrigin();
   const STRIPE_JS = "https://js.stripe.com/v3/";
-  const PREVIEW =
-    typeof HTMLScriptElement === "function" &&
-    SELF instanceof HTMLScriptElement &&
-    typeof SELF.hasAttribute === "function" &&
-    SELF.hasAttribute("data-quickpay-preview") &&
-    (() => {
-      try {
-        return new URL(SELF.src).origin === window.location.origin;
-      } catch {
-        return false;
-      }
-    })();
+
+  // Preview and test modes only work when the script is served by the page's own origin, i.e. inside quickpay.
+  function ownOriginFlag(name) {
+    if (typeof HTMLScriptElement !== "function" || !(SELF instanceof HTMLScriptElement)) return false;
+    if (typeof SELF.hasAttribute !== "function" || !SELF.hasAttribute(name)) return false;
+    try {
+      return new URL(SELF.src).origin === window.location.origin;
+    } catch {
+      return false;
+    }
+  }
+
+  const PREVIEW = ownOriginFlag("data-quickpay-preview");
+  const SANDBOX = !PREVIEW && ownOriginFlag("data-quickpay-sandbox");
+
+  const VARIANTS = ["solid", "outline", "soft"];
+  const SHAPES = ["square", "rounded", "pill"];
+
+  function sandboxOptions() {
+    if (!SANDBOX) return {};
+    let raw = null;
+    try {
+      raw = JSON.parse(SELF.getAttribute("data-quickpay-sandbox") || "{}");
+    } catch {
+      return {};
+    }
+    if (!raw || typeof raw !== "object") return {};
+    return {
+      variant: VARIANTS.includes(raw.variant) ? raw.variant : null,
+      shape: SHAPES.includes(raw.shape) ? raw.shape : null,
+      state: raw.state === "unavailable" || raw.state === "loading" ? raw.state : null,
+      open: raw.open === true,
+    };
+  }
+
+  const TEST = sandboxOptions();
 
   const DEFAULT_LABELS = {
     buy: "Buy {name} - {price} {currency}",
@@ -41,6 +65,10 @@
     noticeTerms: "terms",
     noticeAnd: "and the",
     noticePrivacy: "privacy policy",
+    loading: "Opening Stripe...",
+    errorTitle: "Could not load this payment",
+    errorText: "Something went wrong on our side. Try again in a moment.",
+    retry: "Try again",
   };
   let labels = DEFAULT_LABELS;
 
@@ -59,7 +87,9 @@
 
   let checkoutOpen = false;
   let activeCheckout = null;
-  let previousBodyOverflow = "";
+  let attempt = 0;
+  let dialog = null;
+  let scrollLock = null;
   const themes = new Map();
 
   const log = (...args) => console.log("[quickpay]", ...args);
@@ -82,11 +112,12 @@
     warning: "--qp-warning",
     info: "--qp-info",
   };
-  const SHADOWS = { none: "none", soft: "0 12px 32px rgba(0,0,0,.28)", strong: "0 24px 64px rgba(0,0,0,.6)" };
+  const SHADOWS = { none: "none", soft: "0 12px 32px rgba(0,0,0,.18)", strong: "0 24px 64px rgba(0,0,0,.45)" };
   const SPACING = { compact: "12px", normal: "16px", roomy: "24px" };
   const WIDTHS = { narrow: "30rem", normal: "34rem", wide: "40rem" };
   const FIELD_RADIUS = { rectangular: "2px", rounded: "8px", pill: "999px" };
   const FONT = /^[A-Za-z0-9 ",\-_]{1,200}$/;
+  const SYSTEM_FONT = '"Geist",ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
 
   function pick(value, allowed, fallback) {
     return Object.prototype.hasOwnProperty.call(allowed, value) ? value : fallback;
@@ -109,8 +140,8 @@
     out.appearance.spacing = pick(appearance.spacing, SPACING, null);
     out.appearance.width = pick(appearance.width, WIDTHS, null);
     out.appearance.fieldShape = pick(appearance.fieldShape, FIELD_RADIUS, "rounded");
-    out.appearance.buttonShape = ["square", "rounded", "pill"].includes(appearance.buttonShape) ? appearance.buttonShape : "rounded";
-    out.appearance.buttonVariant = ["solid", "outline", "soft"].includes(appearance.buttonVariant) ? appearance.buttonVariant : "solid";
+    out.appearance.buttonShape = SHAPES.includes(appearance.buttonShape) ? appearance.buttonShape : "rounded";
+    out.appearance.buttonVariant = VARIANTS.includes(appearance.buttonVariant) ? appearance.buttonVariant : "solid";
     out.appearance.fontStack = typeof appearance.fontStack === "string" && FONT.test(appearance.fontStack) ? appearance.fontStack : null;
     out.branding.shopName = text(branding.shopName, 60);
     out.branding.tagline = text(branding.tagline, 120);
@@ -122,6 +153,12 @@
     return out;
   }
 
+  function buttonRadiusFor(shape, radius) {
+    if (shape === "pill") return 999;
+    if (shape === "square") return Math.min(radius ?? 2, 4);
+    return radius;
+  }
+
   function applyTheme(element, theme) {
     const vars = [...Object.values(COLOR_VARS), "--qp-radius", "--qp-button-radius", "--qp-border-width", "--qp-shadow", "--qp-pad", "--qp-width", "--qp-font", "--qp-field-radius"];
     for (const name of vars) element.style.removeProperty(name);
@@ -130,7 +167,7 @@
     for (const [key, name] of Object.entries(COLOR_VARS)) if (theme.colors[key]) element.style.setProperty(name, theme.colors[key]);
     const a = theme.appearance;
     if (a.radius !== null) element.style.setProperty("--qp-radius", `${a.radius}px`);
-    const buttonRadius = a.buttonShape === "pill" ? 999 : a.buttonShape === "square" ? Math.min(a.buttonRadius ?? 2, 4) : a.buttonRadius;
+    const buttonRadius = buttonRadiusFor(a.buttonShape, a.buttonRadius);
     if (buttonRadius !== null && buttonRadius !== undefined) element.style.setProperty("--qp-button-radius", `${buttonRadius}px`);
     if (a.borderWidth !== null) element.style.setProperty("--qp-border-width", `${a.borderWidth}px`);
     if (a.shadow) element.style.setProperty("--qp-shadow", SHADOWS[a.shadow]);
@@ -141,134 +178,133 @@
     element.setAttribute("data-qp-variant", a.buttonVariant);
   }
 
-  function injectStyles() {
-    if (document.getElementById("quickpay-styles")) return;
-
-    const style = document.createElement("style");
-    style.id = "quickpay-styles";
-    style.textContent = `
-      quickpay-checkout-button{display:inline-block;line-height:0}
-
-      .quickpay-overlay,.quickpay-overlay *,
-      .quickpay-checkout-button{box-sizing:border-box}
-
-      .quickpay-checkout-button{
-        display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
-        cursor:pointer;font-weight:700;font-size:14px;line-height:1;text-align:center;
-        font-family:var(--qp-font,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif);
-        margin:0;padding:12px 24px;border:2px solid transparent;border-radius:var(--qp-button-radius,12px);
-        background:var(--qp-button,#611aa8);color:var(--qp-button-text,#fff);text-decoration:none;-webkit-appearance:none;appearance:none;
-        transition:background .2s ease,transform .2s ease,box-shadow .2s ease,color .2s ease;
-      }
-      .quickpay-checkout-button:hover{background:var(--qp-hover,#7a2bcc);box-shadow:0 0 0 3px color-mix(in srgb,var(--qp-accent,#b66dff) 22%,transparent)}
-      .quickpay-checkout-button[data-qp-variant="outline"]{background:transparent;color:var(--qp-button,#611aa8);border-color:var(--qp-button,#611aa8)}
-      .quickpay-checkout-button[data-qp-variant="outline"]:hover{background:color-mix(in srgb,var(--qp-button,#611aa8) 12%,transparent)}
-      .quickpay-checkout-button[data-qp-variant="soft"]{background:color-mix(in srgb,var(--qp-button,#611aa8) 18%,transparent);color:var(--qp-button,#611aa8)}
-      .quickpay-checkout-button[data-qp-variant="soft"]:hover{background:color-mix(in srgb,var(--qp-button,#611aa8) 28%,transparent)}
-      .quickpay-checkout-button:active{transform:scale(.98)}
-      .quickpay-checkout-button:focus-visible{outline:2px solid var(--qp-accent,#b66dff);outline-offset:2px}
-      .quickpay-checkout-button[disabled]{background:#2a2233;color:rgba(255,255,255,.45);border-color:transparent;cursor:not-allowed;box-shadow:none}
-
-      .quickpay-overlay{
-        position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
-        padding:16px;background:rgba(5,0,8,.75);backdrop-filter:blur(6px);
-        font-family:var(--qp-font,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif);
-        opacity:0;pointer-events:none;transition:opacity .2s ease;color:var(--qp-text,#fff);
-      }
-      .quickpay-overlay.open{opacity:1;pointer-events:auto}
-
-      .quickpay-modal{
-        position:relative;display:flex;flex-direction:column;
-        width:100%;max-width:var(--qp-width,34rem);max-height:90vh;max-height:90dvh;overflow:hidden;
-        border:var(--qp-border-width,1px) solid var(--qp-border,rgba(255,255,255,.1));border-radius:var(--qp-radius,16px);
-        background:var(--qp-bg,#0d0a12);box-shadow:var(--qp-shadow,0 24px 64px rgba(0,0,0,.6));
-        transform:translateY(8px) scale(.98);transition:transform .2s ease;
-      }
-      .quickpay-overlay.open .quickpay-modal{transform:translateY(0) scale(1)}
-
-      .quickpay-head{
-        flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
-        gap:16px;padding:12px 12px 12px calc(var(--qp-pad,16px) + 4px);
-      }
-      .quickpay-head[data-align="center"]{justify-content:center;padding:calc(var(--qp-pad,16px) - 4px) 52px;text-align:center;position:relative}
-      .quickpay-head[data-align="center"] .quickpay-close{position:absolute;right:12px;top:12px}
-      .quickpay-identity{display:flex;align-items:center;gap:10px;min-width:0}
-      .quickpay-head[data-align="center"] .quickpay-identity{flex-direction:column;gap:6px}
-      .quickpay-logo{display:block;max-height:28px;max-width:120px;object-fit:contain}
-      .quickpay-names{min-width:0}
-      .quickpay-shop{display:block;font-size:15px;font-weight:700;line-height:1.25;color:var(--qp-text,#fff);overflow-wrap:anywhere}
-      .quickpay-tagline{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:var(--qp-muted,rgba(255,255,255,.55))}
-
-      .quickpay-brand{
-        font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-        font-size:10px;letter-spacing:.2em;line-height:1;color:var(--qp-muted,rgba(255,255,255,.35));
-      }
-      .quickpay-brand b{color:var(--qp-accent,#b66dff);font-weight:700}
-
-      .quickpay-close{
-        flex:0 0 auto;width:32px;height:32px;padding:0;
-        display:flex;align-items:center;justify-content:center;
-        border:1px solid var(--qp-border,rgba(255,255,255,.1));border-radius:min(var(--qp-button-radius,8px),8px);background:transparent;
-        font-family:inherit;font-size:18px;line-height:1;cursor:pointer;color:var(--qp-muted,rgba(255,255,255,.5));
-        -webkit-appearance:none;appearance:none;
-        transition:color .2s ease,border-color .2s ease;
-      }
-      .quickpay-close:hover{color:var(--qp-text,#fff);border-color:var(--qp-accent,rgba(182,109,255,.4))}
-      .quickpay-close:focus-visible{outline:2px solid var(--qp-accent,#b66dff);outline-offset:2px}
-
-      .quickpay-summary{
-        flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;
-        margin:0 var(--qp-pad,16px) calc(var(--qp-pad,16px) - 4px);padding:12px 14px;
-        border:var(--qp-border-width,1px) solid var(--qp-border,rgba(255,255,255,.1));border-radius:max(calc(var(--qp-radius,16px) - 6px),0px);
-        background:var(--qp-surface,rgba(255,255,255,.04));font-size:13px;
-      }
-      .quickpay-summary[data-position="bottom"]{margin:calc(var(--qp-pad,16px) - 4px) var(--qp-pad,16px) 12px}
-      .quickpay-summary-name{min-width:0;color:var(--qp-text,#fff);font-weight:600;overflow-wrap:anywhere}
-      .quickpay-summary-price{flex:0 0 auto;color:var(--qp-accent,#b66dff);font-weight:800;font-variant-numeric:tabular-nums}
-
-      .quickpay-body{
-        flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
-        margin:0 var(--qp-pad,16px) var(--qp-pad,16px);border-radius:max(calc(var(--qp-radius,16px) - 4px),0px);background:transparent;
-      }
-      .quickpay-frame{min-height:24rem}
-
-      .quickpay-footer{flex:0 0 auto;margin:0 calc(var(--qp-pad,16px) + 4px) 8px;font-size:12px;line-height:1.5;color:var(--qp-muted,rgba(255,255,255,.55))}
-
-      .quickpay-legal{
-        flex:0 0 auto;margin:0 calc(var(--qp-pad,16px) + 4px) 14px;font-size:11px;line-height:1.5;color:var(--qp-muted,rgba(255,255,255,.45));
-      }
-      .quickpay-legal a{color:inherit;text-decoration:underline}
-      .quickpay-legal a:hover{color:var(--qp-text,#fff)}
-
-      .quickpay-loading{
-        display:flex;align-items:center;justify-content:center;
-        min-height:24rem;color:rgba(255,255,255,.4);font-size:13px;
-      }
-      .quickpay-spinner{
-        width:22px;height:22px;border-radius:50%;
-        border:2px solid rgba(255,255,255,.15);border-top-color:var(--qp-accent,#b66dff);
-        animation:quickpay-spin .7s linear infinite;
-      }
-
-      .quickpay-mock{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:max(calc(var(--qp-radius,16px) - 4px),0px);background:var(--qp-bg,#0d0a12);border:1px dashed var(--qp-border,rgba(255,255,255,.15))}
-      .quickpay-mock-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--qp-muted,rgba(255,255,255,.45))}
-      .quickpay-mock-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-      .quickpay-mock-field{height:42px;border:1px solid var(--qp-border,rgba(255,255,255,.15));border-radius:var(--qp-field-radius,8px);background:var(--qp-surface,rgba(255,255,255,.04));display:flex;align-items:center;padding:0 12px;font-size:13px;color:var(--qp-muted,rgba(255,255,255,.5))}
-      .quickpay-mock-pay{height:44px;border:0;border-radius:var(--qp-field-radius,8px);background:var(--qp-button,#611aa8);color:var(--qp-button-text,#fff);font:inherit;font-weight:700;font-size:14px}
-
-      @keyframes quickpay-spin{to{transform:rotate(360deg)}}
-      @media (max-width:640px){
-        .quickpay-overlay[data-mobile="sheet"]{align-items:flex-end;padding:0}
-        .quickpay-overlay[data-mobile="sheet"] .quickpay-modal{max-width:none;max-height:92vh;max-height:92dvh;border-radius:var(--qp-radius,16px) var(--qp-radius,16px) 0 0;border-bottom:0}
-        .quickpay-mock-row{grid-template-columns:1fr}
-      }
-      @media (prefers-reduced-motion:reduce){
-        .quickpay-spinner{animation-duration:2s}
-        .quickpay-overlay,.quickpay-modal,.quickpay-checkout-button{transition:none}
-      }
-    `;
-    document.head.appendChild(style);
+  function applyTestLook(element, theme) {
+    if (TEST.variant) element.setAttribute("data-qp-variant", TEST.variant);
+    if (TEST.shape) {
+      const own = theme && theme.appearance.buttonRadius !== null ? Math.min(theme.appearance.buttonRadius, 28) : 12;
+      element.style.setProperty("--qp-button-radius", `${buttonRadiusFor(TEST.shape, own)}px`);
+    }
   }
+
+  const BUTTON_CSS = `
+    :host{all:initial;display:inline-block;vertical-align:middle;max-width:100%}
+    :host([hidden]){display:none}
+    .wrap{display:inline-flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:100%;font-family:var(--qp-font,${SYSTEM_FONT});-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+    .button{
+      box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      min-height:44px;max-width:100%;margin:0;padding:11px 20px;
+      border:1px solid transparent;border-radius:var(--qp-button-radius,12px);
+      background:var(--qp-button,#611aa8);color:var(--qp-button-text,#fff);
+      font:600 15px/1.25 var(--qp-font,${SYSTEM_FONT});letter-spacing:-.011em;text-align:center;text-decoration:none;
+      cursor:pointer;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;user-select:none;
+      transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .12s ease;
+    }
+    .button:enabled:hover{background:var(--qp-hover,#7a2bcc)}
+    .button:enabled:active{transform:scale(.98)}
+    .button:focus-visible{outline:2px solid var(--qp-accent,#b66dff);outline-offset:2px}
+    .wrap[data-qp-variant="outline"] .button:enabled{background:transparent;color:var(--qp-button,#611aa8);border-color:currentColor}
+    .wrap[data-qp-variant="outline"] .button:enabled:hover{background:color-mix(in srgb,var(--qp-button,#611aa8) 8%,transparent)}
+    .wrap[data-qp-variant="soft"] .button:enabled{background:color-mix(in srgb,var(--qp-button,#611aa8) 12%,transparent);color:var(--qp-button,#611aa8)}
+    .wrap[data-qp-variant="soft"] .button:enabled:hover{background:color-mix(in srgb,var(--qp-button,#611aa8) 18%,transparent)}
+    .wrap[data-tone="dark"][data-qp-variant="outline"] .button:enabled,
+    .wrap[data-tone="dark"][data-qp-variant="soft"] .button:enabled{color:color-mix(in srgb,var(--qp-button,#611aa8) 45%,#fff)}
+    .wrap[data-tone="dark"][data-qp-variant="soft"] .button:enabled{background:color-mix(in srgb,var(--qp-button,#611aa8) 30%,transparent)}
+    .button:disabled{cursor:not-allowed;background:#e8e8ed;color:#8e8e93}
+    .wrap[data-tone="dark"] .button:disabled{background:rgba(255,255,255,.08);color:rgba(255,255,255,.42)}
+    .note{max-width:34ch;font:400 12px/1.4 var(--qp-font,${SYSTEM_FONT});color:#6e6e73}
+    .wrap[data-tone="dark"] .note{color:rgba(255,255,255,.56)}
+    .skeleton{display:block;width:200px;max-width:100%;height:44px;border-radius:var(--qp-button-radius,12px);
+      background:linear-gradient(90deg,rgba(0,0,0,.05),rgba(0,0,0,.1),rgba(0,0,0,.05));background-size:200% 100%;animation:qp-shimmer 1.4s ease-in-out infinite}
+    .wrap[data-tone="dark"] .skeleton{background-image:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.11),rgba(255,255,255,.05))}
+    @keyframes qp-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+    @media (prefers-reduced-motion:reduce){.button{transition:none}.button:enabled:active{transform:none}.skeleton{animation:none}}
+    @media (forced-colors:active){.button{border-color:ButtonText}}
+  `;
+
+  const DIALOG_CSS = `
+    :host{all:initial}
+    .overlay{
+      position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;
+      font-family:var(--qp-font,${SYSTEM_FONT});color:var(--qp-text,#fff);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+      visibility:hidden;pointer-events:none;transition:visibility 0s linear .24s;
+    }
+    .overlay *,.overlay *::before,.overlay *::after{box-sizing:border-box}
+    .overlay.open{visibility:visible;pointer-events:auto;transition-delay:0s}
+    .scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px) saturate(120%);backdrop-filter:blur(8px) saturate(120%);opacity:0;transition:opacity .2s ease}
+    .overlay.open .scrim{opacity:1}
+    .sentinel{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}
+    .modal{
+      position:relative;display:flex;flex-direction:column;width:100%;max-width:var(--qp-width,34rem);
+      max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow:hidden;outline:none;
+      border:var(--qp-border-width,1px) solid var(--qp-border,rgba(255,255,255,.1));border-radius:var(--qp-radius,16px);
+      background:var(--qp-bg,#0d0a12);box-shadow:var(--qp-shadow,0 24px 64px rgba(0,0,0,.45));
+      opacity:0;transform:translateY(10px) scale(.98);transition:opacity .2s ease,transform .26s cubic-bezier(.2,.8,.2,1);
+    }
+    .overlay.open .modal{opacity:1;transform:none}
+    .head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:10px 12px 10px var(--qp-pad,16px);border-bottom:1px solid var(--qp-border,rgba(255,255,255,.1))}
+    .head[data-align="center"]{position:relative;justify-content:center;padding:12px 56px;text-align:center}
+    .head[data-align="center"] .close{position:absolute;right:12px;top:12px}
+    .identity{display:flex;align-items:center;gap:10px;min-width:0}
+    .head[data-align="center"] .identity{flex-direction:column;gap:6px}
+    .logo{display:block;max-height:28px;max-width:120px;object-fit:contain}
+    .names{display:flex;flex-direction:column;min-width:0}
+    .shop{font-size:15px;font-weight:600;line-height:1.25;letter-spacing:-.011em;color:var(--qp-text,#fff);overflow-wrap:anywhere}
+    .tagline{margin-top:2px;font-size:12px;line-height:1.4;color:var(--qp-muted,rgba(255,255,255,.6))}
+    .brand{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;letter-spacing:-.005em;color:var(--qp-muted,rgba(255,255,255,.6))}
+    .brand svg{width:14px;height:14px}
+    .close{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin:0;padding:0;border:0;border-radius:999px;
+      background:color-mix(in srgb,var(--qp-text,#fff) 8%,transparent);color:var(--qp-muted,rgba(255,255,255,.7));cursor:pointer;-webkit-appearance:none;appearance:none;
+      transition:background-color .16s ease,color .16s ease}
+    .close:hover{background:color-mix(in srgb,var(--qp-text,#fff) 14%,transparent);color:var(--qp-text,#fff)}
+    .close:focus-visible,.retry:focus-visible,.legal a:focus-visible{outline:2px solid var(--qp-accent,#b66dff);outline-offset:2px}
+    .close svg{width:14px;height:14px}
+    .summary{flex:0 0 auto;display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:var(--qp-pad,16px) var(--qp-pad,16px) 0;padding:12px 14px;
+      border:min(var(--qp-border-width,1px),1px) solid var(--qp-border,rgba(255,255,255,.1));border-radius:max(calc(var(--qp-radius,16px) - 6px),4px);
+      background:var(--qp-surface,rgba(255,255,255,.04));font-size:15px;line-height:1.3}
+    .summary[data-position="bottom"]{margin:0 var(--qp-pad,16px) var(--qp-pad,16px)}
+    .summary-name{min-width:0;font-weight:500;color:var(--qp-text,#fff);overflow-wrap:anywhere}
+    .summary-price{flex:0 0 auto;font-weight:600;color:var(--qp-text,#fff);font-variant-numeric:tabular-nums}
+    .body{position:relative;flex:1 1 auto;min-height:0;margin:var(--qp-pad,16px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:max(calc(var(--qp-radius,16px) - 6px),0px)}
+    .state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:22rem;padding:24px;text-align:center;font-size:13px;line-height:1.45;color:var(--qp-muted,rgba(255,255,255,.6))}
+    .state[hidden]{display:none}
+    .state[data-kind="test"],.state[data-kind="preview"]{display:block;min-height:0;padding:0;text-align:left}
+    .state-title{font-size:15px;font-weight:600;color:var(--qp-text,#fff)}
+    .state-text{max-width:32ch}
+    .spinner{width:22px;height:22px;border-radius:50%;border:2px solid color-mix(in srgb,var(--qp-text,#fff) 14%,transparent);border-top-color:var(--qp-accent,#b66dff);animation:qp-spin .8s linear infinite}
+    .retry{margin-top:6px;min-height:36px;padding:0 16px;border:1px solid var(--qp-border,rgba(255,255,255,.14));border-radius:min(var(--qp-button-radius,10px),10px);background:transparent;
+      color:var(--qp-text,#fff);font:600 13px/1 var(--qp-font,${SYSTEM_FONT});cursor:pointer;-webkit-appearance:none;appearance:none}
+    .retry:hover{background:color-mix(in srgb,var(--qp-text,#fff) 6%,transparent)}
+    .test{margin:0 0 12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--qp-warning,#f5b041) 45%,transparent);border-radius:max(calc(var(--qp-radius,16px) - 6px),4px);
+      background:color-mix(in srgb,var(--qp-warning,#f5b041) 10%,transparent);font-size:12px;line-height:1.5;color:var(--qp-text,#fff)}
+    .test-tag{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:4px;background:var(--qp-warning,#f5b041);color:var(--qp-bg,#0d0a12);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
+    .mock{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--qp-border,rgba(255,255,255,.1));border-radius:max(calc(var(--qp-radius,16px) - 6px),4px);background:var(--qp-surface,rgba(255,255,255,.04))}
+    .mock-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--qp-muted,rgba(255,255,255,.55))}
+    .mock-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .mock-field{display:flex;align-items:center;height:44px;padding:0 12px;border:1px solid var(--qp-border,rgba(255,255,255,.14));border-radius:var(--qp-field-radius,8px);background:var(--qp-bg,#0d0a12);font-size:14px;color:var(--qp-muted,rgba(255,255,255,.5))}
+    .mock-pay{display:flex;align-items:center;justify-content:center;height:44px;margin-top:4px;border:0;border-radius:var(--qp-field-radius,8px);background:var(--qp-button,#611aa8);color:var(--qp-button-text,#fff);font:600 15px/1 var(--qp-font,${SYSTEM_FONT});opacity:.9}
+    .foot{flex:0 0 auto;display:flex;flex-direction:column;gap:6px;padding:0 var(--qp-pad,16px) var(--qp-pad,16px)}
+    .foot:empty{display:none}
+    .footer{margin:0;font-size:12px;line-height:1.5;color:var(--qp-muted,rgba(255,255,255,.6))}
+    .legal{margin:0;font-size:11px;line-height:1.5;color:var(--qp-muted,rgba(255,255,255,.5))}
+    .legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+    .legal a:hover{color:var(--qp-text,#fff)}
+    @keyframes qp-spin{to{transform:rotate(360deg)}}
+    @media (max-width:640px){
+      .overlay{padding:12px}
+      .overlay[data-mobile="sheet"]{align-items:flex-end;padding:0}
+      .overlay[data-mobile="sheet"] .modal{max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);border-bottom:0;
+        border-radius:var(--qp-radius,16px) var(--qp-radius,16px) 0 0;padding-bottom:env(safe-area-inset-bottom);transform:translateY(100%)}
+      .overlay[data-mobile="sheet"].open .modal{transform:none}
+      .overlay[data-mobile="sheet"] .modal::before{content:"";flex:0 0 auto;width:36px;height:5px;margin:8px auto 0;border-radius:3px;background:color-mix(in srgb,var(--qp-text,#fff) 22%,transparent)}
+      .overlay[data-mobile="sheet"] .head{min-height:48px}
+      .mock-row{grid-template-columns:1fr}
+    }
+    @media (prefers-reduced-motion:reduce){
+      .overlay,.scrim,.modal,.close{transition:none}
+      .modal,.overlay[data-mobile="sheet"] .modal{transform:none}
+      .spinner{animation-duration:2.4s}
+    }
+  `;
 
   function loadStripeJs() {
     if (typeof window.Stripe === "function") return Promise.resolve();
@@ -296,6 +332,57 @@
     return node;
   }
 
+  const SVG = "http://www.w3.org/2000/svg";
+  const CLOSE_ICON = ["M6 6l12 12", "M18 6L6 18"];
+  const LOCK_ICON = ["M7 11V8a5 5 0 0 1 10 0v3", "M5.5 11h13v9.5h-13z"];
+
+  function icon(paths) {
+    const svg = document.createElementNS(SVG, "svg");
+    for (const [name, value] of [["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "2"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"], ["aria-hidden", "true"], ["focusable", "false"]]) {
+      svg.setAttribute(name, value);
+    }
+    for (const d of paths) {
+      const path = document.createElementNS(SVG, "path");
+      path.setAttribute("d", d);
+      svg.appendChild(path);
+    }
+    return svg;
+  }
+
+  function lightness(text) {
+    const alpha = (value) => (value === undefined ? 1 : value.endsWith("%") ? parseFloat(value) / 100 : parseFloat(value));
+    let match = text.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)\s*(?:[,/]\s*([\d.]+%?)\s*)?\)$/);
+    if (match) {
+      const linear = (value) => {
+        const c = Math.min(Math.max(Number(value) / 255, 0), 1);
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      const y = 0.2126 * linear(match[1]) + 0.7152 * linear(match[2]) + 0.0722 * linear(match[3]);
+      return { l: y > 0.008856 ? (116 * Math.cbrt(y) - 16) / 100 : (903.3 * y) / 100, a: alpha(match[4]) };
+    }
+    match = text.match(/^(oklch|oklab|lab|lch)\(\s*([\d.]+)(%?)[^/)]*(?:\/\s*([\d.]+%?)\s*)?\)$/);
+    if (match) {
+      let l = Number(match[2]);
+      if (match[3] === "%" || match[1] === "lab" || match[1] === "lch") l /= 100;
+      return { l, a: alpha(match[4]) };
+    }
+    return null;
+  }
+
+  function surfaceTone(node) {
+    try {
+      let current = node;
+      while (current && current.nodeType === 1) {
+        const color = lightness(String(window.getComputedStyle(current).backgroundColor || "").trim().toLowerCase());
+        if (color && color.a >= 0.5) return color.l < 0.5 ? "dark" : "light";
+        current = current.parentElement;
+      }
+    } catch {
+      return "light";
+    }
+    return "light";
+  }
+
   const ZERO_DECIMAL = new Set(["JPY"]);
 
   function plainAmount(price, currency) {
@@ -308,81 +395,6 @@
     } catch {
       return `${plainAmount(price, currency)} ${currency}`;
     }
-  }
-
-  function renderHeader(head, theme) {
-    head.replaceChildren();
-    const branding = theme ? theme.branding : null;
-    head.setAttribute("data-align", theme ? theme.layout.headerAlign : "left");
-    if (branding && (branding.logoUrl || branding.shopName)) {
-      const identity = element("div", "quickpay-identity");
-      if (branding.logoUrl) {
-        const logo = element("img", "quickpay-logo");
-        logo.alt = branding.shopName || labels.logo;
-        logo.referrerPolicy = "no-referrer";
-        logo.src = branding.logoUrl;
-        identity.appendChild(logo);
-      }
-      const names = element("span", "quickpay-names");
-      if (branding.shopName) names.appendChild(element("span", "quickpay-shop", branding.shopName));
-      if (branding.tagline) names.appendChild(element("span", "quickpay-tagline", branding.tagline));
-      if (names.childNodes.length) identity.appendChild(names);
-      head.appendChild(identity);
-    } else {
-      const brand = element("span", "quickpay-brand", "QUICK");
-      brand.appendChild(element("b", "", "PAY"));
-      head.appendChild(brand);
-    }
-    const close = element("button", "quickpay-close", "×");
-    close.type = "button";
-    close.setAttribute("aria-label", labels.close);
-    close.addEventListener("click", closeCheckout);
-    head.appendChild(close);
-  }
-
-  function buildOverlay(theme, product) {
-    let overlay = document.querySelector(".quickpay-overlay");
-    if (!overlay) {
-      overlay = element("div", "quickpay-overlay");
-      const modal = element("div", "quickpay-modal");
-      modal.setAttribute("role", "dialog");
-      modal.setAttribute("aria-modal", "true");
-      modal.setAttribute("aria-label", "Checkout");
-      const head = element("div", "quickpay-head");
-      const body = element("div", "quickpay-body");
-      body.appendChild(element("div", "quickpay-loading")).appendChild(element("span", "quickpay-spinner"));
-      body.appendChild(element("div", "quickpay-frame"));
-      modal.append(head, body);
-      overlay.appendChild(modal);
-      overlay.addEventListener("click", (event) => {
-        if (event.target === overlay && !PREVIEW) closeCheckout();
-      });
-      document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && checkoutOpen) closeCheckout();
-      });
-      document.body.appendChild(overlay);
-    }
-    applyTheme(overlay, theme);
-    overlay.setAttribute("data-mobile", theme ? theme.layout.mobile : "sheet");
-    const modal = overlay.querySelector(".quickpay-modal");
-    renderHeader(overlay.querySelector(".quickpay-head"), theme);
-    for (const old of modal.querySelectorAll(".quickpay-summary,.quickpay-footer")) old.remove();
-    const position = theme ? theme.layout.summary : "hidden";
-    if (product && position !== "hidden") {
-      const summary = element("div", "quickpay-summary");
-      summary.setAttribute("data-position", position);
-      summary.append(element("span", "quickpay-summary-name", product.name), element("span", "quickpay-summary-price", formatPrice(product.price, product.currency)));
-      const body = modal.querySelector(".quickpay-body");
-      if (position === "top") modal.insertBefore(summary, body);
-      else body.after(summary);
-    }
-    if (theme && theme.branding.footer) {
-      const footer = element("p", "quickpay-footer", theme.branding.footer);
-      const legal = modal.querySelector(".quickpay-legal");
-      if (legal) modal.insertBefore(footer, legal);
-      else modal.appendChild(footer);
-    }
-    return overlay;
   }
 
   function safeLink(value, { httpsOnly = false } = {}) {
@@ -399,6 +411,252 @@
     return null;
   }
 
+  function shell(host, css, className) {
+    const root = host.shadowRoot || host.attachShadow({ mode: "open" });
+    const content = element("div", className);
+    root.replaceChildren(element("style", "", css), content);
+    return content;
+  }
+
+  function buttonShell(host) {
+    const wrap = shell(host, BUTTON_CSS, "wrap");
+    wrap.setAttribute("data-tone", surfaceTone(host));
+    return wrap;
+  }
+
+  function renderSkeleton(host) {
+    const wrap = buttonShell(host);
+    const bone = element("span", "skeleton");
+    bone.setAttribute("aria-hidden", "true");
+    wrap.appendChild(bone);
+    host.setAttribute("aria-busy", "true");
+  }
+
+  function clearButton(host) {
+    if (host.shadowRoot) host.shadowRoot.replaceChildren();
+    host.removeAttribute("aria-busy");
+  }
+
+  function renderButton(host, data, theme, onClick) {
+    const wrap = buttonShell(host);
+    host.removeAttribute("aria-busy");
+    applyTheme(wrap, theme);
+    applyTestLook(wrap, theme);
+
+    const button = element("button", "button");
+    button.type = "button";
+    button.setAttribute("part", "button");
+    const price = plainAmount(data.button.price, data.button.currency);
+    button.textContent = host.getAttribute("label") || fillLabel(labels.buy, { name: data.button.name, price, currency: data.button.currency });
+    wrap.appendChild(button);
+
+    if (!data.button.sellable) {
+      button.disabled = true;
+      const note = element("span", "note", labels.cannotPay);
+      note.id = "quickpay-note";
+      note.setAttribute("part", "note");
+      button.setAttribute("aria-describedby", "quickpay-note");
+      wrap.appendChild(note);
+    } else {
+      button.setAttribute("aria-haspopup", "dialog");
+      button.setAttribute("aria-expanded", "false");
+      button.addEventListener("click", () => onClick(button));
+    }
+    return button;
+  }
+
+  function lockScroll() {
+    if (scrollLock) return;
+    const body = document.body;
+    scrollLock = { overflow: body.style.overflow, paddingRight: body.style.paddingRight };
+    try {
+      const gap = window.innerWidth - document.documentElement.clientWidth;
+      if (gap > 0) body.style.paddingRight = `${(parseFloat(window.getComputedStyle(body).paddingRight) || 0) + gap}px`;
+    } catch {
+      scrollLock.paddingRight = body.style.paddingRight;
+    }
+    body.style.overflow = "hidden";
+  }
+
+  function unlockScroll() {
+    if (!scrollLock) return;
+    document.body.style.overflow = scrollLock.overflow;
+    document.body.style.paddingRight = scrollLock.paddingRight;
+    scrollLock = null;
+  }
+
+  function sentinel(toFirst) {
+    const node = element("span", "sentinel");
+    node.tabIndex = 0;
+    node.setAttribute("aria-hidden", "true");
+    node.addEventListener("focus", () => {
+      const list = focusables();
+      const target = toFirst ? list[0] : list[list.length - 1];
+      (target || dialog.modal).focus();
+    });
+    return node;
+  }
+
+  function focusables() {
+    if (!dialog) return [];
+    return Array.from(dialog.modal.querySelectorAll("button, a")).filter((node) => !node.disabled);
+  }
+
+  function onKeydown(event) {
+    if (event.key === "Escape" && checkoutOpen) closeCheckout();
+  }
+
+  function ensureDialog() {
+    if (dialog && dialog.host.isConnected) return dialog;
+    const host = document.createElement("quickpay-checkout");
+    for (const [name, value] of [["display", "block"], ["position", "fixed"], ["top", "0"], ["left", "0"], ["width", "0"], ["height", "0"], ["margin", "0"], ["padding", "0"], ["border", "0"], ["z-index", "2147483000"]]) {
+      host.style.setProperty(name, value, "important");
+    }
+    const overlay = shell(host, DIALOG_CSS, "overlay");
+    const scrim = element("div", "scrim");
+    const modal = element("div", "modal");
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.tabIndex = -1;
+    const head = element("div", "head");
+    const body = element("div", "body");
+    const state = element("div", "state");
+    const slot = element("slot");
+    slot.setAttribute("name", "frame");
+    body.append(state, slot);
+    const foot = element("div", "foot");
+    modal.append(head, body, foot);
+    overlay.append(scrim, sentinel(false), modal, sentinel(true));
+
+    const frame = document.createElement("div");
+    frame.setAttribute("slot", "frame");
+    for (const [name, value] of [["display", "block"], ["width", "100%"], ["margin", "0"], ["padding", "0"], ["border", "0"]]) frame.style.setProperty(name, value, "important");
+    host.appendChild(frame);
+
+    scrim.addEventListener("click", () => {
+      if (!PREVIEW) closeCheckout();
+    });
+    document.addEventListener("keydown", onKeydown);
+    document.body.appendChild(host);
+    dialog = { host, overlay, modal, head, body, state, frame, foot, opener: null };
+    return dialog;
+  }
+
+  function renderHeader(head, theme) {
+    head.replaceChildren();
+    const branding = theme ? theme.branding : null;
+    head.setAttribute("data-align", theme ? theme.layout.headerAlign : "left");
+    if (branding && (branding.logoUrl || branding.shopName)) {
+      const identity = element("div", "identity");
+      if (branding.logoUrl) {
+        const logo = element("img", "logo");
+        logo.alt = branding.shopName || labels.logo;
+        logo.referrerPolicy = "no-referrer";
+        logo.src = branding.logoUrl;
+        identity.appendChild(logo);
+      }
+      const names = element("span", "names");
+      if (branding.shopName) names.appendChild(element("span", "shop", branding.shopName));
+      if (branding.tagline) names.appendChild(element("span", "tagline", branding.tagline));
+      if (names.childNodes.length) identity.appendChild(names);
+      head.appendChild(identity);
+    } else {
+      const brand = element("span", "brand");
+      brand.append(icon(LOCK_ICON), "quickpay");
+      head.appendChild(brand);
+    }
+    const close = element("button", "close");
+    close.type = "button";
+    close.setAttribute("aria-label", labels.close);
+    close.appendChild(icon(CLOSE_ICON));
+    close.addEventListener("click", closeCheckout);
+    head.appendChild(close);
+  }
+
+  function showDialog(theme, product, opener) {
+    const d = ensureDialog();
+    const reopening = checkoutOpen;
+    applyTheme(d.overlay, theme);
+    d.overlay.setAttribute("data-mobile", theme ? theme.layout.mobile : "sheet");
+    renderHeader(d.head, theme);
+    for (const old of d.modal.querySelectorAll(".summary")) old.remove();
+    const position = theme ? theme.layout.summary : "hidden";
+    if (product && position !== "hidden") {
+      const summary = element("div", "summary");
+      summary.setAttribute("data-position", position);
+      summary.append(element("span", "summary-name", product.name), element("span", "summary-price", formatPrice(product.price, product.currency)));
+      if (position === "top") d.modal.insertBefore(summary, d.body);
+      else d.body.after(summary);
+    }
+    const legal = d.foot.querySelector(".legal");
+    d.foot.replaceChildren();
+    if (theme && theme.branding.footer) d.foot.appendChild(element("p", "footer", theme.branding.footer));
+    if (legal) d.foot.appendChild(legal);
+    d.modal.setAttribute("aria-label", product ? product.name : "Checkout");
+
+    d.overlay.classList.add("open");
+    checkoutOpen = true;
+    if (!reopening) {
+      lockScroll();
+      d.opener = opener || null;
+      if (opener) {
+        opener.setAttribute("aria-expanded", "true");
+        const close = d.head.querySelector(".close");
+        if (close) close.focus({ preventScroll: true });
+      }
+    }
+    return d;
+  }
+
+  function setState(kind, detail = {}) {
+    if (!dialog) return;
+    const box = dialog.state;
+    box.replaceChildren();
+    box.removeAttribute("role");
+    if (!kind) {
+      box.setAttribute("hidden", "");
+      box.removeAttribute("data-kind");
+      return;
+    }
+    box.removeAttribute("hidden");
+    box.setAttribute("data-kind", kind);
+    if (kind === "loading") {
+      box.setAttribute("role", "status");
+      box.append(element("span", "spinner"), element("span", "state-text", labels.loading));
+    } else if (kind === "error") {
+      box.setAttribute("role", "alert");
+      box.append(element("span", "state-title", labels.errorTitle), element("span", "state-text", detail.message || labels.errorText));
+      if (detail.retry) {
+        const retry = element("button", "retry", labels.retry);
+        retry.type = "button";
+        retry.addEventListener("click", detail.retry);
+        box.appendChild(retry);
+      }
+    } else {
+      if (kind === "test") {
+        const note = element("p", "test");
+        note.setAttribute("role", "note");
+        note.append(
+          element("span", "test-tag", "Test mode"),
+          "Buyers see Stripe's secure payment form here. This test stopped before payment: no checkout session was created and nothing can be charged."
+        );
+        box.appendChild(note);
+      }
+      box.appendChild(mockForm(detail.product, kind === "preview" ? "Stripe payment form (preview)" : "Stripe payment form"));
+    }
+  }
+
+  function mockForm(product, title) {
+    const mock = element("div", "mock");
+    mock.setAttribute("aria-hidden", "true");
+    mock.append(element("span", "mock-label", title), element("div", "mock-field", "Email"), element("div", "mock-field", "Card number"));
+    const row = element("div", "mock-row");
+    row.append(element("div", "mock-field", "MM / YY"), element("div", "mock-field", "CVC"));
+    const pay = element("div", "mock-pay", product ? `Pay ${formatPrice(product.price, product.currency)}` : "Pay");
+    mock.append(row, pay);
+    return mock;
+  }
+
   function legalLink(href, label) {
     const link = document.createElement("a");
     link.href = href;
@@ -408,15 +666,15 @@
     return link;
   }
 
-  function showLegal(overlay, legal) {
-    const previous = overlay.querySelector(".quickpay-legal");
+  function showLegal(legal) {
+    if (!dialog) return;
+    const previous = dialog.foot.querySelector(".legal");
     if (previous) previous.remove();
     if (!legal || typeof legal !== "object") return;
     const terms = safeLink(legal.terms);
     const privacy = safeLink(legal.privacy);
     if (!terms || !privacy) return;
-    const notice = document.createElement("p");
-    notice.className = "quickpay-legal";
+    const notice = element("p", "legal");
     notice.append(
       `${labels.noticeBefore} `,
       legalLink(terms, labels.noticeTerms),
@@ -424,26 +682,25 @@
       legalLink(privacy, labels.noticePrivacy),
       "."
     );
-    overlay.querySelector(".quickpay-modal").appendChild(notice);
-  }
-
-  function showSpinner(overlay, visible) {
-    const spinner = overlay.querySelector(".quickpay-loading");
-    if (spinner) spinner.style.display = visible ? "flex" : "none";
+    dialog.foot.appendChild(notice);
   }
 
   function closeCheckout() {
-    const overlay = document.querySelector(".quickpay-overlay");
-    if (overlay) {
-      overlay.classList.remove("open");
-      showSpinner(overlay, true);
-      showLegal(overlay, null);
-      const frame = overlay.querySelector(".quickpay-frame");
-      if (frame) frame.replaceChildren();
-    }
+    attempt++;
+    const wasOpen = checkoutOpen;
     checkoutOpen = false;
-
-    document.body.style.overflow = previousBodyOverflow;
+    if (dialog) {
+      dialog.overlay.classList.remove("open");
+      showLegal(null);
+      dialog.frame.replaceChildren();
+      const opener = dialog.opener;
+      dialog.opener = null;
+      if (opener) {
+        opener.setAttribute("aria-expanded", "false");
+        if (opener.isConnected) opener.focus({ preventScroll: true });
+      }
+    }
+    if (wasOpen) unlockScroll();
 
     if (activeCheckout) {
       try {
@@ -454,16 +711,18 @@
     }
   }
 
-  async function openCheckout(websiteId, buttonId, product) {
-    if (checkoutOpen) return;
+  class CheckoutError extends Error {
+    constructor(message, status) {
+      super(message);
+      this.status = status;
+    }
+  }
 
-    const overlay = buildOverlay(themes.get(websiteId) || null, product);
-    overlay.classList.add("open");
-    checkoutOpen = true;
-    showSpinner(overlay, true);
-
-    previousBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+  async function startSession(websiteId, buttonId, product) {
+    const current = ++attempt;
+    const live = () => checkoutOpen && current === attempt;
+    setState("loading");
+    dialog.frame.replaceChildren();
 
     try {
       const response = await fetch(`${API}/api/checkout-session`, {
@@ -473,53 +732,61 @@
           website_id: websiteId,
           button_id: buttonId,
           return_url: window.location.href,
+          ...(SANDBOX ? { dry_run: true } : {}),
         }),
       });
 
       const data = await response.json();
-      if (data.error) throw new Error(data.message || "Checkout could not start");
+      if (!live()) return;
+      if (data.error) throw new CheckoutError(data.message || "Checkout could not start", response.status);
+      showLegal(data.legal);
+      if (SANDBOX) {
+        setState("test", { product });
+        return;
+      }
       if (!data.publishable_key) throw new Error("Publishable key is not configured");
-      showLegal(overlay, data.legal);
 
       await loadStripeJs();
+      if (!live()) return;
 
       const stripe = window.Stripe(data.publishable_key, { stripeAccount: data.stripe_account });
-      activeCheckout = await stripe.initEmbeddedCheckout({ clientSecret: data.client_secret });
-      activeCheckout.mount(overlay.querySelector(".quickpay-frame"));
-      showSpinner(overlay, false);
+      const checkout = await stripe.initEmbeddedCheckout({ clientSecret: data.client_secret });
+      if (!live()) {
+        checkout.destroy();
+        return;
+      }
+      activeCheckout = checkout;
+      activeCheckout.mount(dialog.frame);
+      setState(null);
     } catch (error) {
       warn("could not open checkout:", error.message);
-      closeCheckout();
+      if (!live()) return;
+      const message = error instanceof CheckoutError && error.status === 409 ? labels.cannotPay : labels.errorText;
+      setState("error", { message, retry: () => startSession(websiteId, buttonId, product) });
     }
   }
 
-  function renderButton(element, data, theme, onClick) {
-    const button = document.createElement("button");
-    button.className = "quickpay-checkout-button";
-    button.type = "button";
-    applyTheme(button, theme);
-
-    const price = plainAmount(data.button.price, data.button.currency);
-    button.textContent = element.getAttribute("label") || fillLabel(labels.buy, { name: data.button.name, price, currency: data.button.currency });
-
-    if (!data.button.sellable) {
-      button.disabled = true;
-      button.title = labels.cannotPay;
-    } else {
-      button.addEventListener("click", onClick);
-    }
-
-    element.replaceChildren(button);
+  function openCheckout(websiteId, buttonId, product, opener) {
+    if (checkoutOpen) return;
+    showDialog(themes.get(websiteId) || null, product, opener);
+    return startSession(websiteId, buttonId, product);
   }
 
-  async function hydrateButton(element) {
-    const websiteId = element.getAttribute("website-id");
-    const buttonId = element.getAttribute("checkout-button-id");
+  async function hydrateButton(host) {
+    const websiteId = host.getAttribute("website-id");
+    const buttonId = host.getAttribute("checkout-button-id");
 
     if (!websiteId || !buttonId) {
       warn("a button is missing website-id or checkout-button-id");
       return;
     }
+
+    try {
+      renderSkeleton(host);
+    } catch (error) {
+      warn("could not draw the button:", error.message);
+    }
+    if (TEST.state === "loading") return;
 
     try {
       const response = await fetch(
@@ -529,6 +796,7 @@
 
       if (data.error) {
         warn(`button ${buttonId}: ${data.message}`);
+        clearButton(host);
         return;
       }
 
@@ -536,9 +804,12 @@
       const theme = cleanTheme(data.theme);
       themes.set(websiteId, theme);
       const product = { name: String(data.button.name), price: Number(data.button.price), currency: String(data.button.currency) };
-      renderButton(element, data, theme, () => openCheckout(websiteId, buttonId, product));
+      const sellable = TEST.state === "unavailable" ? false : Boolean(data.button.sellable);
+      renderButton(host, { button: { ...data.button, sellable } }, theme, (button) => openCheckout(websiteId, buttonId, product, button));
+      if (TEST.open && sellable) openCheckout(websiteId, buttonId, product, null);
     } catch (error) {
       warn(`button ${buttonId} failed to load:`, error.message);
+      clearButton(host);
     }
   }
 
@@ -552,32 +823,18 @@
       currency: typeof sample.currency === "string" && /^[A-Z]{3}$/.test(sample.currency) ? sample.currency : "EUR",
     };
     const host = document.querySelector("quickpay-checkout-button") || document.body.appendChild(document.createElement("quickpay-checkout-button"));
-    renderButton(host, { button: { ...product, sellable: true } }, theme, () => showPreviewCheckout(theme, product));
-    if (message.open !== false) showPreviewCheckout(theme, product);
+    renderButton(host, { button: { ...product, sellable: true } }, theme, (button) => showPreviewCheckout(theme, product, button));
+    if (message.open !== false) showPreviewCheckout(theme, product, null);
     else closeCheckout();
   }
 
-  function showPreviewCheckout(theme, product) {
-    const overlay = buildOverlay(theme, product);
-    overlay.classList.add("open");
-    checkoutOpen = true;
-    showSpinner(overlay, false);
-    showLegal(overlay, { terms: `${window.location.origin}/terms`, privacy: `${window.location.origin}/privacy` });
-    const frame = overlay.querySelector(".quickpay-frame");
-    const mock = element("div", "quickpay-mock");
-    mock.append(element("span", "quickpay-mock-label", "Stripe payment form (preview)"), element("div", "quickpay-mock-field", "Email"), element("div", "quickpay-mock-field", "Card number"));
-    const row = element("div", "quickpay-mock-row");
-    row.append(element("div", "quickpay-mock-field", "MM / YY"), element("div", "quickpay-mock-field", "CVC"));
-    const pay = element("button", "quickpay-mock-pay", `Pay ${formatPrice(product.price, product.currency)}`);
-    pay.type = "button";
-    pay.tabIndex = -1;
-    mock.append(row, pay);
-    frame.replaceChildren(mock);
+  function showPreviewCheckout(theme, product, opener) {
+    showDialog(theme, product, opener);
+    showLegal({ terms: `${window.location.origin}/terms`, privacy: `${window.location.origin}/privacy` });
+    setState("preview", { product });
   }
 
   function init() {
-    injectStyles();
-
     if (PREVIEW) {
       window.addEventListener("message", (event) => {
         if (event.origin !== window.location.origin || event.source !== window.parent) return;

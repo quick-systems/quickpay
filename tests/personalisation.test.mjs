@@ -282,7 +282,9 @@ test("the widget applies only validated theme values and renders texts as text",
   assert.match(source, /style\.setProperty/);
   for (const cssDefault of ["var(--qp-button,#611aa8)", "var(--qp-bg,#0d0a12)", "var(--qp-hover,#7a2bcc)", "var(--qp-radius,16px)"]) assert.ok(source.includes(cssDefault), cssDefault);
   const preview = await readFile(new URL("../src/app/popup-preview/route.js", import.meta.url), "utf8");
-  assert.match(preview, /data-quickpay-preview/);
+  assert.match(preview, /mode: "preview"/);
+  const sandbox = await loadModule("src/lib/embed-sandbox.js", {}, { URLSearchParams, JSON, String });
+  assert.match(sandbox.sandboxPage({ title: "x", options: {}, mode: "preview" }), /<script src="\/quickpay\.v1\.js" data-quickpay-preview><\/script>/);
   const editor = await readFile(new URL("../src/components/personalise/PopupThemeEditor.js", import.meta.url), "utf8");
   assert.match(editor, /src="\/popup-preview"/);
   assert.match(editor, /<ColorPicker/);

@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import vm from "node:vm";
-
+import { flush, json, runEmbed } from "./fake-dom.mjs";
 import { checkoutThemeModule, loadModule } from "./helpers.mjs";
 
 async function legalFlag() {
@@ -77,152 +76,22 @@ test("the bot checkout and embed session routes take legal links from the shared
   }
 });
 
-class FakeElement {
-  constructor(tag) {
-    this.tagName = tag;
-    this.children = [];
-    this.listeners = {};
-    this.className = "";
-    this.textContent = "";
-    this.parent = null;
-    this.innerHTMLWrites = 0;
-    this.attributes = {};
-    const props = {};
-    this.style = {
-      setProperty: (name, value) => {
-        props[name] = value;
-      },
-      removeProperty: (name) => {
-        delete props[name];
-      },
-      getPropertyValue: (name) => props[name] ?? "",
-    };
-    const classes = new Set();
-    this.classList = { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name) };
-  }
-  append(...nodes) {
-    for (const node of nodes) {
-      if (node instanceof FakeElement) node.parent = this;
-      this.children.push(node);
-    }
-  }
-  appendChild(node) {
-    this.append(node);
-    return node;
-  }
-  remove() {
-    if (this.parent) this.parent.children = this.parent.children.filter((child) => child !== this);
-    this.parent = null;
-  }
-  replaceChildren(...nodes) {
-    this.children = [];
-    this.append(...nodes);
-  }
-  addEventListener(type, fn) {
-    this.listeners[type] = fn;
-  }
-  setAttribute(name, value) {
-    this.attributes[name] = String(value);
-  }
-  getAttribute(name) {
-    return this.attributes[name] ?? null;
-  }
-  removeAttribute(name) {
-    delete this.attributes[name];
-  }
-  hasAttribute(name) {
-    return name in this.attributes;
-  }
-  get childNodes() {
-    return this.children;
-  }
-  insertBefore(node, reference) {
-    if (node instanceof FakeElement) node.parent = this;
-    const index = this.children.indexOf(reference);
-    if (index === -1) this.children.push(node);
-    else this.children.splice(index, 0, node);
-    return node;
-  }
-  after(node) {
-    if (!this.parent) return;
-    node.parent = this.parent;
-    this.parent.children.splice(this.parent.children.indexOf(this) + 1, 0, node);
-  }
-  querySelectorAll(selector) {
-    const names = selector.split(",").map((part) => part.trim().replace(/^\./, ""));
-    const out = [];
-    const walk = (node) => {
-      for (const child of node.children) {
-        if (!(child instanceof FakeElement)) continue;
-        if (names.some((name) => child.className.split(" ").includes(name))) out.push(child);
-        walk(child);
-      }
-    };
-    walk(this);
-    return out;
-  }
-  set innerHTML(html) {
-    this.innerHTMLWrites += 1;
-    this.children = [];
-    let modal = null;
-    for (const [, name] of html.matchAll(/class="([^"]+)"/g)) {
-      const element = new FakeElement("div");
-      element.className = name;
-      if (name === "quickpay-modal") {
-        modal = element;
-        this.append(element);
-      } else (modal ?? this).append(element);
-    }
-  }
-  querySelector(selector) {
-    const name = selector.replace(/^\./, "");
-    for (const child of this.children) {
-      if (!(child instanceof FakeElement)) continue;
-      if (child.className.split(" ").includes(name)) return child;
-      const nested = child.querySelector(selector);
-      if (nested) return nested;
-    }
-    return null;
-  }
-}
-
-async function runEmbed(legal, theme = undefined) {
-  const body = new FakeElement("body");
-  const head = new FakeElement("head");
-  const element = new FakeElement("quickpay-checkout-button");
-  element.getAttribute = (name) => ({ "website-id": "web_1", "checkout-button-id": "btn_1" })[name] ?? null;
-  const document = {
-    currentScript: null,
-    readyState: "complete",
-    body,
-    head,
-    getElementById: () => null,
-    querySelector: (selector) => body.querySelector(selector),
-    querySelectorAll: () => [element],
-    createElement: (tag) => new FakeElement(tag),
-    addEventListener: () => {},
-  };
+async function openEmbed(legal, theme = undefined) {
   const mounted = [];
-  const window = {
-    location: { href: "https://shop.example/" },
-    history: { replaceState: () => {} },
-    Stripe: () => ({ initEmbeddedCheckout: async () => ({ mount: (target) => mounted.push(target), destroy: () => {} }) }),
-  };
-  const fetch = async (url) => {
-    if (String(url).includes("/api/checkout-button")) {
-      return Response.json({ error: false, button: { name: "VIP", price: 10, currency: "PLN", sellable: true }, ...(theme === undefined ? {} : { theme }) });
-    }
-    return Response.json({ error: false, client_secret: "cs", publishable_key: "pk", stripe_account: "acct_1", ...(legal === undefined ? {} : { legal }) });
-  };
-  const source = await readFile(new URL("../public/quickpay.v1.js", import.meta.url), "utf8");
-  const context = vm.createContext({ document, window, URL, Response, HTMLScriptElement: class {}, console: { log: () => {}, warn: () => {} }, fetch });
-  vm.runInContext(source, context);
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
-  const button = element.children[0];
-  await button.listeners.click();
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
-  const overlay = body.querySelector(".quickpay-overlay");
-  return { overlay, mounted, button };
+  const embed = await runEmbed({
+    stripe: () => ({ initEmbeddedCheckout: async () => ({ mount: (target) => mounted.push(target), destroy: () => {} }) }),
+    fetch: async (url) => {
+      if (url.includes("/api/checkout-button")) {
+        return json({ error: false, button: { name: "VIP", price: 10, currency: "PLN", sellable: true }, ...(theme === undefined ? {} : { theme }) });
+      }
+      return json({ error: false, client_secret: "cs", publishable_key: "pk", stripe_account: "acct_1", ...(legal === undefined ? {} : { legal }) });
+    },
+  });
+  const button = embed.button();
+  await button.click();
+  await flush();
+  const root = embed.dialogHost().shadowRoot;
+  return { ...embed, root, mounted, button };
 }
 
 test("the embed applies a published theme from validated values only and renders its texts as text", async () => {
@@ -232,53 +101,53 @@ test("the embed applies a published theme from validated values only and renders
     branding: { shopName: "<img src=x onerror=alert(1)>", tagline: "Fast delivery", footer: "Thanks!", logoUrl: "javascript:alert(1)" },
     layout: { headerAlign: "center", summary: "top", mobile: "sheet" },
   };
-  const { overlay, button } = await runEmbed(LEGAL, theme);
-  assert.equal(button.style.getPropertyValue("--qp-button"), "#ff4fa3");
-  assert.equal(button.style.getPropertyValue("--qp-text"), "");
-  assert.equal(button.style.getPropertyValue("--qp-font"), "");
-  assert.equal(button.style.getPropertyValue("--qp-button-radius"), "999px");
-  assert.equal(button.getAttribute("data-qp-variant"), "outline");
+  const { root, wrap } = await openEmbed(LEGAL, theme);
+  const look = wrap();
+  assert.equal(look.style.getPropertyValue("--qp-button"), "#ff4fa3");
+  assert.equal(look.style.getPropertyValue("--qp-text"), "");
+  assert.equal(look.style.getPropertyValue("--qp-font"), "");
+  assert.equal(look.style.getPropertyValue("--qp-button-radius"), "999px");
+  assert.equal(look.getAttribute("data-qp-variant"), "outline");
+  const overlay = root.querySelector(".overlay");
   assert.equal(overlay.style.getPropertyValue("--qp-bg"), "#fff4fa");
   assert.equal(overlay.style.getPropertyValue("--qp-width"), "30rem");
   assert.equal(overlay.getAttribute("data-mobile"), "sheet");
-  const head = overlay.querySelector(".quickpay-head");
-  assert.equal(head.getAttribute("data-align"), "center");
-  assert.equal(overlay.querySelector(".quickpay-shop").textContent, "<img src=x onerror=alert(1)>");
-  assert.equal(overlay.querySelector(".quickpay-logo"), null);
-  assert.equal(overlay.querySelector(".quickpay-summary-name").textContent, "VIP");
-  assert.match(overlay.querySelector(".quickpay-summary-price").textContent, /10/);
-  assert.equal(overlay.querySelector(".quickpay-footer").textContent, "Thanks!");
-  assert.ok(overlay.querySelector(".quickpay-legal"));
-  const plainRun = await runEmbed(LEGAL);
-  assert.equal(plainRun.button.style.getPropertyValue("--qp-button"), "");
-  assert.equal(plainRun.overlay.querySelector(".quickpay-summary"), null);
-  assert.equal(plainRun.overlay.querySelector(".quickpay-footer"), null);
-  assert.ok(plainRun.overlay.querySelector(".quickpay-brand"));
+  assert.equal(root.querySelector(".head").getAttribute("data-align"), "center");
+  assert.equal(root.querySelector(".shop").textContent, "<img src=x onerror=alert(1)>");
+  assert.equal(root.querySelector(".logo"), null);
+  assert.equal(root.querySelector(".summary-name").textContent, "VIP");
+  assert.match(root.querySelector(".summary-price").textContent, /10/);
+  assert.equal(root.querySelector(".footer").textContent, "Thanks!");
+  assert.ok(root.querySelector(".legal"));
+  const plainRun = await openEmbed(LEGAL);
+  assert.equal(plainRun.wrap().style.getPropertyValue("--qp-button"), "");
+  assert.equal(plainRun.root.querySelector(".summary"), null);
+  assert.equal(plainRun.root.querySelector(".footer"), null);
+  assert.ok(plainRun.root.querySelector(".brand"));
 });
 
 test("the embed shows the legal notice with safe links only when the session reports them", async () => {
-  const { overlay, mounted } = await runEmbed(LEGAL);
+  const { root, mounted } = await openEmbed(LEGAL);
   assert.equal(mounted.length, 1);
-  const notice = overlay.querySelector(".quickpay-legal");
+  const notice = root.querySelector(".legal");
   assert.ok(notice, "notice rendered");
   assert.equal(notice.tagName, "p");
-  assert.equal(notice.parent.className, "quickpay-modal");
-  assert.equal(notice.innerHTMLWrites, 0);
-  const links = notice.children.filter((child) => child instanceof FakeElement);
+  assert.equal(notice.parentNode.className, "foot");
+  const links = notice.children;
   assert.deepEqual(links.map((link) => [link.href, link.textContent, link.target, link.rel]), [
     [LEGAL.terms, "terms", "_blank", "noopener noreferrer"],
     [LEGAL.privacy, "privacy policy", "_blank", "noopener noreferrer"],
   ]);
-  assert.match(notice.children[0], /buying from the seller of this site/);
+  assert.match(notice.childNodes[0].textContent, /buying from the seller of this site/);
 
-  overlay.querySelector(".quickpay-close").listeners.click();
-  assert.equal(overlay.querySelector(".quickpay-legal"), null);
+  await root.querySelector(".close").click();
+  assert.equal(root.querySelector(".legal"), null);
 });
 
 test("the embed keeps its old behaviour when legal links are absent or unsafe", async () => {
   for (const legal of [undefined, null, {}, { terms: "javascript:alert(1)", privacy: LEGAL.privacy }, { terms: "http://evil.example/t", privacy: LEGAL.privacy }, { terms: LEGAL.terms }]) {
-    const { overlay, mounted } = await runEmbed(legal);
+    const { root, mounted } = await openEmbed(legal);
     assert.equal(mounted.length, 1, JSON.stringify(legal));
-    assert.equal(overlay.querySelector(".quickpay-legal"), null, JSON.stringify(legal));
+    assert.equal(root.querySelector(".legal"), null, JSON.stringify(legal));
   }
 });

@@ -71,3 +71,25 @@ export async function isAdmin() {
   const jar = await cookies();
   return verifyToken(jar.get(COOKIE)?.value);
 }
+
+const tokenMac = (body) => crypto.createHmac("sha256", secret()).update(`embed-test.${body}`).digest("base64url");
+
+export function signAdminToken(payload, ttlMs, now = Date.now()) {
+  const body = Buffer.from(JSON.stringify({ ...payload, exp: now + ttlMs })).toString("base64url");
+  return `${body}.${tokenMac(body)}`;
+}
+
+export function readAdminToken(token, now = Date.now()) {
+  if (!isAdminConfigured() || typeof token !== "string" || token.length > 1024) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  if (!safeEqual(parts[1], tokenMac(parts[0]))) return null;
+  let payload;
+  try {
+    payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+  if (!payload || typeof payload !== "object" || !Number.isFinite(payload.exp) || payload.exp < now) return null;
+  return payload;
+}

@@ -4,6 +4,8 @@ import AdminLogin from "@/components/admin/AdminLogin";
 import AdminPanel from "@/components/admin/AdminPanel";
 import { isAdmin, isAdminConfigured } from "@/lib/admin-auth";
 import { getAdminStats } from "@/lib/admin-stats";
+import { ownWebsites } from "@/lib/embed-test";
+import { getSession } from "@/lib/session";
 
 // Admin figures must always be live.
 export const dynamic = "force-dynamic";
@@ -13,11 +15,18 @@ export const metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
+async function embedTester() {
+  const session = await getSession();
+  const userId = session?.user?.id;
+  if (!userId) return { signedIn: false, websites: [] };
+  return { signedIn: true, websites: await ownWebsites(userId) };
+}
+
 export default async function AdminPage() {
   if (!isAdminConfigured()) notFound();
 
   if (!(await isAdmin())) return <AdminLogin />;
 
-  const stats = await getAdminStats();
-  return <AdminPanel stats={stats} />;
+  const [stats, tester] = await Promise.all([getAdminStats(), embedTester()]);
+  return <AdminPanel stats={stats} tester={tester} />;
 }
