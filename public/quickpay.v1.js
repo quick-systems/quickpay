@@ -82,6 +82,16 @@
     codeUsedUp: "That code has been used up",
     codeNotHere: "That code does not apply to this product",
     codeFailed: "Could not apply the code. Try again.",
+    tipChoose: "Choose an amount",
+    tipOther: "Other amount",
+    tipAmountHint: "From {min} to {max}",
+    tipName: "Your name",
+    tipNameHint: "Shown publicly. Leave it empty to stay anonymous.",
+    tipMessage: "Message",
+    tipMessageHint: "Optional. Shown publicly with your tip.",
+    tipAmountError: "Enter an amount from {min} to {max}.",
+    tipLinkError: "Links are not allowed in your name or message.",
+    tipContinue: "Continue to payment",
   };
   let labels = DEFAULT_LABELS;
 
@@ -95,7 +105,7 @@
   }
 
   function fillLabel(template, vars) {
-    return template.replace(/\{(name|price|currency|code)\}/g, (match, key) => (vars[key] === undefined ? match : String(vars[key])));
+    return template.replace(/\{(\w+)\}/g, (match, key) => (vars[key] === undefined ? match : String(vars[key])));
   }
 
   let checkoutOpen = false;
@@ -381,6 +391,35 @@
     .legal{margin:0;font-size:11px;line-height:1.5;color:var(--qp-muted,rgba(255,255,255,.5))}
     .legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
     .legal a:hover{color:var(--qp-text,#fff)}
+    .state[data-kind="tip"]{display:block;min-height:0;padding:0;text-align:left;font-size:14px;color:var(--qp-text,#fff)}
+    .tip{display:flex;flex-direction:column;gap:16px;margin:0}
+    .tip-label{display:block;margin:0 0 8px;font-size:13px;font-weight:600;color:var(--qp-text,#fff)}
+    .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr));gap:8px}
+    .chip{min-height:44px;margin:0;padding:0 12px;border:1px solid var(--qp-border,rgba(255,255,255,.14));border-radius:var(--qp-field-radius,8px);background:var(--qp-surface,rgba(255,255,255,.04));
+      color:var(--qp-text,#fff);font:600 15px/1 var(--qp-font,${SYSTEM_FONT});font-variant-numeric:tabular-nums;cursor:pointer;-webkit-appearance:none;appearance:none;transition:border-color .16s ease,background-color .16s ease,transform .12s ease}
+    .chip:hover{border-color:color-mix(in srgb,var(--qp-accent,#b66dff) 60%,transparent)}
+    .chip:active{transform:scale(.98)}
+    .chip[aria-checked="true"]{border-color:var(--qp-button,#611aa8);background:color-mix(in srgb,var(--qp-button,#611aa8) 24%,transparent)}
+    .field{display:flex;flex-direction:column;gap:6px;margin:0;font-size:13px;font-weight:600;color:var(--qp-text,#fff)}
+    .input{width:100%;min-height:44px;margin:0;padding:10px 12px;border:1px solid var(--qp-border,rgba(255,255,255,.14));border-radius:var(--qp-field-radius,8px);background:var(--qp-bg,#0d0a12);
+      color:var(--qp-text,#fff);font:400 15px/1.4 var(--qp-font,${SYSTEM_FONT});outline:none;-webkit-appearance:none;appearance:none;transition:border-color .16s ease,box-shadow .16s ease}
+    .input::placeholder{color:var(--qp-muted,rgba(255,255,255,.45))}
+    .input:focus{border-color:var(--qp-accent,#b66dff);box-shadow:0 0 0 3px color-mix(in srgb,var(--qp-accent,#b66dff) 22%,transparent)}
+    .input[aria-invalid="true"]{border-color:var(--qp-error,#ef4444)}
+    textarea.input{min-height:84px;resize:vertical}
+    .money{position:relative}
+    .money .input{padding-right:60px;font-variant-numeric:tabular-nums}
+    .cur{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600;color:var(--qp-muted,rgba(255,255,255,.6));pointer-events:none}
+    .hint{display:flex;justify-content:space-between;gap:12px;font-size:12px;font-weight:400;line-height:1.4;color:var(--qp-muted,rgba(255,255,255,.6))}
+    .count{flex:0 0 auto;font-variant-numeric:tabular-nums}
+    .tip-error{margin:0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--qp-error,#ef4444) 45%,transparent);border-radius:var(--qp-field-radius,8px);
+      background:color-mix(in srgb,var(--qp-error,#ef4444) 10%,transparent);font-size:13px;line-height:1.45;color:var(--qp-text,#fff)}
+    .tip-error[hidden]{display:none}
+    .pay{min-height:48px;margin:4px 0 0;border:0;border-radius:var(--qp-button-radius,12px);background:var(--qp-button,#611aa8);color:var(--qp-button-text,#fff);
+      font:600 15px/1 var(--qp-font,${SYSTEM_FONT});cursor:pointer;-webkit-appearance:none;appearance:none;transition:background-color .16s ease,transform .12s ease}
+    .pay:hover{background:var(--qp-hover,#7a2bcc)}
+    .pay:active{transform:scale(.98)}
+    .chip:focus-visible,.pay:focus-visible{outline:2px solid var(--qp-accent,#b66dff);outline-offset:2px}
     @keyframes qp-spin{to{transform:rotate(360deg)}}
     @media (max-width:640px){
       .overlay{padding:12px}
@@ -393,11 +432,133 @@
       .mock-row{grid-template-columns:1fr}
     }
     @media (prefers-reduced-motion:reduce){
-      .overlay,.scrim,.modal,.close{transition:none}
+      .overlay,.scrim,.modal,.close,.chip,.pay,.input{transition:none}
       .modal,.overlay[data-mobile="sheet"] .modal{transform:none}
       .spinner{animation-duration:2.4s}
     }
   `;
+
+  const GOAL_CSS = `
+    :host{all:initial;display:block;max-width:100%}
+    :host([hidden]){display:none}
+    .goal{box-sizing:border-box;display:flex;flex-direction:column;gap:10px;width:100%;padding:16px 18px;border:1px solid rgba(0,0,0,.08);border-radius:16px;background:#fff;color:#1d1d1f;
+      font-family:var(--qp-font,${SYSTEM_FONT});-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+    .goal[data-tone="dark"]{border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#f5f5f7}
+    .head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+    .title{min-width:0;margin:0;font-size:16px;font-weight:700;line-height:1.3;letter-spacing:-.011em;overflow-wrap:anywhere}
+    .pct{flex:0 0 auto;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--qp-goal,#611aa8)}
+    .goal[data-tone="dark"] .pct{color:color-mix(in srgb,var(--qp-goal,#b66dff) 65%,#fff)}
+    .track{height:10px;border-radius:999px;background:rgba(0,0,0,.07);overflow:hidden}
+    .goal[data-tone="dark"] .track{background:rgba(255,255,255,.1)}
+    .fill{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--qp-goal,#611aa8),color-mix(in srgb,var(--qp-goal,#611aa8) 50%,#d9bbff));transition:width 1s cubic-bezier(.2,.8,.2,1)}
+    .goal[data-reached] .fill{background:linear-gradient(90deg,#1a9d7a,#2dd4a7)}
+    .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:13px;line-height:1.4;color:#6e6e73}
+    .goal[data-tone="dark"] .foot{color:rgba(255,255,255,.6)}
+    .sums{font-weight:600;font-variant-numeric:tabular-nums;color:#1d1d1f}
+    .goal[data-tone="dark"] .sums{color:#f5f5f7}
+    .skeleton{display:block;height:92px;border-radius:16px;background:linear-gradient(90deg,rgba(0,0,0,.04),rgba(0,0,0,.08),rgba(0,0,0,.04));background-size:200% 100%;animation:qp-shimmer 1.4s ease-in-out infinite}
+    .skeleton[data-tone="dark"]{background-image:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04))}
+    @keyframes qp-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+    @media (prefers-reduced-motion:reduce){.fill{transition:none}.skeleton{animation:none}}
+  `;
+
+  const GOAL_REFRESH_MS = 60_000;
+  const GOAL_LANG = /^[a-z]{2}$/;
+
+  function goalLang(host) {
+    const own = String(host.getAttribute("lang") || "").toLowerCase();
+    if (GOAL_LANG.test(own)) return own;
+    const page = String(document.documentElement.getAttribute("lang") || "").slice(0, 2).toLowerCase();
+    return GOAL_LANG.test(page) ? page : "en";
+  }
+
+  function goalMoney(amount, currency, locale) {
+    try {
+      return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
+    } catch {
+      return `${plainAmount(amount, currency)} ${currency}`;
+    }
+  }
+
+  function renderGoal(host, data, previous) {
+    const goal = data.goal;
+    const locale = String(data.locale || "en");
+    const text = data.labels && typeof data.labels === "object" ? data.labels : {};
+    const label = (key, fallback) => (typeof text[key] === "string" && text[key].length <= 200 ? text[key] : fallback);
+    const card = shell(host, GOAL_CSS, "goal");
+    card.setAttribute("data-tone", surfaceTone(host));
+    const accent = host.getAttribute("accent");
+    if (accent && HEX.test(accent)) card.style.setProperty("--qp-goal", accent);
+    if (goal.reached) card.setAttribute("data-reached", "");
+    card.setAttribute("role", "group");
+    card.setAttribute("aria-label", String(goal.title));
+
+    const head = element("div", "head");
+    const percent = Math.max(0, Math.min(100, Number(goal.percent) || 0));
+    head.append(element("p", "title", String(goal.title)), element("span", "pct", `${Math.floor(percent)}%`));
+    const track = element("div", "track");
+    track.setAttribute("role", "progressbar");
+    track.setAttribute("aria-valuemin", "0");
+    track.setAttribute("aria-valuemax", "100");
+    track.setAttribute("aria-valuenow", String(Math.floor(percent)));
+    const fill = element("div", "fill");
+    fill.style.width = `${previous === undefined ? 0 : previous}%`;
+    track.appendChild(fill);
+    const foot = element("div", "foot");
+    const sums = fillLabel(label("goalOf", "{raised} of {target}"), {
+      raised: goalMoney(Number(goal.raised), String(goal.currency), locale),
+      target: goalMoney(Number(goal.target), String(goal.currency), locale),
+    });
+    foot.appendChild(element("span", "sums", sums));
+    let when = "";
+    if (goal.reached) when = label("goalReached", "Goal reached");
+    else if (goal.ended) when = label("goalEnded", "Ended");
+    else if (goal.deadline) {
+      let date = String(goal.deadline).slice(0, 10);
+      try {
+        date = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(goal.deadline));
+      } catch {
+      }
+      when = fillLabel(label("goalEnds", "Ends {date}"), { date });
+    }
+    if (when) foot.appendChild(element("span", "", when));
+    card.append(head, track, foot);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      fill.style.width = `${percent}%`;
+    }));
+    return percent;
+  }
+
+  async function hydrateGoal(host) {
+    const goalId = host.getAttribute("goal-id");
+    if (!goalId || !/^goal_[a-f0-9]{16}$/.test(goalId)) {
+      warn("a goal bar is missing a valid goal-id");
+      return;
+    }
+    const skeleton = shell(host, GOAL_CSS, "skeleton");
+    skeleton.setAttribute("data-tone", surfaceTone(host));
+    skeleton.setAttribute("aria-hidden", "true");
+    let shown;
+    const load = async () => {
+      try {
+        const response = await fetch(`${API}/api/goals/${encodeURIComponent(goalId)}/progress?lang=${encodeURIComponent(goalLang(host))}`);
+        const data = await response.json();
+        if (data.error || !data.goal) {
+          warn(`goal ${goalId}: ${data.message || "not available"}`);
+          if (shown === undefined) clearButton(host);
+          return;
+        }
+        shown = renderGoal(host, data, shown);
+      } catch (error) {
+        warn(`goal ${goalId} failed to load:`, error.message);
+        if (shown === undefined) clearButton(host);
+      }
+    };
+    await load();
+    setInterval(() => {
+      if (document.visibilityState === "visible" && host.isConnected) load();
+    }, GOAL_REFRESH_MS);
+  }
 
   function loadStripeJs() {
     if (typeof window.Stripe === "function") return Promise.resolve();
@@ -541,7 +702,7 @@
     button.type = "button";
     button.setAttribute("part", "button");
     const price = plainAmount(data.button.price, data.button.currency);
-    button.textContent = host.getAttribute("label") || fillLabel(labels.buy, { name: data.button.name, price, currency: data.button.currency });
+    button.textContent = host.getAttribute("label") || (data.button.tip ? String(data.button.name) : fillLabel(labels.buy, { name: data.button.name, price, currency: data.button.currency }));
     wrap.appendChild(button);
 
     if (!data.button.sellable) {
@@ -593,7 +754,7 @@
 
   function focusables() {
     if (!dialog) return [];
-    return Array.from(dialog.modal.querySelectorAll("button, a, input")).filter((node) => !node.disabled);
+    return Array.from(dialog.modal.querySelectorAll("button, a, input, textarea")).filter((node) => !node.disabled);
   }
 
   function onKeydown(event) {
@@ -678,11 +839,11 @@
     if (product && position !== "hidden") {
       const summary = element("div", "summary");
       summary.setAttribute("data-position", position);
-      summary.append(element("span", "summary-name", product.name), element("span", "summary-price", formatPrice(product.price, product.currency)));
+      summary.append(element("span", "summary-name", product.name), element("span", "summary-price", product.tip ? "" : formatPrice(product.price, product.currency)));
       if (position === "top") d.modal.insertBefore(summary, d.body);
       else d.body.after(summary);
     }
-    if (websiteId && codeSites.has(websiteId)) {
+    if (websiteId && codeSites.has(websiteId) && !(product && product.tip)) {
       const row = element("div", "code");
       d.modal.insertBefore(row, d.body);
     }
@@ -721,6 +882,8 @@
     if (kind === "loading") {
       box.setAttribute("role", "status");
       box.append(element("span", "spinner"), element("span", "state-text", labels.loading));
+    } else if (kind === "tip") {
+      box.appendChild(tipForm(detail.product, detail));
     } else if (kind === "error") {
       box.setAttribute("role", "alert");
       box.append(element("span", "state-title", detail.title || labels.errorTitle), element("span", "state-text", detail.message || labels.errorText));
@@ -753,6 +916,136 @@
     const pay = element("div", "mock-pay", product ? `Pay ${formatPrice(product.price, product.currency)}` : "Pay");
     mock.append(row, pay);
     return mock;
+  }
+
+  const LINK = /(?:[a-z][a-z0-9+.-]{1,20}:\/\/|\bwww\s*\.|discord(?:app)?\s*\.\s*(?:gg|com\s*\/\s*invite)|[\p{L}\p{N}-]+\s*\.\s*(?:com|net|org|io|gg|co|me|tv|xyz|ru|pl|de|uk|ly|app|dev|link|site|online|shop|store|live|stream|info)(?![\p{L}\p{N}]))/iu;
+
+  function readAmount(value, currency) {
+    const text = String(value || "").replace(/\s/g, "").replace(",", ".");
+    if (!/^\d+(\.\d{1,2})?$/.test(text)) return NaN;
+    const amount = Number(text);
+    return ZERO_DECIMAL.has(currency) && !Number.isInteger(amount) ? NaN : amount;
+  }
+
+  function cleanTip(raw, currency) {
+    if (!raw || typeof raw !== "object") return null;
+    const min = Number(raw.min);
+    const max = Number(raw.max);
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || max < min) return null;
+    const suggested = (Array.isArray(raw.suggested) ? raw.suggested : [])
+      .map(Number)
+      .filter((value) => Number.isFinite(value) && value >= min && value <= max)
+      .slice(0, 4);
+    return { min, max, suggested, currency };
+  }
+
+  function tipField(label, control, hint, counter) {
+    const field = element("label", "field");
+    field.append(element("span", "", label), control);
+    if (hint || counter) {
+      const line = element("span", "hint");
+      line.appendChild(element("span", "", hint || ""));
+      if (counter) line.appendChild(counter);
+      field.appendChild(line);
+    }
+    return field;
+  }
+
+  function tipForm(product, detail) {
+    const tip = product.tip;
+    const currency = product.currency;
+    const choice = detail.choice || {};
+    const range = { min: formatPrice(tip.min, currency), max: formatPrice(tip.max, currency) };
+    const form = element("form", "tip");
+    form.noValidate = true;
+
+    const amount = element("input", "input");
+    amount.type = "text";
+    amount.inputMode = "decimal";
+    amount.autocomplete = "off";
+    amount.placeholder = plainAmount(tip.min, currency);
+    const start = choice.amount !== undefined ? Number(choice.amount) : tip.suggested[Math.min(1, tip.suggested.length - 1)];
+    if (start !== undefined && Number.isFinite(start)) amount.value = plainAmount(start, currency);
+
+    const chips = [];
+    if (tip.suggested.length) {
+      const group = element("div", "chips");
+      group.setAttribute("role", "radiogroup");
+      group.setAttribute("aria-label", labels.tipChoose);
+      for (const value of tip.suggested) {
+        const chip = element("button", "chip", formatPrice(value, currency));
+        chip.type = "button";
+        chip.setAttribute("role", "radio");
+        chip.addEventListener("click", () => {
+          amount.value = plainAmount(value, currency);
+          sync();
+        });
+        chips.push({ chip, value });
+        group.appendChild(chip);
+      }
+      const block = element("div");
+      block.append(element("span", "tip-label", labels.tipChoose), group);
+      form.appendChild(block);
+    }
+
+    function sync() {
+      const current = readAmount(amount.value, currency);
+      for (const { chip, value } of chips) chip.setAttribute("aria-checked", String(current === value));
+      amount.removeAttribute("aria-invalid");
+    }
+    amount.addEventListener("input", sync);
+    sync();
+
+    const money = element("div", "money");
+    money.append(amount, element("span", "cur", currency));
+    form.appendChild(tipField(tip.suggested.length ? labels.tipOther : labels.tipChoose, money, fillLabel(labels.tipAmountHint, range)));
+
+    const name = element("input", "input");
+    name.type = "text";
+    name.maxLength = 32;
+    name.autocomplete = "nickname";
+    name.value = choice.name || "";
+    form.appendChild(tipField(labels.tipName, name, labels.tipNameHint));
+
+    const message = element("textarea", "input");
+    message.maxLength = 200;
+    message.rows = 3;
+    message.value = choice.message || "";
+    const counter = element("span", "count", `${message.value.length}/200`);
+    message.addEventListener("input", () => {
+      counter.textContent = `${message.value.length}/200`;
+    });
+    form.appendChild(tipField(labels.tipMessage, message, labels.tipMessageHint, counter));
+
+    const error = element("p", "tip-error");
+    error.setAttribute("role", "alert");
+    if (detail.error) error.textContent = detail.error;
+    else error.setAttribute("hidden", "");
+    form.appendChild(error);
+
+    const pay = element("button", "pay", labels.tipContinue);
+    pay.type = "submit";
+    form.appendChild(pay);
+
+    const fail = (text, field) => {
+      error.textContent = text;
+      error.removeAttribute("hidden");
+      if (field) {
+        field.setAttribute("aria-invalid", "true");
+        field.focus();
+      }
+    };
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const value = readAmount(amount.value, currency);
+      if (!Number.isFinite(value) || value < tip.min || value > tip.max) return fail(fillLabel(labels.tipAmountError, range), amount);
+      const supporter = { name: name.value.trim(), message: message.value.trim() };
+      if (LINK.test(supporter.name)) return fail(labels.tipLinkError, name);
+      if (LINK.test(supporter.message)) return fail(labels.tipLinkError, message);
+      detail.onSubmit({ amount: plainAmount(value, currency), ...supporter });
+    });
+    return form;
   }
 
   function legalLink(href, label) {
@@ -811,14 +1104,20 @@
   }
 
   class CheckoutError extends Error {
-    constructor(message, status) {
+    constructor(message, status, field) {
       super(message);
       this.status = status;
+      this.field = field || null;
     }
   }
 
-  function sessionBody(websiteId, buttonId, code) {
+  function sessionBody(websiteId, buttonId, code, choice) {
     const body = { website_id: websiteId, button_id: buttonId, return_url: window.location.href };
+    if (choice) {
+      body.amount = choice.amount;
+      body.tip_name = choice.name;
+      body.tip_message = choice.message;
+    }
     if (current && current.page) body.page = current.page;
     if (code) body.code = code;
     const referral = referralFor(websiteId);
@@ -830,11 +1129,11 @@
     return body;
   }
 
-  async function requestSession(websiteId, buttonId, code) {
+  async function requestSession(websiteId, buttonId, code, choice) {
     const response = await fetch(`${API}/api/checkout-session`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(sessionBody(websiteId, buttonId, code)),
+      body: JSON.stringify(sessionBody(websiteId, buttonId, code, choice)),
     });
     return { response, data: await response.json() };
   }
@@ -878,7 +1177,21 @@
     setState(null);
   }
 
-  async function startSession(websiteId, buttonId, product) {
+  function showTipForm(websiteId, buttonId, product, choice, error) {
+    attempt++;
+    if (!dialog) return;
+    dropCheckout();
+    setSummaryPrice(null);
+    setState("tip", { product, choice, error, onSubmit: (next) => startSession(websiteId, buttonId, product, next) });
+  }
+
+  function setSummaryPrice(text) {
+    if (!dialog) return;
+    const price = dialog.modal.querySelector(".summary-price");
+    if (price) price.textContent = text || "";
+  }
+
+  async function startSession(websiteId, buttonId, product, choice) {
     const run = ++attempt;
     const live = () => checkoutOpen && run === attempt;
     setState("loading");
@@ -889,21 +1202,27 @@
     }
 
     try {
-      const { response, data } = await requestSession(websiteId, buttonId, current && current.code);
+      const { response, data } = await requestSession(websiteId, buttonId, current && current.code, choice);
       if (!live()) return;
       if (data.error && data.code_error && current && current.code) {
         current.code = null;
         current.codeError = codeMessage(data.code_error);
         current.codeOpen = true;
-        return startSession(websiteId, buttonId, product);
+        return startSession(websiteId, buttonId, product, choice);
       }
-      if (data.error) throw new CheckoutError(data.message || "Checkout could not start", response.status);
-      await mountSession(data, live, product);
+      if (data.error) throw new CheckoutError(data.message || "Checkout could not start", response.status, data.field);
+      if (choice) setSummaryPrice(formatPrice(Number(choice.amount), product.currency));
+      await mountSession(data, live, choice ? { ...product, price: Number(choice.amount) } : product);
     } catch (error) {
       warn("could not open checkout:", error.message);
       if (!live()) return;
+      if (choice && error instanceof CheckoutError && error.status === 422 && error.field) {
+        const range = { min: formatPrice(product.tip.min, product.currency), max: formatPrice(product.tip.max, product.currency) };
+        showTipForm(websiteId, buttonId, product, choice, error.field === "amount" ? fillLabel(labels.tipAmountError, range) : labels.tipLinkError);
+        return;
+      }
       const message = error instanceof CheckoutError && error.status === 409 ? labels.cannotPay : labels.errorText;
-      setState("error", { message, retry: () => startSession(websiteId, buttonId, product) });
+      setState("error", { message, retry: () => startSession(websiteId, buttonId, product, choice) });
     }
   }
 
@@ -1047,6 +1366,7 @@
     current = { websiteId, buttonId, product, page: page || null, code: null, pricing: null, codeOpen: false, codeError: null, busy: false, draft: "" };
     showDialog(themes.get(websiteId) || null, product, opener, websiteId);
     renderCodeRow();
+    if (product.tip) return showTipForm(websiteId, buttonId, product, null, null);
     return startSession(websiteId, buttonId, product);
   }
 
@@ -1100,10 +1420,12 @@
       themes.set(websiteId, theme);
       if (data.codes === true) codeSites.add(websiteId);
       if (data.referral) rememberReferral(websiteId, data.referral);
-      const product = { name: String(data.button.name), price: Number(data.button.price), currency: String(data.button.currency) };
+      const currency = String(data.button.currency);
+      const tip = cleanTip(data.button.tip, currency);
+      const product = { name: String(data.button.name), price: Number(data.button.price), currency, ...(tip ? { tip } : {}) };
       const sellable = TEST.state === "unavailable" ? false : Boolean(data.button.sellable);
       if (sellable) products.set(`${websiteId}:${buttonId}`, product);
-      renderButton(host, { button: { ...data.button, sellable } }, theme, (button) => openCheckout(websiteId, buttonId, product, button, page));
+      renderButton(host, { button: { ...data.button, tip, sellable } }, theme, (button) => openCheckout(websiteId, buttonId, product, button, page));
       if (TEST.open && sellable) openCheckout(websiteId, buttonId, product, null, page);
     } catch (error) {
       warn(`button ${buttonId} failed to load:`, error.message);
@@ -1144,9 +1466,15 @@
       return;
     }
 
+    const goals = document.querySelectorAll("quickpay-goal");
+    if (goals.length) {
+      Array.from(goals, hydrateGoal);
+      log(`initialised ${goals.length} goal bar(s)`);
+    }
+
     const elements = document.querySelectorAll("quickpay-checkout-button");
     if (elements.length === 0) {
-      log("no checkout buttons found on this page");
+      if (!goals.length) log("no checkout buttons found on this page");
       return;
     }
 
@@ -1189,7 +1517,8 @@
       current = { websiteId, buttonId: data.button_id, product, page: host ? host.getAttribute("page") : null, code: null, pricing: null, codeOpen: false, codeError: null, busy: false, draft: "" };
       showDialog(themes.get(websiteId) || null, product, null, websiteId);
       renderCodeRow();
-      setState("error", { title: labels.notPaidTitle, message: labels.notPaidText, retry: () => startSession(websiteId, data.button_id, product) });
+      const retry = product.tip ? () => showTipForm(websiteId, data.button_id, product, null, null) : () => startSession(websiteId, data.button_id, product);
+      setState("error", { title: labels.notPaidTitle, message: labels.notPaidText, retry });
       return;
     }
   }
