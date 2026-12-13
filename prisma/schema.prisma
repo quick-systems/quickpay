@@ -11,6 +11,7 @@ datasource db {
 enum AccountType {
   BASIC
   PRO
+  NETWORK
 
   @@schema("quicksystems")
 }
