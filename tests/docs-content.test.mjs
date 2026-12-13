@@ -8,8 +8,8 @@ const root = new URL("../", import.meta.url);
 const BLOCKS = new Set(["p", "note", "code", "steps", "list", "table", "h"]);
 
 async function docs() {
-  const fees = { FREE_FEE_PERCENT: 5, PRO_FEE_PERCENT: 0, PRO_PRICE_MONTHLY: 4.99 };
-  return (await loadModule("src/content/docs.js", { "@/lib/fees": fees })).DOCS;
+  const plans = await loadModule("src/lib/plans.js", {}, { process: { env: {} } });
+  return (await loadModule("src/content/docs.js", { "@/lib/plans": plans })).DOCS;
 }
 
 const text = (article) =>

@@ -304,16 +304,19 @@ test("the Failed payment alert describes what it really reports", async () => {
   assert.deepEqual(alerts, ["Order over the buyer limit", "Out of codes", "Payment failed"]);
 });
 
-test("the free plan is called Basic everywhere and Pro only claims what it gives", async () => {
+test("the free plan is called Free everywhere and paid plans only claim what they give", async () => {
   for (const path of ["src/app/dash/account/page.js", "src/app/dash/payouts/page.js", "src/app/page.js", "src/components/admin/AdminPanel.js", "src/content/docs.js"]) {
     const text = await source(path);
-    assert.doesNotMatch(text, /"Free"|>Free<|Free plan|"FREE"|Free rate/, path);
+    assert.doesNotMatch(text, /"Basic"|>Basic<|Basic plan|Basic rate|PRO_PRICE_MONTHLY|PRO_FEE_PERCENT/, path);
   }
-  assert.match(await source("src/app/dash/account/page.js"), /"Basic plan"/);
+  const plans = await source("src/lib/plans.js");
+  assert.match(plans, /name: "Free"/);
   const home = await source("src/app/page.js");
-  assert.match(home, />Basic</);
-  assert.doesNotMatch(home, /analytics history|priority support/);
-  assert.doesNotMatch(home + (await source("src/content/docs.js")), /pays for itself|worth it above|break.even/i);
+  assert.match(home, /<PricingPlans cards=\{planCards\(PLANS\)\} \/>/);
+  assert.doesNotMatch(home, /analytics history/);
+  const copy = home + (await source("src/components/PricingPlans.js")) + (await source("src/content/docs.js")) + (await source("src/components/dash/PlanActions.js"));
+  assert.doesNotMatch(copy, /pays for itself|worth it above|break.even/i);
+  assert.doesNotMatch(copy, /\u2014/);
 });
 
 test("payout DMs exist in every language with the server name in them", async () => {

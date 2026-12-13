@@ -1,10 +1,14 @@
-import { FREE_FEE_PERCENT, PRO_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/fees";
+import { formatPercent, formatPlanPrice, PLAN_CURRENCIES, planCatalog } from "@/lib/plans";
 import { SELLER_GUIDE } from "@/content/seller-guide";
 
 // Served at /docs#<slug>. Blocks: p, note, code, steps, list, table ({ head, rows }), h.
 // `Backticks` render as inline code. Quote UI labels exactly as the dashboard shows them.
 
-const proPrice = `$${PRO_PRICE_MONTHLY}`;
+const PLANS = planCatalog();
+const fee = (plan) => formatPercent(PLANS[plan].feePercent);
+const prices = (plan) => PLAN_CURRENCIES.map((currency) => formatPlanPrice(plan, currency)).join(", ");
+const shops = (plan) => (PLANS[plan].maxShops == null ? "Unlimited" : `Up to ${PLANS[plan].maxShops}`);
+const yesNo = (value) => (value ? "Yes" : "No");
 
 export const DOCS = [
   {
@@ -552,30 +556,34 @@ export const DOCS = [
     section: "Money",
     slug: "fees",
     title: "Plans and fees",
-    summary: "What quickpay costs and what Pro adds.",
+    summary: "What quickpay costs and what Pro and Network add.",
     blocks: [
-      { type: "p", text: "Every account starts on Basic, which costs nothing and takes a percentage of each sale as a platform fee. Pro is a monthly plan that removes that platform fee from every sale. Selling works the same on both plans, with unlimited servers, websites and products." },
+      { type: "p", text: "Every account starts on Free, which costs nothing and takes a percentage of each sale as a platform fee. Pro and Network are monthly plans with a lower platform fee or none. Selling works the same on every plan, with unlimited servers, websites and products." },
       {
         type: "table",
-        head: ["", "Basic", "Pro"],
+        head: ["", "Free", "Pro", "Network"],
         rows: [
-          ["Platform fee per sale", `${FREE_FEE_PERCENT}%`, `${PRO_FEE_PERCENT}%`],
-          ["Price", "Nothing", `${proPrice} a month, billed in USD by Stripe`],
-          ["Applies to", "quickpay and quickshop", "quickpay and quickshop: one Pro account covers both"],
+          ["Platform fee per sale", fee("BASIC"), fee("PRO"), fee("NETWORK")],
+          ["Price a month", "Nothing", prices("PRO"), prices("NETWORK")],
+          ["quickshop shops", shops("BASIC"), shops("PRO"), shops("NETWORK")],
+          ["quickshop sales history", `${PLANS.BASIC.analyticsDays} days`, `${PLANS.PRO.analyticsDays} days`, `${PLANS.NETWORK.analyticsDays} days`],
+          ["Pro themes and a custom domain in quickshop", yesNo(PLANS.BASIC.proThemes), yesNo(PLANS.PRO.proThemes), yesNo(PLANS.NETWORK.proThemes)],
+          ["Priority support", yesNo(PLANS.BASIC.prioritySupport), yesNo(PLANS.PRO.prioritySupport), yesNo(PLANS.NETWORK.prioritySupport)],
         ],
       },
-      { type: "p", text: "In quickpay, Pro changes the platform fee and nothing else. In quickshop the same Pro also unlocks unlimited stores, 90 days of sales history and the exclusive store themes; see the quickshop docs." },
-      { type: "p", text: "Stripe charges its own processing fee on every payment, taken from your Stripe balance, since the payment is created on your account. Your current rate is YOUR FEE on \"Payouts\". An account can also have a custom rate, which is shown there as such." },
-      { type: "h", text: "Upgrade, manage, cancel" },
+      { type: "p", text: "One plan covers quickpay and quickshop. In quickpay the plan changes the platform fee and nothing else; shops, sales history, themes and custom domains are quickshop features of the same plan, see the quickshop docs." },
+      { type: "p", text: "Stripe charges its own processing fee on every payment, taken from your Stripe balance, since the payment is created on your account. Your current rate is YOUR FEE on \"Payouts\". An account can also have a custom rate, which is shown there as such and applies on every plan." },
+      { type: "h", text: "Upgrade, switch, cancel" },
       {
         type: "list",
         items: [
-          `On \"Account\", \"Upgrade to Pro for ${proPrice}/mo\" opens Stripe Checkout. The Pro rate applies to checkouts started after the upgrade.`,
-          "The Pro checkout asks for your billing address and, if you buy as a business, its name and VAT ID, which your invoices carry.",
+          "On \"Account\", pick the currency you want to pay in (PLN, EUR or USD; the page suggests one from your browser language), then \"Choose Pro\" or \"Choose Network\". Stripe Checkout opens, and the subscription and its invoices stay in that currency. The new rate applies to checkouts started after Stripe confirms the payment.",
+          "The checkout asks for your name and billing address. A company name and tax ID are optional: leave them empty if you buy as a private person.",
+          "On a paid plan, \"Switch to Network\" or \"Switch to Pro\" opens a Stripe page that shows the prorated amount before you confirm. A switch keeps the currency of your subscription.",
           "\"Manage plan\" opens the Stripe billing portal: payment method, billing details, invoices and cancellation.",
-          "Every Pro payment gets an invoice, listed under BILLING on \"Account\". See Invoices and receipts.",
-          "A cancelled plan stays active until the end of the paid period (\"Your Pro plan is set to cancel.\").",
-          "If a renewal payment fails and Stripe marks the subscription past due, the account returns to Basic and its fee until the subscription is paid.",
+          "Every plan payment gets an invoice, listed under BILLING on \"Account\". See Invoices and receipts.",
+          "A cancelled plan stays active until the end of the paid period, and \"Account\" shows the date.",
+          "If a renewal payment fails and Stripe marks the subscription past due, the account returns to Free and its fee until the subscription is paid.",
         ],
       },
     ],
@@ -605,8 +613,8 @@ export const DOCS = [
         items: [
           "A full refund marks the sale refunded, removes the role (unless the buyer had it before or another purchase covers it), DMs the buyer and sends `payment.refunded` to the website webhook.",
           "A delivered code is not taken back.",
-          "A partial refund made in Stripe does not mark the sale refunded and changes nothing in quickpay.",
-          "When the payment has an invoice (Invoices for buyers), every refund gets a credit note on your Stripe account.",
+          "A partial refund made in Stripe does not mark the sale refunded and changes nothing else in quickpay.",
+          "When the payment has an invoice (Invoices for buyers), every refund gets a credit note on your Stripe account, partial refunds made in the Stripe Dashboard too.",
           "A refund can be refused, for example when your Stripe balance is too low or the payment is disputed. The message then ends with \"No money was returned.\"",
         ],
       },
@@ -628,7 +636,7 @@ export const DOCS = [
     title: "Invoices and receipts",
     summary: "Which documents you and your buyers get.",
     blocks: [
-      { type: "p", text: "Two kinds of payments get documents: what buyers pay you in Discord and on your websites, where you are the seller, and what you pay for Pro, where quickpay is." },
+      { type: "p", text: "Documents come from two sides: what buyers pay you in Discord and on your websites, where you are the seller, and what you pay for your plan and in platform fees, where the operator of quickpay and quickshop is." },
       { type: "h", text: "Receipts for buyers" },
       {
         type: "list",
@@ -652,16 +660,28 @@ export const DOCS = [
         ],
       },
       { type: "h", text: "Refunds and credit notes" },
-      { type: "p", text: "When a refunded payment has an invoice, quickpay gives every refund a credit note on your Stripe account, also refunds made in the Stripe Dashboard. Stripe emails it to the buyer. A credit note that fails is logged and can be issued from the invoice in your Stripe Dashboard." },
-      { type: "h", text: "Invoices for your Pro plan" },
+      { type: "p", text: "When a refunded payment has an invoice, quickpay gives every refund a credit note on your Stripe account, also full and partial refunds made in the Stripe Dashboard. Stripe emails it to the buyer. A credit note that fails is logged and can be issued from the invoice in your Stripe Dashboard." },
+      { type: "h", text: "Invoices for your plan" },
       {
         type: "list",
         items: [
-          "Every Pro payment gets an invoice. BILLING on \"Account\" lists your latest 24 with number, date, total and status (Paid, Due, Void or Unpaid), each with \"PDF\" and \"View\", and credit notes for anything refunded.",
-          "\"Billing details\" opens Stripe's billing page to change the name, address, VAT ID or email on later invoices. It shows once you have started a Pro checkout.",
-          "Pro is billed in US dollars.",
+          "Every Pro or Network payment gets an invoice in the currency you chose at checkout. BILLING on \"Account\" lists your latest 24 documents with number, date, total and status (Paid, Due, Void or Unpaid), each with \"PDF\" and \"View\", and credit notes for anything refunded, partial refunds included.",
+          "\"Billing details\" opens Stripe's billing page to change the name, address and email on later documents, and the company name and tax ID if you have them. It shows once you have a billing profile, after your first checkout or fee document.",
+          "A company name and tax ID are optional. Without them, documents show your name and address only.",
         ],
       },
+      { type: "h", text: "Platform fee documents" },
+      {
+        type: "list",
+        items: [
+          "On the 2nd of each month, every seller who paid platform fees in the previous month gets a document listing those fees per app, quickpay and quickshop.",
+          "The fees were already taken from each sale as Stripe application fees, so the document is issued as paid and nothing is charged again.",
+          "A Stripe document holds one currency, so a month with sales in several currencies gets one document per currency.",
+          "Fees returned with a refund before the document is made are left out of it.",
+          "They show under BILLING on \"Account\", next to your plan invoices, in quickpay and quickshop.",
+        ],
+      },
+      { type: "p", text: "Plan invoices, platform fee documents and their credit notes name the operator of quickpay and quickshop as the issuer, with their address. The operator is not registered for VAT, so these documents carry no VAT and say why." },
       { type: "note", text: "You are the seller of record, so VAT and other taxes on your sales are yours, and quickpay does not add tax to your checkouts. The platform fee shows on each payment in your Stripe Dashboard as an application fee." },
     ],
   },
@@ -712,7 +732,7 @@ export const DOCS = [
     title: "Account and data",
     summary: "Your plan, your data and deleting your account.",
     blocks: [
-      { type: "p", text: "\"Account\" shows your PLAN (Basic or Pro) with \"Upgrade to Pro\" or \"Manage plan\", and \"Stripe and session\" with \"Manage on Stripe\" (or \"Connect Stripe\") and \"Sign out\". BILLING below it lists your Pro invoices and credit notes with \"Billing details\" (see Invoices and receipts)." },
+      { type: "p", text: "\"Account\" shows your PLAN (Free, Pro or Network): on Free the two paid plans with \"Choose Pro\" and \"Choose Network\", on a paid plan \"Switch to Network\" or \"Switch to Pro\" and \"Manage plan\". It also has \"Stripe and session\" with \"Manage on Stripe\" (or \"Connect Stripe\") and \"Sign out\". BILLING below it lists your plan invoices, platform fee documents and credit notes with \"Billing details\" (see Invoices and receipts)." },
       { type: "h", text: "Download your data" },
       { type: "p", text: "\"Download data\" saves everything stored about your account on quickpay and quickshop as one JSON file, `quickpay-data.json`: servers, websites, sales, shops, orders and purchases." },
       { type: "h", text: "Delete your account" },
@@ -723,7 +743,7 @@ export const DOCS = [
         rows: [
           ["You receive payouts for a Discord server", "Hand payouts over to another account, or ask the server owner to claim them."],
           ["You own a quickshop store", "Delete the shop on quickshop first."],
-          ["Your Pro plan is still active", "Cancel Pro with \"Manage plan\"; you can delete the account once the subscription has ended."],
+          ["Your paid plan is still active", "Cancel it with \"Manage plan\"; you can delete the account once the subscription has ended."],
           ["Sales with an open Stripe dispute", "Wait until Stripe closes the dispute."],
           ["Payout requests still pending", "Wait until they are paid or rejected."],
           ["A website still has an active subscription", "Cancel the website subscription first."],
