@@ -215,13 +215,16 @@ test("checkout never returns a buyer to a stored address on another origin", asy
     body: JSON.stringify({ website_id: "web_1", button_id: "btn_1", ...(returnUrl === undefined ? {} : { return_url: returnUrl }) }),
   }));
 
+  const back = "quickpay_session={CHECKOUT_SESSION_ID}";
   assert.equal((await post("https://shop.example/store?item=1")).status, 200);
-  assert.equal(sessions.at(-1).return_url, "https://shop.example/store?item=1&quickpay=paid");
+  assert.equal(sessions.at(-1).return_url, `https://shop.example/store?item=1&quickpay=paid&${back}`);
+  await post("https://shop.example/#/store?quickpay=paid");
+  assert.equal(sessions.at(-1).return_url, `https://shop.example/?quickpay=paid&${back}#/store?quickpay=paid`);
   await post("https://other.example/");
-  assert.equal(sessions.at(-1).return_url, "https://shop.example/thanks?quickpay=paid");
+  assert.equal(sessions.at(-1).return_url, `https://shop.example/thanks?quickpay=paid&${back}`);
   button.website.redirectUrl = null;
   await post(undefined);
-  assert.equal(sessions.at(-1).return_url, "https://shop.example?quickpay=paid");
+  assert.equal(sessions.at(-1).return_url, `https://shop.example/?quickpay=paid&${back}`);
   assert.deepEqual(domains, [["shop.example", "acct_1"]], "the website domain is registered for wallets once");
   assert.equal(sessions.some((session) => "payment_method_types" in session), false, "payment methods come from the seller's Stripe settings");
 });

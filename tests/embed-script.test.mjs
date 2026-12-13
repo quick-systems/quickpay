@@ -217,6 +217,34 @@ test("?quickpay=paid is removed from the address bar after a payment", async () 
   assert.deepEqual(embed.replaced, ["https://shop.example/store?item=1"]);
 });
 
+test("a buyer back from a bank page sees the checkout again when the payment did not go through", async () => {
+  const href = "https://shop.example/store?item=1&quickpay=paid&quickpay_session=cs_test_abc12345";
+  const status = (body, code = 200) => async (url) => (url.includes("session_id=") ? json(body, code) : api()(url));
+
+  const paid = await runEmbed({ fetch: status({ error: false, status: "complete", payment_status: "paid", button_id: "btn_1" }), href });
+  await flush();
+  assert.deepEqual(paid.replaced, ["https://shop.example/store?item=1"]);
+  assert.equal(paid.requests.at(-1).url, "https://quickpay.kotelek.dev/api/checkout-session?website_id=web_1&session_id=cs_test_abc12345");
+  assert.equal(paid.dialogHost(), null);
+
+  const stripe = fakeStripe();
+  const canceled = await runEmbed({ fetch: status({ error: false, status: "open", payment_status: "unpaid", button_id: "btn_1" }), href, stripe: stripe.Stripe });
+  await flush();
+  const root = canceled.dialogHost().shadowRoot;
+  assert.equal(root.querySelector(".state").getAttribute("data-kind"), "error");
+  assert.equal(root.querySelector(".state-title").textContent, "Checkout canceled");
+  assert.equal(root.querySelector(".state-text").textContent, "No charge was made");
+  assert.equal(stripe.calls.mounted.length, 0);
+  root.querySelector(".retry").click();
+  await flush();
+  assert.equal(canceled.requests.filter((request) => request.method === "POST").length, 1);
+  assert.equal(stripe.calls.mounted.length, 1);
+
+  const other = await runEmbed({ fetch: status({ error: true, message: "Unknown checkout" }, 404), href });
+  await flush();
+  assert.equal(other.dialogHost(), null);
+});
+
 const sandboxScript = (config, origin = "http://localhost:3000") => ({ src: `${origin}/quickpay.v1.js`, attributes: { "data-quickpay-sandbox": JSON.stringify(config) } });
 
 test("test mode on quickpay's own pages runs the real checkout call as a dry run and never loads Stripe", async () => {

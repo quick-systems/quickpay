@@ -80,3 +80,53 @@ test("a Stripe failure never blocks the checkout and is retried later", async ()
     restore();
   }
 });
+
+test("the return check only tells the embed the status of its own website's checkout", async () => {
+  const retrieved = [];
+  const sessions = {
+    cs_test_paid12345: { status: "complete", payment_status: "paid", metadata: { website_id: "web_1", button_id: "btn_1" }, customer_details: { email: "buyer@example.com" } },
+    cs_test_other1234: { status: "complete", payment_status: "paid", metadata: { website_id: "web_2", button_id: "btn_9" } },
+  };
+  const route = await loadModule("src/app/api/checkout-session/route.js", {
+    "@/lib/guilds": { chargesEnabled: async () => true },
+    "@/lib/prisma": {
+      prisma: { website: { findUnique: async ({ where }) => (where.id === "web_1" ? { owner: { stripeAccountId: "acct_1" } } : null) } },
+    },
+    "@/lib/stripe": {
+      getStripe: () => ({
+        checkout: {
+          sessions: {
+            retrieve: async (id, _params, options) => {
+              retrieved.push([id, options.stripeAccount]);
+              if (!sessions[id]) throw Object.assign(new Error("No such checkout.session"), { statusCode: 404, code: "resource_missing" });
+              return sessions[id];
+            },
+          },
+        },
+      }),
+      isStripeConfigured: () => true,
+      platformApplicationId: () => "ca_1",
+    },
+    "@/lib/fees": { feePercentForUser: () => 5, applicationFee: () => 50 },
+    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.9", networkKey: (value) => value, tooManyRequests: () => new Response(null, { status: 429 }) },
+    "@/lib/origin": { normaliseOrigin: (value) => value },
+    "@/lib/currencies": { toMinorUnits: (a) => Math.round(a * 100), fromMinorUnits: (a) => a / 100, MIN_CHARGE_MINOR: 200 },
+    "@/lib/legal-flag": { buyerLegalLinks: () => null },
+    "@/lib/checkout-theme": { stripeBranding: () => null },
+    "@/lib/locales": { stripeLocale: () => "en" },
+  }, { process: { env: {} }, URL, Math });
+  const get = (query) => route.GET(new Request(`https://quickpay.test/api/checkout-session?${query}`));
+
+  const paid = await get("website_id=web_1&session_id=cs_test_paid12345");
+  assert.equal(paid.status, 200);
+  assert.equal(paid.headers.get("access-control-allow-origin"), "*");
+  assert.deepEqual({ ...(await paid.json()) }, { error: false, status: "complete", payment_status: "paid", button_id: "btn_1" });
+  assert.deepEqual([...retrieved[0]], ["cs_test_paid12345", "acct_1"]);
+
+  assert.equal((await get("website_id=web_1&session_id=cs_test_other1234")).status, 404, "another website's checkout");
+  assert.equal((await get("website_id=web_1&session_id=cs_test_missing12")).status, 404);
+  assert.equal((await get("website_id=web_404&session_id=cs_test_paid12345")).status, 404);
+  for (const query of ["website_id=web_1", "website_id=web_1&session_id=pi_123", "website_id=web_1&session_id=cs_test_a%2Fb12345678", "session_id=cs_test_paid12345"]) {
+    assert.equal((await get(query)).status, 400, query);
+  }
+});

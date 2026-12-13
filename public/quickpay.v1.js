@@ -69,6 +69,8 @@
     errorTitle: "Could not load this payment",
     errorText: "Something went wrong on our side. Try again in a moment.",
     retry: "Try again",
+    notPaidTitle: "Checkout canceled",
+    notPaidText: "No charge was made",
   };
   let labels = DEFAULT_LABELS;
 
@@ -91,6 +93,7 @@
   let dialog = null;
   let scrollLock = null;
   const themes = new Map();
+  const products = new Map();
 
   const log = (...args) => console.log("[quickpay]", ...args);
   const warn = (...args) => console.warn("[quickpay]", ...args);
@@ -625,7 +628,7 @@
       box.append(element("span", "spinner"), element("span", "state-text", labels.loading));
     } else if (kind === "error") {
       box.setAttribute("role", "alert");
-      box.append(element("span", "state-title", labels.errorTitle), element("span", "state-text", detail.message || labels.errorText));
+      box.append(element("span", "state-title", detail.title || labels.errorTitle), element("span", "state-text", detail.message || labels.errorText));
       if (detail.retry) {
         const retry = element("button", "retry", labels.retry);
         retry.type = "button";
@@ -805,6 +808,7 @@
       themes.set(websiteId, theme);
       const product = { name: String(data.button.name), price: Number(data.button.price), currency: String(data.button.currency) };
       const sellable = TEST.state === "unavailable" ? false : Boolean(data.button.sellable);
+      if (sellable) products.set(`${websiteId}:${buttonId}`, product);
       renderButton(host, { button: { ...data.button, sellable } }, theme, (button) => openCheckout(websiteId, buttonId, product, button));
       if (TEST.open && sellable) openCheckout(websiteId, buttonId, product, null);
     } catch (error) {
@@ -852,14 +856,44 @@
       return;
     }
 
-    elements.forEach(hydrateButton);
+    const hydrated = Promise.all(Array.from(elements, hydrateButton));
     log(`initialised ${elements.length} checkout button(s)`);
 
     const url = new URL(window.location.href);
     if (url.searchParams.get("quickpay") === "paid") {
-      log("payment completed");
+      const sessionId = url.searchParams.get("quickpay_session");
       url.searchParams.delete("quickpay");
+      url.searchParams.delete("quickpay_session");
       window.history.replaceState({}, "", url.toString());
+      if (sessionId) checkReturn(sessionId, elements, hydrated);
+      else log("payment completed");
+    }
+  }
+
+  // A bank or wallet page sends the buyer back here even when they canceled, so ask before calling it paid.
+  async function checkReturn(sessionId, elements, hydrated) {
+    const websites = [...new Set(Array.from(elements, (host) => host.getAttribute("website-id")).filter(Boolean))];
+    for (const websiteId of websites) {
+      let data;
+      try {
+        const response = await fetch(`${API}/api/checkout-session?website_id=${encodeURIComponent(websiteId)}&session_id=${encodeURIComponent(sessionId)}`);
+        if (response.status === 404) continue;
+        data = await response.json();
+      } catch {
+        return;
+      }
+      if (!data || data.error) return;
+      if (data.status === "complete") {
+        log("payment completed");
+        return;
+      }
+      await hydrated;
+      const product = products.get(`${websiteId}:${data.button_id}`);
+      warn("the payment was not completed, nothing was charged");
+      if (!product || checkoutOpen) return;
+      showDialog(themes.get(websiteId) || null, product, null);
+      setState("error", { title: labels.notPaidTitle, message: labels.notPaidText, retry: () => startSession(websiteId, data.button_id, product) });
+      return;
     }
   }
 

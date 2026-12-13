@@ -747,5 +747,7 @@ export function popupLabels(locale) {
     errorTitle: t("loadFailedTitle"),
     errorText: t("loadFailedText"),
     retry: t("tryAgain"),
+    notPaidTitle: t("canceledTitle"),
+    notPaidText: t("noCharge"),
   };
 }

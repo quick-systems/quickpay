@@ -13,7 +13,7 @@ import { ensurePaymentMethodDomain } from "@/lib/payment-methods";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
@@ -53,6 +53,17 @@ async function sellerAllows(sellerAccount, client) {
     console.error(`checkout sessions for seller ${sellerAccount} passed ${SELLER_SESSION_LIMIT} a minute`);
   }
   return share;
+}
+
+// Redirect based payment methods (bank pages) send the buyer back here whether or not they paid, so the
+// embed script checks the session before trusting quickpay=paid.
+function paidReturnUrl(destination) {
+  const url = new URL(destination);
+  const hash = url.hash;
+  url.hash = "";
+  url.searchParams.delete("quickpay_session");
+  url.searchParams.set("quickpay", "paid");
+  return `${url.toString()}&quickpay_session={CHECKOUT_SESSION_ID}${hash}`;
 }
 
 export function OPTIONS() {
@@ -169,7 +180,7 @@ export async function POST(request) {
         },
         ...buyerInvoiceParams(invoices, { website_id: websiteId, button_id: button.id }),
         metadata: { website_id: websiteId, button_id: button.id, button_name: button.name },
-        return_url: `${destination}${destination.includes("?") ? "&" : "?"}quickpay=paid`,
+        return_url: paidReturnUrl(destination),
       };
     const branding = stripeBranding(button.website.checkoutTheme);
     let session;
@@ -193,4 +204,46 @@ export async function POST(request) {
     console.error("checkout session failed:", error);
     return json({ error: true, message: "Could not start checkout" }, 502);
   }
+}
+
+const SESSION_ID = /^cs_(?:test|live)_[A-Za-z0-9]{8,200}$/;
+const STATUS_CALL = { timeout: 5_000, maxNetworkRetries: 1 };
+const unknownCheckout = () => json({ error: true, message: "Unknown checkout" }, 404);
+
+// Answers whether a checkout the buyer just came back from was paid. Only the status leaves this route.
+export async function GET(request) {
+  const limit = await rateLimit(`session-status:${clientIp(request)}`, { limit: 20, windowMs: 60_000 });
+  if (!limit.ok) return tooManyRequests(limit.retryAfter, CORS);
+  if (!isStripeConfigured()) return json({ error: true, message: "Payments are not configured" }, 503);
+
+  const params = new URL(request.url).searchParams;
+  const websiteId = params.get("website_id");
+  const sessionId = params.get("session_id");
+  if (!websiteId || !sessionId || !SESSION_ID.test(sessionId)) {
+    return json({ error: true, message: "website_id and session_id are required" }, 400);
+  }
+
+  const website = await prisma.website.findUnique({
+    where: { id: websiteId },
+    select: { owner: { select: { stripeAccountId: true } } },
+  });
+  const account = website?.owner?.stripeAccountId;
+  if (!account) return unknownCheckout();
+
+  let session;
+  try {
+    session = await getStripe().checkout.sessions.retrieve(sessionId, {}, { stripeAccount: account, ...STATUS_CALL });
+  } catch (error) {
+    if (error?.statusCode === 404 || error?.code === "resource_missing") return unknownCheckout();
+    console.error("checkout status failed:", error?.code ?? error?.message ?? error);
+    return json({ error: true, message: "Could not check the checkout" }, 502);
+  }
+  if (session?.metadata?.website_id !== websiteId) return unknownCheckout();
+
+  return json({
+    error: false,
+    status: session.status,
+    payment_status: session.payment_status,
+    button_id: session.metadata?.button_id ?? null,
+  });
 }

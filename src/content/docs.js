@@ -446,7 +446,7 @@ export const DOCS = [
           "Load the script once per page, after the buttons. One script serves any number of buttons.",
           "The button reads \"Buy <name> - <price> <currency>\" in the website's checkout language. Add a `label` attribute to write your own text, for example `label=\"Get VIP\"`.",
           "A click opens an embedded Stripe checkout in a popup. Nothing about your page layout has to change.",
-          "After a successful payment the buyer comes back to the same page with `?quickpay=paid`, which the script removes from the address bar. Fulfil orders from the webhook, not from this parameter.",
+          "After paying, the buyer comes back to the same page with `?quickpay=paid&quickpay_session=cs_...`, which the script removes from the address bar. Payment methods that open a bank or wallet page send the buyer back even when they cancel there, so the script checks the checkout and, if nothing was paid, shows \"Checkout canceled\" with \"Try again\". Fulfil orders from the webhook, not from these parameters.",
           "The button shows as unavailable (greyed out, with \"This shop cannot take payments right now\" under it) until Stripe accepts payments for your account. The website page says so too, with a link to finish setup.",
           "The button and the popup draw inside their own shadow DOM, so your site's CSS cannot break them. To change the button from your own stylesheet, target `quickpay-checkout-button::part(button)`, and `quickpay-checkout-button` itself for spacing or alignment.",
           "Click \"Embed\" on a button to see a live preview of the real script on a light or dark sample page, on desktop and mobile. Clicking the preview opens the real popup in test mode, so no payment can be made.",
