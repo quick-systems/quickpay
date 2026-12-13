@@ -3,7 +3,7 @@ import DeleteAccount from "@/components/dash/DeleteAccount";
 import AccountActions from "@/components/dash/AccountActions";
 import PlanActions from "@/components/dash/PlanActions";
 import BillingHistory from "@/components/dash/BillingHistory";
-import { feePercentForUser, formatPercent, planCatalog, planOf } from "@/lib/plans";
+import { feePercentForUser, formatPercent, grantJson, grantNotice, planCatalog, planLabel, planStatus } from "@/lib/plans";
 import { subscriptionSummary } from "@/lib/plan-billing";
 import { planCards } from "@/lib/plan-view";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
@@ -20,7 +20,8 @@ export default async function AccountPage() {
   const blockers = await deletionBlockers(user.id).catch(() => []);
   const quickshopUrl = process.env.NEXT_PUBLIC_QUICKSHOP_URL || "https://quickshop.kotelek.dev";
   const plans = planCatalog();
-  const plan = planOf(user);
+  const status = planStatus(user);
+  const { plan, subscribed, grant, granted } = status;
   const current = plans[plan];
   const paid = plan !== "BASIC";
   const feePercent = feePercentForUser(user);
@@ -28,13 +29,14 @@ export default async function AccountPage() {
 
   let planNotice = null;
   let currency = null;
-  if (paid && user.stripeSubscriptionId && isStripeConfigured()) {
+  if (subscribed !== "BASIC" && user.stripeSubscriptionId && isStripeConfigured()) {
     const summary = await subscriptionSummary(getStripe(), user).catch(() => null);
     currency = summary?.currency ?? null;
     if (summary?.cancelAt) {
-      planNotice = `Your ${current.name} plan is set to cancel. It stays active until ${dayFormat.format(new Date(summary.cancelAt))}.`;
+      planNotice = `Your ${plans[subscribed].name} ${granted ? "subscription" : "plan"} is set to cancel. It stays active until ${dayFormat.format(new Date(summary.cancelAt))}.`;
     }
   }
+  const grantLine = grantNotice(status);
 
   const feeLine = custom
     ? `${formatPercent(feePercent)} per sale, a custom rate set for your account.`
@@ -56,18 +58,28 @@ export default async function AccountPage() {
         title={`${current.name} plan`}
         actions={
           <Badge tone={paid ? "accent" : "neutral"} dot={paid}>
-            {current.name}
+            {planLabel(status)}
           </Badge>
         }
         className="qp-dash-enter"
       >
         <p className="mt-2 text-sm font-medium text-white/55">{feeLine}</p>
+        {grantLine && (
+          <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-medium text-white/70">{grantLine}</p>
+        )}
         {planNotice && (
           <p className="mt-4 rounded-xl border border-[#b66dff]/30 bg-[#611aa8]/10 px-4 py-3 text-sm font-medium text-[#e2c9ff]">
             {planNotice}
           </p>
         )}
-        <PlanActions plan={plan} currency={currency} cards={planCards(plans)} feeOverride={custom} />
+        <PlanActions
+          plan={plan}
+          subscribed={subscribed}
+          grant={grantJson(grant)}
+          currency={currency}
+          cards={planCards(plans)}
+          feeOverride={custom}
+        />
 
         <div className="mt-6 border-t border-white/5 pt-6">
           <p className="mb-3 text-sm font-bold text-white">Stripe and session</p>

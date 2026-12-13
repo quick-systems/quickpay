@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { legalFetch } from "@/lib/legal-client";
-import { formatPercent, formatPlanAmount, planFromKey } from "@/lib/plans";
+import { formatPercent, formatPlanAmount, grantCovers, planFromKey } from "@/lib/plans";
 import { useToast } from "@/components/ToastContext";
 import { Button } from "@/components/ui/controls";
 import PlanCurrencySwitch, { usePlanCurrency } from "@/components/PlanCurrencySwitch";
 
 const feeText = (percent) => (percent === 0 ? "no platform fee" : `the ${formatPercent(percent)} fee`);
 
-function PlanOption({ card, currency, action }) {
+function PlanOption({ card, currency, action, included = false }) {
   return (
     <div className="flex min-w-0 flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -26,16 +26,18 @@ function PlanOption({ card, currency, action }) {
         {card.quickshop}
         {card.prioritySupport ? ". Priority support" : ""}.
       </p>
+      {included && <p className="mt-3 text-xs font-bold text-[#c99bff]">Included in your grant</p>}
       <div className="mt-auto pt-4">{action}</div>
     </div>
   );
 }
 
-export default function PlanActions({ plan, currency, cards, feeOverride = false }) {
+export default function PlanActions({ plan, subscribed = plan, grant = null, currency, cards, feeOverride = false }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(null);
   const [chosen, setChosen] = usePlanCurrency();
-  const paid = plan !== "BASIC";
+  const [browsing, setBrowsing] = useState(false);
+  const paid = subscribed !== "BASIC";
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -80,43 +82,61 @@ export default function PlanActions({ plan, currency, cards, feeOverride = false
 
   if (!paid) {
     const options = cards.filter((card) => card.id !== "BASIC");
+    const covered = options.every((card) => grantCovers(grant, card.id));
+    if (covered && !browsing) {
+      return (
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1 basis-56 text-sm font-medium text-white/55">
+            Your grant already includes every paid plan, so there is nothing to buy. A subscription would keep the plan after the grant ends.
+          </p>
+          <Button size="sm" onClick={() => setBrowsing(true)}>
+            Subscribe anyway
+          </Button>
+        </div>
+      );
+    }
     return (
       <div className="mt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-bold text-white">Upgrade</p>
+          <p className="text-sm font-bold text-white">{covered ? "Subscribe" : "Upgrade"}</p>
           <PlanCurrencySwitch value={chosen} onChange={setChosen} label="Pay in" />
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {options.map((card) => (
-            <PlanOption
-              key={card.id}
-              card={card}
-              currency={chosen}
-              action={
-                <Button
-                  variant="primary"
-                  busy={busy === card.key}
-                  disabled={Boolean(busy) && busy !== card.key}
-                  className="w-full"
-                  onClick={() =>
-                    go(card.key, "/api/subscription/checkout", { plan: card.key, currency: chosen }, "Could not start checkout")
-                  }
-                >
-                  {busy === card.key ? "Opening Stripe..." : `Choose ${card.name}`}
-                </Button>
-              }
-            />
-          ))}
+          {options.map((card) => {
+            const included = grantCovers(grant, card.id);
+            return (
+              <PlanOption
+                key={card.id}
+                card={card}
+                currency={chosen}
+                included={included}
+                action={
+                  <Button
+                    variant={included ? "secondary" : "primary"}
+                    busy={busy === card.key}
+                    disabled={Boolean(busy) && busy !== card.key}
+                    className="w-full"
+                    onClick={() =>
+                      go(card.key, "/api/subscription/checkout", { plan: card.key, currency: chosen }, "Could not start checkout")
+                    }
+                  >
+                    {busy === card.key ? "Opening Stripe..." : included ? `Subscribe to ${card.name}` : `Choose ${card.name}`}
+                  </Button>
+                }
+              />
+            );
+          })}
         </div>
         <p className="mt-3 text-xs font-medium text-white/40">
-          Billed monthly in {chosen} until you cancel. The checkout asks for your name and billing address; a company name and
-          tax ID are optional.
+          {grant ? "Your grant stays as it is. " : ""}Billed monthly in {chosen} until you cancel. The checkout asks for your name and
+          billing address; a company name and tax ID are optional.
         </p>
       </div>
     );
   }
 
-  const other = cards.find((card) => card.id !== "BASIC" && card.id !== plan);
+  const other = cards.find((card) => card.id !== "BASIC" && card.id !== subscribed);
+  const otherIncluded = Boolean(other) && grantCovers(grant, other.id);
 
   return (
     <div className="mt-6 flex flex-col gap-4">
@@ -124,9 +144,10 @@ export default function PlanActions({ plan, currency, cards, feeOverride = false
         <PlanOption
           card={other}
           currency={currency}
+          included={otherIncluded}
           action={
             <Button
-              variant={other.id === "NETWORK" ? "primary" : "secondary"}
+              variant={other.id === "NETWORK" && !otherIncluded ? "primary" : "secondary"}
               busy={busy === other.key}
               disabled={Boolean(busy) && busy !== other.key}
               onClick={() => go(other.key, "/api/subscription/change", { plan: other.key }, "Could not change plan")}
