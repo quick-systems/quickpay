@@ -253,7 +253,7 @@ export const DOCS = [
     title: "Orders and delivery",
     summary: "Order statuses, retries and resending.",
     blocks: [
-      { type: "p", text: "Payments are recorded from Stripe, never from the buyer's browser, so closing the tab cannot lose an order. The bot checks for paid orders every 15 seconds and delivers them: the role first, then the DM with the message and the code." },
+      { type: "p", text: "Payments are recorded from Stripe, never from the buyer's browser, so closing the tab cannot lose an order. The bot checks for paid orders every 15 seconds and delivers them: the role first, then the DM with the message and the code. The DM and the private \"Payment complete\" message also carry a \"Receipt\" button with Stripe's receipt from your account and, when Invoices for buyers is on, an \"Invoice (PDF)\" button. Only the buyer sees them." },
       {
         type: "table",
         head: ["Status", "Meaning", "What to do"],
@@ -634,7 +634,7 @@ export const DOCS = [
         items: [
           "Payments are made on your own Stripe account, so Stripe's receipt comes from you, with your branding and public business details. Stripe emails it when Successful payments and Refunds are on under Settings, Customer emails in your Stripe Dashboard.",
           "Website webhooks carry `receipt_url`, a link to that receipt your site can show or email.",
-          "In Discord, the bot's DM and `/purchases` are the buyer's record of what they got.",
+          "In Discord, the bot's DM and its private \"Payment complete\" message carry a \"Receipt\" button, and an \"Invoice (PDF)\" button when Invoices for buyers is on. Only the buyer sees them. The DM and `/purchases` are the buyer's record of what they got.",
         ],
       },
       { type: "h", text: "Invoices for buyers" },
@@ -751,7 +751,7 @@ export const DOCS = [
           "In Discord, everything you bought in a server is in `/purchases` there, including codes and the seller's message.",
           "If a payment link expired, no charge was made. Run `/buy` again for a new one.",
           "Roles bought for a limited time end on the date shown, and the bot DMs you when they do.",
-          "Stripe's receipt, and the invoice when the seller issues them, come from the seller's Stripe account. For an invoice with your business details, refunds, delivery problems or questions about what you bought, contact the seller: the server's staff or the website's support.",
+          "Stripe's receipt, and the invoice when the seller issues them, come from the seller's Stripe account. In Discord, the bot's DM after buying has buttons for both. For an invoice with your business details, refunds, delivery problems or questions about what you bought, contact the seller: the server's staff or the website's support.",
         ],
       },
     ],
