@@ -103,6 +103,7 @@ async function payoutsRoute(check) {
     fail: (message, status = 400) => Response.json({ error: true, message }, { status }),
   };
   const route = await loadModule("src/app/api/guilds/[id]/payouts/route.js", {
+    "@/lib/handover-subscriptions": { subscriptionsStaying: async () => [], subscriptionsStayMessage: () => "" },
     "@/lib/session": { getSession: async () => ({ user: { id: "user_1" } }) },
     "@/lib/prisma": { prisma: { $transaction: async () => changes.push("transaction") } },
     "@/lib/api": api,

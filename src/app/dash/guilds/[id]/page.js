@@ -11,6 +11,7 @@ import { PRODUCT_SELECT, serialiseProduct } from "@/lib/product-input";
 import { isWaitingForCode, MAX_DELIVERY_ATTEMPTS } from "@/lib/deliveries";
 import { canSeePayoutEvents, payoutEventsFor } from "@/lib/payout-events";
 import { guildSubscriptions } from "@/lib/role-subscription-manage";
+import { subscriptionsStaying } from "@/lib/handover-subscriptions";
 import GuildWorkspace from "@/components/dash/guild/GuildWorkspace";
 import AddBotIntro from "@/components/dash/guild/AddBotIntro";
 
@@ -82,7 +83,8 @@ export default async function GuildPage({ params, searchParams }) {
       ? await prisma.user.findUnique({ where: { id: guild.pendingOwnerId }, select: { name: true, image: true } })
       : null;
 
-  const [sellerState, payoutEvents, stock, sales, totals, soldCounts, subscriptions] = await Promise.all([
+  const handover = permissions.isFinancialOwner || permissions.canClaim || permissions.canAccept;
+  const [sellerState, payoutEvents, stock, sales, totals, soldCounts, subscriptions, staying] = await Promise.all([
     guildSellerState(guild.owner),
     canSeePayoutEvents(permissions) ? payoutEventsFor(id, user.id) : null,
     codeStock(guild.products.filter((p) => p.useCodes).map((p) => p.id)),
@@ -130,6 +132,7 @@ export default async function GuildPage({ params, searchParams }) {
       _count: { _all: true },
     }),
     guildSubscriptions(id, user.id),
+    handover ? subscriptionsStaying(id, guild.ownerId) : [],
   ]);
 
   const sold = new Map(soldCounts.map((row) => [row.productId, row._count._all]));
@@ -189,6 +192,7 @@ export default async function GuildPage({ params, searchParams }) {
             : null,
         youHaveStripe: Boolean(user.stripeAccountId),
         events: payoutEvents,
+        staying,
       }}
       revenue={totals.map((row) => ({
         currency: row.currency,

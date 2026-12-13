@@ -58,6 +58,7 @@ test("two concurrent accepts against Postgres move payouts once and write exactl
     const notices = await loadModule("src/lib/notices.js", { "@/lib/prisma": { prisma } });
     const events = await loadModule("src/lib/payout-events.js", { "@/lib/prisma": { prisma }, "@/lib/notices": notices });
     const route = await loadModule("src/app/api/guilds/[id]/payouts/route.js", {
+      "@/lib/handover-subscriptions": { subscriptionsStaying: async () => [], subscriptionsStayMessage: () => "" },
       "@/lib/legal": await legalModule(prisma),
       "@/lib/session": { getSession: async () => ({ user: { id: targetId } }) },
       "@/lib/prisma": { prisma },

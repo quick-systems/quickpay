@@ -8,7 +8,8 @@ import { legalFetch } from "@/lib/legal-client";
 import Modal from "@/components/ui/Modal";
 import { Panel } from "@/components/dash/ui";
 import { buttonClass } from "@/components/ui/styles";
-import { Badge, Button, Field, inputClass } from "@/components/ui/controls";
+import { Badge, Button, Field, Notice, inputClass } from "@/components/ui/controls";
+import { formatMoney } from "@/lib/currencies";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 
@@ -42,11 +43,47 @@ function Avatar({ person }) {
   );
 }
 
-function HandoverModal({ open, onClose, guildId, onDone }) {
+const subscriptionCount = (count) => `${count} role subscription${count === 1 ? "" : "s"}`;
+
+function StayingSubscriptions({ staying, owner, isOwner, guildId }) {
+  if (!staying?.length) return null;
+  const whose = isOwner ? "your" : `${owner?.name || "the current account"}'s`;
+  return (
+    <div className="mt-3 flex flex-col gap-3">
+      <Notice tone="warning" title={`${subscriptionCount(staying.length)} stay on ${whose} Stripe account`}>
+        Stripe cannot move a subscription to another account. After a handover these keep renewing and paying {whose} Stripe
+        account, and only that account can cancel or refund them. To end them, cancel them in{" "}
+        <Link href={`/dash/guilds/${encodeURIComponent(guildId)}?tab=subscriptions`} className="font-bold text-white underline decoration-white/25 underline-offset-2">
+          Subscriptions
+        </Link>{" "}
+        first.
+      </Notice>
+      <ul className="divide-y divide-white/5 rounded-xl border border-white/10 bg-white/5">
+        {staying.slice(0, 10).map((sub) => (
+          <li key={sub.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="min-w-0 truncate text-sm font-bold text-white">
+              {sub.product}{" "}
+              <span className="font-medium text-white/45">
+                {formatMoney(sub.amount, sub.currency)} / {sub.interval === "year" ? "year" : "month"}
+              </span>
+            </span>
+            <span className="shrink-0 font-mono text-[11px] text-white/45">{sub.discordUserId}</span>
+          </li>
+        ))}
+        {staying.length > 10 && (
+          <li className="px-4 py-3 text-xs font-medium text-white/40">and {staying.length - 10} more</li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+function HandoverModal({ open, onClose, guildId, onDone, staying = 0 }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const valid = /^\d{15,25}$/.test(value);
+  const [understood, setUnderstood] = useState(false);
+  const valid = /^\d{15,25}$/.test(value) && (staying === 0 || understood);
 
   const submit = async (event) => {
     event?.preventDefault();
@@ -54,7 +91,7 @@ function HandoverModal({ open, onClose, guildId, onDone }) {
     setBusy(true);
     setError(null);
     try {
-      await payoutsRequest(guildId, { action: "offer", discordUserId: value });
+      await payoutsRequest(guildId, { action: "offer", discordUserId: value, ...(staying ? { confirmSubscriptions: true } : {}) });
       setValue("");
       onDone();
     } catch (failure) {
@@ -103,6 +140,20 @@ function HandoverModal({ open, onClose, guildId, onDone }) {
             />
           )}
         </Field>
+        {staying > 0 && (
+          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-4">
+            <input
+              type="checkbox"
+              checked={understood}
+              onChange={(event) => setUnderstood(event.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#611aa8]"
+            />
+            <span className="text-sm font-medium text-white/70">
+              I understand that {subscriptionCount(staying)} keep renewing on my Stripe account after the handover, and only I can cancel
+              or refund them.
+            </span>
+          </label>
+        )}
       </form>
     </Modal>
   );
@@ -172,17 +223,26 @@ export default function PaymentsCard({ guildId, payments }) {
     router.refresh();
   };
 
+  const staying = Array.isArray(payments.staying) ? payments.staying.length : 0;
+  const stayingNote = staying
+    ? ` ${subscriptionCount(staying)} keep renewing on ${payments.owner?.name || "the current account"}'s Stripe account, because Stripe cannot move subscriptions.`
+    : "";
+
   const claim = () =>
     confirm({
       title: "Receive this server's payments?",
       description: payments.owner
-        ? `New sales will be paid to your Stripe account instead of ${payments.owner.name || "the current account"}. Orders already paid stay where they are.`
+        ? `New sales will be paid to your Stripe account instead of ${payments.owner.name || "the current account"}. Orders already paid stay where they are.${stayingNote}`
         : "New sales in this server will be paid to your Stripe account.",
       confirmText: "Use my account",
       cancelText: "Cancel",
       progressText: "Linking your Stripe account. If the terms appear, accept them and this continues on its own.",
       destructive: Boolean(payments.owner),
-      onConfirm: run({ action: "claim", confirm: true }, "Payouts linked", "New sales in this server are paid to you."),
+      onConfirm: run(
+        { action: "claim", confirm: true, ...(staying ? { confirmSubscriptions: true } : {}) },
+        "Payouts linked",
+        "New sales in this server are paid to you."
+      ),
     });
 
   const cancelHandover = () =>
@@ -197,11 +257,11 @@ export default function PaymentsCard({ guildId, payments }) {
   const accept = () =>
     confirm({
       title: "Receive this server's payments?",
-      description: "New sales will be paid to your Stripe account. You become the only account that can refund them or hand payouts on.",
+      description: `New sales will be paid to your Stripe account. You become the only account that can refund them or hand payouts on.${stayingNote}`,
       confirmText: "Accept",
       cancelText: "Not now",
       progressText: "Linking your Stripe account. If the terms appear, accept them and this continues on its own.",
-      onConfirm: run({ action: "accept" }, "Payouts are yours", "New sales in this server are paid to you."),
+      onConfirm: run({ action: "accept", ...(staying ? { confirmSubscriptions: true } : {}) }, "Payouts are yours", "New sales in this server are paid to you."),
     });
 
   const decline = () =>
@@ -296,6 +356,10 @@ export default function PaymentsCard({ guildId, payments }) {
         </div>
       )}
 
+      {(payments.isOwner || payments.canAccept || payments.canClaim) && (
+        <StayingSubscriptions staying={payments.staying} owner={payments.owner} isOwner={payments.isOwner} guildId={guildId} />
+      )}
+
       <p className="mt-3 text-xs font-medium text-white/40">
         {payments.isOwner
           ? "Only you can refund orders paid to your account or hand payouts to someone else. Server managers can still edit products, orders and settings."
@@ -311,6 +375,7 @@ export default function PaymentsCard({ guildId, payments }) {
           open={handover}
           onClose={() => setHandover(false)}
           guildId={guildId}
+          staying={staying}
           onDone={() => {
             setHandover(false);
             toast("Handover sent", "Payouts move once they accept.", { type: "success" });

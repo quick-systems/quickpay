@@ -15,6 +15,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { canSeePayoutEvents, payoutEventsFor, recordPayoutChange } from "@/lib/payout-events";
 import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
 import { payoutNotice } from "@/lib/notice-i18n";
+import { subscriptionsStayMessage, subscriptionsStaying } from "@/lib/handover-subscriptions";
 
 const NOT_ALLOWED = "Only the account that receives this server's payments can do that.";
 const NEEDS_STRIPE = "Connect Stripe and finish setup on the Payouts page first.";
@@ -102,6 +103,16 @@ async function expireStale(id, record) {
   });
 }
 
+async function subscriptionGate(guildId, payee, body) {
+  if (!payee) return null;
+  const staying = await subscriptionsStaying(guildId, payee);
+  if (!staying.length || body?.confirmSubscriptions === true) return null;
+  return Response.json(
+    { error: true, message: subscriptionsStayMessage(staying.length), subscriptions: staying.length },
+    { status: 409 }
+  );
+}
+
 const DISCORD_BUSY = "Discord did not confirm your server access just now. Wait a few seconds and try again.";
 
 async function freshManager(id, userId) {
@@ -119,6 +130,8 @@ async function claim(id, userId, body) {
   if (guild.ownerId && body?.confirm !== true) {
     return fail("Another account receives this server's payments. Confirm to move them to you.", 409);
   }
+  const staying = await subscriptionGate(id, guild.ownerId, body);
+  if (staying) return staying;
   const gate = await legalGate(userId, SELLER_DOCUMENTS);
   if (gate) return gate;
   if (!(await callerStripeReady(userId))) return fail(NEEDS_STRIPE, 409);
@@ -160,6 +173,8 @@ async function offer(id, userId, body) {
   });
   if (!account) return fail("That person has not signed in to quickpay yet. Ask them to sign in first.", 404);
   if (account.userId === userId) return fail("Payouts already go to you.");
+  const staying = await subscriptionGate(id, userId, body);
+  if (staying) return staying;
   if (await throttled([[`payouts:offer:guild:${id}`, 10]])) return fail(TOO_FAST, 429);
 
   await expireStale(id, guild);
@@ -193,13 +208,15 @@ async function cancel(id, userId) {
   return ok({ pending: false });
 }
 
-async function accept(id, userId) {
+async function accept(id, userId, body) {
   const { guild, response } = await freshManager(id, userId);
   if (!guild) return response;
   const permissions = payoutPermissions(guild, userId);
   if (permissions.isFinancialOwner) return ok({ ownerId: userId });
   if (guild.pendingOwnerId === userId) await expireStale(id, guild);
   if (!permissions.canAccept || !guild.ownerId) return fail(NO_HANDOVER, 403);
+  const staying = await subscriptionGate(id, guild.ownerId, body);
+  if (staying) return staying;
   const gate = await legalGate(userId, SELLER_DOCUMENTS);
   if (gate) return gate;
   if (!(await callerStripeReady(userId))) return fail(NEEDS_STRIPE, 409);

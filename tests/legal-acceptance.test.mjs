@@ -118,6 +118,7 @@ async function guardedRoutes(w, env) {
   };
   const acceptGuild = { ...guildsLib, ...managed({ id: "g1", name: "Server", ownerId: "user_b", pendingOwnerId: "user_a", pendingOwnerAt: new Date(), isDiscordOwner: false }) };
   const payoutsDeps = (guilds) => ({
+    "@/lib/handover-subscriptions": { subscriptionsStaying: async () => [], subscriptionsStayMessage: () => "" },
     "@/lib/session": session(),
     "@/lib/prisma": { prisma: w.prisma },
     "@/lib/api": api,

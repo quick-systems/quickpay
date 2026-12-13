@@ -229,6 +229,7 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
 
   const routes = {
     payouts: await loadModule("src/app/api/guilds/[id]/payouts/route.js", {
+      "@/lib/handover-subscriptions": { subscriptionsStaying: async () => [], subscriptionsStayMessage: () => "" },
       "@/lib/legal": await legalModule(prisma),
       "@/lib/session": session,
       "@/lib/prisma": { prisma },
