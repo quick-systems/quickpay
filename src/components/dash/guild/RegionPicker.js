@@ -3,11 +3,7 @@
 import { CURRENCIES } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
 import { tr } from "@/lib/bot-i18n";
-
-const choice = (active) =>
-  `flex w-full cursor-pointer items-center rounded-xl border text-left outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/50 ${
-    active ? "border-[#b66dff]/60 bg-[#b66dff]/15 text-white" : "border-white/10 bg-white/5 text-white/65 hover:-translate-y-px hover:border-[#b66dff]/30 hover:text-white"
-  }`;
+import { choiceClass } from "@/components/ui/styles";
 
 export function LanguageGrid({ value, onChange, disabled = false, label = "Bot and checkout language" }) {
   return (
@@ -15,10 +11,10 @@ export function LanguageGrid({ value, onChange, disabled = false, label = "Bot a
       {LOCALES.map((option) => {
         const active = value === option.code;
         return (
-          <button key={option.code} type="button" role="radio" aria-checked={active} disabled={disabled} onClick={() => onChange(option.code)} className={`${choice(active)} gap-3 px-3.5 py-3 disabled:cursor-not-allowed disabled:opacity-60`}>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 font-mono text-xs font-bold uppercase">{option.code}</span>
+          <button key={option.code} type="button" role="radio" aria-checked={active} disabled={disabled} onClick={() => onChange(option.code)} className={`${choiceClass(active)} gap-3 px-3.5 py-2.5`}>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 font-mono text-[11px] font-bold uppercase">{option.code}</span>
             <span className="min-w-0">
-              <span className="block font-bold" lang={option.html}>{option.label}</span>
+              <span className="block truncate text-sm font-bold" lang={option.html}>{option.label}</span>
               <span className="block truncate text-[11px] font-medium text-white/40" lang={option.html}>
                 {tr(option.code, "Pay now")} · {tr(option.code, "Your purchases")}
               </span>
@@ -36,7 +32,7 @@ export function CurrencyGrid({ value, onChange, disabled = false, label = "Defau
       {CURRENCIES.map((option) => {
         const active = value === option.code;
         return (
-          <button key={option.code} type="button" role="radio" aria-checked={active} disabled={disabled} onClick={() => onChange(option.code)} className={`${choice(active)} justify-between gap-2 px-3.5 py-3 disabled:cursor-not-allowed disabled:opacity-60`}>
+          <button key={option.code} type="button" role="radio" aria-checked={active} disabled={disabled} onClick={() => onChange(option.code)} className={`${choiceClass(active)} justify-between gap-2 px-3.5 py-2.5`}>
             <span className="min-w-0">
               <span className="block font-mono text-sm font-bold">{option.code}</span>
               <span className="block truncate text-[11px] font-medium text-white/40">{option.label}</span>

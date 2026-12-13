@@ -4,7 +4,7 @@ import { signIn, signOut } from "next-auth/react";
 import { useState } from "react";
 
 import { Button, inputClass } from "@/components/ui/controls";
-import { surfaceClass } from "@/components/ui/styles";
+import { surfaceClass, textLinkClass } from "@/components/ui/styles";
 
 function blockerLines(blocker, quickshopUrl) {
   const items = Array.isArray(blocker?.items) ? blocker.items : [];
@@ -130,19 +130,19 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
       </div>
 
       {blocked && (
-        <div className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4">
-          <p className="text-sm font-bold text-amber-200">Before you can delete your account</p>
+        <div className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-4">
+          <p className="text-sm font-bold text-amber-300">Before you can delete your account</p>
           <ul className="mt-3 space-y-3">
             {blockers.map((blocker, index) => {
               const line = blockerLines(blocker, quickshopUrl);
               return (
-                <li key={`${blocker.code}-${index}`} className="text-sm font-medium text-amber-100/80">
-                  <p className="font-bold text-amber-100">{line.title}</p>
+                <li key={`${blocker.code}-${index}`} className="text-sm font-medium text-white/55">
+                  <p className="font-bold text-white">{line.title}</p>
                   {line.hint && <p className="mt-1">{line.hint}</p>}
                   {line.links.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                       {line.links.map((link) => (
-                        <a key={link.href} href={link.href} className="underline decoration-amber-200/40 hover:text-white">
+                        <a key={link.href} href={link.href} className={textLinkClass}>
                           {link.label}
                         </a>
                       ))}
@@ -156,8 +156,8 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
       )}
 
       {reauth && (
-        <div className="mt-6 rounded-xl border border-[#b66dff]/30 bg-[#b66dff]/10 p-4">
-          <p className="text-sm font-medium text-[#d9bbff]">
+        <div className="mt-6 rounded-xl border border-[#b66dff]/35 bg-[#611aa8]/[0.08] p-4">
+          <p className="text-sm font-medium text-white/70">
             For your safety, sign in with Discord again and delete within 10 minutes.
           </p>
           <Button variant="primary" className="mt-3" onClick={reauthenticate}>

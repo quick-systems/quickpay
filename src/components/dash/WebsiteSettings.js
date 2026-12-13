@@ -159,7 +159,7 @@ export default function WebsiteSettings({ websiteId, initialDomain, initialRedir
         </Field>
 
         {moving && !errors.domain && (
-          <p className="qp-dash-enter rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-3 text-sm font-medium text-amber-100/80">
+          <p className="qp-dash-enter rounded-xl border border-amber-400/30 bg-amber-400/[0.06] px-4 py-3 text-sm font-medium text-amber-300">
             Checkouts will only send buyers back to {origin} from now on. If the fallback return page lives on the old address, change or clear it too.
           </p>
         )}
