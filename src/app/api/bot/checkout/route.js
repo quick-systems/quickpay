@@ -12,6 +12,8 @@ import { rateLimit } from "@/lib/rate-limit";
 import { buyerLegalLinks } from "@/lib/legal-flag";
 import { isLocale, stripeLocale } from "@/lib/locales";
 import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
+import { isSubscriptionProductId } from "@/lib/role-subscriptions";
+import { startRoleSubscriptionCheckout } from "@/lib/role-subscription-checkout";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +55,10 @@ export async function POST(request) {
   const codeInput = typeof body?.code === "string" ? body.code.trim().toUpperCase() : "";
   if (!guildId || !productId) {
     return Response.json({ error: true, message: "guild_id and product_id required" }, { status: 400 });
+  }
+  if (isSubscriptionProductId(productId)) {
+    const buyerId = typeof discordUserId === "string" && /^\d{5,25}$/.test(discordUserId) ? discordUserId : null;
+    return startRoleSubscriptionCheckout({ guildId, productId, interval: body?.interval, buyerId, buyer, code: codeInput });
   }
 
   const product = await prisma.guildProduct.findFirst({

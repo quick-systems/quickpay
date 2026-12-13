@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { loadModule } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
+const NO_ROLE_SUBSCRIPTIONS = { handleRoleSubscriptionEvent: async () => false, awaitedRoleSubscriptionPayment: async () => false };
+
 const api = {
   ok: (data, init) => Response.json({ error: false, ...data }, init),
   fail: (message, status = 400) => Response.json({ error: true, message }, { status }),
@@ -106,6 +108,7 @@ async function checkoutRoute(world, stripe) {
 async function webhookRoute(world, stripe, logs) {
   let event;
   const route = await loadModule("src/app/api/webhooks/stripe/route.js", {
+    "@/lib/role-subscription-sync": NO_ROLE_SUBSCRIPTIONS,
     "@/lib/prisma": { prisma: world.prisma },
     "@/lib/stripe": {
       getStripe: () => stripe,

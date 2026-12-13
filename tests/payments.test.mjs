@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadModule } from "./helpers.mjs";
 
+const NO_ROLE_SUBSCRIPTIONS = { handleRoleSubscriptionEvent: async () => false, awaitedRoleSubscriptionPayment: async () => false };
+
 function matchesWhere(row, where) {
   return Object.entries(where).every(([key, value]) => {
     if (key === "id") return true;
@@ -127,6 +129,7 @@ async function harness() {
     },
   };
   const route = await loadModule("src/app/api/webhooks/stripe/route.js", {
+    "@/lib/role-subscription-sync": NO_ROLE_SUBSCRIPTIONS,
     "@/lib/prisma": { prisma },
     "@/lib/stripe": {
       getStripe: () => stripe, isStripeConfigured: () => true, isWebhookConfigured: () => true,
@@ -765,6 +768,7 @@ async function botCheckoutHarness({ links = [], owned = 0, limit = null, expireF
     },
   };
   const { POST } = await loadModule("src/app/api/bot/checkout/route.js", {
+    "@/lib/role-subscription-checkout": { startRoleSubscriptionCheckout: async () => Response.json({ error: true }, { status: 500 }) },
     "@/lib/prisma": { prisma },
     "@/lib/bot-auth": { checkBotSecret: () => true },
     "@/lib/stripe": {

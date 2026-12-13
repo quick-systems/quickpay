@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
+const NO_ROLE_SUBSCRIPTIONS = { handleRoleSubscriptionEvent: async () => false, awaitedRoleSubscriptionPayment: async () => false };
+
 import { checkoutThemeModule, loadModule } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
@@ -49,6 +51,7 @@ test("an expired or failed Discord checkout gives its discount code use back, on
   }, { Buffer });
   let event;
   const route = await loadModule("src/app/api/webhooks/stripe/route.js", {
+    "@/lib/role-subscription-sync": NO_ROLE_SUBSCRIPTIONS,
     "@/lib/prisma": { prisma },
     "@/lib/stripe": { ...stripe, isWebhookConfigured: () => true, platformApplicationId: () => "ca_1", constructWebhookEvent: () => event },
     "@/lib/notify": { notifyGuild: async () => {} },

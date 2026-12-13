@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { loadModule } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
+const NO_ROLE_SUBSCRIPTIONS = { handleRoleSubscriptionEvent: async () => false, awaitedRoleSubscriptionPayment: async () => false };
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BUYER = "123456789012345678";
 const CODES = {
@@ -158,6 +160,7 @@ async function world({ product = {}, guild = {}, users = [] } = {}) {
   };
   const deliveries = await loadModule("src/lib/deliveries.js", { "@/lib/prisma": { prisma }, "@/lib/product-codes": CODES });
   const webhook = await loadModule("src/app/api/webhooks/stripe/route.js", {
+    "@/lib/role-subscription-sync": NO_ROLE_SUBSCRIPTIONS,
     "@/lib/prisma": { prisma },
     "@/lib/stripe": {
       getStripe: () => stripe,

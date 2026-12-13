@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { loadModule } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
+const NO_ROLE_SUBSCRIPTIONS = { handleRoleSubscriptionEvent: async () => false, awaitedRoleSubscriptionPayment: async () => false };
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CODES = {
   OUT_OF_CODES: "Out of codes: add more codes to this product, then retry delivery.",
@@ -73,6 +75,7 @@ async function world({ product = {}, application = "ca_platform", platformApp = 
     "@/lib/product-codes": productCodes,
   });
   const webhook = await loadModule("src/app/api/webhooks/stripe/route.js", {
+    "@/lib/role-subscription-sync": NO_ROLE_SUBSCRIPTIONS,
     "@/lib/prisma": { prisma },
     "@/lib/stripe": {
       getStripe: () => stripe,

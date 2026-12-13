@@ -39,6 +39,13 @@ export async function GET(request) {
 
   const status = await guildSellerState(guild?.owner ?? null);
   const products = guild?.products ?? [];
+  const subscriptions = guild
+    ? await prisma.roleSubscriptionProduct.findMany({
+        where: { guildId, active: true },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, name: true, description: true, monthlyPrice: true, yearlyPrice: true, currency: true },
+      })
+    : [];
   const stock = await codeStock(products.filter((p) => p.useCodes).map((p) => p.id));
 
   return Response.json({
@@ -56,6 +63,17 @@ export async function GET(request) {
       grants_role: Boolean(p.grantRoleId),
       role_duration_days: p.roleDurationDays,
       stock: p.useCodes ? stock.get(p.id)?.available ?? 0 : null,
-    })),
+    })).concat(subscriptions.map((p) => ({
+      id: p.id,
+      kind: "subscription",
+      name: p.name,
+      description: p.description,
+      price: Number(p.monthlyPrice),
+      yearly_price: p.yearlyPrice == null ? null : Number(p.yearlyPrice),
+      currency: p.currency,
+      grants_role: true,
+      role_duration_days: null,
+      stock: null,
+    }))),
   });
 }

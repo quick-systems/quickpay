@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+const NO_ROLE_SUBSCRIPTIONS = { handleRoleSubscriptionEvent: async () => false, awaitedRoleSubscriptionPayment: async () => false };
+
 import { loadModule } from "./helpers.mjs";
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -44,6 +46,7 @@ function fakePrisma(sale) {
 async function webhook(stripe, prisma, notified) {
   let event;
   const route = await loadModule("src/app/api/webhooks/stripe/route.js", {
+    "@/lib/role-subscription-sync": NO_ROLE_SUBSCRIPTIONS,
     "@/lib/prisma": { prisma },
     "@/lib/stripe": {
       getStripe: () => stripe,

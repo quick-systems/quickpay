@@ -19,6 +19,9 @@ export const PURE_MODULES = {
   "@/lib/issuer": "src/lib/issuer.js",
   "@/content/legal-v2/owner": "src/content/legal-v2/owner.js",
   "@/components/ui/styles": "src/components/ui/styles.js",
+  "@/lib/roles": "src/lib/roles.js",
+  "@/lib/product-input": "src/lib/product-input.js",
+  "@/lib/role-subscriptions": "src/lib/role-subscriptions.js",
 };
 
 // Execute the real route with isolated service dependencies; no Stripe/DB writes.

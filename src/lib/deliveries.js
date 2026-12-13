@@ -59,6 +59,7 @@ export async function roleExpiryFor(sale, now = new Date(), db = prisma) {
       guildId: sale.guildId,
       discordUserId: sale.discordUserId,
       grantRoleId: sale.grantRoleId,
+      roleSubscriptionId: null,
       refundedAt: null,
       roleRemovedAt: null,
       roleExpiresAt: { gt: now },
@@ -178,6 +179,7 @@ export async function dueRevocations(now = new Date(), take = 50) {
         delivered: true,
         deliveredAt: true,
         disputeOutcome: true,
+        roleSubscription: { select: { status: true } },
       },
     });
     if (!due.length) break;

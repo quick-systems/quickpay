@@ -1,0 +1,344 @@
+import { prisma } from "@/lib/prisma";
+import { getStripe, platformApplicationId } from "@/lib/stripe";
+import { applicationFee, feePercentForUser } from "@/lib/fees";
+import { notifyGuild } from "@/lib/notify";
+import { fromMinorUnits, isCurrency } from "@/lib/currencies";
+import { lockRoleStack } from "@/lib/deliveries";
+import { invoiceForPayment } from "@/lib/billing-documents";
+import {
+  DEFAULT_GRACE_DAYS,
+  ROLE_SUBSCRIPTION,
+  roleEndFor,
+  subscriptionPeriod,
+  subscriptionPrice,
+} from "@/lib/role-subscriptions";
+
+const idOf = (value) => (typeof value === "string" ? value : value?.id ?? null);
+
+const unixDate = (value) => {
+  const seconds = Number(value);
+  return Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000) : null;
+};
+
+const shortText = (value, max = 64) => (typeof value === "string" && value ? value.slice(0, max) : null);
+
+export const ROW_SELECT = {
+  id: true,
+  productId: true,
+  guildId: true,
+  sellerId: true,
+  stripeAccountId: true,
+  stripeSubscriptionId: true,
+  stripeCustomerId: true,
+  discordUserId: true,
+  productName: true,
+  grantRoleId: true,
+  interval: true,
+  amount: true,
+  currency: true,
+  status: true,
+  cancelAtPeriodEnd: true,
+  currentPeriodEnd: true,
+  payLinkId: true,
+};
+
+export function ownSubscription(sub) {
+  if (sub?.metadata?.quickpay !== ROLE_SUBSCRIPTION) return false;
+  const expected = platformApplicationId();
+  return Boolean(expected) && idOf(sub.application) === expected;
+}
+
+export const invoiceSubscriptionId = (invoice) =>
+  idOf(invoice?.parent?.subscription_details?.subscription) ?? idOf(invoice?.subscription);
+
+const stackOf = (row) => ({ guildId: row.guildId, discordUserId: row.discordUserId, grantRoleId: row.grantRoleId });
+
+function stateFields(sub) {
+  const { end } = subscriptionPeriod(sub);
+  const customer = sub.customer && typeof sub.customer === "object" && !sub.customer.deleted ? sub.customer : null;
+  return {
+    status: shortText(sub.status) ?? "incomplete",
+    cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end || sub.cancel_at),
+    currentPeriodEnd: end,
+    canceledAt: unixDate(sub.canceled_at),
+    endedAt: unixDate(sub.ended_at),
+    ...(idOf(sub.customer) ? { stripeCustomerId: idOf(sub.customer) } : {}),
+    ...(shortText(customer?.email, 320) ? { customerEmail: shortText(customer.email, 320) } : {}),
+  };
+}
+
+async function createRow(sub, account) {
+  const meta = sub.metadata ?? {};
+  const discordUserId = /^\d{5,25}$/.test(meta.discord_user_id ?? "") ? meta.discord_user_id : null;
+  if (!discordUserId || !meta.guild_id || !meta.seller_id) return null;
+
+  const [seller, guild, product] = await Promise.all([
+    prisma.user.findUnique({ where: { id: meta.seller_id }, select: { id: true, stripeAccountId: true } }),
+    prisma.guild.findUnique({ where: { id: meta.guild_id }, select: { id: true } }),
+    meta.product_id
+      ? prisma.roleSubscriptionProduct.findUnique({
+          where: { id: meta.product_id },
+          select: { id: true, guildId: true, name: true, grantRoleId: true },
+        })
+      : null,
+  ]);
+  if (!seller || seller.stripeAccountId !== account || !guild) {
+    console.error(`role subscription ${sub.id} on ${account} does not match its seller or server; not recorded`);
+    return null;
+  }
+  const known = product && product.guildId === guild.id ? product : null;
+  const grantRoleId = known?.grantRoleId ?? (/^\d{5,25}$/.test(meta.role_id ?? "") ? meta.role_id : null);
+  const { interval, amount, currency } = subscriptionPrice(sub);
+  if (!grantRoleId || !isCurrency(currency)) {
+    console.error(`role subscription ${sub.id} on ${account} has no role or an unsupported currency; not recorded`);
+    return null;
+  }
+
+  try {
+    return await prisma.roleSubscription.create({
+      data: {
+        productId: known?.id ?? null,
+        guildId: guild.id,
+        sellerId: seller.id,
+        stripeAccountId: account,
+        stripeSubscriptionId: sub.id,
+        discordUserId,
+        productName: shortText(known?.name ?? meta.product_name, 80) ?? "Subscription",
+        grantRoleId,
+        interval,
+        amount,
+        currency,
+        payLinkId: shortText(meta.pay_link_id) ?? null,
+        ...stateFields(sub),
+      },
+      select: ROW_SELECT,
+    });
+  } catch (error) {
+    if (error?.code !== "P2002") throw error;
+    return prisma.roleSubscription.findUnique({ where: { stripeSubscriptionId: sub.id }, select: ROW_SELECT });
+  }
+}
+
+// The newest paid invoice carries the role until `end`, and older invoices never outlast it. When the newest one
+// was refunded or lost, nothing covers the role until the next paid invoice.
+async function setRoleEnd(tx, rowId, end, now) {
+  const newest = await tx.sale.findFirst({
+    where: { roleSubscriptionId: rowId },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, refundedAt: true, roleRemovedAt: true, disputeOutcome: true },
+  });
+  if (!newest) return;
+  const covers = !newest.refundedAt && !newest.roleRemovedAt && newest.disputeOutcome !== "lost";
+  const cap = covers && end > now ? end : now;
+  await tx.sale.updateMany({
+    where: {
+      roleSubscriptionId: rowId,
+      id: { not: newest.id },
+      roleRemovedAt: null,
+      OR: [{ roleExpiresAt: null }, { roleExpiresAt: { gt: cap } }],
+    },
+    data: { roleExpiresAt: cap },
+  });
+  if (covers) await tx.sale.updateMany({ where: { id: newest.id, roleRemovedAt: null, refundedAt: null }, data: { roleExpiresAt: end } });
+}
+
+async function graceDaysFor(row) {
+  if (!row.productId) return DEFAULT_GRACE_DAYS;
+  const product = await prisma.roleSubscriptionProduct.findUnique({ where: { id: row.productId }, select: { graceDays: true } });
+  return product?.graceDays ?? DEFAULT_GRACE_DAYS;
+}
+
+export async function applyRoleEnd(row, sub, now = new Date()) {
+  const end = roleEndFor(sub, { graceDays: await graceDaysFor(row), now });
+  await prisma.$transaction(async (tx) => {
+    await lockRoleStack(tx, stackOf(row));
+    await setRoleEnd(tx, row.id, end, now);
+  });
+  return end;
+}
+
+// Mirrors one subscription from the seller's account and moves its role end to match. Answers null for
+// subscriptions quickpay did not create.
+export async function syncRoleSubscription(account, subscriptionId, now = new Date()) {
+  if (!account || !subscriptionId) return null;
+  const sub = await getStripe().subscriptions.retrieve(subscriptionId, { expand: ["customer"] }, { stripeAccount: account });
+  if (!ownSubscription(sub)) return null;
+
+  let row = await prisma.roleSubscription.findUnique({ where: { stripeSubscriptionId: sub.id }, select: ROW_SELECT });
+  if (!row) row = await createRow(sub, account);
+  if (!row || row.stripeAccountId !== account) return null;
+
+  row = await prisma.roleSubscription.update({ where: { id: row.id }, data: stateFields(sub), select: ROW_SELECT });
+  await applyRoleEnd(row, sub, now);
+  return { row, sub };
+}
+
+async function invoicePaymentIntent(stripe, invoiceId, options) {
+  const list = await stripe.invoicePayments.list({ invoice: invoiceId, status: "paid", limit: 10 }, options);
+  for (const entry of list?.data ?? []) {
+    const intent = idOf(entry?.payment?.payment_intent);
+    if (intent) return intent;
+  }
+  return null;
+}
+
+// Records one paid invoice of a role subscription as a sale, which the bot delivers like a purchase. A renewal
+// while the role is still held is delivered without a DM.
+export async function recordRoleSubscriptionInvoice(account, invoiceRef, now = new Date()) {
+  const stripe = getStripe();
+  const options = { stripeAccount: account };
+  const invoice = typeof invoiceRef === "string" ? await stripe.invoices.retrieve(invoiceRef, {}, options) : invoiceRef;
+  if (!invoice?.id || invoice.status !== "paid") return null;
+  const subscriptionId = invoiceSubscriptionId(invoice);
+  if (!subscriptionId) return null;
+
+  const synced = await syncRoleSubscription(account, subscriptionId, now);
+  if (!synced) return null;
+  const { row, sub } = synced;
+  if (await prisma.sale.findUnique({ where: { invoiceId: invoice.id }, select: { id: true } })) return null;
+
+  const paymentIntentId = Number(invoice.amount_paid) > 0 ? await invoicePaymentIntent(stripe, invoice.id, options) : null;
+  const intent = paymentIntentId
+    ? await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] }, options)
+    : null;
+  const refunded = intent?.latest_charge?.refunded === true;
+  const currency = String(invoice.currency ?? row.currency).toUpperCase();
+  const end = roleEndFor(sub, { graceDays: await graceDaysFor(row), now });
+
+  let created;
+  try {
+    created = await prisma.$transaction(async (tx) => {
+      await lockRoleStack(tx, stackOf(row));
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`role-subscription:${row.id}`}))`;
+      if (await tx.sale.findUnique({ where: { invoiceId: invoice.id }, select: { id: true } })) return null;
+      if (paymentIntentId && (await tx.sale.findUnique({ where: { paymentIntentId }, select: { id: true } }))) return null;
+
+      const previous = await tx.sale.findFirst({ where: { roleSubscriptionId: row.id }, select: { id: true } });
+      const sale = await tx.sale.create({
+        data: {
+          sellerId: row.sellerId,
+          source: "GUILD",
+          guildId: row.guildId,
+          productId: row.productId,
+          itemName: row.productName,
+          amount: fromMinorUnits(invoice.amount_paid ?? 0, currency),
+          currency,
+          applicationFeeAmount: intent?.application_fee_amount ?? invoice.application_fee_amount ?? 0,
+          customerEmail: shortText(invoice.customer_email, 320),
+          paymentIntentId,
+          invoiceId: invoice.id,
+          discordUserId: row.discordUserId,
+          grantRoleId: row.grantRoleId,
+          roleSubscriptionId: row.id,
+          payLinkId: previous ? null : row.payLinkId,
+          delivered: false,
+          roleExpiresAt: refunded ? null : end,
+          ...(refunded ? { refundedAt: now } : {}),
+        },
+        select: { id: true },
+      });
+      await setRoleEnd(tx, row.id, end, now);
+      return { sale, first: !previous };
+    });
+  } catch (error) {
+    if (error?.code === "P2002") return null;
+    throw error;
+  }
+  if (!created) return null;
+
+  if (refunded) {
+    console.info(`invoice ${invoice.id} was already refunded when it was recorded; nothing is delivered`);
+    return created;
+  }
+  const price = `${Number(row.amount).toFixed(currency === "JPY" ? 0 : 2)} ${row.currency} a ${row.interval}`;
+  await notifyGuild(row.guildId, "paymentSuccess", created.first
+    ? { title: "New subscriber", description: `Someone subscribed to **${row.productName}** for ${price}.`, color: "success" }
+    : { title: "Subscription renewed", description: `A **${row.productName}** subscription renewed for ${price}.`, color: "success" });
+  return created;
+}
+
+export async function roleSubscriptionPaymentFailed(account, invoice) {
+  const subscriptionId = invoiceSubscriptionId(invoice);
+  if (!subscriptionId) return;
+  const synced = await syncRoleSubscription(account, subscriptionId);
+  if (!synced || invoice.billing_reason === "subscription_create" || Number(invoice.attempt_count) > 1) return;
+  await notifyGuild(synced.row.guildId, "paymentFailed", {
+    title: "Subscription payment failed",
+    description:
+      `A renewal of **${synced.row.productName}** did not go through. Stripe retries it, ` +
+      "and the subscriber keeps the role until the grace period ends.",
+    color: "failure",
+  });
+}
+
+// Each renewal pays the platform fee of the seller's plan at that moment, so a plan change reaches existing subscribers.
+export async function syncRoleSubscriptionFee(account, invoice) {
+  if (invoice?.status !== "draft") return;
+  const subscriptionId = invoiceSubscriptionId(invoice);
+  if (!subscriptionId) return;
+  const row = await prisma.roleSubscription.findUnique({
+    where: { stripeSubscriptionId: subscriptionId },
+    select: { sellerId: true, stripeAccountId: true },
+  });
+  if (!row || row.stripeAccountId !== account) return;
+  const seller = await prisma.user.findUnique({ where: { id: row.sellerId }, select: { accountType: true, feePercentOverride: true } });
+  if (!seller) return;
+
+  const percent = Math.round(feePercentForUser(seller) * 100) / 100;
+  const stripe = getStripe();
+  const options = { stripeAccount: account };
+  const sub = await stripe.subscriptions.retrieve(subscriptionId, {}, options);
+  if (!ownSubscription(sub)) return;
+  if (Number(sub.application_fee_percent ?? 0) !== percent) {
+    await stripe.subscriptions.update(subscriptionId, { application_fee_percent: percent }, options);
+  }
+  const fee = applicationFee(invoice.amount_due ?? invoice.total ?? 0, percent);
+  if (Number(invoice.application_fee_amount ?? 0) !== fee) {
+    await stripe.invoices.update(invoice.id, { application_fee_amount: fee }, options);
+  }
+}
+
+// Whether a refund or dispute that arrived before its invoice was recorded belongs to a role subscription,
+// so the webhook asks Stripe to send it again later.
+export async function awaitedRoleSubscriptionPayment(paymentIntentId, account) {
+  const stripe = getStripe();
+  const options = { stripeAccount: account };
+  const invoice = await invoiceForPayment(stripe, paymentIntentId, options).catch(() => null);
+  const subscriptionId = invoiceSubscriptionId(invoice);
+  if (!subscriptionId) return false;
+  if (await prisma.roleSubscription.findUnique({ where: { stripeSubscriptionId: subscriptionId }, select: { id: true } })) return true;
+  return ownSubscription(await stripe.subscriptions.retrieve(subscriptionId, {}, options));
+}
+
+// Every Connect event about role subscriptions. Answers false for events it does not handle.
+export async function handleRoleSubscriptionEvent(event) {
+  const object = event?.data?.object;
+  const account = event?.account;
+  if (!account || !object) return false;
+
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
+    if (object.mode !== "subscription") return false;
+    const subscriptionId = idOf(object.subscription);
+    if (object.metadata?.quickpay !== ROLE_SUBSCRIPTION || !subscriptionId) return true;
+    await syncRoleSubscription(account, subscriptionId);
+    if (idOf(object.invoice)) await recordRoleSubscriptionInvoice(account, idOf(object.invoice));
+    return true;
+  }
+  if (event.type.startsWith("customer.subscription.")) {
+    await syncRoleSubscription(account, object.id);
+    return true;
+  }
+  if (event.type === "invoice.paid") {
+    await recordRoleSubscriptionInvoice(account, object);
+    return true;
+  }
+  if (event.type === "invoice.payment_failed") {
+    await roleSubscriptionPaymentFailed(account, object);
+    return true;
+  }
+  if (event.type === "invoice.created") {
+    await syncRoleSubscriptionFee(account, object);
+    return true;
+  }
+  return false;
+}

@@ -15,6 +15,7 @@ import { lockRoleStack } from "@/lib/deliveries";
 import { ACTIVE_SUBSCRIPTION, planOfSubscription, subscriptionApp } from "@/lib/plan-billing";
 import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
 import { creditRefunds, invoiceApp, paymentDocuments, stripeDocumentUrl } from "@/lib/billing-documents";
+import { awaitedRoleSubscriptionPayment, handleRoleSubscriptionEvent } from "@/lib/role-subscription-sync";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REVERSAL_RETRY_MS = 3 * DAY_MS;
@@ -58,6 +59,15 @@ function applicationMissing(event) {
   return new Response("Payments are not configured", { status: 500 });
 }
 
+const ROLE_SUBSCRIPTION_EVENTS = new Set([
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+  "invoice.created",
+  "invoice.paid",
+  "invoice.payment_failed",
+]);
+
 const codeRef = (link, meta) =>
   link ? { codeId: link.codeId, holder: link.id } : { codeId: meta.code_id || null, holder: meta.pay_link_id || null };
 
@@ -77,13 +87,19 @@ export async function POST(request) {
   }
 
   try {
-    if (
+    if (event.account && ROLE_SUBSCRIPTION_EVENTS.has(event.type)) {
+      if (!platformApplicationId()) return applicationMissing(event);
+      await handleRoleSubscriptionEvent(event);
+    } else if (
       event.type === "checkout.session.completed" ||
       event.type === "checkout.session.async_payment_succeeded"
     ) {
       const session = event.data.object;
       if (session.payment_status === "paid" || session.payment_status === "no_payment_required") {
-        if (session.mode === "subscription") await handleSubscriptionStart(event);
+        if (session.mode === "subscription" && event.account) {
+          if (!platformApplicationId()) return applicationMissing(event);
+          await handleRoleSubscriptionEvent(event);
+        } else if (session.mode === "subscription") await handleSubscriptionStart(event);
         else if (session.mode === "payment") {
           if (event.account && !platformApplicationId()) return applicationMissing(event);
           await recordSale(event);
@@ -375,7 +391,8 @@ async function awaitedSale(paymentIntentId, account) {
     { stripeAccount: account }
   );
   const session = sessions?.data?.[0];
-  if (!session?.id || session.mode !== "payment") return false;
+  if (!session?.id) return awaitedRoleSubscriptionPayment(paymentIntentId, account);
+  if (session.mode !== "payment") return false;
   const meta = session.metadata ?? {};
   if (meta.website_id) return Boolean(await websiteTarget(meta, account));
   if (!meta.guild_id) return false;
@@ -827,6 +844,7 @@ async function endRole(tx, saleId, now) {
           guildId: sale.guildId,
           discordUserId: sale.discordUserId,
           grantRoleId: sale.grantRoleId,
+          roleSubscriptionId: null,
           refundedAt: null,
           roleRemovedAt: null,
           roleExpiresAt: { gte: end },

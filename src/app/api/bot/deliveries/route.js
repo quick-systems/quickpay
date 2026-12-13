@@ -11,6 +11,7 @@ import {
 } from "@/lib/deliveries";
 import { dueNotices } from "@/lib/notices";
 import { roleProblem } from "@/lib/roles";
+import { revocationKind } from "@/lib/role-subscriptions";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +66,8 @@ async function queuedDeliveries(now) {
         itemName: true,
         deliveredAt: true,
         roleGranted: true,
+        roleSubscriptionId: true,
+        roleSubscription: { select: { interval: true, currentPeriodEnd: true, cancelAtPeriodEnd: true } },
       },
     });
     for (const row of rows) seen.add(row.id);
@@ -121,6 +124,35 @@ async function withSafeRoles(sales, now) {
   return safe;
 }
 
+// A renewal while the subscriber still holds the role from an earlier invoice is confirmed without a DM.
+async function renewals(sales) {
+  const renewing = new Set();
+  for (const sale of sales) {
+    if (!sale.roleSubscriptionId || sale.deliveredAt) continue;
+    const earlier = await prisma.sale.findFirst({
+      where: {
+        id: { not: sale.id },
+        roleSubscriptionId: sale.roleSubscriptionId,
+        delivered: true,
+        refundedAt: null,
+        roleRemovedAt: null,
+      },
+      select: { id: true },
+    });
+    if (earlier) renewing.add(sale.id);
+  }
+  return renewing;
+}
+
+const subscriptionOf = (sale) =>
+  sale.roleSubscriptionId
+    ? {
+        id: sale.roleSubscriptionId,
+        interval: sale.roleSubscription?.interval ?? null,
+        renews_at: sale.roleSubscription?.cancelAtPeriodEnd ? null : sale.roleSubscription?.currentPeriodEnd ?? null,
+      }
+    : null;
+
 export async function GET(request) {
   if (!checkBotSecret(request)) {
     return Response.json({ error: true, message: "Unauthorized" }, { status: 401 });
@@ -128,6 +160,7 @@ export async function GET(request) {
 
   const now = new Date();
   const sales = await withSafeRoles(await queuedDeliveries(now), now);
+  const silent = await renewals(sales);
 
   const checkouts = await prisma.payLink.findMany({
     where: {
@@ -164,6 +197,8 @@ export async function GET(request) {
         role_granted: !ended && s.grantRoleId && s.deliveredAt ? s.roleGranted === true : null,
         pay_link_id: s.payLinkId,
         product: s.itemName,
+        subscription: subscriptionOf(s),
+        silent: silent.has(s.id),
       };
     }),
     revocations: revocations.map((s) => ({
@@ -176,6 +211,7 @@ export async function GET(request) {
       dispute_lost: s.disputeOutcome === "lost",
       delivered: Boolean(s.delivered),
       role_granted: Boolean(s.deliveredAt) && s.roleGranted === true,
+      subscription: s.roleSubscription ? revocationKind(s.roleSubscription.status) : null,
     })),
     notices: notices.map((n) => ({
       id: n.id,

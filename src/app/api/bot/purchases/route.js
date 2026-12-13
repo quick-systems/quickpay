@@ -35,6 +35,7 @@ export async function GET(request) {
       disputeId: true,
       disputeClosedAt: true,
       disputeOutcome: true,
+      roleSubscriptionId: true,
     },
   });
 
@@ -58,6 +59,7 @@ export async function GET(request) {
         role_removed: Boolean(s.roleRemovedAt),
         dispute_lost: disputeLost(s),
         disputed: disputeOpen(s),
+        subscription: Boolean(s.roleSubscriptionId),
       };
     }),
   });
