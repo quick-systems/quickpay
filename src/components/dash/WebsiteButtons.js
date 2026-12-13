@@ -15,14 +15,21 @@ import { useToast } from "@/components/ToastContext";
 import EmbedPreview from "@/components/dash/EmbedPreview";
 import ProductPageModal from "@/components/dash/ProductPageModal";
 import { productPageUrl } from "@/lib/product-pages";
+import TipPricing, { PricingSwitch, tipFormErrors, tipFormFrom, tipPayload } from "@/components/dash/TipPricing";
+import { tipRangeText } from "@/lib/tip-input";
 
-export function buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin }) {
+export function buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing = "fixed", tip = null }) {
+  const tipErrors = pricing === "tip" && tip ? tipFormErrors(tip, currency) : {};
   return {
     name: buttonName(name).error ?? null,
-    price: buttonPrice(price, currency).error ?? null,
+    price: pricing === "tip" ? null : buttonPrice(price, currency).error ?? null,
     redirectUrl: siteOrigin ? returnAddress(redirectUrl, siteOrigin).error ?? null : null,
+    tip: Object.keys(tipErrors).length ? tipErrors : null,
   };
 }
+
+const buttonBody = ({ name, price, currency, pricing, tip }) =>
+  pricing === "tip" ? { name, currency, tip: tipPayload(tip) } : { name, price, currency, tip: null };
 
 const priceText = (price, currency) => Number(price).toFixed(ZERO_DECIMAL.has(currency) ? 0 : 2);
 
@@ -60,12 +67,14 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
   const [price, setPrice] = useState(priceText(button.price, button.currency));
   const [currency, setCurrency] = useState(button.currency);
   const [redirectUrl, setRedirectUrl] = useState(button.redirectUrl ?? "");
+  const [pricing, setPricing] = useState(button.tip ? "tip" : "fixed");
+  const [tip, setTip] = useState(() => tipFormFrom(button.tip, button.currency));
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin });
-  const invalid = Boolean(errors.name || errors.price || errors.redirectUrl);
+  const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing, tip });
+  const invalid = Boolean(errors.name || errors.price || errors.redirectUrl || errors.tip);
 
   const save = async () => {
     setTouched(true);
@@ -76,13 +85,19 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
       const response = await fetch(`/api/buttons/${encodeURIComponent(button.id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, price, currency, redirectUrl: redirectUrl.trim() }),
+        body: JSON.stringify({ ...buttonBody({ name, price, currency, pricing, tip }), redirectUrl: redirectUrl.trim() }),
       });
       const data = await response.json().catch(() => ({ error: true }));
       if (data.error) {
         setError(data.message || "Could not save the button. Try again.");
       } else {
-        toast("Button updated", `${data.button.name} now costs ${formatMoney(data.button.price, data.button.currency)}.`, { type: "success" });
+        toast(
+          "Button updated",
+          data.button.tip
+            ? `${data.button.name} takes ${tipRangeText(data.button.tip, data.button.currency)}.`
+            : `${data.button.name} now costs ${formatMoney(data.button.price, data.button.currency)}.`,
+          { type: "success" }
+        );
         onClose();
         router.refresh();
       }
@@ -97,7 +112,7 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
       open
       onClose={onClose}
       busy={busy}
-      size="sm"
+      size={pricing === "tip" ? "md" : "sm"}
       title={linkOnly ? "Edit product" : "Edit button"}
       description={
         linkOnly
@@ -136,21 +151,26 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
             />
           )}
         </Field>
+        <PricingSwitch value={pricing} onChange={setPricing} />
         <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
-          <Field label="Price" error={touched ? errors.price : null}>
-            {({ id, invalid: bad, describedBy }) => (
-              <input
-                id={id}
-                value={price}
-                inputMode="decimal"
-                autoComplete="off"
-                aria-invalid={bad || undefined}
-                aria-describedby={describedBy}
-                onChange={(event) => setPrice(event.target.value)}
-                className={`${fieldClass} tabular-nums`}
-              />
-            )}
-          </Field>
+          {pricing === "fixed" ? (
+            <Field label="Price" error={touched ? errors.price : null}>
+              {({ id, invalid: bad, describedBy }) => (
+                <input
+                  id={id}
+                  value={price}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-invalid={bad || undefined}
+                  aria-describedby={describedBy}
+                  onChange={(event) => setPrice(event.target.value)}
+                  className={`${fieldClass} tabular-nums`}
+                />
+              )}
+            </Field>
+          ) : (
+            <p className="self-end pb-2.5 text-xs font-medium text-white/45">Supporters choose the amount within your range.</p>
+          )}
           <Field label="Currency">
             {({ id }) => (
               <select id={id} value={currency} onChange={(event) => setCurrency(event.target.value)} className={fieldClass}>
@@ -163,6 +183,7 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
             )}
           </Field>
         </div>
+        {pricing === "tip" && <TipPricing idPrefix={`edit-${button.id}`} form={tip} currency={currency} errors={touched ? errors.tip ?? {} : {}} onChange={setTip} />}
         {!linkOnly && (
           <ReturnPageField
             value={redirectUrl}
@@ -226,6 +247,8 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
   const [currency, setCurrency] = useState(defaultCurrency);
   const [redirectUrl, setRedirectUrl] = useState("");
   const [showReturn, setShowReturn] = useState(false);
+  const [pricing, setPricing] = useState("fixed");
+  const [tip, setTip] = useState(() => tipFormFrom(null, defaultCurrency));
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -233,13 +256,13 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
   const [editing, setEditing] = useState(null);
   const [paging, setPaging] = useState(null);
 
-  const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin });
+  const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing, tip });
 
   const create = async (event) => {
     event.preventDefault();
     if (busy) return;
     setTouched(true);
-    if (errors.name || errors.price || errors.redirectUrl) {
+    if (errors.name || errors.price || errors.redirectUrl || errors.tip) {
       if (errors.redirectUrl) setShowReturn(true);
       return;
     }
@@ -251,7 +274,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
       const response = await fetch(`/api/websites/${encodeURIComponent(websiteId)}/buttons`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(redirectUrl.trim() ? { name, price, currency, redirectUrl: redirectUrl.trim() } : { name, price, currency }),
+        body: JSON.stringify({ ...buttonBody({ name, price, currency, pricing, tip }), ...(redirectUrl.trim() ? { redirectUrl: redirectUrl.trim() } : {}) }),
       });
       const data = await response.json().catch(() => ({ error: true }));
 
@@ -261,6 +284,8 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
         setName("");
         setPrice("");
         setRedirectUrl("");
+        setPricing("fixed");
+        setTip(tipFormFrom(null, currency));
         setShowReturn(false);
         setTouched(false);
         setExpanded(linkOnly ? null : data.button?.id ?? null);
@@ -309,13 +334,16 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
       title="What you sell here"
       description={
         linkOnly
-          ? "Each product is one item at one price, sold on its own page. Share the link or the QR code anywhere."
-          : "Each button is one item at one price. Paste its snippet wherever it should appear on your site, or publish it as a product page with its own link."
+          ? "Each product is one item at a fixed price, or pay what you want, sold on its own page. Share the link or the QR code anywhere."
+          : "Each button is one item at a fixed price, or a tip jar where supporters pay what they want. Paste its snippet wherever it should appear on your site, or publish it as a product page with its own link."
       }
     >
-      <form onSubmit={create} noValidate className="mt-6 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
-        <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_7rem]">
-          <Field className="col-span-2 sm:col-span-1" label="Item" error={touched ? errors.name : null}>
+      <form onSubmit={create} noValidate className="mt-6 flex flex-col gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+        <div className="max-w-sm">
+          <PricingSwitch value={pricing} onChange={setPricing} />
+        </div>
+        <div className={`grid gap-3 ${pricing === "fixed" ? "grid-cols-[minmax(0,1fr)_7rem] sm:grid-cols-[minmax(0,1fr)_8rem_7rem]" : "grid-cols-[minmax(0,1fr)_7rem]"}`}>
+          <Field className={pricing === "fixed" ? "col-span-2 sm:col-span-1" : ""} label="Item" error={touched ? errors.name : null}>
             {({ id, invalid, describedBy }) => (
               <input
                 id={id}
@@ -327,12 +355,13 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                   setName(event.target.value);
                   setError(null);
                 }}
-                placeholder="What are you selling?"
+                placeholder={pricing === "tip" ? "Support the stream" : "What are you selling?"}
                 autoComplete="off"
                 className={fieldClass}
               />
             )}
           </Field>
+          {pricing === "fixed" && (
           <Field label="Price" error={touched ? errors.price : null}>
             {({ id, invalid, describedBy }) => (
               <input
@@ -351,9 +380,18 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
               />
             )}
           </Field>
+          )}
           <Field label="Currency">
             {({ id }) => (
-              <select id={id} value={currency} onChange={(event) => setCurrency(event.target.value)} className={fieldClass}>
+              <select
+                id={id}
+                value={currency}
+                onChange={(event) => {
+                  if (pricing === "tip" && ZERO_DECIMAL.has(event.target.value) !== ZERO_DECIMAL.has(currency)) setTip(tipFormFrom(null, event.target.value));
+                  setCurrency(event.target.value);
+                }}
+                className={fieldClass}
+              >
                 {CURRENCY_CODES.map((code) => (
                   <option key={code} value={code}>
                     {code}
@@ -364,8 +402,10 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
           </Field>
         </div>
 
+        {pricing === "tip" && <TipPricing idPrefix="new-button" form={tip} currency={currency} errors={touched ? errors.tip ?? {} : {}} onChange={setTip} />}
+
         {showReturn && !linkOnly ? (
-          <div className="qp-dash-enter mt-3">
+          <div className="qp-dash-enter">
             <ReturnPageField
               value={redirectUrl}
               onChange={setRedirectUrl}
@@ -377,12 +417,12 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
         ) : null}
 
         {error && (
-          <p role="alert" className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             {error}
           </p>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {!showReturn && !linkOnly ? (
             <Button variant="ghost" size="sm" onClick={() => setShowReturn(true)} aria-expanded="false">
               Set a fallback return page
@@ -391,7 +431,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
             <span />
           )}
           <Button type="submit" variant="primary" busy={busy}>
-            {busy ? "Adding" : linkOnly ? "Add product" : "Add button"}
+            {busy ? "Adding" : linkOnly ? (pricing === "tip" ? "Add tip product" : "Add product") : pricing === "tip" ? "Add tip button" : "Add button"}
           </Button>
         </div>
       </form>
@@ -435,7 +475,14 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                         )}
                       </p>
                     </div>
-                    <span className="font-bold tabular-nums text-white">{formatMoney(button.price, button.currency)}</span>
+                    {button.tip ? (
+                      <span className="flex flex-col items-end gap-1 text-right">
+                        <Badge tone="accent">Pay what you want</Badge>
+                        <span className="text-xs font-bold tabular-nums text-white/70">{tipRangeText(button.tip, button.currency)}</span>
+                      </span>
+                    ) : (
+                      <span className="font-bold tabular-nums text-white">{formatMoney(button.price, button.currency)}</span>
+                    )}
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       {!linkOnly && (
                         <Button

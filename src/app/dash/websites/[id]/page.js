@@ -10,6 +10,7 @@ import { feePercentForUser } from "@/lib/fees";
 import { comparePeriods, moneyByCurrency, periodWindows, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
 import { formatMoney } from "@/lib/currencies";
 import { normaliseOrigin } from "@/lib/origin";
+import { tipSettingsOf } from "@/lib/tip-input";
 import { currencySummary, dominantCurrency, websiteLabel } from "@/lib/website-settings";
 import WebsiteButtons from "@/components/dash/WebsiteButtons";
 import WebsiteDiscounts from "@/components/dash/WebsiteDiscounts";
@@ -63,6 +64,7 @@ export default async function WebsitePage({ params, searchParams }) {
           price: true,
           currency: true,
           redirectUrl: true,
+          tipSettings: true,
           pageEnabled: true,
           pageSlug: true,
           description: true,
@@ -99,7 +101,11 @@ export default async function WebsitePage({ params, searchParams }) {
   const primary = period[0] ?? null;
   const earned = moneyByCurrency(allTime);
   const sold = totalCount(earned);
-  const buttons = website.buttons.map((button) => ({ ...button, price: Number(button.price) }));
+  const buttons = website.buttons.map(({ tipSettings, ...button }) => ({
+    ...button,
+    price: Number(button.price),
+    tip: tipSettingsOf(tipSettings, button.currency),
+  }));
   const codes = website.discountCodes.map((code) => ({
     ...code,
     amountOff: code.amountOff === null ? null : Number(code.amountOff),

@@ -9,6 +9,7 @@ import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import { CURRENCIES, MIN_CHARGE_MINOR, ZERO_DECIMAL, fromMinorUnits, toMinorUnits } from "@/lib/currencies";
 import RolePicker, { ROLE_ID_PATTERN, roleHex } from "@/components/dash/guild/RolePicker";
+import TipPricing, { PricingSwitch, tipFormErrors, tipFormFrom, tipPayload } from "@/components/dash/TipPricing";
 
 const MAX = { name: 80, description: 300, message: 1500 };
 const DAY_CHIPS = [7, 30, 90, 365];
@@ -39,6 +40,8 @@ function toForm(product) {
         ? price.toFixed(priceDecimals(p.currency ?? "PLN"))
         : "",
     currency: p.currency ?? "PLN",
+    pricing: p.tip ? "tip" : "fixed",
+    tip: tipFormFrom(p.tip ?? null, p.currency ?? "PLN"),
     giveRole: Boolean(p.grantRoleId),
     roleId: p.grantRoleId ?? "",
     timed: Boolean(p.roleDurationDays),
@@ -70,8 +73,9 @@ function toPayload(form) {
   return {
     name: form.name.trim(),
     description: form.description.trim() || null,
-    price: parsePrice(form.price),
+    price: form.pricing === "tip" ? null : parsePrice(form.price),
     currency: form.currency,
+    tip: form.pricing === "tip" ? tipPayload(form.tip) : null,
     active: form.active,
     grantRoleId: form.giveRole ? form.roleId.trim() || null : null,
     roleDurationDays: form.giveRole && form.timed ? days : null,
@@ -86,7 +90,10 @@ function validate(form, { roles, rolesSynced, keepRoleId }) {
   if (!form.name.trim()) errors.name = "Give the product a name.";
 
   const price = parsePrice(form.price);
-  if (!String(form.price).trim()) errors.price = "Enter a price.";
+  if (form.pricing === "tip") {
+    const tip = tipFormErrors(form.tip, form.currency);
+    if (Object.keys(tip).length) errors.price = Object.values(tip)[0];
+  } else if (!String(form.price).trim()) errors.price = "Enter a price.";
   else if (!Number.isFinite(price)) errors.price = "Use a number like 9.99 or 9,99.";
   else if (toMinorUnits(price, form.currency) < MIN_CHARGE_MINOR) {
     errors.price = `The lowest price is ${lowestPrice(form.currency)} ${form.currency}.`;
@@ -96,7 +103,7 @@ function validate(form, { roles, rolesSynced, keepRoleId }) {
 
   if (!CURRENCIES.some((c) => c.code === form.currency)) errors.currency = "Pick a currency.";
 
-  if (!form.giveRole && !form.giveMessage && !form.giveCode) {
+  if (form.pricing !== "tip" && !form.giveRole && !form.giveMessage && !form.giveCode) {
     errors.gets = "Pick at least one thing the buyer gets.";
   }
 
@@ -126,7 +133,7 @@ function validate(form, { roles, rolesSynced, keepRoleId }) {
 function fieldForServerMessage(message) {
   const text = String(message ?? "");
   if (/give the product a name/i.test(text)) return "name";
-  if (/^price/i.test(text)) return "price";
+  if (/^price|minimum|maximum|suggested amount/i.test(text)) return "price";
   if (/currency/i.test(text)) return "currency";
   if (/role duration/i.test(text)) return "days";
   if (/limit per buyer/i.test(text)) return "limit";
@@ -379,9 +386,9 @@ function DiscordPanel({ accent, children }) {
 
 const Divider = () => <hr className="my-1 border-[#3f4147]" />;
 
-function BuyPreview({ name, priceText, currency, stock, timedDays, active, description }) {
+function BuyPreview({ name, priceText, currency, stock, timedDays, active, description, tipFrom = null }) {
   const soldOut = stock === 0;
-  const parts = [`${priceText} ${currency}`];
+  const parts = [tipFrom ? `Pay what you want, from ${tipFrom} ${currency}` : `${priceText} ${currency}`];
   if (typeof stock === "number") parts.push(`${stock} left`);
   if (timedDays) parts.push(`${dayLabel(timedDays)} access`);
   const optionText = parts.join(" · ").slice(0, 100);
@@ -666,6 +673,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
       )}
       <BuyPreview
         name={previewName}
+        tipFrom={form.pricing === "tip" && Number.isFinite(parsePrice(form.tip.min)) ? parsePrice(form.tip.min).toFixed(priceDecimals(form.currency)) : null}
         priceText={priceText}
         currency={form.currency}
         stock={stock}
@@ -765,7 +773,13 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
               )}
             </Field>
 
+            <PricingSwitch value={form.pricing} onChange={(pricing) => update({ pricing })} />
             <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
+              {form.pricing === "tip" ? (
+                <p id={ids.price} tabIndex={-1} className="self-end pb-2.5 text-xs font-medium text-white/45 outline-none">
+                  Members pick the amount in a short form after choosing it in /buy, with an optional name and public message.
+                </p>
+              ) : (
               <Field id={ids.price} label="Price" error={errorFor("price")} hint={`From ${lowestPrice(form.currency)} up to 100000.`}>
                 {({ id, invalid }) => (
                   <input
@@ -788,13 +802,19 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
                   />
                 )}
               </Field>
+              )}
               <Field id={ids.currency} label="Currency" error={errorFor("currency")}>
                 {({ id, invalid }) => (
                   <select
                     id={id}
                     value={form.currency}
                     aria-invalid={invalid || undefined}
-                    onChange={(event) => update({ currency: event.target.value })}
+                    onChange={(event) =>
+                      update({
+                        currency: event.target.value,
+                        ...(ZERO_DECIMAL.has(event.target.value) !== ZERO_DECIMAL.has(form.currency) ? { tip: tipFormFrom(null, event.target.value) } : {}),
+                      })
+                    }
                     className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}
                   >
                     {CURRENCIES.map((currency) => (
@@ -806,6 +826,15 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
                 )}
               </Field>
             </div>
+            {form.pricing === "tip" && (
+              <TipPricing
+                idPrefix={uid}
+                form={form.tip}
+                currency={form.currency}
+                errors={showErrors ? tipFormErrors(form.tip, form.currency) : {}}
+                onChange={(tip) => update({ tip })}
+              />
+            )}
           </section>
 
           <section className="flex flex-col gap-3" aria-labelledby={`${uid}-gets-label`}>
@@ -813,7 +842,11 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
               <h3 id={`${uid}-gets-label`} className={sectionLabel}>
                 What the buyer gets
               </h3>
-              <p className="mt-1.5 text-xs font-medium text-white/40">Pick one or more. Everything is delivered right after payment.</p>
+              <p className="mt-1.5 text-xs font-medium text-white/40">
+                {form.pricing === "tip"
+                  ? "Optional for pay what you want. A thank-you role or message is delivered right after payment."
+                  : "Pick one or more. Everything is delivered right after payment."}
+              </p>
             </div>
 
             {errorFor("gets") && (

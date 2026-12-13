@@ -12,6 +12,7 @@ const NAV = [
   { href: "/dash/sales", label: "Sales" },
   { href: "/dash/websites", label: "Websites" },
   { href: "/dash/affiliates", label: "Affiliates" },
+  { href: "/dash/tips", label: "Tips" },
   { href: "/dash/payouts", label: "Payouts" },
   { href: "/dash/account", label: "Account", mobileOnly: true },
 ];
