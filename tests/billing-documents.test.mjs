@@ -11,17 +11,18 @@ const api = {
   fail: (message, status = 400) => Response.json({ error: true, message }, { status }),
 };
 
-test("Pro checkouts collect the billing address, name and VAT ID, and Stripe Tax only when switched on", async () => {
-  assert.deepEqual(plain(docs.proCheckoutBilling({ automaticTax: false })), {
-    billing_address_collection: "required",
-    tax_id_collection: { enabled: true },
-    customer_update: { name: "auto", address: "auto" },
-  });
-  assert.equal(docs.automaticTaxOn({ STRIPE_AUTOMATIC_TAX: "1" }), true);
-  assert.equal(docs.automaticTaxOn({ STRIPE_AUTOMATIC_TAX: "" }), false);
-  assert.equal(docs.proCheckoutBilling().automatic_tax, undefined);
-  const taxed = await loadModule("src/lib/billing-documents.js", {}, { URL, process: { env: { STRIPE_AUTOMATIC_TAX: "1" } } });
-  assert.deepEqual(plain(taxed.proCheckoutBilling().automatic_tax), { enabled: true });
+test("plan checkouts collect the billing address with an optional company name and tax ID, and never turn on Stripe Tax", async () => {
+  const billing = await loadModule("src/lib/plan-billing.js", {});
+  const params = plain(billing.planCheckoutParams({ plan: "NETWORK", price: "price_net", customer: "cus_1", userId: "user_1", app: "quickpay", successUrl: "https://a.test/ok", cancelUrl: "https://a.test/no" }));
+  assert.equal(params.billing_address_collection, "required");
+  assert.deepEqual(params.tax_id_collection, { enabled: true, required: "never" });
+  assert.deepEqual(params.customer_update, { name: "auto", address: "auto" });
+  assert.match(params.custom_text.submit.message, /Company name and tax ID are optional/);
+  assert.match(params.custom_text.submit.message, /name and address only/);
+  assert.equal(params.automatic_tax, undefined);
+  assert.deepEqual(params.subscription_data.metadata, { userId: "user_1", plan: "network", app: "quickpay" });
+  assert.equal(docs.proCheckoutBilling, undefined);
+  assert.equal(docs.automaticTaxOn, undefined);
 });
 
 test("Pro invoices and credit notes become plain rows with only Stripe hosted links", async () => {

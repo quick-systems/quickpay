@@ -1,12 +1,4 @@
-export const FREE_FEE_PERCENT = Number(process.env.FREE_FEE_PERCENT ?? 5);
-export const PRO_FEE_PERCENT = Number(process.env.PRO_FEE_PERCENT ?? 0);
-export const PRO_PRICE_MONTHLY = Number(process.env.PRO_PRICE_MONTHLY ?? 4.99);
-
-/** The cut that applies to a given seller. */
-export function feePercentForUser(user) {
-  if (user?.feePercentOverride != null) return Number(user.feePercentOverride);
-  return user?.accountType === "PRO" ? PRO_FEE_PERCENT : FREE_FEE_PERCENT;
-}
+export { feePercentForUser } from "@/lib/plans";
 
 /** Platform fee in minor units, matching Stripe's amount format. */
 export function applicationFee(amountInMinorUnits, percent) {

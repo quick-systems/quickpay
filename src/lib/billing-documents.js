@@ -9,18 +9,9 @@ const ZERO_DECIMAL = new Set(["BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "
 
 const idOf = (value) => (typeof value === "string" ? value : value?.id ?? null);
 
-export function automaticTaxOn(env = globalThis.process?.env ?? {}) {
-  return env.STRIPE_AUTOMATIC_TAX === "1";
-}
-
-export function proCheckoutBilling({ automaticTax = automaticTaxOn() } = {}) {
-  return {
-    billing_address_collection: "required",
-    tax_id_collection: { enabled: true },
-    customer_update: { name: "auto", address: "auto" },
-    ...(automaticTax ? { automatic_tax: { enabled: true } } : {}),
-  };
-}
+// Metadata on the monthly platform fee documents the platform issues to sellers.
+export const PLATFORM_FEES_KIND = "platform_fees";
+export const documentKind = (invoice) => (invoice?.metadata?.quicksystems_kind === PLATFORM_FEES_KIND ? PLATFORM_FEES_KIND : "plan");
 
 export function buyerInvoicesOn(account) {
   return account?.metadata?.[BUYER_INVOICES_KEY] === "on";
@@ -82,15 +73,17 @@ export function invoiceView(invoice) {
   if (!invoice?.id || !INVOICE_STATUS[invoice.status]) return null;
   const currency = String(invoice.currency ?? "usd").toUpperCase();
   const line = invoice.lines?.data?.[0];
+  const kind = documentKind(invoice);
   return {
     id: invoice.id,
+    kind,
     number: invoice.number ?? null,
     created: Number(invoice.created) * 1000,
     status: invoice.status,
     statusLabel: INVOICE_STATUS[invoice.status],
     total: amountOf(invoice.total, currency),
     currency,
-    description: line?.description || invoice.description || null,
+    description: (kind === PLATFORM_FEES_KIND ? invoice.description : line?.description || invoice.description) || null,
     url: stripeDocumentUrl(invoice.hosted_invoice_url),
     pdf: stripeDocumentUrl(invoice.invoice_pdf),
   };
@@ -139,7 +132,7 @@ export async function invoiceForPayment(stripe, paymentIntentId, options) {
 }
 
 // Gives every refund of an invoiced payment its credit note, once.
-export async function creditRefunds(stripe, { paymentIntentId, stripeAccount = null, owns = null }) {
+export async function creditRefunds(stripe, { paymentIntentId, stripeAccount = null, owns = null, memo = null }) {
   if (!paymentIntentId) return [];
   const options = stripeAccount ? { stripeAccount } : undefined;
   const invoice = await invoiceForPayment(stripe, paymentIntentId, options);
@@ -166,6 +159,7 @@ export async function creditRefunds(stripe, { paymentIntentId, stripeAccount = n
         amount: refund.amount,
         refunds: [{ refund: refund.id, amount_refunded: refund.amount }],
         ...(reason ? { reason } : {}),
+        ...(memo ? { memo } : {}),
         metadata: { refund: refund.id },
       },
       { ...options, idempotencyKey: `credit-note:${refund.id}` }

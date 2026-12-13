@@ -14,6 +14,10 @@ export const PURE_MODULES = {
   "@/lib/billing-documents": "src/lib/billing-documents.js",
   "@/lib/payment-methods": "src/lib/payment-methods.js",
   "@/content/seller-guide": "src/content/seller-guide.js",
+  "@/lib/plans": "src/lib/plans.js",
+  "@/lib/plan-billing": "src/lib/plan-billing.js",
+  "@/lib/issuer": "src/lib/issuer.js",
+  "@/content/legal-v2/owner": "src/content/legal-v2/owner.js",
   "@/components/ui/styles": "src/components/ui/styles.js",
 };
 
