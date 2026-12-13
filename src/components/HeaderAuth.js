@@ -4,21 +4,19 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 
 import AccountMenu from "@/components/dash/AccountMenu";
+import { buttonClass } from "@/components/ui/styles";
 
 export default function HeaderAuth() {
   const { data: session, status } = useSession();
 
   if (status === "loading") {
     // Placeholder keeps the header from jumping once the session resolves.
-    return <span className="h-9 w-24 animate-pulse rounded-xl bg-white/5" aria-hidden="true" />;
+    return <span className="h-10 w-24 animate-pulse rounded-xl bg-white/5 motion-reduce:animate-none" aria-hidden="true" />;
   }
 
   if (!session?.user) {
     return (
-      <Link
-        href="/auth"
-        className="rounded-xl bg-[#611aa8] px-4 py-2 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc]"
-      >
+      <Link href="/auth" className={buttonClass("primary")}>
         Sign in
       </Link>
     );

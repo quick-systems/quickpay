@@ -3,15 +3,14 @@
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
+import { buttonClass } from "@/components/ui/styles";
+
 export default function GetStartedButton() {
   const { data: session, status } = useSession();
   const href = session?.user ? "/dash" : "/auth";
 
   return (
-    <Link
-      href={href}
-      className="rounded-xl bg-[#611aa8] px-6 py-3 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc]"
-    >
+    <Link href={href} className={buttonClass("primary", "lg")}>
       {status === "authenticated" ? "Go to dashboard" : "Get started"}
     </Link>
   );

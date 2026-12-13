@@ -4,6 +4,7 @@ import { useDismissibleNotice } from "@/lib/browser-state";
 import Link from "next/link";
 
 import { useCookieChoice } from "@/components/legal/useCookieChoice";
+import { buttonClass, panelClass, textLinkClass } from "@/components/ui/styles";
 
 const KEY = "qp-cookie-consent";
 
@@ -19,12 +20,12 @@ function CookieChoice({ version }) {
     <div
       role="dialog"
       aria-label="Cookie choice"
-      className="fixed inset-x-4 bottom-4 z-[9998] mx-auto max-w-md rounded-2xl border border-white/10 bg-[#0d0a12] p-4 shadow-2xl"
+      className={`fixed inset-x-4 bottom-4 z-[9998] mx-auto max-w-md ${panelClass} p-4 shadow-2xl shadow-black/60`}
     >
       <p className="text-sm font-medium text-white/70">
         We use essential cookies to keep you signed in. With your consent we also use Vercel Analytics to count visits.
         Nothing is loaded for analytics until you accept. See the{" "}
-        <Link href="/cookies?lang=en" className="font-bold text-[#b66dff] hover:text-white">
+        <Link href="/cookies?lang=en" className={textLinkClass}>
           cookie policy
         </Link>
         .
@@ -33,14 +34,14 @@ function CookieChoice({ version }) {
         <button
           type="button"
           onClick={() => choose(false)}
-          className="cursor-pointer rounded-xl bg-[#611aa8] px-5 py-2 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc]"
+          className={buttonClass("primary")}
         >
           Reject analytics
         </button>
         <button
           type="button"
           onClick={() => choose(true)}
-          className="cursor-pointer rounded-xl bg-[#611aa8] px-5 py-2 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc]"
+          className={buttonClass("primary")}
         >
           Accept analytics
         </button>
@@ -55,19 +56,16 @@ function CookieNotice() {
   if (!show) return null;
 
   return (
-    <div className="fixed inset-x-4 bottom-4 z-[9998] mx-auto max-w-md rounded-2xl border border-white/10 bg-[#0d0a12] p-4 shadow-2xl">
+    <div className={`fixed inset-x-4 bottom-4 z-[9998] mx-auto max-w-md ${panelClass} p-4 shadow-2xl shadow-black/60`}>
       <p className="text-sm font-medium text-white/70">
         We only use essential cookies to keep you signed in. See our{" "}
-        <Link href="/privacy" className="font-bold text-[#b66dff] hover:text-white">
+        <Link href="/privacy" className={textLinkClass}>
           privacy policy
         </Link>
         .
       </p>
       <div className="mt-3 flex justify-end">
-        <button
-          onClick={accept}
-          className="cursor-pointer rounded-xl bg-[#611aa8] px-5 py-2 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc]"
-        >
+        <button type="button" onClick={accept} className={buttonClass("primary")}>
           Got it
         </button>
       </div>

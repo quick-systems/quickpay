@@ -4,6 +4,7 @@ import Link from "next/link";
 import { DOCUMENT_IDS, LANGUAGES, OWNER_MARKER, UI, documentTitle } from "@/content/legal-v2";
 import { legalPath } from "@/lib/legal-flag";
 import CookieSettingsButton from "@/components/legal/CookieSettingsButton";
+import { panelClass, segmentClass, segmentGroupClass } from "@/components/ui/styles";
 
 const withLang = (path, lang) => `${path}?lang=${lang}`;
 
@@ -39,25 +40,21 @@ export default function LegalDocument({ doc, published, preview = false, cookieV
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#090013]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-white/10 bg-black/80 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-5">
-          <Link href="/" className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
             <Image src="/logo.webp" width={32} height={32} alt="quickpay logo" />
             <span className="font-mono text-sm font-bold tracking-[0.2em] text-white">
               quick<span className="text-[#b66dff]">pay</span>
             </span>
           </Link>
-          <nav aria-label={ui.language} className="flex items-center gap-2">
+          <nav aria-label={ui.language} className={segmentGroupClass}>
             {LANGUAGES.map((lang) => (
               <Link
                 key={lang}
                 href={withLang(here, lang)}
                 aria-current={lang === doc.lang ? "page" : undefined}
-                className={`rounded-xl border px-3 py-1.5 font-mono text-xs font-bold uppercase duration-200 ${
-                  lang === doc.lang
-                    ? "border-[#b66dff]/60 bg-[#611aa8]/30 text-white"
-                    : "border-white/10 bg-[#0d0a12] text-white/60 hover:text-white"
-                }`}
+                className={`${segmentClass(lang === doc.lang)} font-mono uppercase`}
               >
                 {lang}
               </Link>
@@ -94,12 +91,12 @@ export default function LegalDocument({ doc, published, preview = false, cookieV
           </div>
         </dl>
 
-        <nav aria-label={ui.contents} className="mt-10 rounded-2xl border border-white/10 bg-[#0d0a12] p-5">
+        <nav aria-label={ui.contents} className={`mt-10 ${panelClass} p-5`}>
           <p className="font-mono text-xs tracking-[0.2em] text-white/40">{ui.contents}</p>
           <ol className="mt-3 flex flex-col gap-1.5 text-sm font-medium">
             {doc.sections.map((section) => (
               <li key={section.id}>
-                <a href={`#${section.id}`} className="text-white/60 duration-200 hover:text-white">
+                <a href={`#${section.id}`} className="rounded text-white/60 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
                   {section.heading}
                 </a>
               </li>
@@ -128,8 +125,8 @@ export default function LegalDocument({ doc, published, preview = false, cookieV
               key={id}
               href={withLang(legalPath(id, published && !preview), doc.lang)}
               aria-current={id === doc.id ? "page" : undefined}
-              className={`rounded-xl px-4 py-2 text-sm font-bold duration-200 ${
-                id === doc.id ? "bg-white/5 text-white" : "text-white/40 hover:text-white"
+              className={`rounded-xl px-4 py-2 text-sm font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 ${
+                id === doc.id ? "bg-white/[0.07] text-white" : "text-white/45 hover:bg-white/5 hover:text-white"
               }`}
             >
               {documentTitle(id, doc.lang)}

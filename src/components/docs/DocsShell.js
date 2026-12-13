@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 
+import { buttonClass, inputClass, labelClass } from "@/components/ui/styles";
+
+const ringClass = "outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60";
+
 // `text` in backticks renders as inline code.
 function Inline({ text }) {
   const parts = String(text ?? "").split("`");
@@ -63,7 +67,7 @@ function Block({ block, accent }) {
             <thead>
               <tr>
                 {block.head.map((cell, i) => (
-                  <th key={i} scope="col" className="border-b border-white/10 bg-white/5 px-3 py-2 font-mono text-[10px] font-medium tracking-[0.15em] text-white/45">
+                  <th key={i} scope="col" className="border-b border-white/10 bg-white/[0.03] px-3 py-2 font-mono text-[10px] font-medium tracking-[0.2em] text-white/45">
                     {cell.toUpperCase()}
                   </th>
                 ))}
@@ -128,7 +132,7 @@ function Block({ block, accent }) {
   }
 }
 
-export default function DocsShell({ docs, accent = "#a855f7", name = "docs", homeHref = "/", logo }) {
+export default function DocsShell({ docs, accent = "#b66dff", name = "docs", homeHref = "/", logo }) {
   const hash = useSyncExternalStore(subscribeToHash, readHash, () => "");
   const [query, setQuery] = useState("");
   const [navOpen, setNavOpen] = useState(false);
@@ -160,8 +164,8 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search docs"
-          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25"
-          style={{ caretColor: accent }}
+          aria-label="Search docs"
+          className={inputClass}
         />
       </div>
 
@@ -171,7 +175,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
         )}
         {sections.map(([section, articles]) => (
           <div key={section}>
-            <p className="px-2 font-mono text-[10px] tracking-[0.25em] text-white/30">{section.toUpperCase()}</p>
+            <p className={`px-3 ${labelClass}`}>{section.toUpperCase()}</p>
             <div className="mt-2 flex flex-col gap-0.5">
               {articles.map((article) => {
                 const on = article.slug === active?.slug;
@@ -181,7 +185,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
                     href={`#${article.slug}`}
                     aria-current={on ? "page" : undefined}
                     onClick={(event) => { event.preventDefault(); open(article.slug); setNavOpen(false); }}
-                    className={`rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors duration-150 ${
+                    className={`rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors duration-200 ${ringClass} ${
                       on ? "text-white" : "text-white/50 hover:bg-white/5 hover:text-white"
                     }`}
                     style={on ? { background: `${accent}1f` } : undefined}
@@ -199,9 +203,9 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-black/70 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
-          <Link href={homeHref} className="flex items-center gap-3">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-black/80 backdrop-blur-md">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
+          <Link href={homeHref} className={`flex items-center gap-3 rounded-lg ${ringClass}`}>
             {logo}
             <span className="font-mono text-sm font-bold tracking-[0.2em] text-white">
               {name}<span style={{ color: accent }}>/docs</span>
@@ -209,16 +213,16 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
           </Link>
 
           <button
+            type="button"
             onClick={() => setNavOpen((v) => !v)}
-            className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-bold text-white/70 lg:hidden"
+            aria-expanded={navOpen}
+            aria-controls="docs-nav"
+            className={`${buttonClass("secondary", "sm")} lg:hidden`}
           >
             {navOpen ? "Close" : "Menu"}
           </button>
 
-          <Link
-            href={homeHref}
-            className="hidden rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/70 transition-colors duration-200 hover:text-white lg:inline"
-          >
+          <Link href={homeHref} className={`${buttonClass("secondary")} hidden lg:inline-flex`}>
             Back to site
           </Link>
         </div>
@@ -227,6 +231,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
       <div className="mx-auto flex w-full max-w-6xl gap-10 px-6">
         {/* Sidebar - drawer on mobile, sticky column on desktop */}
         <aside
+          id="docs-nav"
           className={`${
             navOpen ? "block" : "hidden"
           } fixed inset-x-0 top-[65px] z-20 max-h-[70vh] overflow-y-auto border-b border-white/10 bg-black px-6 py-6 lg:sticky lg:top-[65px] lg:block lg:max-h-[calc(100vh-65px)] lg:w-64 lg:shrink-0 lg:border-0 lg:px-0 lg:py-10`}
@@ -251,14 +256,14 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
                 ))}
               </div>
 
-              <DocsPager docs={docs} active={active} onGo={open} accent={accent} />
+              <DocsPager docs={docs} active={active} onGo={open} />
             </article>
           )}
 
           <footer className="mt-16 border-t border-white/10 pt-8">
             <p className="text-sm font-medium text-white/40">
               Copyright &copy; 2024-{new Date().getFullYear()}{" "}
-              <a href="https://kotelek.dev" target="_blank" rel="noreferrer" className="font-bold hover:text-white" style={{ color: accent }}>
+              <a href="https://kotelek.dev" target="_blank" rel="noreferrer" className={`rounded font-bold ${ringClass}`} style={{ color: accent }}>
                 xKotelek
               </a>
             </p>
@@ -269,7 +274,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
   );
 }
 
-function DocsPager({ docs, active, onGo, accent }) {
+function DocsPager({ docs, active, onGo }) {
   const index = docs.findIndex((a) => a.slug === active.slug);
   const prev = docs[index - 1];
   const next = docs[index + 1];
@@ -278,10 +283,11 @@ function DocsPager({ docs, active, onGo, accent }) {
     <div className="mt-14 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2">
       {prev ? (
         <button
+          type="button"
           onClick={() => onGo(prev.slug)}
-          className="rounded-xl border border-white/10 bg-white/5 p-4 text-left transition-colors duration-200 hover:border-white/25"
+          className={`cursor-pointer rounded-2xl border border-white/10 bg-[#0d0d0f] p-4 text-left transition-colors duration-200 hover:border-[#b66dff]/40 ${ringClass}`}
         >
-          <span className="text-xs font-medium text-white/30">Previous</span>
+          <span className="text-xs font-medium text-white/45">Previous</span>
           <span className="mt-1 block font-bold text-white">{prev.title}</span>
         </button>
       ) : (
@@ -289,11 +295,11 @@ function DocsPager({ docs, active, onGo, accent }) {
       )}
       {next && (
         <button
+          type="button"
           onClick={() => onGo(next.slug)}
-          className="rounded-xl border border-white/10 bg-white/5 p-4 text-right transition-colors duration-200 hover:border-white/25 sm:col-start-2"
-          style={{ borderColor: `${accent}33` }}
+          className={`cursor-pointer rounded-2xl border border-white/10 bg-[#0d0d0f] p-4 text-right transition-colors duration-200 hover:border-[#b66dff]/40 sm:col-start-2 ${ringClass}`}
         >
-          <span className="text-xs font-medium text-white/30">Next</span>
+          <span className="text-xs font-medium text-white/45">Next</span>
           <span className="mt-1 block font-bold text-white">{next.title}</span>
         </button>
       )}

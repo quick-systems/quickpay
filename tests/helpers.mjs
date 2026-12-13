@@ -12,6 +12,7 @@ export const PURE_MODULES = {
   "@/lib/notice-i18n": "src/lib/notice-i18n.js",
   "@/lib/website-name": "src/lib/website-name.js",
   "@/lib/billing-documents": "src/lib/billing-documents.js",
+  "@/components/ui/styles": "src/components/ui/styles.js",
 };
 
 // Execute the real route with isolated service dependencies; no Stripe/DB writes.

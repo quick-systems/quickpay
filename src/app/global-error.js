@@ -4,7 +4,7 @@
 export default function GlobalError({ reset }) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, background: "#090013", color: "#fff", fontFamily: "system-ui, sans-serif" }}>
+      <body style={{ margin: 0, background: "#000", color: "#fff", fontFamily: "system-ui, sans-serif" }}>
         <div
           style={{
             minHeight: "100vh",

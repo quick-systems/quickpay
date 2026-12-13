@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { requestLegalAcceptance } from "@/lib/legal-client";
+import { buttonClass } from "@/components/ui/styles";
 
 export default function LegalReacceptBanner({ documents }) {
   const [done, setDone] = useState(false);
@@ -17,13 +18,13 @@ export default function LegalReacceptBanner({ documents }) {
   };
 
   return (
-    <div role="status" className="mx-auto mb-6 flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3">
-      <p className="text-sm font-medium text-amber-100">
+    <div role="status" className="mx-auto mb-6 flex w-full max-w-6xl flex-col gap-3 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="min-w-0 text-sm font-medium text-white/70">
         We updated{" "}
         {documents.map((doc, index) => (
           <span key={doc.id}>
             {index > 0 ? (index === documents.length - 1 ? " and " : ", ") : ""}
-            <a href={doc.url} target="_blank" rel="noopener noreferrer" className="font-bold underline underline-offset-2">
+            <a href={doc.url} target="_blank" rel="noopener noreferrer" className="rounded font-bold text-white underline decoration-white/30 underline-offset-4 outline-none transition-colors duration-200 hover:decoration-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
               {doc.title?.en ?? doc.id}
             </a>
           </span>
@@ -34,7 +35,7 @@ export default function LegalReacceptBanner({ documents }) {
         type="button"
         onClick={review}
         disabled={busy}
-        className="cursor-pointer rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-black transition-colors duration-200 hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60"
+        className={`shrink-0 ${buttonClass("secondary")}`}
       >
         {busy ? "Opening..." : "Review and accept"}
       </button>

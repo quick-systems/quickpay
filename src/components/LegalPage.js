@@ -1,22 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { buttonClass } from "@/components/ui/styles";
+
 export default function LegalPage({ eyebrow, title, subtitle, blocks }) {
   return (
     <div className="min-h-screen">
       {/* Terms and privacy run long, so the Back link stays in reach. */}
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#090013]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-white/10 bg-black/80 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-5">
-          <Link href="/" className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
             <Image src="/logo.webp" width={32} height={32} alt="quickpay logo" />
             <span className="font-mono text-sm font-bold tracking-[0.2em] text-white">
               quick<span className="text-[#b66dff]">pay</span>
             </span>
           </Link>
-          <Link
-            href="/"
-            className="rounded-xl border border-white/10 bg-[#0d0a12] px-4 py-2 text-sm font-semibold text-white/80 duration-200 hover:border-[#b66dff]/40 hover:text-white"
-          >
+          <Link href="/" className={buttonClass("secondary")}>
             Back
           </Link>
         </div>
@@ -47,7 +46,7 @@ export default function LegalPage({ eyebrow, title, subtitle, blocks }) {
           <p className="font-mono text-xs tracking-[0.2em] text-white/30">QUICKPAY</p>
           <p className="text-sm font-medium text-white/40">
             Copyright &copy; 2024-{new Date().getFullYear()}{" "}
-            <Link href="https://kotelek.dev" target="_blank" className="font-bold text-[#b66dff] hover:text-white">
+            <Link href="https://kotelek.dev" target="_blank" className="rounded font-bold text-[#c99bff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
               xKotelek
             </Link>
           </p>

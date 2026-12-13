@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --color-void: #050008;
-  --color-surface: #0d0a12;
+  --color-void: #000;
+  --color-surface: #0d0d0f;
   --color-accent: #b66dff;
   --color-brand: #611aa8;
 
@@ -17,7 +17,7 @@
 }
 
 body {
-  background: #050008;
+  background: #000;
   color: #fff;
 }
 
@@ -274,7 +274,7 @@ input[type="search"]::-webkit-search-results-decoration {
   .qp-skeleton::after { animation: none; }
 }
 
-.qp-dash :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible:not([class*="focus-visible:ring"]) {
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible:not([class*="focus-visible:ring"]) {
   outline: 2px solid rgba(182, 109, 255, 0.65);
   outline-offset: 2px;
 }

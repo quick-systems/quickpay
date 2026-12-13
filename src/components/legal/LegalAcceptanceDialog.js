@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { LEGAL_ACCEPTANCE_EVENT } from "@/lib/legal-client";
+import { buttonClass, panelClass, textLinkClass } from "@/components/ui/styles";
 
 export default function LegalAcceptanceDialog() {
   const [pending, setPending] = useState(null);
@@ -62,9 +63,9 @@ export default function LegalAcceptanceDialog() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="legal-acceptance-title"
-        className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0d0a12] p-6 shadow-2xl"
+        className={`w-full max-w-md ${panelClass} p-6 shadow-2xl`}
       >
-        <h2 id="legal-acceptance-title" className="text-lg font-black text-white">
+        <h2 id="legal-acceptance-title" className="text-lg font-bold text-white">
           Accept the current terms
         </h2>
         <p className="mt-2 text-sm font-medium text-white/60">
@@ -78,10 +79,10 @@ export default function LegalAcceptanceDialog() {
                 {doc.title?.en ?? doc.id} <span className="font-mono text-xs text-white/40">({doc.version})</span>
               </span>
               <span className="flex gap-3">
-                <a href={`${doc.url}?lang=en`} target="_blank" rel="noreferrer" className="font-bold text-[#b66dff] hover:text-white">
+                <a href={`${doc.url}?lang=en`} target="_blank" rel="noreferrer" className={textLinkClass}>
                   English
                 </a>
-                <a href={`${doc.url}?lang=pl`} target="_blank" rel="noreferrer" className="font-bold text-[#b66dff] hover:text-white">
+                <a href={`${doc.url}?lang=pl`} target="_blank" rel="noreferrer" className={textLinkClass}>
                   Polski
                 </a>
               </span>
@@ -93,7 +94,7 @@ export default function LegalAcceptanceDialog() {
             type="checkbox"
             checked={agreed}
             onChange={(event) => setAgreed(event.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-[#611aa8]"
+            className="mt-0.5"
           />
           I have read and accept these documents.
         </label>
@@ -106,7 +107,7 @@ export default function LegalAcceptanceDialog() {
           <button
             type="button"
             onClick={() => close(false)}
-            className="cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 duration-200 hover:text-white"
+            className={buttonClass("secondary")}
           >
             Cancel
           </button>
@@ -114,7 +115,7 @@ export default function LegalAcceptanceDialog() {
             type="button"
             disabled={!agreed || busy}
             onClick={accept}
-            className="cursor-pointer rounded-xl bg-[#611aa8] px-4 py-2 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc] disabled:cursor-not-allowed disabled:opacity-50"
+            className={buttonClass("primary")}
           >
             {busy ? "Saving..." : "Accept and continue"}
           </button>

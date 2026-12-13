@@ -68,7 +68,7 @@ export const metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1.0,
-  themeColor: "#090013",
+  themeColor: "#000000",
 };
 
 export default function RootLayout({ children }) {
@@ -76,7 +76,7 @@ export default function RootLayout({ children }) {
   const cookieVersion = DOCUMENTS.cookies.version;
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className="qs-ui antialiased bg-[#090013] text-white">
+      <body className="qs-ui antialiased bg-black text-white">
         <SessionWrapper>
           <ToastProvider>
             <PopupProvider>

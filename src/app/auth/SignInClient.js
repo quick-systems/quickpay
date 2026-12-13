@@ -6,6 +6,7 @@ import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { safeCallbackPath } from "@/lib/origin";
+import { buttonClass, panelClass } from "@/components/ui/styles";
 
 export default function SignInClient() {
   const { data: session } = useSession();
@@ -20,8 +21,8 @@ export default function SignInClient() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-6">
-      <div className="rise w-full max-w-sm rounded-2xl border border-white/10 bg-[#0d0a12] p-8 text-center">
-        <Link href="/" className="inline-flex">
+      <div className={`rise w-full max-w-sm ${panelClass} p-8 text-center`}>
+        <Link href="/" className="inline-flex rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
           <Image src="/logo.webp" width={56} height={56} alt="quickpay logo" />
         </Link>
 
@@ -31,22 +32,16 @@ export default function SignInClient() {
         </p>
 
         {error && (
-          <p className="mt-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-400">
+          <p role="alert" className="mt-6 rounded-xl border border-red-500/30 bg-red-500/[0.07] px-4 py-3 text-sm font-medium text-red-300">
             Sign in failed: <span className="font-bold">{error}</span>
           </p>
         )}
 
-        <button
-          onClick={() => signIn("discord", { callbackUrl })}
-          className="mt-8 w-full cursor-pointer rounded-xl bg-[#611aa8] px-4 py-3 text-sm font-bold text-white duration-200 hover:bg-[#7a2bcc]"
-        >
+        <button type="button" onClick={() => signIn("discord", { callbackUrl })} className={`mt-8 w-full ${buttonClass("primary", "lg")}`}>
           Continue with Discord
         </button>
 
-        <Link
-          href="/"
-          className="mt-4 inline-flex text-sm font-bold text-white/40 duration-200 hover:text-white"
-        >
+        <Link href="/" className={`mt-3 ${buttonClass("ghost")}`}>
           Back to homepage
         </Link>
       </div>
