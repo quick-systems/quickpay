@@ -451,10 +451,15 @@ model Sale {
   disputeClosedAt DateTime?
   disputeOutcome  String?
 
-  seller   User          @relation(fields: [sellerId], references: [id], onDelete: Cascade)
-  website  Website?      @relation(fields: [websiteId], references: [id], onDelete: SetNull)
-  guild    Guild?        @relation(fields: [guildId], references: [id], onDelete: SetNull)
-  disputes SaleDispute[]
+  // Set when the sale is one paid invoice of a role subscription.
+  roleSubscriptionId String?
+  invoiceId          String? @unique
+
+  seller           User              @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  website          Website?          @relation(fields: [websiteId], references: [id], onDelete: SetNull)
+  guild            Guild?            @relation(fields: [guildId], references: [id], onDelete: SetNull)
+  roleSubscription RoleSubscription? @relation(fields: [roleSubscriptionId], references: [id], onDelete: SetNull)
+  disputes         SaleDispute[]
 
   @@index([sellerId])
   @@index([createdAt])
@@ -463,6 +468,7 @@ model Sale {
   @@index([productId, discordUserId])
   @@index([roleExpiresAt])
   @@index([disputeId])
+  @@index([roleSubscriptionId])
   @@map("sales")
   @@schema("quicksystems")
 }
@@ -634,10 +640,73 @@ model Guild {
   products GuildProduct[]
   sales    Sale[]
   discountCodes DiscountCode[]
+  roleSubscriptionProducts RoleSubscriptionProduct[]
 
   @@index([ownerId])
   @@map("guilds")
 
+  @@schema("quicksystems")
+}
+
+// A role members pay for every month or year, billed by Stripe on the payout account.
+model RoleSubscriptionProduct {
+  id           String   @id @default(dbgenerated("('rsp_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  guildId      String
+  name         String
+  description  String?
+  monthlyPrice Decimal  @db.Decimal(12, 2)
+  yearlyPrice  Decimal? @db.Decimal(12, 2)
+  currency     Currency @default(PLN)
+  grantRoleId  String
+  // Days a subscriber whose renewal failed keeps the role while Stripe retries.
+  graceDays    Int      @default(3)
+  active       Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  guild         Guild              @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  subscriptions RoleSubscription[]
+
+  @@index([guildId])
+  @@map("role_subscription_products")
+  @@schema("quicksystems")
+}
+
+// One buyer's Stripe subscription, mirrored from the seller's connected account.
+model RoleSubscription {
+  id                   String    @id @default(dbgenerated("('rsub_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  productId            String?
+  guildId              String
+  sellerId             String
+  stripeAccountId      String
+  stripeSubscriptionId String    @unique
+  stripeCustomerId     String?
+  discordUserId        String
+  customerEmail        String?
+  productName          String
+  grantRoleId          String
+  interval             String
+  amount               Decimal   @db.Decimal(12, 2)
+  currency             Currency  @default(PLN)
+  status               String
+  cancelAtPeriodEnd    Boolean   @default(false)
+  currentPeriodEnd     DateTime?
+  canceledAt           DateTime?
+  endedAt              DateTime?
+  payLinkId            String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product RoleSubscriptionProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  sales   Sale[]
+
+  @@index([guildId, discordUserId])
+  @@index([stripeAccountId, discordUserId])
+  @@index([sellerId])
+  @@index([productId])
+  @@map("role_subscriptions")
   @@schema("quicksystems")
 }
 
