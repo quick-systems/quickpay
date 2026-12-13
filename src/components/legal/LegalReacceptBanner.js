@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 import { requestLegalAcceptance } from "@/lib/legal-client";
-import { buttonClass } from "@/components/ui/styles";
 
 export default function LegalReacceptBanner({ documents }) {
   const [done, setDone] = useState(false);
@@ -35,7 +34,7 @@ export default function LegalReacceptBanner({ documents }) {
         type="button"
         onClick={review}
         disabled={busy}
-        className={`shrink-0 ${buttonClass("secondary")}`}
+        className="shrink-0 inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap font-bold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded-xl px-4 py-2.5 text-sm border border-white/10 bg-white/5 text-white/80 hover:border-[#b66dff]/40 hover:text-white"
       >
         {busy ? "Opening..." : "Review and accept"}
       </button>

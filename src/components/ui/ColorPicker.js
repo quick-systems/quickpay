@@ -13,8 +13,8 @@ const GAP = 8;
 
 const fieldClass =
   "w-full rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 font-mono text-xs text-white outline-none transition-colors duration-150 focus:border-[var(--picker-accent,#a855f7)] focus:ring-2 focus:ring-[var(--picker-accent,#a855f7)]/25";
-const chipClass =
-  "inline-flex h-7 cursor-pointer items-center justify-center rounded-md border border-white/10 px-2 text-[11px] font-semibold text-white/70 outline-none transition-colors duration-150 hover:border-white/25 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)]/60 disabled:cursor-not-allowed disabled:opacity-40";
+const toolClass =
+  "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 text-[11px] font-bold text-white/70 outline-none transition-colors duration-200 hover:border-purple-500/40 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)]/60 disabled:cursor-not-allowed disabled:opacity-40";
 
 function Swatch({ color, className = "", style }) {
   return (
@@ -319,7 +319,7 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
 
       <div className="flex items-center gap-2">
         <Swatch color={shown} className="h-8 w-8 shrink-0 rounded-lg border border-white/15" />
-        <div role="radiogroup" aria-label="Color format" className="flex flex-1 rounded-lg border border-white/10 p-0.5">
+        <div role="radiogroup" aria-label="Color format" className="flex flex-1 rounded-lg border border-white/10 bg-white/5 p-0.5">
           {FORMATS.map((item) => (
             <button
               key={item}
@@ -327,8 +327,8 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
               role="radio"
               aria-checked={format === item}
               onClick={() => setFormat(item)}
-              className={`flex-1 cursor-pointer rounded-md px-1.5 py-1 text-[10px] font-bold uppercase tracking-wider outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)]/60 ${
-                format === item ? "bg-white/10 text-white" : "text-white/45 hover:text-white"
+              className={`flex-1 cursor-pointer rounded-md px-1.5 py-1 font-mono text-[10px] font-bold uppercase outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)]/60 ${
+                format === item ? "bg-[#611aa8] text-white" : "text-white/50 hover:text-white"
               }`}
             >
               {item}
@@ -357,11 +357,11 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
       />
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <button type="button" onClick={copy} className={chipClass}>
+        <button type="button" onClick={copy} className={toolClass}>
           Copy HEX
         </button>
         {canPick ? (
-          <button type="button" onClick={pick} className={chipClass}>
+          <button type="button" onClick={pick} className={toolClass}>
             Pick from screen
           </button>
         ) : null}
@@ -374,7 +374,7 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
               current.current = defaultValue;
               onChange(defaultValue);
             }}
-            className={chipClass}
+            className={toolClass}
           >
             Reset
           </button>
@@ -386,7 +386,7 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
 
       {recent.length ? (
         <div>
-          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-white/35">Recent</p>
+          <p className="mb-1.5 font-mono text-[10px] tracking-[0.3em] text-white/35">RECENT</p>
           <div className="flex flex-wrap gap-1.5">
             {recent.map((item) => (
               <button
@@ -539,9 +539,12 @@ export default function ColorPicker({
             onClick={() => onChange(defaultValue)}
             title="Reset to default"
             aria-label={`Reset ${label || "color"} to default`}
-            className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-white/10 text-sm text-white/50 outline-none transition-colors duration-150 hover:border-white/25 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)]"
+            className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-white/10 text-xs text-white/45 outline-none transition-colors duration-200 hover:border-purple-500/40 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)]"
           >
-            <span aria-hidden="true">↺</span>
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3.2 7.5a5 5 0 1 0 1.6-3.7" />
+              <path d="M3 2.5v3h3" />
+            </svg>
           </button>
         ) : null}
       </div>
