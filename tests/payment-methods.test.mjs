@@ -81,6 +81,76 @@ test("a Stripe failure never blocks the checkout and is retried later", async ()
   }
 });
 
+const method = (available, value = available ? "on" : "off") => ({ available, display_preference: { overridable: true, preference: value, value } });
+
+test("Payouts lists what the default configuration offers, cards and wallets first", async () => {
+  const { accountPaymentMethods, defaultConfiguration, paymentMethodSummary, paymentMethodName } = await methods();
+  const own = { id: "pmc_own", active: true, is_default: true, parent: null, application: null, card: method(true) };
+  const child = {
+    id: "pmc_child",
+    active: true,
+    is_default: true,
+    parent: "pmc_platform",
+    application: "ca_1",
+    name: "Default",
+    livemode: false,
+    p24: method(true),
+    blik: method(true),
+    card: method(true),
+    apple_pay: method(true),
+    ideal: method(false),
+    bancontact: method(false, "on"),
+    paypal: method(true),
+    new_wallet: method(true),
+  };
+  const inactive = { ...child, id: "pmc_old", active: false };
+  assert.equal(defaultConfiguration([own, inactive, child], "ca_1").id, "pmc_child");
+  assert.equal(defaultConfiguration([own, child], null).id, "pmc_own");
+  assert.equal(defaultConfiguration([], "ca_1"), null);
+
+  const summary = paymentMethodSummary(child);
+  assert.deepEqual([...summary.on.map((entry) => entry.name)], ["Cards", "Apple Pay", "BLIK", "Przelewy24", "New wallet"]);
+  assert.deepEqual([...summary.waiting.map((entry) => entry.type)], ["bancontact"]);
+  assert.equal(summary.on.some((entry) => entry.type === "paypal"), false, "PayPal never runs on direct charges");
+  assert.equal(paymentMethodName("p24"), "Przelewy24");
+
+  const calls = [];
+  const stripe = { paymentMethodConfigurations: { list: async (params, options) => (calls.push([params, options]), { data: [own, child] }) } };
+  const listed = await accountPaymentMethods(stripe, "acct_1", "ca_1");
+  assert.equal(listed.on.length, 5);
+  assert.equal(calls[0][1].stripeAccount, "acct_1");
+});
+
+test("Payouts reads the seller's payment methods and links Stripe's settings only for a full Dashboard", async () => {
+  const child = { id: "pmc_child", active: true, is_default: true, parent: "pmc_platform", application: "ca_1", card: method(true), blik: method(true) };
+  let account = { id: "acct_1", charges_enabled: true, controller: { stripe_dashboard: { type: "full" } } };
+  let user = { stripeAccountId: "acct_1" };
+  const stripe = {
+    paymentMethodConfigurations: { list: async () => ({ data: [child] }) },
+    accounts: { retrieve: async () => account },
+  };
+  const route = await loadModule("src/app/api/stripe/payment-methods/route.js", {
+    "@/lib/session": { getSession: async () => ({ user: { id: "user_1" } }) },
+    "@/lib/prisma": { prisma: { user: { findUnique: async () => user } } },
+    "@/lib/api": {
+      ok: (data) => Response.json({ error: false, ...data }),
+      fail: (message, status = 400) => Response.json({ error: true, message }, { status }),
+    },
+    "@/lib/stripe": { getStripe: () => stripe, isStripeConfigured: () => true, platformApplicationId: () => "ca_1" },
+  }, { URL });
+
+  const body = await (await route.GET()).json();
+  assert.equal(body.connected, true);
+  assert.deepEqual([...body.methods.map((entry) => entry.name)], ["Cards", "BLIK"]);
+  assert.equal(body.manageUrl, "https://dashboard.stripe.com/settings/payment_methods");
+
+  account = { ...account, controller: { stripe_dashboard: { type: "express" } } };
+  assert.equal((await (await route.GET()).json()).manageUrl, null);
+
+  user = { stripeAccountId: null };
+  assert.equal((await (await route.GET()).json()).connected, false);
+});
+
 test("the return check only tells the embed the status of its own website's checkout", async () => {
   const retrieved = [];
   const sessions = {

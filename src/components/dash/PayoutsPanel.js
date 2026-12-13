@@ -221,7 +221,7 @@ export default function PayoutsPanel() {
 
           {state === "ready" && (
             <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-white/55">
-              {["Card payments on", "Payouts to your bank on"].map((line) => (
+              {["Payments on", "Payouts to your bank on"].map((line) => (
                 <li key={line} className="flex items-center gap-1.5">
                   <CheckIcon className="h-3 w-3 text-emerald-300" />
                   {line}

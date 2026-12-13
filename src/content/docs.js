@@ -49,7 +49,7 @@ export const DOCS = [
           ["Overview", "A setup checklist (\"Connect Stripe\", \"Add a place to sell\", \"List something to sell\", \"Make your first sale\"), key numbers, undelivered Discord orders, latest sales, \"Your servers\" and \"Your websites\"."],
           ["Sales", "Every payment your Stripe account received from servers and websites, with filters, search, refunds and the CSV export."],
           ["Websites", "Your registered websites, their checkout buttons, popup design, language and webhook."],
-          ["Payouts", "Your Stripe account, your fee and plan, and payouts from before the move to Stripe Connect."],
+          ["Payouts", "Your Stripe account, the payment methods buyers can use, your fee and plan, and payouts from before the move to Stripe Connect."],
           ["Account", "Your plan, Stripe and sign out, the data download and account deletion. On a phone it is in the menu; on a larger screen it is under your avatar."],
         ],
       },
@@ -586,6 +586,7 @@ export const DOCS = [
     summary: "How you get paid.",
     blocks: [
       { type: "p", text: "Because payments land on your own Stripe account, Stripe pays you out to your bank on its normal schedule. There are no payout requests in quickpay and no waiting on us. Payout timing, currency conversion and bank details are all set in your Stripe Dashboard." },
+      { type: "p", text: "Once Stripe is connected, PAYMENT METHODS lists how buyers can pay you: the methods that are on in your Stripe account and that Stripe has activated for it. Every checkout, in Discord and on your websites, uses them, and each buyer only sees the ones that fit the price's currency and their country. \"Turn on more in Stripe\" opens the payment method settings in your Stripe Dashboard. Methods you turned on that Stripe still has to activate are listed under \"Turned on, waiting for Stripe\". See Payment methods in the seller guide for which ones to pick." },
       { type: "p", text: "Once Stripe is connected, INVOICES FOR BUYERS under the Stripe account turns on Stripe invoices for your sales (see Invoices and receipts)." },
       { type: "p", text: "\"Earlier payouts\" on the Payouts page lists payout requests from before quickpay moved to Stripe Connect, with their status (Paid, Pending, Rejected). It only shows when you have any." },
       { type: "note", text: "You are the seller of record. You can also refund in your Stripe Dashboard; quickpay notices it and updates the sale, the role and your webhook the same way." },
