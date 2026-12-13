@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/currencies";
+import { formatPlanAmount, isPaidPlan, planName } from "@/lib/plans";
 import EmbedTester from "@/components/admin/EmbedTester";
 import { Badge, Button } from "@/components/ui/controls";
 import { PageHeader, Section as DashSection, StatCard, StatGrid } from "@/components/dash/ui";
@@ -61,7 +62,9 @@ const CurrencyTable = ({ rows, empty = "Nothing yet" }) => {
   );
 };
 
-const PlanBadge = ({ type }) => <Badge tone={type === "PRO" ? "accent" : "neutral"}>{type === "PRO" ? "Pro" : "Basic"}</Badge>;
+const PlanBadge = ({ type }) => <Badge tone={isPaidPlan(type) ? "accent" : "neutral"}>{planName(type)}</Badge>;
+
+const pln = (amount) => formatPlanAmount(Number(amount.toFixed(2)), "PLN");
 
 const when = (value) =>
   new Date(value).toLocaleString("en-GB", {
@@ -98,20 +101,23 @@ export default function AdminPanel({ stats, tester }) {
           }
         />
 
-        <Section title="Subscription income" note="Pro is billed in USD, so this is the one figure that sums platform-wide">
+        <Section
+          title="Subscription income"
+          note="Plans are billed in PLN, EUR or USD, so this is an estimate at PLN list prices. Stripe has the exact figures"
+        >
           <StatGrid columns={4} label="Subscription income">
             <Card
-              label="MRR"
-              value={`$${subscriptions.mrr.toFixed(2)}`}
-              sub={`${subscriptions.proCount} × $${subscriptions.pricePerMonth}/mo`}
+              label="MRR, ESTIMATE"
+              value={pln(subscriptions.mrrEstimate)}
+              sub={`${subscriptions.proCount} × ${pln(subscriptions.listPrices.PRO)} + ${subscriptions.networkCount} × ${pln(subscriptions.listPrices.NETWORK)}`}
               accent
             />
             <Card label="PRO ACCOUNTS" value={subscriptions.proCount} />
-            <Card label="ANNUALISED" value={`$${(subscriptions.mrr * 12).toFixed(0)}`} sub="MRR × 12, at today's count" />
+            <Card label="NETWORK ACCOUNTS" value={subscriptions.networkCount} />
             <Card
-              label="PRO WITHOUT SUB ID"
+              label="PAID WITHOUT SUB ID"
               value={subscriptions.withoutSubscriptionId}
-              sub={subscriptions.withoutSubscriptionId ? "Comped, or a webhook was missed" : "All Pro accounts traced to Stripe"}
+              sub={subscriptions.withoutSubscriptionId ? "Comped, or a webhook was missed" : "All paid accounts traced to Stripe"}
             />
           </StatGrid>
         </Section>
@@ -191,8 +197,8 @@ export default function AdminPanel({ stats, tester }) {
         <Section title="Accounts">
           <StatGrid columns={6} label="Accounts">
             <Card label="TOTAL" value={users.total} />
-            <Card label="PRO" value={users.pro} accent />
-            <Card label="BASIC" value={users.basic} />
+            <Card label="PAID PLANS" value={users.pro + users.network} sub={`${users.pro} Pro, ${users.network} Network`} accent />
+            <Card label="FREE" value={users.basic} />
             <Card label="STRIPE READY" value={users.stripeConnected} sub={`${users.neverConnected} cannot sell`} />
             <Card label="NEW · 30D" value={users.new30} sub={`${users.new7} in 7 days`} />
             <Card label="FEE OVERRIDES" value={users.withFeeOverride} sub="Custom deals" />

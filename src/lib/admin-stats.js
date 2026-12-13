@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { fromMinorUnits } from "@/lib/currencies";
-import { PRO_PRICE_MONTHLY } from "@/lib/fees";
+import { isPaidPlan, planCatalog, planOf } from "@/lib/plans";
 
 const DAY = 24 * 60 * 60 * 1000;
 const since = (days) => new Date(Date.now() - days * DAY);
@@ -123,7 +123,10 @@ export async function getAdminStats() {
     }))
     .sort((a, b) => b.count - a.count);
 
-  const proUsers = users.filter((u) => u.accountType === "PRO");
+  const plans = planCatalog();
+  const paidUsers = users.filter((u) => isPaidPlan(u));
+  const proCount = users.filter((u) => planOf(u) === "PRO").length;
+  const networkCount = users.filter((u) => planOf(u) === "NETWORK").length;
   const connected = users.filter((u) => u.stripeAccountId);
 
   return {
@@ -138,12 +141,14 @@ export async function getAdminStats() {
     },
 
     subscriptions: {
-      proCount: proUsers.length,
-      /** Monthly recurring revenue, USD, since Pro is priced in USD. */
-      mrr: proUsers.length * PRO_PRICE_MONTHLY,
-      pricePerMonth: PRO_PRICE_MONTHLY,
-      /** Pro accounts with no Stripe subscription id: comped, or a lost webhook. */
-      withoutSubscriptionId: proUsers.filter((u) => !u.stripeSubscriptionId).length,
+      paidCount: paidUsers.length,
+      proCount,
+      networkCount,
+      /** An estimate at PLN list prices: each plan is billed in PLN, EUR or USD and older Pro plans at their old price. */
+      mrrEstimate: proCount * plans.PRO.prices.PLN + networkCount * plans.NETWORK.prices.PLN,
+      listPrices: { PRO: plans.PRO.prices.PLN, NETWORK: plans.NETWORK.prices.PLN },
+      /** Paid accounts with no Stripe subscription id: comped, or a lost webhook. */
+      withoutSubscriptionId: paidUsers.filter((u) => !u.stripeSubscriptionId).length,
     },
 
     sales: {
@@ -161,8 +166,9 @@ export async function getAdminStats() {
 
     users: {
       total: users.length,
-      pro: proUsers.length,
-      basic: users.length - proUsers.length,
+      pro: proCount,
+      network: networkCount,
+      basic: users.length - paidUsers.length,
       stripeConnected: connected.length,
       /** Signed up but never connected Stripe, so they cannot sell anything. */
       neverConnected: users.length - connected.length,
