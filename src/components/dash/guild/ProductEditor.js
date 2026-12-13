@@ -510,7 +510,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
   };
 
   const isEdit = Boolean(product.id);
-  const isDuplicate = !isEdit && Object.keys(product).length > 0;
+  const isDuplicate = !isEdit && Boolean(product.name);
   const [initial] = useState(() => toForm(product));
   const [form, setForm] = useState(initial);
   const [showErrors, setShowErrors] = useState(false);
