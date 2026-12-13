@@ -12,7 +12,8 @@ import { markCheckout, releaseCheckout } from "@/lib/pay-link";
 import { fromMinorUnits } from "@/lib/currencies";
 import { claimCodeForSale, CODE_PENDING, LIMIT_EXCEEDED, OUT_OF_CODES } from "@/lib/product-codes";
 import { lockRoleStack } from "@/lib/deliveries";
-import { isQuickpayPro } from "@/lib/subscription";
+import { ACTIVE_SUBSCRIPTION, planOfSubscription, subscriptionApp } from "@/lib/plan-billing";
+import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
 import { creditRefunds, invoiceApp, paymentDocuments, stripeDocumentUrl } from "@/lib/billing-documents";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -548,7 +549,7 @@ async function handleSubscriptionStart(event) {
   if (event.account) return;
   const s = event.data.object;
   const userId = s.metadata?.userId || s.client_reference_id;
-  if (!userId || s.metadata?.plan !== "pro" || typeof s.subscription !== "string") return;
+  if (!userId || !["pro", "network"].includes(s.metadata?.plan) || typeof s.subscription !== "string") return;
   const sub = await getStripe().subscriptions.retrieve(s.subscription);
   await syncSubscription(sub, userId);
 }
@@ -614,7 +615,7 @@ async function endDuplicate(sub, keptId) {
 }
 
 async function syncSubscription(sub, checkoutUserId, attempt = 0) {
-  const active = sub.status === "active" || sub.status === "trialing";
+  const active = ACTIVE_SUBSCRIPTION.has(sub.status);
   const userId = checkoutUserId || sub.metadata?.userId;
   const where = userId ? { id: userId } : { stripeSubscriptionId: sub.id };
   if (await tombstoned(where, sub)) return;
@@ -624,40 +625,49 @@ async function syncSubscription(sub, checkoutUserId, attempt = 0) {
       where: { ...where, stripeSubscriptionId: sub.id, deletedAt: null },
       data: { accountType: "BASIC", stripeSubscriptionStatus: shortText(sub.status) },
     });
-  } else {
-    const user = await prisma.user.findFirst({
-      where: { ...where, deletedAt: null },
-      select: { id: true, stripeSubscriptionId: true },
-    });
-    if (!user) return;
-    if (user.stripeSubscriptionId && user.stripeSubscriptionId !== sub.id) {
-      const current = await getStripe().subscriptions.retrieve(user.stripeSubscriptionId);
-      if (current.status === "active" || current.status === "trialing") {
-        if (isQuickpayPro(current) && isQuickpayPro(sub)) await endDuplicate(sub, current.id);
-        return;
-      }
-    }
-    const written = await prisma.user.updateMany({
-      where: { id: user.id, stripeSubscriptionId: user.stripeSubscriptionId, deletedAt: null },
-      data: {
-        accountType: "PRO",
-        stripeSubscriptionId: sub.id,
-        stripeSubscriptionStatus: shortText(sub.status),
-        stripeCustomerId: typeof sub.customer === "string" ? sub.customer : undefined,
-      },
-    });
-    if (!written.count) {
-      if (attempt < 2) return syncSubscription(sub, checkoutUserId, attempt + 1);
-      throw new Error(`subscription ${sub.id} kept racing another change; Stripe will retry`);
-    }
+    return;
+  }
 
-    const latest = await getStripe().subscriptions.retrieve(sub.id);
-    if (latest.status !== "active" && latest.status !== "trialing") {
-      await prisma.user.updateMany({
-        where: { id: user.id, stripeSubscriptionId: sub.id, deletedAt: null },
-        data: { accountType: "BASIC", stripeSubscriptionStatus: shortText(latest.status) },
-      });
+  const plan = planOfSubscription(sub);
+  if (!plan) return;
+  const user = await prisma.user.findFirst({
+    where: { ...where, deletedAt: null },
+    select: { id: true, stripeSubscriptionId: true },
+  });
+  if (!user) return;
+  if (user.stripeSubscriptionId && user.stripeSubscriptionId !== sub.id) {
+    const current = await getStripe().subscriptions.retrieve(user.stripeSubscriptionId);
+    if (ACTIVE_SUBSCRIPTION.has(current.status)) {
+      if (planOfSubscription(current) && subscriptionApp(sub) === "quickpay") await endDuplicate(sub, current.id);
+      return;
     }
+  }
+  const written = await prisma.user.updateMany({
+    where: { id: user.id, stripeSubscriptionId: user.stripeSubscriptionId, deletedAt: null },
+    data: {
+      accountType: plan,
+      stripeSubscriptionId: sub.id,
+      stripeSubscriptionStatus: shortText(sub.status),
+      stripeCustomerId: typeof sub.customer === "string" ? sub.customer : undefined,
+    },
+  });
+  if (!written.count) {
+    if (attempt < 2) return syncSubscription(sub, checkoutUserId, attempt + 1);
+    throw new Error(`subscription ${sub.id} kept racing another change; Stripe will retry`);
+  }
+
+  const latest = await getStripe().subscriptions.retrieve(sub.id);
+  const latestPlan = ACTIVE_SUBSCRIPTION.has(latest.status) ? planOfSubscription(latest) : null;
+  if (latestPlan !== plan) {
+    await prisma.user.updateMany({
+      where: { id: user.id, stripeSubscriptionId: sub.id, deletedAt: null },
+      data: { accountType: latestPlan ?? "BASIC", stripeSubscriptionStatus: shortText(latest.status) },
+    });
+  }
+  if (typeof sub.customer === "string" && subscriptionApp(sub) === "quickpay") {
+    await ensureIssuerFooter(getStripe(), sub.customer).catch((error) =>
+      console.error(`issuer footer for ${sub.customer} failed:`, error?.code ?? error?.message ?? error)
+    );
   }
 }
 
@@ -693,6 +703,7 @@ async function creditRefund(paymentIntentId, stripeAccount) {
       paymentIntentId,
       stripeAccount,
       owns: stripeAccount ? null : (invoice) => invoiceApp(invoice) !== "quickshop",
+      memo: stripeAccount ? null : issuerFooter(),
     });
   } catch (error) {
     console.error(`credit note for refunded payment ${paymentIntentId} failed:`, error?.code ?? error?.message ?? error);
@@ -705,7 +716,6 @@ async function handleRefund(event) {
     await creditRefund(idOf(charge?.payment_intent), null);
     return;
   }
-  if (!charge.refunded) return;
   const paymentIntentId = typeof charge?.payment_intent === "string" ? charge.payment_intent : null;
   if (!paymentIntentId) return;
 
@@ -732,12 +742,12 @@ async function handleRefund(event) {
     },
   });
   if (!sale) {
-    await reversalBeforeSale(event, paymentIntentId, "refunded");
+    if (charge.refunded) await reversalBeforeSale(event, paymentIntentId, "refunded");
     return;
   }
   if (sale.seller.stripeAccountId !== event.account) return;
   await creditRefund(paymentIntentId, event.account);
-  if (sale.refundedAt) return;
+  if (!charge.refunded || sale.refundedAt) return;
 
   const claimed = await prisma.$transaction(async (tx) => {
     await lockRoleStack(tx, sale);

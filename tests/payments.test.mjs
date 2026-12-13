@@ -324,7 +324,7 @@ test("a new paid checkout can replace a canceled subscription", async () => {
   const h = await harness();
   h.user.stripeSubscriptionId = "sub_old";
   h.subscriptions.set("sub_old", { id: "sub_old", status: "canceled" });
-  h.subscriptions.set("sub_new", { id: "sub_new", status: "active" });
+  h.subscriptions.set("sub_new", { id: "sub_new", status: "active", metadata: { userId: "user_1", plan: "pro" } });
   await h.send(checkout(undefined, { mode: "subscription", subscription: "sub_new", metadata: { userId: "user_1", plan: "pro" } }, null));
   assert.equal(h.user.stripeSubscriptionId, "sub_new");
 });
