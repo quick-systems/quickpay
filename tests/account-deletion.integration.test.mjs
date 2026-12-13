@@ -221,6 +221,7 @@ async function quickshopRoute(userId) {
     "node:crypto": await import("node:crypto"),
     "node:net": await import("node:net"),
     "@/lib/prisma": { prisma },
+    "@/lib/custom-domain-server": { trustedClientIp: () => null },
   }, globals("quickshop"));
   const crypto = await import("node:crypto");
   const secretBox = await loadModule("../quickshop/src/lib/secret-box.js", { "node:crypto": crypto }, { ...globals("quickshop"), Buffer });
