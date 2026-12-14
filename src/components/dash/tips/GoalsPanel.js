@@ -28,7 +28,7 @@ function ProgressBar({ percent, reached }) {
   return (
     <div className="h-2.5 overflow-hidden rounded-full bg-white/[0.08]" role="presentation">
       <div
-        className={`h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none ${reached ? "bg-gradient-to-r from-emerald-600 to-emerald-300" : "bg-gradient-to-r from-[#611aa8] to-[#b66dff]"}`}
+        className={`h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none ${reached ? "bg-gradient-to-r from-emerald-600 to-emerald-300" : "bg-gradient-to-r from-qp-accent-strong to-qp-accent"}`}
         style={{ width: `${Math.min(100, Math.max(percent, percent > 0 ? 1.5 : 0))}%` }}
       />
     </div>
@@ -166,7 +166,7 @@ function GoalModal({ goal, products, onClose, onSaved }) {
                 id={id}
                 value={form.currency}
                 onChange={(event) => update({ currency: event.target.value, buttonIds: [], guildProductIds: [] })}
-                className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}
+                className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}
               >
                 {CURRENCY_CODES.map((code) => (
                   <option key={code} value={code}>
@@ -196,7 +196,7 @@ function GoalModal({ goal, products, onClose, onSaved }) {
             <span className="font-mono text-[11px] font-medium tabular-nums text-white/35">{t("{count} linked", { count: linked })}</span>
           </legend>
           {matching.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-white/10 px-4 py-5 text-center text-sm font-medium text-white/45">
+            <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-5 text-center text-sm font-medium text-white/45">
               {t("You sell nothing in {currency} yet. Pick another currency, or create a tip product first.", { currency: form.currency })}
             </p>
           ) : (
@@ -209,13 +209,13 @@ function GoalModal({ goal, products, onClose, onSaved }) {
                   {group.items.map((product) => (
                     <label
                       key={product.id}
-                      className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors duration-200 ${
-                        selected(product) ? "border-[#b66dff]/50 bg-[#611aa8]/15" : "border-white/10 bg-white/[0.03] hover:border-white/20"
+                      className={`flex cursor-pointer items-center gap-3 rounded-qp-control border px-3 py-2.5 transition-colors duration-200 ${
+                        selected(product) ? "border-qp-accent/50 bg-qp-accent-strong/15" : "border-qp-line bg-white/[0.03] hover:border-white/20"
                       }`}
                     >
-                      <input type="checkbox" checked={selected(product)} onChange={() => toggle(product)} className="h-4 w-4 shrink-0 accent-[#b66dff]" />
+                      <input type="checkbox" checked={selected(product)} onChange={() => toggle(product)} className="h-4 w-4 shrink-0 accent-qp-accent" />
                       <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{product.name}</span>
-                      <span className={`shrink-0 text-xs font-bold tabular-nums ${product.tip ? "text-[#c99bff]" : "text-white/55"}`}>{productLabel(product, t)}</span>
+                      <span className={`shrink-0 text-xs font-bold tabular-nums ${product.tip ? "text-qp-accent-text" : "text-white/55"}`}>{productLabel(product, t)}</span>
                     </label>
                   ))}
                 </div>
@@ -225,7 +225,7 @@ function GoalModal({ goal, products, onClose, onSaved }) {
         </fieldset>
 
         {error && (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+          <p role="alert" className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             {error}
           </p>
         )}
@@ -245,7 +245,7 @@ function LinkRow({ label, copyLabel, value, hint, children }) {
           <CopyButton value={value} label={copyLabel} />
         </div>
       </div>
-      <pre className="min-w-0 overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-white/10 bg-black/40 px-3 py-2.5 font-mono text-xs leading-relaxed text-white/65">
+      <pre className="min-w-0 overflow-x-auto whitespace-pre-wrap break-all rounded-qp-small border border-qp-line bg-black/40 px-3 py-2.5 font-mono text-xs leading-relaxed text-white/65">
         <code>{value}</code>
       </pre>
       {hint && <p className="text-xs font-medium text-white/40">{hint}</p>}
@@ -262,11 +262,11 @@ function GoalLinks({ goal, origin, onRegenerate, regenerating }) {
 <script src="${origin}/quickpay.v1.js"></script>`;
 
   return (
-    <div className="qp-menu-in mt-4 flex min-w-0 flex-col gap-5 rounded-xl border border-white/10 bg-black/30 p-4">
+    <div className="qp-menu-in mt-4 flex min-w-0 flex-col gap-5 rounded-qp-control border border-qp-line bg-black/30 p-4">
       <div className="max-w-xs">
         <Field label={t("Language on the bar")}>
           {({ id }) => (
-            <select id={id} value={lang} onChange={(event) => setLang(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}>
+            <select id={id} value={lang} onChange={(event) => setLang(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}>
               {LOCALES.map((locale) => (
                 <option key={locale.code} value={locale.code}>
                   {locale.label}
@@ -307,7 +307,7 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
   const { raised, target, currency, percent, supporters, deadline, ended } = goal.progress;
 
   return (
-    <li className={`min-w-0 rounded-2xl border bg-[#0d0d0f] p-5 transition-colors duration-200 sm:p-6 ${open ? "border-[#b66dff]/30" : "border-white/10"}`}>
+    <li className={`min-w-0 rounded-qp-panel border bg-qp-surface p-5 transition-colors duration-200 sm:p-6 ${open ? "border-qp-accent/30" : "border-qp-line"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-56">
           <p className="flex min-w-0 items-center gap-2">
@@ -344,11 +344,11 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
       </div>
 
       <div className="mt-5 flex flex-wrap items-end justify-between gap-2">
-        <p className="text-2xl font-black tabular-nums text-white">
+        <p className="text-2xl font-semibold tabular-nums text-white">
           {t.money(raised, currency)}
           <span className="ml-2 text-sm font-bold text-white/45">{t("of {amount}", { amount: t.money(target, currency) })}</span>
         </p>
-        <p className="font-mono text-sm font-bold tabular-nums text-[#c99bff]">{Math.floor(percent)}%</p>
+        <p className="font-mono text-sm font-bold tabular-nums text-qp-accent-text">{Math.floor(percent)}%</p>
       </div>
       <div className="mt-2.5">
         <ProgressBar percent={percent} reached={goal.progress.reached} />
@@ -356,7 +356,7 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
       {names.length > 0 && (
         <p className="mt-3 flex flex-wrap gap-1.5">
           {names.map((product) => (
-            <span key={product.id} className="max-w-full truncate rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-bold text-white/60">
+            <span key={product.id} className="max-w-full truncate rounded-md border border-qp-line bg-white/[0.04] px-2 py-0.5 text-[11px] font-bold text-white/60">
               {product.name}
             </span>
           ))}

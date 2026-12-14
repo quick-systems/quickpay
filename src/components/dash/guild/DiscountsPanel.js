@@ -121,7 +121,7 @@ function EditModal({ code, onClose, onSaved }) {
           )}
         </Field>
         {error && (
-          <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300" role="alert">
+          <p className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300" role="alert">
             {error}
           </p>
         )}
@@ -155,7 +155,7 @@ function Usage({ code }) {
         aria-valuenow={Math.min(code.usedCount, code.maxUses)}
       >
         <div
-          className={`h-full rounded-full ${ratio >= 1 ? "bg-white/30" : ratio >= 0.8 ? "bg-amber-300" : "bg-[#b66dff]"}`}
+          className={`h-full rounded-full ${ratio >= 1 ? "bg-white/30" : ratio >= 0.8 ? "bg-amber-300" : "bg-qp-accent"}`}
           style={{ width: `${ratio * 100}%` }}
         />
       </div>
@@ -268,8 +268,8 @@ export default function DiscountsPanel({ initialCodes }) {
             return (
               <li
                 key={code.id}
-                className={`flex flex-col gap-3 rounded-2xl border bg-[#0d0d0f] p-4 transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
-                  muted ? "border-dashed border-white/10" : "border-white/10 hover:border-white/20"
+                className={`flex flex-col gap-3 rounded-qp-panel border bg-qp-surface p-4 transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
+                  muted ? "border-dashed border-qp-line" : "border-qp-line hover:border-white/20"
                 }`}
               >
                 <div className={`flex min-w-0 flex-1 flex-col gap-1.5 ${muted ? "opacity-60" : ""}`}>

@@ -160,7 +160,7 @@ export default function PayoutsPanel() {
   }
 
   const border =
-    state === "ready" ? "border-[#b66dff]/40" : state === "incomplete" || state === "disconnected" ? "border-amber-300/25" : "border-white/10";
+    state === "ready" ? "border-qp-accent/40" : state === "incomplete" || state === "disconnected" ? "border-amber-300/25" : "border-qp-line";
   const justConnected = state === "ready" && returned;
   const checkingReturn = polling && (state === "incomplete" || state === "review");
 
@@ -168,7 +168,7 @@ export default function PayoutsPanel() {
     <section
       aria-labelledby="stripe-title"
       aria-busy={state === "loading" || undefined}
-      className={`rounded-2xl border ${surfaceClass} p-5 transition-colors duration-300 sm:p-8 ${border}`}
+      className={`rounded-qp-panel border ${surfaceClass} p-5 transition-colors duration-300 sm:p-8 ${border}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
@@ -191,7 +191,7 @@ export default function PayoutsPanel() {
         <div className="mt-5" aria-hidden="true">
           <Skeleton className="h-4 w-3/4 rounded" />
           <Skeleton className="mt-3 h-4 w-1/2 rounded" />
-          <Skeleton className="mt-6 h-11 w-40 rounded-xl" />
+          <Skeleton className="mt-6 h-11 w-40 rounded-qp-control" />
         </div>
       ) : (
         <>
@@ -199,7 +199,7 @@ export default function PayoutsPanel() {
 
           {checkingReturn && (
             <p className="qp-dash-enter mt-4 flex items-center gap-2 text-xs font-medium text-white/55" role="status">
-              <span aria-hidden="true" className="qp-pulse-dot h-2 w-2 rounded-full bg-[#b66dff]" />
+              <span aria-hidden="true" className="qp-pulse-dot h-2 w-2 rounded-full bg-qp-accent" />
               {t("Checking the details you just sent to Stripe.")}
             </p>
           )}
@@ -213,7 +213,7 @@ export default function PayoutsPanel() {
           {state === "disconnected" && (
             <ol className="mt-6 grid gap-2 sm:grid-cols-3">
               {CONNECT_STEPS.map((step, index) => (
-                <li key={step.title} style={{ "--i": index }} className="qp-rise flex gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                <li key={step.title} style={{ "--i": index }} className="qp-rise flex gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
                   <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 font-mono text-[10px] font-bold text-white/60">
                     {index + 1}
                   </span>

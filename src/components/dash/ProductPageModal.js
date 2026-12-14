@@ -33,16 +33,16 @@ export function SharePanel({ url, slug }) {
   const t = useT();
   const svg = useMemo(() => qrSvg(url, { margin: 2 }), [url]);
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-white/10 bg-black/40 p-4 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-4 rounded-qp-control border border-qp-line bg-black/40 p-4 sm:flex-row sm:items-center">
       <div
-        className="mx-auto h-36 w-36 shrink-0 overflow-hidden rounded-lg bg-white p-1 sm:mx-0"
+        className="mx-auto h-36 w-36 shrink-0 overflow-hidden rounded-qp-small bg-white p-1 sm:mx-0"
         role="img"
         aria-label={t("QR code for {url}", { url })}
         dangerouslySetInnerHTML={{ __html: svg }}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <p className={labelClass}>{t("SHARE")}</p>
-        <div className="flex min-w-0 items-center gap-1 rounded-lg border border-white/10 bg-white/5 py-1 pl-3 pr-1">
+        <div className="flex min-w-0 items-center gap-1 rounded-qp-small border border-qp-line bg-white/5 py-1 pl-3 pr-1">
           <span className="min-w-0 flex-1 truncate font-mono text-xs text-white/75" title={url}>
             {url}
           </span>
@@ -129,7 +129,7 @@ export default function ProductPageModal({ button, base, onClose }) {
       }
     >
       <form onSubmit={save} noValidate className="flex flex-col gap-5">
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+        <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3">
           <div className="min-w-0">
             <p className="text-sm font-bold text-white">{t("Public page")}</p>
             <p className="mt-0.5 text-xs font-medium text-white/45">{enabled ? t("Anyone with the link can see it and buy.") : t("Off: the link shows a not found page.")}</p>
@@ -144,7 +144,7 @@ export default function ProductPageModal({ button, base, onClose }) {
 
         <Field label={t("Address")} error={show("slug")} counter={`${slug.length}/${SLUG_MAX}`}>
           {({ id, invalid: bad, describedBy }) => (
-            <div className={`flex min-w-0 items-center overflow-hidden rounded-xl border bg-white/5 transition-colors duration-200 focus-within:border-[#b66dff]/60 ${bad ? "border-red-500/50" : "border-white/10 hover:border-white/20"}`}>
+            <div className={`flex min-w-0 items-center overflow-hidden rounded-qp-control border bg-white/5 transition-colors duration-200 focus-within:border-qp-accent/60 ${bad ? "border-red-500/50" : "border-qp-line hover:border-white/20"}`}>
               <span className="hidden shrink-0 pl-4 font-mono text-xs text-white/35 sm:block">{base.replace(/^https?:\/\//, "")}/p/</span>
               <span className="shrink-0 pl-4 font-mono text-xs text-white/35 sm:hidden">/p/</span>
               <input
@@ -195,7 +195,7 @@ export default function ProductPageModal({ button, base, onClose }) {
         </Field>
 
         {error && (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+          <p role="alert" className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             {error}
           </p>
         )}

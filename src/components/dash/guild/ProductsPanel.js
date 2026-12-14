@@ -149,8 +149,8 @@ export default function ProductsPanel({ guildId, guildName, locale = "en", produ
           {visible.map((product) => (
             <li
               key={product.id}
-              className={`rounded-2xl border bg-[#0d0d0f] p-5 transition-colors duration-200 ${
-                product.active ? "border-white/10 hover:border-white/20" : "border-dashed border-white/10"
+              className={`rounded-qp-panel border bg-qp-surface p-5 transition-colors duration-200 ${
+                product.active ? "border-qp-line hover:border-white/20" : "border-dashed border-qp-line"
               }`}
             >
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -167,20 +167,20 @@ export default function ProductsPanel({ guildId, guildName, locale = "en", produ
                   )}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {product.grantRoleId && (
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/5 px-2 py-1 text-xs font-bold text-white/70">
+                      <span className="inline-flex items-center gap-1.5 rounded-qp-small bg-white/5 px-2 py-1 text-xs font-bold text-white/70">
                         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: roleColor(product.role?.color) }} />
                         @{product.role?.name ?? product.grantRoleId}
                         <span className="font-medium text-white/40">· {durationLabel(product.roleDurationDays, t)}</span>
                       </span>
                     )}
                     {product.useCodes && (
-                      <span className="rounded-lg bg-white/5 px-2 py-1 text-xs font-bold text-white/70">{t("Unique code")}</span>
+                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-xs font-bold text-white/70">{t("Unique code")}</span>
                     )}
                     {product.deliveryMessage && (
-                      <span className="rounded-lg bg-white/5 px-2 py-1 text-xs font-bold text-white/70">{t("DM message")}</span>
+                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-xs font-bold text-white/70">{t("DM message")}</span>
                     )}
                     {product.perUserLimit && (
-                      <span className="rounded-lg bg-white/5 px-2 py-1 text-xs font-medium text-white/50">
+                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-xs font-medium text-white/50">
                         {product.perUserLimit === 1 ? t("Once per buyer") : t("Max {count} per buyer", { count: product.perUserLimit })}
                       </span>
                     )}
@@ -189,7 +189,7 @@ export default function ProductsPanel({ guildId, guildName, locale = "en", produ
 
                 <div className="flex shrink-0 flex-row items-center justify-between gap-4 sm:flex-col sm:items-end">
                   <div className="text-left sm:text-right">
-                    <p className="text-lg font-black text-white">{t.money(product.price, product.currency)}</p>
+                    <p className="text-lg font-semibold text-white">{t.money(product.price, product.currency)}</p>
                     <p className="text-xs font-medium text-white/35">
                       {t("{count} sold", { count: product.sold })}
                     </p>

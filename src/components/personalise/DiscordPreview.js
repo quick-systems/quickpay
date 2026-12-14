@@ -91,7 +91,7 @@ export function DiscordMessage({ rendered, ephemeral = true, botName = "quickpay
   const t = useT();
   return (
     <div className="flex gap-4 px-4 py-2 font-[system-ui,sans-serif] hover:bg-black/[0.06]">
-      <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#611aa8] text-sm font-black text-white" aria-hidden="true">
+      <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-qp-accent-strong text-sm font-semibold text-white" aria-hidden="true">
         Q
       </span>
       <div className="min-w-0 flex-1">
@@ -100,20 +100,20 @@ export function DiscordMessage({ rendered, ephemeral = true, botName = "quickpay
           <span className="rounded-[3px] bg-[#5865f2] px-1 text-[10px] font-semibold leading-4 text-white">APP</span>
           <span className="text-xs text-[#949ba4]">{t("Today at {time}", { time: "21:30" })}</span>
         </p>
-        <div className="mt-1 max-w-[520px] overflow-hidden rounded-lg border border-[#3f4147] bg-[#2b2d31] p-4" style={{ borderLeft: `4px solid ${hex(rendered.color)}` }}>
+        <div className="mt-1 max-w-[520px] overflow-hidden rounded-qp-small border border-[#3f4147] bg-[#2b2d31] p-4" style={{ borderLeft: `4px solid ${hex(rendered.color)}` }}>
           <div className="flex flex-col gap-2">
             {rendered.blocks.map((block, index) => (
               <Fragment key={index}>
                 {block.type === "text" ? <Markdown text={block.text} /> : null}
                 {block.type === "divider" ? <hr className="my-1 border-[#3f4147]" /> : null}
                 {block.type === "gap" ? <div className="h-1" /> : null}
-                {block.type === "banner" ? <Picture url={block.url} label={t("Banner image")} className="h-40 w-full rounded-lg" /> : null}
+                {block.type === "banner" ? <Picture url={block.url} label={t("Banner image")} className="h-40 w-full rounded-qp-small" /> : null}
                 {block.type === "section" ? (
                   <div className="flex items-start gap-3">
                     <div className="min-w-0 flex-1">
                       <Markdown text={block.text} />
                     </div>
-                    <Picture url={block.thumbnail} label={t("Thumbnail")} className="h-[84px] w-[84px] shrink-0 rounded-lg" />
+                    <Picture url={block.thumbnail} label={t("Thumbnail")} className="h-[84px] w-[84px] shrink-0 rounded-qp-small" />
                   </div>
                 ) : null}
                 {block.type === "link" ? (

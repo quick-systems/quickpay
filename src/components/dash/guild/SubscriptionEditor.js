@@ -13,7 +13,7 @@ import { useT } from "@/components/i18n/I18nProvider";
 const MAX = { name: 80, description: 300 };
 const GRACE_CHIPS = [0, 3, 7, 14];
 const FIELD_ORDER = ["name", "monthlyPrice", "currency", "yearlyPrice", "role", "graceDays"];
-const sectionLabel = "font-mono text-[10px] uppercase tracking-[0.25em] text-white/40";
+const sectionLabel = "qp-label text-white/40";
 
 const priceDecimals = (currency) => (ZERO_DECIMAL.has(currency) ? 0 : 2);
 const lowestPrice = (currency) => fromMinorUnits(MIN_CHARGE_MINOR, currency).toFixed(priceDecimals(currency));
@@ -335,7 +335,7 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
                   value={form.currency}
                   aria-invalid={invalid || undefined}
                   onChange={(event) => update({ currency: event.target.value })}
-                  className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}
+                  className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}
                 >
                   {CURRENCIES.map((currency) => (
                     <option key={currency.code} value={currency.code}>
@@ -346,7 +346,7 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
               )}
             </Field>
           </div>
-          <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-sm font-bold text-white">{t("Yearly price")}</p>
@@ -449,10 +449,10 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
                     type="button"
                     aria-pressed={selected}
                     onClick={() => update({ graceDays: String(chip) })}
-                    className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 ${
+                    className={`cursor-pointer rounded-qp-small border px-2.5 py-1 text-xs font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${
                       selected
-                        ? "border-[#b66dff]/40 bg-[#b66dff]/10 text-[#b66dff]"
-                        : "border-white/10 text-white/50 hover:border-white/20 hover:text-white"
+                        ? "border-qp-accent/40 bg-qp-accent/10 text-qp-accent"
+                        : "border-qp-line text-white/50 hover:border-white/20 hover:text-white"
                     }`}
                   >
                     {chip === 0 ? t("None") : t.n(chip, "{count} day", "{count} days")}
@@ -467,7 +467,7 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
           <h3 id={`${uid}-availability`} className={sectionLabel}>
             {t("Availability")}
           </h3>
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
             <div className="min-w-0">
               <p className="text-sm font-bold text-white">{t("On sale")}</p>
               <p className="mt-0.5 text-xs font-medium text-white/40">

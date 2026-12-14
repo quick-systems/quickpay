@@ -83,7 +83,7 @@ export function PricingSwitch({ value, onChange, label }) {
     event.currentTarget.parentElement?.children[next]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label ?? t("Pricing")} className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
+    <div role="radiogroup" aria-label={label ?? t("Pricing")} className="grid grid-cols-2 gap-1 rounded-qp-control border border-qp-line bg-white/5 p-1">
       {options.map(([key, text], index) => (
         <button
           key={key}

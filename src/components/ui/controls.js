@@ -112,7 +112,7 @@ export function Switch({ on, onChange, disabled, label, size = "md", ...props })
       onClick={() => onChange?.(!on)}
       className={`relative shrink-0 rounded-full transition-colors duration-200 ${focusRing} ${track} ${
         disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"
-      } ${on ? "bg-[#611aa8]" : "bg-white/10"}`}
+      } ${on ? "bg-qp-accent-strong" : "bg-white/10"}`}
       {...props}
     >
       <span
@@ -124,8 +124,8 @@ export function Switch({ on, onChange, disabled, label, size = "md", ...props })
 }
 
 const BADGES = {
-  neutral: "border-white/10 text-white/55",
-  accent: "border-[#b66dff]/40 text-[#c99bff]",
+  neutral: "border-qp-line text-white/55",
+  accent: "border-qp-accent/40 text-qp-accent-text",
   success: "border-emerald-400/30 text-emerald-300",
   warning: "border-amber-400/30 text-amber-300",
   danger: "border-red-500/30 text-red-400",
@@ -133,7 +133,7 @@ const BADGES = {
 
 const DOTS = {
   neutral: "bg-white/40",
-  accent: "bg-[#b66dff]",
+  accent: "bg-qp-accent",
   success: "bg-emerald-300",
   warning: "bg-amber-300",
   danger: "bg-red-400",
@@ -151,8 +151,8 @@ export function Badge({ tone = "neutral", dot = false, children, className = "" 
 }
 
 const NOTICES = {
-  neutral: "border-white/10 bg-white/[0.04]",
-  accent: "border-[#b66dff]/35 bg-[#611aa8]/[0.08]",
+  neutral: "border-qp-line bg-white/[0.04]",
+  accent: "border-qp-accent/35 bg-qp-accent-strong/[0.08]",
   warning: "border-amber-400/30 bg-amber-400/[0.06]",
   danger: "border-red-500/30 bg-red-500/[0.07]",
   success: "border-emerald-400/25 bg-emerald-400/[0.06]",
@@ -160,7 +160,7 @@ const NOTICES = {
 
 export function Notice({ tone = "neutral", title, children, action }) {
   return (
-    <div className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${NOTICES[tone] ?? NOTICES.neutral}`}>
+    <div className={`flex flex-col gap-3 rounded-qp-control border p-4 sm:flex-row sm:items-center sm:justify-between ${NOTICES[tone] ?? NOTICES.neutral}`}>
       <div className="min-w-0">
         {title && <p className="text-sm font-bold text-white">{title}</p>}
         {children && <div className="mt-0.5 text-sm font-medium text-white/55">{children}</div>}
@@ -172,9 +172,9 @@ export function Notice({ tone = "neutral", title, children, action }) {
 
 export function EmptyState({ title, children, action, icon }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-qp-panel border border-dashed border-qp-line px-6 py-12 text-center">
       {icon && (
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-[#b66dff]" aria-hidden="true">
+        <span className="flex h-11 w-11 items-center justify-center rounded-qp-control border border-qp-line bg-white/5 text-qp-accent" aria-hidden="true">
           {icon}
         </span>
       )}

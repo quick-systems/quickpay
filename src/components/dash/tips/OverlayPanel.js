@@ -98,13 +98,13 @@ function AlertOverlay({ origin, initialToken, currency }) {
               <p className={labelClass}>{t("BROWSER SOURCE URL")}</p>
               <CopyButton value={url} label={t("Copy the alert link")} />
             </div>
-            <p className="min-w-0 break-all rounded-lg border border-white/10 bg-black/40 px-3 py-2.5 font-mono text-xs leading-relaxed text-white/65">{url}</p>
+            <p className="min-w-0 break-all rounded-qp-small border border-qp-line bg-black/40 px-3 py-2.5 font-mono text-xs leading-relaxed text-white/65">{url}</p>
             <p className="text-xs font-medium text-white/40">{t("Secret link. Keep it out of screenshots, and replace it if it leaks. Suggested size 800 x 400.")}</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label={t("Language")}>
               {({ id }) => (
-                <select id={id} value={lang} onChange={(event) => setLang(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}>
+                <select id={id} value={lang} onChange={(event) => setLang(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}>
                   {LOCALES.map((locale) => (
                     <option key={locale.code} value={locale.code}>
                       {locale.label}
@@ -136,7 +136,7 @@ function AlertOverlay({ origin, initialToken, currency }) {
                   aria-label={t(name)}
                   title={t(name)}
                   onClick={() => setAccent(hex)}
-                  className={`h-8 w-8 cursor-pointer rounded-full border-2 outline-none transition-transform duration-200 hover:scale-110 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 motion-reduce:hover:scale-100 ${
+                  className={`h-8 w-8 cursor-pointer rounded-full border-2 outline-none transition-transform duration-200 hover:scale-110 focus-visible:ring-2 focus-visible:ring-qp-accent/60 motion-reduce:hover:scale-100 ${
                     accent === hex ? "border-white" : "border-transparent"
                   }`}
                   style={{ background: `#${hex}` }}
@@ -244,7 +244,7 @@ export default function OverlayPanel({ origin, initialToken, initialWebhookUrl, 
     <div className="flex flex-col gap-6">
       <AlertOverlay origin={origin} initialToken={initialToken} currency={currency} />
       <Panel id="obs-steps" label={t("SETUP")} title={t("Add an overlay to OBS")}>
-        <ol className="mt-4 flex list-decimal flex-col gap-2 pl-5 text-sm font-medium text-white/65 marker:font-mono marker:text-[#b66dff]">
+        <ol className="mt-4 flex list-decimal flex-col gap-2 pl-5 text-sm font-medium text-white/65 marker:font-mono marker:text-qp-accent">
           <li>{t("Copy the link above, or a goal's OBS link from the Goals tab.")}</li>
           <li>{t("In OBS, add a source to your scene: Sources, +, Browser.")}</li>
           <li>{t("Paste the link as the URL and set the size: 800 x 400 for alerts, 1200 x 160 for a goal bar. Leave the custom CSS as it is.")}</li>

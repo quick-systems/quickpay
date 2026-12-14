@@ -21,7 +21,7 @@ const DISCORD_FONT = { fontFamily: '"gg sans", "Noto Sans", system-ui, -apple-sy
 const SAMPLE_CODE = "XXXX-XXXX-XXXX";
 const DAY_MS = 86400000;
 
-const sectionLabel = "font-mono text-[10px] uppercase tracking-[0.25em] text-white/40";
+const sectionLabel = "qp-label text-white/40";
 
 const priceDecimals = (currency) => (ZERO_DECIMAL.has(currency) ? 0 : 2);
 const lowestPrice = (currency) => fromMinorUnits(MIN_CHARGE_MINOR, currency).toFixed(priceDecimals(currency));
@@ -203,7 +203,7 @@ function Segmented({ label, options, value, onChange, disabled }) {
     <div
       role="radiogroup"
       aria-label={label}
-      className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border border-white/10 bg-white/5 p-1"
+      className="grid auto-cols-fr grid-flow-col gap-1 rounded-qp-control border border-qp-line bg-white/5 p-1"
     >
       {options.map(([key, text], index) => {
         const selected = value === key;
@@ -250,8 +250,8 @@ const ICONS = {
 function DeliverableCard({ id, kind, on, onToggle, title, text, invalid, children }) {
   return (
     <div
-      className={`rounded-2xl border transition-colors duration-200 ${
-        on ? "border-[#b66dff]/40 bg-[#b66dff]/[0.04]" : invalid ? "border-red-500/40" : "border-white/10 hover:border-white/20"
+      className={`rounded-qp-panel border transition-colors duration-200 ${
+        on ? "border-qp-accent/40 bg-qp-accent/[0.04]" : invalid ? "border-red-500/40" : "border-qp-line hover:border-white/20"
       }`}
     >
       <button
@@ -260,11 +260,11 @@ function DeliverableCard({ id, kind, on, onToggle, title, text, invalid, childre
         role="checkbox"
         aria-checked={on}
         onClick={onToggle}
-        className="flex w-full cursor-pointer items-start gap-3 rounded-2xl p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60"
+        className="flex w-full cursor-pointer items-start gap-3 rounded-qp-panel p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60"
       >
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 ${
-            on ? "bg-[#611aa8] text-white" : "bg-white/5 text-white/50"
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-qp-control transition-colors duration-200 ${
+            on ? "bg-qp-accent-strong text-white" : "bg-white/5 text-white/50"
           }`}
         >
           <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -277,7 +277,7 @@ function DeliverableCard({ id, kind, on, onToggle, title, text, invalid, childre
         </span>
         <span
           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors duration-200 ${
-            on ? "border-[#b66dff] bg-[#b66dff] text-[#0d0d0f]" : "border-white/20"
+            on ? "border-qp-accent bg-qp-accent text-qp-surface" : "border-white/20"
           }`}
           aria-hidden="true"
         >
@@ -383,7 +383,7 @@ function DiscordMarkdown({ source }) {
 function BotHeader() {
   return (
     <div className="flex items-center gap-2">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#611aa8] text-[11px] font-black text-white" aria-hidden="true">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-qp-accent-strong text-[11px] font-semibold text-white" aria-hidden="true">
         Q
       </span>
       <span className="text-[13px] font-semibold text-[#f2f3f5]">quickpay</span>
@@ -395,7 +395,7 @@ function BotHeader() {
 function DiscordPanel({ accent, children }) {
   return (
     <div
-      className="flex flex-col gap-1.5 rounded-lg border-l-4 bg-[#2b2d31] px-3 py-2.5 text-[13px] leading-snug text-[#dbdee1]"
+      className="flex flex-col gap-1.5 rounded-qp-small border-l-4 bg-[#2b2d31] px-3 py-2.5 text-[13px] leading-snug text-[#dbdee1]"
       style={{ borderLeftColor: accent }}
     >
       {children}
@@ -418,7 +418,7 @@ function BuyPreview({ name, priceText, currency, stock, timedDays, active, descr
   return (
     <div className="flex flex-col gap-2">
       <p className="text-[11px] font-bold text-white/50">/buy</p>
-      <div className="rounded-xl bg-[#313338] p-3" style={DISCORD_FONT}>
+      <div className="rounded-qp-control bg-[#313338] p-3" style={DISCORD_FONT}>
         <BotHeader />
         <div className="mt-2 pl-9">
           <DiscordPanel accent="#b66dff">
@@ -467,7 +467,7 @@ function DmPreview({ name, guildName, giveRole, expiry, giveCode, message, local
   return (
     <div className="flex flex-col gap-2">
       <p className="text-[11px] font-bold text-white/50">{t("DM after payment")}</p>
-      <div className="rounded-xl bg-[#313338] p-3" style={DISCORD_FONT}>
+      <div className="rounded-qp-control bg-[#313338] p-3" style={DISCORD_FONT}>
         <BotHeader />
         <div className="mt-2 pl-9">
           <DiscordPanel accent="#2dd4a7">
@@ -839,7 +839,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
                         ...(ZERO_DECIMAL.has(event.target.value) !== ZERO_DECIMAL.has(form.currency) ? { tip: tipFormFrom(null, event.target.value) } : {}),
                       })
                     }
-                    className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}
+                    className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}
                   >
                     {CURRENCIES.map((currency) => (
                       <option key={currency.code} value={currency.code}>
@@ -955,10 +955,10 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
                           type="button"
                           aria-pressed={selected}
                           onClick={() => update({ days: String(chip) })}
-                          className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 ${
+                          className={`cursor-pointer rounded-qp-small border px-2.5 py-1 text-xs font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${
                             selected
-                              ? "border-[#b66dff]/40 bg-[#b66dff]/10 text-[#b66dff]"
-                              : "border-white/10 text-white/50 hover:border-white/20 hover:text-white"
+                              ? "border-qp-accent/40 bg-qp-accent/10 text-qp-accent"
+                              : "border-qp-line text-white/50 hover:border-white/20 hover:text-white"
                           }`}
                         >
                           {dayLabel(chip, t)}
@@ -1019,7 +1019,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
               </p>
 
               {hadCodes && stockInfo ? (
-                <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-3 sm:flex-row sm:items-center sm:justify-between">
                   <dl className="grid grid-cols-3 gap-4 text-center sm:text-left">
                     {[
                       [t("codes::Available"), stockInfo.available, stockInfo.available === 0 ? "text-red-400" : "text-white"],
@@ -1027,8 +1027,8 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
                       [t("codes::Sold"), stockInfo.sold, "text-white"],
                     ].map(([label, value, tone]) => (
                       <div key={label}>
-                        <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">{label}</dt>
-                        <dd className={`text-lg font-black tabular-nums ${tone}`}>{value}</dd>
+                        <dt className="qp-label text-white/40">{label}</dt>
+                        <dd className={`text-lg font-semibold tabular-nums ${tone}`}>{value}</dd>
                       </div>
                     ))}
                   </dl>
@@ -1063,7 +1063,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
               {t("Availability")}
             </h3>
 
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
               <div className="min-w-0">
                 <p className="text-sm font-bold text-white">{t("On sale")}</p>
                 <p className="mt-0.5 text-xs font-medium text-white/40">
@@ -1119,7 +1119,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
             aria-expanded={previewOpen}
             aria-controls={ids.preview}
             onClick={() => setPreviewOpen((value) => !value)}
-            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-left outline-none transition-colors duration-200 hover:border-white/20 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 lg:hidden"
+            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3 text-left outline-none transition-colors duration-200 hover:border-white/20 focus-visible:ring-2 focus-visible:ring-qp-accent/60 lg:hidden"
           >
             <span className="text-sm font-bold text-white">{t("Preview in Discord")}</span>
             <svg

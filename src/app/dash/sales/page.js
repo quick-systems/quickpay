@@ -242,8 +242,8 @@ function SaleCard({ sale, t }) {
 
   return (
     <li
-      className={`rounded-2xl border bg-[#0d0d0f] p-4 transition-colors duration-200 ${
-        sale.attention ? "border-amber-300/25" : "border-white/10"
+      className={`rounded-qp-panel border bg-qp-surface p-4 transition-colors duration-200 ${
+        sale.attention ? "border-amber-300/25" : "border-qp-line"
       }`}
     >
       <div className="flex items-start justify-between gap-3">
@@ -275,11 +275,11 @@ function SaleCard({ sale, t }) {
   );
 }
 
-const TH = "sticky top-0 z-10 border-b border-white/10 bg-[#0d0d0f]/95 px-4 py-3 font-mono text-[10px] font-medium tracking-[0.2em] text-white/45 backdrop-blur";
+const TH = "sticky top-0 z-10 border-b border-qp-line bg-qp-surface/95 px-4 py-3 qp-label text-white/45 backdrop-blur";
 
 function SalesTable({ rows, t }) {
   return (
-    <div className="hidden rounded-2xl border border-white/10 bg-[#0d0d0f] md:block">
+    <div className="hidden rounded-qp-panel border border-qp-line bg-qp-surface md:block">
       <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm">
         <caption className="sr-only">{t("Sales")}</caption>
         <colgroup>
@@ -291,7 +291,7 @@ function SalesTable({ rows, t }) {
         </colgroup>
         <thead>
           <tr>
-            <th scope="col" className={`${TH} rounded-tl-2xl`}>
+            <th scope="col" className={`${TH} rounded-tl-qp-panel`}>
               {t("ITEM")}
             </th>
             <th scope="col" className={TH}>
@@ -303,7 +303,7 @@ function SalesTable({ rows, t }) {
             <th scope="col" className={TH}>
               {t("STATUS")}
             </th>
-            <th scope="col" className={`${TH} rounded-tr-2xl text-right`}>
+            <th scope="col" className={`${TH} rounded-tr-qp-panel text-right`}>
               {t("AMOUNT")}
             </th>
           </tr>
@@ -359,7 +359,7 @@ function SalesTable({ rows, t }) {
 }
 
 function PageLink({ href, label, children }) {
-  const base = "rounded-xl border px-4 py-2 text-sm font-bold transition-colors duration-200";
+  const base = "rounded-qp-control border px-4 py-2 text-sm font-bold transition-colors duration-200";
   if (!href) {
     return (
       <span aria-disabled="true" className={`${base} cursor-not-allowed border-white/5 text-white/25`}>
@@ -371,7 +371,7 @@ function PageLink({ href, label, children }) {
     <Link
       href={href}
       aria-label={label}
-      className={`${base} border-white/10 bg-white/5 text-white/80 outline-none hover:border-[#b66dff]/40 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50`}
+      className={`${base} border-qp-line bg-white/5 text-white/80 outline-none hover:border-qp-accent/40 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50`}
     >
       {children}
     </Link>

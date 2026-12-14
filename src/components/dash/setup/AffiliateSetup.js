@@ -197,15 +197,15 @@ export default function AffiliateSetup({ places, cookieDays, onClose }) {
           <div aria-hidden="true" className="flex flex-col gap-3 text-sm">
             <div className="flex items-center justify-between gap-3">
               <span className="font-medium text-white/55">{t("Their link")}</span>
-              <span className="min-w-0 truncate font-mono text-xs text-[#c99bff]">{exampleLink ?? `?ref=${shownCode || "CODE"}`}</span>
+              <span className="min-w-0 truncate font-mono text-xs text-qp-accent-text">{exampleLink ?? `?ref=${shownCode || "CODE"}`}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className="font-medium text-white/55">{t("Their code")}</span>
-              <span className="rounded-md border border-[#b66dff]/40 px-2 py-0.5 font-mono text-xs font-bold text-[#c99bff]">{shownCode || "CODE"}</span>
+              <span className="rounded-md border border-qp-accent/40 px-2 py-0.5 font-mono text-xs font-bold text-qp-accent-text">{shownCode || "CODE"}</span>
             </div>
-            <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+            <div className="flex items-center justify-between gap-3 border-t border-qp-line pt-3">
               <span className="font-bold text-white">{t("They earn")}</span>
-              <span className="text-lg font-black tabular-nums text-white">{Number.isFinite(value) ? t.number(Math.round(value * 100) / 100, { maximumFractionDigits: 2 }) : 0}</span>
+              <span className="text-lg font-semibold tabular-nums text-white">{Number.isFinite(value) ? t.number(Math.round(value * 100) / 100, { maximumFractionDigits: 2 }) : 0}</span>
             </div>
           </div>
         </PreviewFrame>

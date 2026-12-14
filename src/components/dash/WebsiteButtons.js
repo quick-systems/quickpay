@@ -204,7 +204,7 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
           />
         )}
         {error && (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+          <p role="alert" className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             {error}
           </p>
         )}
@@ -234,7 +234,7 @@ function EmbedSnippet({ websiteId, buttonId, origin }) {
   };
 
   return (
-    <div className="qp-menu-in mt-4 min-w-0 rounded-xl border border-white/10 bg-black/40 p-4">
+    <div className="qp-menu-in mt-4 min-w-0 rounded-qp-control border border-qp-line bg-black/40 p-4">
       <div className="flex items-center justify-between gap-3">
         <p className={labelClass}>{t("EMBED")}</p>
         <button type="button" onClick={copy} className={`shrink-0 ${buttonClass("secondary", "sm")}`}>
@@ -353,7 +353,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
         </Button>
       }
     >
-      <form onSubmit={create} noValidate className="mt-6 flex flex-col gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+      <form onSubmit={create} noValidate className="mt-6 flex flex-col gap-4 rounded-qp-control border border-qp-line bg-white/[0.02] p-4 sm:p-5">
         <div className="max-w-sm">
           <PricingSwitch value={pricing} onChange={setPricing} />
         </div>
@@ -432,7 +432,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
         ) : null}
 
         {error && (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+          <p role="alert" className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             {error}
           </p>
         )}
@@ -464,7 +464,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
               const open = expanded === button.id;
               const path = returnPath(button.redirectUrl, siteOrigin);
               return (
-                <li key={button.id} className={`min-w-0 rounded-xl border bg-white/[0.03] p-4 transition-colors duration-200 ${open ? "border-[#b66dff]/30" : "border-white/10"}`}>
+                <li key={button.id} className={`min-w-0 rounded-qp-control border bg-white/[0.03] p-4 transition-colors duration-200 ${open ? "border-qp-accent/30" : "border-qp-line"}`}>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                     <div className="min-w-0 flex-1 basis-48">
                       <p className="truncate font-bold text-white" title={button.name}>
@@ -476,7 +476,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                             href={productPageUrl(origin, button.pageSlug)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-w-0 items-center gap-1.5 rounded font-mono text-emerald-300/90 outline-none hover:text-emerald-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
+                            className="inline-flex min-w-0 items-center gap-1.5 rounded font-mono text-emerald-300/90 outline-none hover:text-emerald-200 focus-visible:ring-2 focus-visible:ring-qp-accent/50"
                           >
                             <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300" />
                             <span className="truncate">/p/{button.pageSlug}</span>

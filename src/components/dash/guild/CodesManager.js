@@ -106,9 +106,9 @@ const dangerIconButton = dangerIconButtonClass;
 
 function StockTile({ label, hint, value, tone }) {
   return (
-    <div className="min-w-0 bg-[#0d0d0f] px-3 py-3 sm:px-4">
-      <p className="truncate font-mono text-[10px] tracking-[0.25em] text-white/45">{label}</p>
-      <p className={`mt-1 text-xl font-black ${tone ?? "text-white"}`}>{value ?? <Skeleton className="mt-1 h-5 w-10" />}</p>
+    <div className="min-w-0 bg-qp-surface px-3 py-3 sm:px-4">
+      <p className="truncate qp-label text-white/45">{label}</p>
+      <p className={`mt-1 text-xl font-semibold ${tone ?? "text-white"}`}>{value ?? <Skeleton className="mt-1 h-5 w-10" />}</p>
       {hint && <p className="mt-0.5 truncate text-[11px] font-medium text-white/35">{hint}</p>}
     </div>
   );
@@ -119,9 +119,9 @@ function LoadingState() {
   return (
     <div className="flex flex-col gap-2" aria-busy="true" aria-label={t("Loading codes")}>
       {[0, 1, 2, 3].map((row) => (
-        <div key={row} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3">
+        <div key={row} className="flex items-center justify-between gap-3 rounded-qp-control border border-qp-line px-4 py-3">
           <Skeleton className="h-3.5 w-40 max-w-[60%]" />
-          <Skeleton className="h-6 w-20 rounded-lg" />
+          <Skeleton className="h-6 w-20 rounded-qp-small" />
         </div>
       ))}
     </div>
@@ -310,7 +310,7 @@ function CodesBody({ product, onChanged }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label={t("Stock")} className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10">
+      <section aria-label={t("Stock")} className="grid grid-cols-3 gap-px overflow-hidden rounded-qp-control border border-qp-line bg-white/10">
         <StockTile
           label={t("AVAILABLE")}
           value={stock?.available}
@@ -417,11 +417,11 @@ function CodesBody({ product, onChanged }) {
               </div>
 
               {visible.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm font-medium text-white/40">
+                <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-8 text-center text-sm font-medium text-white/40">
                   {t("No codes match \"{query}\".", { query: query.trim() })}
                 </p>
               ) : (
-                <ul className="divide-y divide-white/5 overflow-hidden rounded-xl border border-white/10">
+                <ul className="divide-y divide-white/5 overflow-hidden rounded-qp-control border border-qp-line">
                   {visible.map((code) => {
                     const open = showAll || revealed.has(code.id);
                     return (
@@ -480,13 +480,13 @@ function CodesBody({ product, onChanged }) {
       </section>
 
       {data && data.sold.length > 0 && (
-        <section className="rounded-xl border border-white/10">
+        <section className="rounded-qp-control border border-qp-line">
           <button
             type="button"
             onClick={() => setSoldOpen((value) => !value)}
             aria-expanded={soldOpen}
             aria-controls="sold-codes"
-            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-sm font-bold text-white/80 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
+            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-qp-control px-4 py-3 text-left text-sm font-bold text-white/80 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
           >
             <span className="flex items-center gap-2">
               {t("Sold codes")}

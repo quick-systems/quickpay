@@ -160,7 +160,7 @@ export default function SalesFilters({ source, status, q, attentionCount, refund
           <button
             type="button"
             onClick={clear}
-            className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-white/45 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
+            className="cursor-pointer rounded-qp-small px-3 py-1.5 text-xs font-bold text-white/45 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
           >
             {t("Clear filters")}
           </button>

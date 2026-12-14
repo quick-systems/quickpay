@@ -83,15 +83,15 @@ export default async function AccountPage() {
         <p className="mt-2 text-sm font-medium text-white/55">{feeLine}</p>
         {grantLine &&
           (cancelOffer ? (
-            <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#b66dff]/30 bg-[#611aa8]/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="min-w-0 text-sm font-medium text-[#e2c9ff]">{grantLine}</p>
+            <div className="mt-4 flex flex-col gap-3 rounded-qp-control border border-qp-accent/30 bg-qp-accent-strong/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="min-w-0 text-sm font-medium text-qp-accent-text">{grantLine}</p>
               <CancelPlanButton />
             </div>
           ) : (
-            <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-medium text-white/70">{grantLine}</p>
+            <p className="mt-4 rounded-qp-control border border-qp-line bg-white/[0.04] px-4 py-3 text-sm font-medium text-white/70">{grantLine}</p>
           ))}
         {planNotice && (
-          <p className="mt-4 rounded-xl border border-[#b66dff]/30 bg-[#611aa8]/10 px-4 py-3 text-sm font-medium text-[#e2c9ff]">
+          <p className="mt-4 rounded-qp-control border border-qp-accent/30 bg-qp-accent-strong/10 px-4 py-3 text-sm font-medium text-qp-accent-text">
             {planNotice}
           </p>
         )}

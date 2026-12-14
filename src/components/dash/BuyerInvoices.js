@@ -59,7 +59,7 @@ export default function BuyerInvoices() {
 
   return (
     <Panel id="buyer-invoices" label={t("INVOICES FOR BUYERS")} title={t("Stripe invoices")} description={t("Off by default.")} className="qp-dash-enter">
-      <div className="mt-6 flex items-start justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+      <div className="mt-6 flex items-start justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
         <div className="min-w-0">
           <p id="buyer-invoices-label" className="text-sm font-bold text-white">
             {t("Make an invoice for every payment")}

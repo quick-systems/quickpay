@@ -19,14 +19,14 @@ function TipRow({ tip, busy, onToggle }) {
   const t = useT();
   const quiet = tip.hidden || tip.refunded;
   return (
-    <li className={`min-w-0 rounded-xl border bg-white/[0.03] p-4 transition-colors duration-200 ${tip.hidden ? "border-white/5" : "border-white/10"}`}>
+    <li className={`min-w-0 rounded-qp-control border bg-white/[0.03] p-4 transition-colors duration-200 ${tip.hidden ? "border-white/5" : "border-qp-line"}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-56">
           <p className="flex min-w-0 flex-wrap items-center gap-2">
             <span className={`truncate font-bold ${tip.name ? "text-white" : "text-white/55"}`} title={tip.name ?? undefined}>
               {tip.name || t("Anonymous")}
             </span>
-            <span className={`font-bold tabular-nums ${tip.refunded ? "text-white/40 line-through" : "text-[#c99bff]"}`}>
+            <span className={`font-bold tabular-nums ${tip.refunded ? "text-white/40 line-through" : "text-qp-accent-text"}`}>
               {t.money(tip.amount, tip.currency)}
             </span>
             {tip.hidden && <Badge>{t("tip::Hidden")}</Badge>}
@@ -59,7 +59,7 @@ function TipRow({ tip, busy, onToggle }) {
         </Button>
       </div>
       {tip.message ? (
-        <p className={`mt-3 whitespace-pre-wrap break-words rounded-lg border border-white/5 bg-black/30 px-3 py-2.5 text-sm font-medium leading-relaxed ${quiet ? "text-white/35" : "text-white/80"}`}>
+        <p className={`mt-3 whitespace-pre-wrap break-words rounded-qp-small border border-white/5 bg-black/30 px-3 py-2.5 text-sm font-medium leading-relaxed ${quiet ? "text-white/35" : "text-white/80"}`}>
           {tip.message}
         </p>
       ) : (
@@ -140,7 +140,7 @@ export default function TipMessages({ initialTips, hasProducts }) {
         </p>
       </div>
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm font-medium text-white/45">{t("Nothing here.")}</p>
+        <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-8 text-center text-sm font-medium text-white/45">{t("Nothing here.")}</p>
       ) : (
         <ul className="grid min-w-0 grid-cols-1 gap-2">
           {shown.map((tip) => (

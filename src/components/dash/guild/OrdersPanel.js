@@ -128,7 +128,7 @@ function When({ iso, now }) {
 function DetailRow({ label, children }) {
   return (
     <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-4">
-      <dt className="shrink-0 font-mono text-[10px] tracking-[0.25em] text-white/45 sm:w-32 sm:pt-1">{label}</dt>
+      <dt className="shrink-0 qp-label text-white/45 sm:w-32 sm:pt-1">{label}</dt>
       <dd className="min-w-0 flex-1 text-sm font-medium text-white/80">{children}</dd>
     </div>
   );
@@ -170,7 +170,7 @@ function timeline(t, order, refundPending) {
 
 const DOT = {
   done: "bg-emerald-300",
-  current: "bg-[#b66dff]",
+  current: "bg-qp-accent",
   warning: "bg-amber-300",
   danger: "bg-red-400",
 };
@@ -219,7 +219,7 @@ function CodeReveal({ code }) {
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-pressed={open}
-        className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-white/50 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
+        className="shrink-0 cursor-pointer rounded-qp-small px-2 py-1 text-xs font-bold text-white/50 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
       >
         {open ? t("Hide") : t("Show")}
       </button>
@@ -235,18 +235,18 @@ function OrderDetails({ order, refundPending, now }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-base font-bold text-white">{order.product}</p>
-          <p className="mt-0.5 text-2xl font-black text-white">{t.money(order.amount, order.currency)}</p>
+          <p className="mt-0.5 text-2xl font-semibold text-white">{t.money(order.amount, order.currency)}</p>
         </div>
         <StatusBadge status={order.status} refundPending={refundPending} />
       </div>
 
-      <section aria-label={t("Timeline")} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+      <section aria-label={t("Timeline")} className="rounded-qp-control border border-qp-line bg-white/[0.02] p-4">
         <Timeline order={order} refundPending={refundPending} />
       </section>
 
       {order.error && order.status !== "delivered" && order.status !== "refunded" && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/[0.07] p-4">
-          <p className="font-mono text-[10px] tracking-[0.25em] text-red-400/80">{t("LAST DELIVERY ERROR")}</p>
+        <div className="rounded-qp-control border border-red-500/30 bg-red-500/[0.07] p-4">
+          <p className="qp-label text-red-400/80">{t("LAST DELIVERY ERROR")}</p>
           <p className="mt-1 break-words text-sm font-medium text-white/80">{KNOWN_ERRORS.has(order.error) ? t(order.error) : order.error}</p>
         </div>
       )}
@@ -498,9 +498,9 @@ export default function OrdersPanel({ orders }) {
           {filter === "attention" && !query.trim() ? t("Nothing needs your attention right now.") : t("Try another filter or search.")}
         </EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d0f]">
+        <div className="overflow-hidden rounded-qp-panel border border-qp-line bg-qp-surface">
           <div
-            className="hidden gap-4 border-b border-white/10 px-5 py-3 font-mono text-[10px] tracking-[0.25em] text-white/45 md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_9rem]"
+            className="hidden gap-4 border-b border-qp-line px-5 py-3 qp-label text-white/45 md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_9rem]"
             aria-hidden="true"
           >
             <span>{t("PRODUCT")}</span>
@@ -521,7 +521,7 @@ export default function OrdersPanel({ orders }) {
                       <button
                         type="button"
                         onClick={() => setOpenId(order.id)}
-                        className="max-w-full cursor-pointer truncate text-left text-sm font-bold text-white outline-none after:absolute after:inset-0 after:rounded-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[#b66dff]/50"
+                        className="max-w-full cursor-pointer truncate text-left text-sm font-bold text-white outline-none after:absolute after:inset-0 after:rounded-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-qp-accent/50"
                       >
                         {order.product}
                       </button>
@@ -534,7 +534,7 @@ export default function OrdersPanel({ orders }) {
                       <StatusBadge status={order.status} refundPending={isRefundPending(order)} />
                     </div>
                   </div>
-                  <p className="text-sm font-black text-white md:font-bold">{t.money(order.amount, order.currency)}</p>
+                  <p className="text-sm font-semibold text-white md:font-bold">{t.money(order.amount, order.currency)}</p>
                   <Buyer order={order} />
                   <div className="hidden md:block">
                     <StatusBadge status={order.status} refundPending={isRefundPending(order)} />

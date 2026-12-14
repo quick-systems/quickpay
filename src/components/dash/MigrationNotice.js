@@ -13,10 +13,10 @@ export default function MigrationNotice() {
   if (!show) return null;
 
   return (
-    <section aria-labelledby="migration-title" className={`qp-dash-enter rounded-2xl border border-[#b66dff]/40 ${surfaceClass} p-5 sm:p-8`}>
+    <section aria-labelledby="migration-title" className={`qp-dash-enter rounded-qp-panel border border-qp-accent/40 ${surfaceClass} p-5 sm:p-8`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
-          <p className="font-mono text-[10px] tracking-[0.25em] text-[#b66dff]">{t("WELCOME BACK")}</p>
+          <p className="qp-label text-qp-accent">{t("WELCOME BACK")}</p>
           <h2 id="migration-title" className="mt-3 text-lg font-bold text-white">
             {t("Your products and checkout buttons need adding again")}
           </h2>
@@ -29,7 +29,7 @@ export default function MigrationNotice() {
 
           <ul className="mt-5 space-y-2 text-sm font-medium text-white/70">
             <li className="flex gap-3">
-              <span className="font-mono text-[#b66dff]">1.</span>
+              <span className="font-mono text-qp-accent">1.</span>
               <span>
                 {t("Connect Stripe on {payouts}. This replaces pasting an API key, and takes a couple of minutes.", {
                   payouts: (
@@ -41,11 +41,11 @@ export default function MigrationNotice() {
               </span>
             </li>
             <li className="flex gap-3">
-              <span className="font-mono text-[#b66dff]">2.</span>
+              <span className="font-mono text-qp-accent">2.</span>
               <span>{t("Add your products again on each server's page.")}</span>
             </li>
             <li className="flex gap-3">
-              <span className="font-mono text-[#b66dff]">3.</span>
+              <span className="font-mono text-qp-accent">3.</span>
               <span>
                 {t("Recreate your checkout buttons under {websites}, then paste the new snippet into your page.", {
                   websites: (

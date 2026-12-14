@@ -28,7 +28,7 @@ export default function AddBotIntro({ guild, inviteUrl, t = englishT }) {
         <div className="flex justify-center">
           <GuildAvatar name={guild.name} icon={guild.icon} size="lg" />
         </div>
-        <h1 id="add-bot-title" className="mt-5 break-words text-2xl font-black text-white sm:text-3xl">
+        <h1 id="add-bot-title" className="mt-5 break-words text-2xl font-semibold text-white sm:text-3xl">
           {t("Add quickpay to {name}", { name: guild.name })}
         </h1>
         <p className="mx-auto mt-3 max-w-sm text-sm font-medium text-white/55">
@@ -39,9 +39,9 @@ export default function AddBotIntro({ guild, inviteUrl, t = englishT }) {
             <li
               key={line}
               style={{ "--i": index + 1 }}
-              className="qp-rise flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm font-medium text-white/70"
+              className="qp-rise flex items-start gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3 text-sm font-medium text-white/70"
             >
-              <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#b66dff]" />
+              <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-qp-accent" />
               {t(line)}
             </li>
           ))}

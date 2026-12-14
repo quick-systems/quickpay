@@ -22,7 +22,7 @@ function StepMark({ index, done, next }) {
     <span
       aria-hidden="true"
       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] font-bold ${
-        next ? "border-[#b66dff]/70 bg-[#611aa8]/25 text-white" : "border-white/15 text-white/45"
+        next ? "border-qp-accent/70 bg-qp-accent-strong/25 text-white" : "border-white/15 text-white/45"
       }`}
     >
       {index + 1}
@@ -35,7 +35,7 @@ function ShareLine({ share }) {
   if (!share) return null;
   if (share.url) {
     return (
-      <div className="mt-2 flex min-w-0 max-w-md items-center gap-1 rounded-lg border border-white/10 bg-white/5 py-1 pl-3 pr-1">
+      <div className="mt-2 flex min-w-0 max-w-md items-center gap-1 rounded-qp-small border border-qp-line bg-white/5 py-1 pl-3 pr-1">
         <span className="min-w-0 flex-1 truncate font-mono text-xs text-white/75" title={share.url}>
           {share.url}
         </span>
@@ -47,7 +47,7 @@ function ShareLine({ share }) {
 }
 
 // First run checklist on the overview. Progress comes from real data; hiding it is remembered in this browser.
-export default function SetupChecklist({ checklist, items }) {
+export default function SetupChecklist({ checklist, items, compact = false }) {
   const t = useT();
   const [visible, dismiss] = useDismissibleNotice(CHECKLIST_NOTICE, true, true);
   if (!visible || checklist.complete) return null;
@@ -55,10 +55,10 @@ export default function SetupChecklist({ checklist, items }) {
 
   return (
     <section aria-labelledby="setup-title" className={`qp-dash-enter ${panelClass} overflow-hidden`}>
-      <div className="flex flex-wrap items-start justify-between gap-4 px-5 pb-5 pt-5 sm:px-6 sm:pt-6">
+      <div className={`flex flex-wrap items-start justify-between gap-3 px-4 pb-4 pt-4 ${compact ? "" : "sm:px-6 sm:pt-6"}`}>
         <div className="min-w-0">
           <p className={labelClass}>{t("GET READY TO SELL")}</p>
-          <h2 id="setup-title" className="mt-2 text-lg font-bold text-white">
+          <h2 id="setup-title" className="mt-1 text-base font-semibold text-white">
             {checklist.done === 0
               ? t.n(checklist.total, "{count} step to your first sale", "{count} steps to your first sale")
               : t.n(left, "{count} step left", "{count} steps left")}
@@ -69,14 +69,14 @@ export default function SetupChecklist({ checklist, items }) {
             {checklist.done}/{checklist.total}
           </span>
           <div
-            className="h-1.5 w-28 overflow-hidden rounded-full bg-white/10"
+            className="h-1.5 w-20 overflow-hidden rounded-full bg-white/10"
             role="progressbar"
             aria-label={t("Setup progress")}
             aria-valuemin={0}
             aria-valuemax={checklist.total}
             aria-valuenow={checklist.done}
           >
-            <div className="qp-grow h-full origin-left rounded-full bg-[#b66dff]" style={{ transform: `scaleX(${checklist.done / checklist.total})` }} />
+            <div className="qp-grow h-full origin-left rounded-full bg-qp-accent" style={{ transform: `scaleX(${checklist.done / checklist.total})` }} />
           </div>
           <Button variant="ghost" size="sm" onClick={dismiss}>
             {t("Hide")}
@@ -92,7 +92,7 @@ export default function SetupChecklist({ checklist, items }) {
             <li
               key={step.id}
               aria-current={next ? "step" : undefined}
-              className={`flex flex-col gap-3 px-5 py-4 transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between sm:px-6 ${next ? "bg-[#611aa8]/[0.07]" : ""}`}
+              className={`flex flex-col gap-3 px-4 py-4 transition-colors duration-200 ${compact ? "" : "sm:flex-row sm:items-center sm:justify-between sm:px-6"} ${next ? "bg-qp-accent/[0.07]" : ""}`}
             >
               <div className="flex min-w-0 items-start gap-3.5">
                 <StepMark index={index} done={step.done} next={next} />
@@ -111,7 +111,7 @@ export default function SetupChecklist({ checklist, items }) {
                 </div>
               </div>
               {!step.done && item.actions?.length > 0 && (
-                <div className="flex shrink-0 flex-wrap gap-2 pl-10 sm:pl-0">
+                <div className={`flex shrink-0 flex-wrap gap-2 pl-10 ${compact ? "" : "sm:pl-0"}`}>
                   {item.actions.map((action, actionIndex) => (
                     <Link key={action.href} href={action.href} className={buttonClass(next && actionIndex === 0 ? "primary" : "secondary", "sm")}>
                       {action.label}

@@ -16,26 +16,28 @@ const ICONS = {
 
 function Card({ icon, title, text, links, empty }) {
   return (
-    <li className={`${panelClass} flex min-w-0 flex-col gap-3 p-5`}>
-      <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-[#b66dff]" aria-hidden="true">
-          <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d={ICONS[icon]} />
-          </svg>
-        </span>
-        <h3 className="min-w-0 text-sm font-bold text-white">{title}</h3>
-      </div>
-      <p className="text-xs font-medium text-white/50">{text}</p>
-      <div className="mt-auto flex flex-wrap gap-2">
-        {links.length === 0 ? (
-          <p className="text-xs font-medium text-white/35">{empty}</p>
-        ) : (
-          links.map((link) => (
-            <Link key={link.href} href={link.href} className={`${buttonClass("secondary", "sm")} max-w-full`}>
-              <span className="truncate">{link.label}</span>
-            </Link>
-          ))
-        )}
+    <li className="flex min-w-0 gap-3 p-4">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-qp-accent/15 text-qp-accent-text" aria-hidden="true">
+        <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d={ICONS[icon]} />
+        </svg>
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div>
+          <h3 className="text-sm font-semibold text-white">{title}</h3>
+          <p className="mt-0.5 text-xs text-white/50">{text}</p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {links.length === 0 ? (
+            <p className="text-xs text-white/35">{empty}</p>
+          ) : (
+            links.map((link) => (
+              <Link key={link.href} href={link.href} className={`${buttonClass("secondary", "sm")} max-w-full`}>
+                <span className="truncate">{link.label}</span>
+              </Link>
+            ))
+          )}
+        </div>
       </div>
     </li>
   );
@@ -82,7 +84,7 @@ export default function GuidedSetup({ guilds, websites, complete, t = englishT }
         </div>
         <ChecklistRestore complete={complete} />
       </div>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className={`${panelClass} grid grid-cols-1 divide-y divide-white/[0.05] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3 [&>li]:border-white/[0.05] overflow-hidden sm:[&>li]:-mb-px sm:[&>li]:-mr-px sm:[&>li]:border-b sm:[&>li]:border-r`}>
         {cards.map((card) => (
           <Card key={card.icon} {...card} />
         ))}

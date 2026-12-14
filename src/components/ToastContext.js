@@ -57,7 +57,7 @@ export function ToastProvider({ children }) {
           <div
             key={item.id}
             role={item.type === "error" ? "alert" : undefined}
-            className={`pointer-events-auto overflow-hidden rounded-xl border border-white/10 bg-[#0d0d0f]/95 shadow-2xl shadow-black/60 backdrop-blur ${
+            className={`pointer-events-auto overflow-hidden rounded-qp-control border border-qp-line bg-qp-surface/95 shadow-2xl shadow-black/60 backdrop-blur ${
               item.leaving ? "qp-toast-out" : "qp-toast-in"
             }`}
           >
@@ -75,7 +75,7 @@ export function ToastProvider({ children }) {
                 type="button"
                 onClick={() => dismiss(item.id)}
                 aria-label={t("Dismiss")}
-                className="-mr-1.5 -mt-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/35 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60"
+                className="-mr-1.5 -mt-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-qp-small text-white/35 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/60"
               >
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5" aria-hidden="true">
                   <path d="M5 5l10 10M15 5 5 15" strokeLinecap="round" />

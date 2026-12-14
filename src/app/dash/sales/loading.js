@@ -9,8 +9,8 @@ export default function Loading() {
       <StatGridSkeleton count={3} />
 
       <div className="flex flex-col gap-3" aria-hidden="true">
-        <Skeleton className="h-10 w-full rounded-xl" />
-        <Skeleton className="h-8 w-72 max-w-full rounded-xl" />
+        <Skeleton className="h-10 w-full rounded-qp-control" />
+        <Skeleton className="h-8 w-72 max-w-full rounded-qp-control" />
       </div>
 
       <TableSkeleton rows={7} />

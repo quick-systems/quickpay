@@ -74,7 +74,7 @@ export default function PaymentMethods() {
               {methods.map((method) => (
                 <li
                   key={method.type}
-                  className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-bold text-white/80"
+                  className="flex items-center gap-1.5 rounded-full border border-qp-line bg-white/5 px-3 py-1 text-xs font-bold text-white/80"
                 >
                   <CheckIcon className="h-3 w-3 text-emerald-300" />
                   {methodName(method)}

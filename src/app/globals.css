@@ -6,8 +6,73 @@
   --color-accent: #b66dff;
   --color-brand: #611aa8;
 
+  --color-qp-bg: var(--qp-bg);
+  --color-qp-surface: var(--qp-surface);
+  --color-qp-raised: var(--qp-raised);
+  --color-qp-line: var(--qp-line);
+  --color-qp-accent: var(--qp-accent);
+  --color-qp-accent-strong: var(--qp-accent-strong);
+  --color-qp-accent-hover: var(--qp-accent-hover);
+  --color-qp-accent-text: var(--qp-accent-text);
+
+  --radius-qp-panel: var(--qp-radius-panel);
+  --radius-qp-control: var(--qp-radius-control);
+  --radius-qp-small: var(--qp-radius-small);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+/* Shared controls keep the site's look; the seller dashboard sets its own values on .qp-dash. */
+:root {
+  --qp-bg: #000;
+  --qp-surface: #0d0d0f;
+  --qp-raised: #141417;
+  --qp-line: rgb(255 255 255 / 0.1);
+  --qp-accent: #b66dff;
+  --qp-accent-strong: #611aa8;
+  --qp-accent-hover: #7a2bcc;
+  --qp-accent-text: #c99bff;
+  --qp-radius-panel: 1rem;
+  --qp-radius-control: 0.75rem;
+  --qp-radius-small: 0.5rem;
+  --qp-label-font: var(--font-geist-mono);
+  --qp-label-size: 10px;
+  --qp-label-tracking: 0.25em;
+  --qp-label-color: rgb(255 255 255 / 0.45);
+  --qp-label-weight: 400;
+}
+
+.qp-dash {
+  --qp-bg: #0a0a0d;
+  --qp-surface: #121216;
+  --qp-raised: #19191f;
+  --qp-line: rgb(255 255 255 / 0.07);
+  --qp-accent: #8b5cf6;
+  --qp-accent-strong: #7c3aed;
+  --qp-accent-hover: #6d28d9;
+  --qp-accent-text: #b8a4ff;
+  --qp-radius-panel: 0.625rem;
+  --qp-radius-control: 0.5rem;
+  --qp-radius-small: 0.375rem;
+  --qp-label-font: var(--font-geist-sans);
+  --qp-label-size: 11px;
+  --qp-label-tracking: 0.04em;
+  --qp-label-color: rgb(255 255 255 / 0.5);
+  --qp-label-weight: 500;
+  background: var(--qp-bg);
+  color-scheme: dark;
+}
+
+@layer components {
+  .qp-label {
+    font-family: var(--qp-label-font);
+    font-size: var(--qp-label-size);
+    letter-spacing: var(--qp-label-tracking);
+    color: var(--qp-label-color);
+    font-weight: var(--qp-label-weight);
+    line-height: 1.4;
+  }
 }
 
 * {
@@ -306,10 +371,6 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 .qp-menu-in {
   animation: qpMenuIn 0.2s ease-out both;
-}
-
-.qp-dash {
-  background: #000;
 }
 
 .qp-step-fill {

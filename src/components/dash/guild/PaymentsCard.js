@@ -43,7 +43,7 @@ function Avatar({ person }) {
       className="h-10 w-10 shrink-0 rounded-full bg-cover bg-center"
     />
   ) : (
-    <span className="h-10 w-10 shrink-0 rounded-full border border-white/10 bg-white/5" />
+    <span className="h-10 w-10 shrink-0 rounded-full border border-qp-line bg-white/5" />
   );
 }
 
@@ -75,7 +75,7 @@ function StayingSubscriptions({ staying, owner, isOwner, guildId }) {
             ? t("Stripe cannot move a subscription to another account. After a handover these keep renewing and paying {name}'s Stripe account, and only that account can cancel or refund them. To end them, cancel them in {link} first.", { name: owner.name, link })
             : t("Stripe cannot move a subscription to another account. After a handover these keep renewing and paying the current account's Stripe account, and only that account can cancel or refund them. To end them, cancel them in {link} first.", { link })}
       </Notice>
-      <ul className="divide-y divide-white/5 rounded-xl border border-white/10 bg-white/5">
+      <ul className="divide-y divide-white/5 rounded-qp-control border border-qp-line bg-white/5">
         {staying.slice(0, 10).map((sub) => (
           <li key={sub.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="min-w-0 truncate text-sm font-bold text-white">
@@ -161,12 +161,12 @@ function HandoverModal({ open, onClose, guildId, onDone, staying = 0 }) {
           )}
         </Field>
         {staying > 0 && (
-          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-4">
+          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-qp-control border border-amber-400/30 bg-amber-400/[0.06] p-4">
             <input
               type="checkbox"
               checked={understood}
               onChange={(event) => setUnderstood(event.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#611aa8]"
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-qp-accent-strong"
             />
             <span className="text-sm font-medium text-white/70">
               {t.n(staying, "I understand that {count} role subscription keep renewing on my Stripe account after the handover, and only I can cancel or refund them.", "I understand that {count} role subscriptions keep renewing on my Stripe account after the handover, and only I can cancel or refund them.")}
@@ -219,7 +219,7 @@ function PayoutHistory({ events }) {
         {t("Every claim, handover and response for this server's payouts. Only you and the Discord server owner can see this.")}
       </p>
       {events.length ? (
-        <ul className="mt-3 divide-y divide-white/5 rounded-xl border border-white/10 bg-white/5">
+        <ul className="mt-3 divide-y divide-white/5 rounded-qp-control border border-qp-line bg-white/5">
           {events.map((event) => (
             <li key={event.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-sm font-medium text-white/70">{eventText(t, event)}</span>
@@ -230,7 +230,7 @@ function PayoutHistory({ events }) {
           ))}
         </ul>
       ) : (
-        <p className="mt-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white/40">
+        <p className="mt-3 rounded-qp-control border border-qp-line bg-white/5 px-4 py-3 text-sm font-medium text-white/40">
           {t("No payout changes yet.")}
         </p>
       )}
@@ -350,7 +350,7 @@ export default function PaymentsCard({ guildId, payments }) {
       }
     >
 
-      <div className="mt-6 flex flex-col gap-4 rounded-xl border border-white/10 bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-6 flex flex-col gap-4 rounded-qp-control border border-qp-line bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar person={payments.owner} />
           <div className="min-w-0">
@@ -365,7 +365,7 @@ export default function PaymentsCard({ guildId, payments }) {
       </div>
 
       {payments.pendingTo && (
-        <div className="mt-3 flex flex-col gap-3 rounded-xl border border-[#b66dff]/25 bg-[#b66dff]/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-3 flex flex-col gap-3 rounded-qp-control border border-qp-accent/25 bg-qp-accent/5 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <Avatar person={payments.pendingTo} />
             <p className="min-w-0 text-sm font-medium text-white/70">

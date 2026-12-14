@@ -196,7 +196,7 @@ function AffiliateModal({ affiliate, onClose, onSaved }) {
           )}
         </Field>
         {error && (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+          <p role="alert" className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             {error}
           </p>
         )}
@@ -271,9 +271,9 @@ function PayoutModal({ affiliate, onClose, onSaved }) {
             )}
           </Field>
         ) : (
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+          <div className="rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3">
             <p className={labelClass}>{t("OWED")}</p>
-            <p className="mt-1 text-2xl font-black tabular-nums text-white">{line ? t.money(line.amount, line.currency) : t("Nothing")}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{line ? t.money(line.amount, line.currency) : t("Nothing")}</p>
           </div>
         )}
         <Field label={t("Note")} optional hint={t("For your records, for example the transfer reference.")} counter={`${note.length}/${PAYOUT_NOTE_MAX}`}>
@@ -282,7 +282,7 @@ function PayoutModal({ affiliate, onClose, onSaved }) {
           )}
         </Field>
         {error && (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+          <p role="alert" className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             {error}
           </p>
         )}
@@ -295,7 +295,7 @@ function PayoutModal({ affiliate, onClose, onSaved }) {
 export function LinkList({ links, code }) {
   const t = useT();
   return (
-    <div className="qp-menu-in mt-4 flex min-w-0 flex-col gap-2 rounded-xl border border-white/10 bg-black/40 p-4">
+    <div className="qp-menu-in mt-4 flex min-w-0 flex-col gap-2 rounded-qp-control border border-qp-line bg-black/40 p-4">
       <p className={labelClass}>{t("REFERRAL LINKS")}</p>
       {links.length === 0 ? (
         <p className="text-xs font-medium text-white/45">
@@ -306,7 +306,7 @@ export function LinkList({ links, code }) {
       ) : (
         <ul className="flex flex-col gap-1.5">
           {links.map((link) => (
-            <li key={link.url} className="flex min-w-0 items-center gap-1 rounded-lg border border-white/10 bg-white/5 py-1 pl-3 pr-1">
+            <li key={link.url} className="flex min-w-0 items-center gap-1 rounded-qp-small border border-qp-line bg-white/5 py-1 pl-3 pr-1">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-bold text-white/80">{link.label}</span>
                 <span className="block truncate font-mono text-[11px] text-white/45" title={link.url}>
@@ -329,8 +329,8 @@ export function ReferralList({ rows, showAffiliate = true, empty }) {
   const t = useT();
   if (!rows.length) return <Empty title={t("No referred sales yet")}>{empty}</Empty>;
   return (
-    <div className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d0f]">
-      <div className={`hidden grid-cols-[7rem_minmax(0,1fr)_7rem_7rem_9rem] gap-4 border-b border-white/10 px-5 py-3 md:grid ${tableHeadClass}`}>
+    <div className="min-w-0 overflow-hidden rounded-qp-panel border border-qp-line bg-qp-surface">
+      <div className={`hidden grid-cols-[7rem_minmax(0,1fr)_7rem_7rem_9rem] gap-4 border-b border-qp-line px-5 py-3 md:grid ${tableHeadClass}`}>
         <span>{t("DATE")}</span>
         <span>{t("SALE")}</span>
         <span className="text-right">{t("AMOUNT")}</span>
@@ -528,13 +528,13 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
             {affiliates.map((affiliate) => {
               const expanded = open === affiliate.id;
               return (
-                <li key={affiliate.id} className={`min-w-0 rounded-2xl border bg-[#0d0d0f] p-4 transition-colors duration-200 sm:p-5 ${affiliate.active ? (expanded ? "border-[#b66dff]/30" : "border-white/10") : "border-dashed border-white/10"}`}>
+                <li key={affiliate.id} className={`min-w-0 rounded-qp-panel border bg-qp-surface p-4 transition-colors duration-200 sm:p-5 ${affiliate.active ? (expanded ? "border-qp-accent/30" : "border-qp-line") : "border-dashed border-qp-line"}`}>
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                     <div className={`min-w-0 flex-1 ${affiliate.active ? "" : "opacity-60"}`}>
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <span className="truncate font-bold text-white">{affiliate.name}</span>
                         <span className="flex items-center">
-                          <span className="font-mono text-xs font-bold text-[#c99bff]">{affiliate.code}</span>
+                          <span className="font-mono text-xs font-bold text-qp-accent-text">{affiliate.code}</span>
                           <CopyButton value={affiliate.code} label={t("Copy {code}", { code: affiliate.code })} />
                         </span>
                         <Badge tone="accent">{affiliate.commissionPercent}%</Badge>
@@ -556,7 +556,7 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
                       </div>
                       <div className="min-w-0">
                         <dt className="font-medium text-white/45">{t("Owed")}</dt>
-                        <dd className={`mt-1 text-sm font-bold tabular-nums ${affiliate.owed.length ? "text-[#c99bff]" : "text-white/60"}`}>
+                        <dd className={`mt-1 text-sm font-bold tabular-nums ${affiliate.owed.length ? "text-qp-accent-text" : "text-white/60"}`}>
                           <Money lines={affiliate.owed} />
                         </dd>
                       </div>
@@ -608,7 +608,7 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
 
       {payouts.length > 0 && (
         <Section id="affiliate-payouts" title={t("Payouts you recorded")}>
-          <ul className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d0f]">
+          <ul className="divide-y divide-white/5 overflow-hidden rounded-qp-panel border border-qp-line bg-qp-surface">
             {payouts.map((payout) => (
               <li key={payout.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                 <span className="min-w-0">

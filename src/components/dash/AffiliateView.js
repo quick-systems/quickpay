@@ -14,13 +14,13 @@ function Program({ program }) {
   const t = useT();
   const [links, setLinks] = useState(false);
   return (
-    <article className="flex min-w-0 flex-col gap-5 rounded-2xl border border-[#b66dff]/30 bg-[#0d0d0f] p-5 sm:p-6">
+    <article className="flex min-w-0 flex-col gap-5 rounded-qp-panel border border-qp-accent/30 bg-qp-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className={labelClass}>{t("YOU PROMOTE")}</p>
           <h3 className="mt-2 truncate text-lg font-bold text-white">{program.seller ?? t("A quickpay seller")}</h3>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-medium text-white/45">
-            {t("Your code")} <span className="font-mono font-bold text-[#c99bff]">{program.code}</span>
+            {t("Your code")} <span className="font-mono font-bold text-qp-accent-text">{program.code}</span>
             <Badge tone="accent">{t("{percent}% commission", { percent: program.commissionPercent })}</Badge>
             {!program.active && <Badge tone="warning">{t("Paused by the seller")}</Badge>}
           </p>
@@ -30,7 +30,7 @@ function Program({ program }) {
         </Button>
       </div>
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-qp-control border border-qp-line bg-white/10 sm:grid-cols-4">
         {[
           [t("SALES"), program.sales],
           [t("EARNED"), <Money key="earned" lines={program.earned} />],
@@ -39,7 +39,7 @@ function Program({ program }) {
         ].map(([label, value]) => (
           <div key={label} className={`${surfaceClass} min-w-0 px-4 py-3`}>
             <dt className={labelClass}>{label}</dt>
-            <dd className="mt-1.5 break-words text-lg font-black tabular-nums text-white">{value}</dd>
+            <dd className="mt-1.5 break-words text-lg font-semibold tabular-nums text-white">{value}</dd>
           </div>
         ))}
       </dl>
@@ -53,7 +53,7 @@ function Program({ program }) {
           <p className={labelClass}>{t("PAYOUTS THE SELLER RECORDED")}</p>
           <ul className="flex flex-wrap gap-2">
             {program.payouts.map((payout) => (
-              <li key={payout.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/70">
+              <li key={payout.id} className="rounded-qp-small border border-qp-line bg-white/5 px-3 py-1.5 text-xs font-medium text-white/70">
                 {t.date(payout.createdAt, DAY)} · <span className="font-bold tabular-nums text-white">{t.money(payout.amount, payout.currency)}</span>
               </li>
             ))}

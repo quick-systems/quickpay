@@ -72,7 +72,7 @@ export default function WebsiteLanguage({ websiteId, initialLocale }) {
               onClick={() => setLocale(option.code)}
               className={`${choiceClass(active)} gap-3 px-3.5 py-2.5`}
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 font-mono text-[11px] font-bold uppercase">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-qp-small border border-qp-line bg-white/5 font-mono text-[11px] font-bold uppercase">
                 {option.code}
               </span>
               <span className="min-w-0">

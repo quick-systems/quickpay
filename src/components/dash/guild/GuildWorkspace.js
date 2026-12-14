@@ -148,7 +148,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
           <GuildAvatar name={guild.name} icon={guild.icon} size="lg" />
           <div className="min-w-0">
             <BackLink href="/dash" label={t("OVERVIEW")} />
-            <h1 className="mt-2 truncate text-2xl font-black text-white sm:text-3xl">{guild.name}</h1>
+            <h1 className="mt-2 truncate text-2xl font-semibold text-white sm:text-3xl">{guild.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <PaymentStatus payments={payments} />
               <Badge>{t("{onSale} of {total} on sale", { onSale, total: products.length })}</Badge>
@@ -161,7 +161,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
 
       <section
         aria-label={t("Server numbers")}
-        className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 md:grid-cols-4"
+        className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4"
       >
         <Stat label={t("REVENUE")}>
           {sortedRevenue.length === 0
@@ -238,9 +238,9 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
 
 function Stat({ label, children, highlight = false }) {
   return (
-    <div className={`min-w-0 ${surfaceClass} px-5 py-5 sm:px-6`}>
+    <div className={`min-w-0 rounded-qp-panel ${surfaceClass} px-4 py-4 sm:px-5`}>
       <p className={labelClass}>{label}</p>
-      <div className={`mt-2 break-words text-2xl font-black tabular-nums ${highlight ? "text-amber-300" : "text-white"}`}>{children}</div>
+      <div className={`mt-2 break-words text-2xl font-semibold tabular-nums ${highlight ? "text-amber-300" : "text-white"}`}>{children}</div>
     </div>
   );
 }

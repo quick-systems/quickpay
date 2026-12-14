@@ -16,7 +16,7 @@ export default function DashError({ error, retry, reset }) {
 
   return (
     <div role="alert" className={`${panelClass} qp-dash-enter mx-auto max-w-lg p-6 text-center sm:p-10`}>
-      <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-red-500/25 bg-red-500/10 text-red-300" aria-hidden="true">
+      <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-qp-control border border-red-500/25 bg-red-500/10 text-red-300" aria-hidden="true">
         <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M10 6v5m0 3h.01M8.3 3.3 2.2 14a2 2 0 0 0 1.7 3h12.2a2 2 0 0 0 1.7-3L11.7 3.3a2 2 0 0 0-3.4 0Z" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

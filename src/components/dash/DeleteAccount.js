@@ -129,8 +129,8 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
   };
 
   return (
-    <section id="delete-account" aria-labelledby="delete-account-title" className={`rounded-2xl border border-red-500/25 ${surfaceClass} p-5 sm:p-8`}>
-      <p className="font-mono text-[10px] tracking-[0.25em] text-red-300/75">{t("DANGER ZONE")}</p>
+    <section id="delete-account" aria-labelledby="delete-account-title" className={`rounded-qp-panel border border-red-500/25 ${surfaceClass} p-5 sm:p-8`}>
+      <p className="qp-label text-red-300/75">{t("DANGER ZONE")}</p>
       <h2 id="delete-account-title" className="mt-3 text-lg font-bold text-white">{t("Delete account")}</h2>
       <p className="mt-2 text-sm font-medium text-white/50">
         {t("{quickpay} and {quickshop} share one account, so this closes both. This cannot be undone.", {
@@ -156,7 +156,7 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
       </div>
 
       {blocked && (
-        <div className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-4">
+        <div className="mt-6 rounded-qp-control border border-amber-400/30 bg-amber-400/[0.06] p-4">
           <p className="text-sm font-bold text-amber-300">{t("Before you can delete your account")}</p>
           <ul className="mt-3 space-y-3">
             {blockers.map((blocker, index) => {
@@ -182,13 +182,13 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
       )}
 
       {warnings.map((warning) => warningText(warning, t)).filter(Boolean).map((text) => (
-        <p key={text} className="mt-6 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-sm font-medium text-white/60">
+        <p key={text} className="mt-6 rounded-qp-control border border-qp-line bg-white/[0.04] p-4 text-sm font-medium text-white/60">
           {text}
         </p>
       ))}
 
       {reauth && (
-        <div className="mt-6 rounded-xl border border-[#b66dff]/35 bg-[#611aa8]/[0.08] p-4">
+        <div className="mt-6 rounded-qp-control border border-qp-accent/35 bg-qp-accent-strong/[0.08] p-4">
           <p className="text-sm font-medium text-white/70">
             {t("For your safety, sign in with Discord again and delete within 10 minutes.")}
           </p>
