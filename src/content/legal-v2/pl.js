@@ -463,9 +463,10 @@ export const pl = {
           [
             "qp-cookie-consent i qs-cookie-consent: zapamiętanie zamknięcia informacji o plikach cookie,",
             "qp-cookie-choice i qs-cookie-choice: zapamiętanie wyboru dotyczącego analityki wraz z wersją tej polityki i datą wyboru,",
-            "qp-migration-notice-dismissed (quickpay): zapamiętanie zamknięcia komunikatu w panelu.",
+            "qp-migration-notice-dismissed (quickpay): zapamiętanie zamknięcia komunikatu w panelu,",
+            "qp_lang (quickpay): plik cookie zapamiętujący język wybrany dla strony i panelu quickpay; wygasa po roku.",
           ],
-          "Zapisy pozostają do czasu wyczyszczenia danych przeglądarki. Służą wyłącznie zapamiętaniu Twoich wyborów i nie wymagają zgody.",
+          "O ile nie podano inaczej, zapisy pozostają do czasu wyczyszczenia danych przeglądarki. Służą wyłącznie zapamiętaniu Twoich wyborów i nie wymagają zgody.",
         ],
       },
       {

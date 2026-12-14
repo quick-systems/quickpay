@@ -463,9 +463,10 @@ export const en = {
           [
             "qp-cookie-consent and qs-cookie-consent: remembers that you closed the cookie notice,",
             "qp-cookie-choice and qs-cookie-choice: remembers your analytics choice with the version of this policy and the time of the choice,",
-            "qp-migration-notice-dismissed (quickpay): remembers that you closed a dashboard notice.",
+            "qp-migration-notice-dismissed (quickpay): remembers that you closed a dashboard notice,",
+            "qp_lang (quickpay): a cookie that remembers the language you picked for the quickpay site and dashboard; it expires after one year.",
           ],
-          "These entries stay until you clear your browser data. They only remember your choices and do not require consent.",
+          "Unless stated otherwise, these entries stay until you clear your browser data. They only remember your choices and do not require consent.",
         ],
       },
       {
