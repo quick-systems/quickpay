@@ -8,6 +8,8 @@ import { Skeleton } from "@/components/Skeleton";
 import { dangerIconButtonClass, iconButtonClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/i18n";
 
 const MAX_CODE_LENGTH = 500;
 const MAX_PER_UPLOAD = 1000;
@@ -17,10 +19,7 @@ const RENDER_CAP = 200;
 const mask = (code) =>
   code.length <= 6 ? "•".repeat(code.length) : `${code.slice(0, 3)}${"•".repeat(Math.min(8, code.length - 6))}${code.slice(-3)}`;
 
-const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
-
-const formatDate = (iso) =>
-  iso ? new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) : "Unknown date";
+const formatDate = (iso, t) => (iso ? t.date(iso, { dateStyle: "medium", timeStyle: "short" }, "en-US") : t("Unknown date"));
 
 function onlyWhenTopmost(close) {
   return () => {
@@ -116,8 +115,9 @@ function StockTile({ label, hint, value, tone }) {
 }
 
 function LoadingState() {
+  const t = useT();
   return (
-    <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading codes">
+    <div className="flex flex-col gap-2" aria-busy="true" aria-label={t("Loading codes")}>
       {[0, 1, 2, 3].map((row) => (
         <div key={row} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3">
           <Skeleton className="h-3.5 w-40 max-w-[60%]" />
@@ -129,6 +129,7 @@ function LoadingState() {
 }
 
 function CodesBody({ product, onChanged }) {
+  const t = useT();
   const { confirm } = usePopup();
   const { toast } = useToast();
   const fileInput = useRef(null);
@@ -148,11 +149,11 @@ function CodesBody({ product, onChanged }) {
       .then((response) => response.json())
       .then((body) => {
         if (!alive) return;
-        if (body.error) setResult((prev) => ({ nonce, data: prev.data, error: body.message || "Could not load codes." }));
+        if (body.error) setResult((prev) => ({ nonce, data: prev.data, error: body.message || msg("Could not load codes.") }));
         else setResult({ nonce, data: body, error: null });
       })
       .catch(() => {
-        if (alive) setResult((prev) => ({ nonce, data: prev.data, error: "Could not load codes. Check your connection." }));
+        if (alive) setResult((prev) => ({ nonce, data: prev.data, error: msg("Could not load codes. Check your connection.") }));
       });
     return () => {
       alive = false;
@@ -179,13 +180,13 @@ function CodesBody({ product, onChanged }) {
   const loadedAll = !data || data.unsold.length >= totalUnsold;
 
   const tooMany = parsed.unique > MAX_PER_UPLOAD;
-  const draftError = tooMany ? `Add at most ${MAX_PER_UPLOAD} codes at a time. This paste has ${parsed.unique}.` : null;
+  const draftError = tooMany ? t("Add at most {max} codes at a time. This paste has {count}.", { max: MAX_PER_UPLOAD, count: parsed.unique }) : null;
 
   const summary = [
-    parsed.fresh > 0 || parsed.unique === 0 ? `${plural(parsed.fresh, "new code")} ready` : null,
-    parsed.inStock > 0 ? `${parsed.inStock} already in stock` : null,
-    parsed.repeats > 0 ? `${plural(parsed.repeats, "repeated line")} skipped` : null,
-    parsed.tooLong > 0 ? `${parsed.tooLong} over ${MAX_CODE_LENGTH} characters skipped` : null,
+    parsed.fresh > 0 || parsed.unique === 0 ? t.n(parsed.fresh, "{count} new code ready", "{count} new codes ready") : null,
+    parsed.inStock > 0 ? t("{count} already in stock", { count: parsed.inStock }) : null,
+    parsed.repeats > 0 ? t.n(parsed.repeats, "{count} repeated line skipped", "{count} repeated lines skipped") : null,
+    parsed.tooLong > 0 ? t("{count} over {max} characters skipped", { count: parsed.tooLong, max: MAX_CODE_LENGTH }) : null,
   ].filter(Boolean);
 
   const add = async (event) => {
@@ -200,17 +201,17 @@ function CodesBody({ product, onChanged }) {
       });
       const body = await response.json();
       if (body.error) {
-        toast("Could not add codes", body.message, { type: "error" });
+        toast(t("Could not add codes"), t.api(body.message), { type: "error" });
       } else {
         const details = [
-          body.duplicates > 0 ? `${body.duplicates} already existed` : null,
-          body.skippedTooLong > 0 ? `${body.skippedTooLong} too long` : null,
+          body.duplicates > 0 ? t("{count} already existed", { count: body.duplicates }) : null,
+          body.skippedTooLong > 0 ? t("{count} too long", { count: body.skippedTooLong }) : null,
           body.fulfilled > 0
-            ? `${body.fulfilled} waiting ${body.fulfilled === 1 ? "order" : "orders"} received a code`
+            ? t.n(body.fulfilled, "{count} waiting order received a code", "{count} waiting orders received a code")
             : null,
         ].filter(Boolean);
         toast(
-          body.added > 0 ? `${plural(body.added, "code")} added` : "No new codes added",
+          body.added > 0 ? t.n(body.added, "{count} code added", "{count} codes added") : t("No new codes added"),
           details.join(". "),
           { type: body.added > 0 ? "success" : "default" }
         );
@@ -220,7 +221,7 @@ function CodesBody({ product, onChanged }) {
         onChanged?.();
       }
     } catch {
-      toast("Could not add codes", "Check your connection and try again.", { type: "error" });
+      toast(t("Could not add codes"), t("Check your connection and try again."), { type: "error" });
     }
     setAdding(false);
   };
@@ -232,18 +233,18 @@ function CodesBody({ product, onChanged }) {
     const isCsv = /\.csv$/i.test(file.name) || file.type === "text/csv";
     const isText = isCsv || /\.txt$/i.test(file.name) || file.type.startsWith("text/");
     if (!isText) {
-      toast("Unsupported file", "Use a .txt or .csv file.", { type: "error" });
+      toast(t("Unsupported file"), t("Use a .txt or .csv file."), { type: "error" });
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
-      toast("File too large", "Use a file under 1 MB.", { type: "error" });
+      toast(t("File too large"), t("Use a file under 1 MB."), { type: "error" });
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
       let content = String(reader.result ?? "");
       if (content.includes("\u0000")) {
-        toast("Unsupported file", "That file doesn't look like plain text.", { type: "error" });
+        toast(t("Unsupported file"), t("That file doesn't look like plain text."), { type: "error" });
         return;
       }
       if (isCsv) {
@@ -253,12 +254,12 @@ function CodesBody({ product, onChanged }) {
       }
       content = content.replace(/\s+$/, "");
       if (!content) {
-        toast("Empty file", "No codes found in that file.", { type: "error" });
+        toast(t("Empty file"), t("No codes found in that file."), { type: "error" });
         return;
       }
       setDraft((prev) => (prev.trim() ? `${prev.replace(/\s+$/, "")}\n${content}` : content));
     };
-    reader.onerror = () => toast("Could not read file", "Try again or paste the codes instead.", { type: "error" });
+    reader.onerror = () => toast(t("Could not read file"), t("Try again or paste the codes instead."), { type: "error" });
     reader.readAsText(file);
   };
 
@@ -272,15 +273,16 @@ function CodesBody({ product, onChanged }) {
 
   const remove = (code) =>
     confirm({
-      title: "Delete this code?",
+      title: t("Delete this code?"),
       description: (
         <>
-          <span className="font-mono text-white">{mask(code.code)}</span> is removed from stock and can&apos;t be sold. This
-          can&apos;t be undone.
+          {t("{code} is removed from stock and can't be sold. This can't be undone.", {
+            code: <span className="font-mono text-white">{mask(code.code)}</span>,
+          })}
         </>
       ),
-      confirmText: "Delete code",
-      cancelText: "Keep it",
+      confirmText: t("Delete code"),
+      cancelText: t("Keep it"),
       destructive: true,
       onConfirm: async () => {
         let body;
@@ -288,9 +290,9 @@ function CodesBody({ product, onChanged }) {
           const response = await fetch(`/api/product-codes/${code.id}`, { method: "DELETE" });
           body = await response.json().catch(() => ({ error: !response.ok }));
         } catch {
-          throw new Error("Could not reach the server. Check your connection.");
+          throw new Error(t("Could not reach the server. Check your connection."));
         }
-        if (body.error) throw new Error(body.message || "Could not delete the code.");
+        if (body.error) throw new Error(t.api(body.message, "Could not delete the code."));
         setResult((prev) => {
           if (!prev.data) return prev;
           const unsold = prev.data.unsold.filter((c) => c.id !== code.id);
@@ -299,7 +301,7 @@ function CodesBody({ product, onChanged }) {
             : prev.data.stock;
           return { ...prev, data: { ...prev.data, unsold, stock: nextStock } };
         });
-        toast("Code deleted", "", { type: "success" });
+        toast(t("Code deleted"), "", { type: "success" });
         onChanged?.();
       },
     });
@@ -308,21 +310,21 @@ function CodesBody({ product, onChanged }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Stock" className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10">
+      <section aria-label={t("Stock")} className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10">
         <StockTile
-          label="AVAILABLE"
+          label={t("AVAILABLE")}
           value={stock?.available}
           tone={stock && stock.available === 0 ? "text-red-400" : stock && stock.available <= 3 ? "text-amber-300" : "text-white"}
         />
-        <StockTile label="RESERVED" hint="In open checkouts" value={stock?.reserved} />
-        <StockTile label="SOLD" value={stock?.sold} />
+        <StockTile label={t("RESERVED")} hint={t("In open checkouts")} value={stock?.reserved} />
+        <StockTile label={t("SOLD")} value={stock?.sold} />
       </section>
 
       <form onSubmit={add} className="flex flex-col gap-3">
         <Field
-          label="Add codes"
+          label={t("Add codes")}
           error={draftError}
-          hint={`One code per line, up to ${MAX_PER_UPLOAD} at a time. Each buyer gets one code.`}
+          hint={t("One code per line, up to {max} at a time. Each buyer gets one code.", { max: MAX_PER_UPLOAD })}
         >
           {({ id, invalid }) => (
             <textarea
@@ -331,7 +333,7 @@ function CodesBody({ product, onChanged }) {
               aria-invalid={invalid}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder="One code per line"
+              placeholder={t("One code per line")}
               rows={5}
               spellCheck={false}
               autoComplete="off"
@@ -355,10 +357,10 @@ function CodesBody({ product, onChanged }) {
             />
             <Button size="sm" variant="ghost" onClick={() => fileInput.current?.click()} disabled={adding}>
               <Icon name="upload" className="h-3.5 w-3.5" />
-              Import file
+              {t("Import file")}
             </Button>
             <Button type="submit" size="sm" variant="primary" busy={adding} disabled={parsed.unique === 0 || tooMany}>
-              Add codes
+              {t("Add codes")}
             </Button>
           </div>
         </div>
@@ -367,27 +369,27 @@ function CodesBody({ product, onChanged }) {
       <section aria-labelledby="unsold-heading" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 id="unsold-heading" className="flex items-center gap-2 text-sm font-bold text-white">
-            Unsold codes
+            {t("Unsold codes")}
             {stock && <span className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/50">{totalUnsold}</span>}
             {pending && data && <Spinner className="h-3 w-3 text-white/40" />}
           </h3>
           <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-white/60">
-            <Switch size="sm" on={showAll} onChange={setShowAll} label="Show codes" />
-            Show codes
+            <Switch size="sm" on={showAll} onChange={setShowAll} label={t("Show codes")} />
+            {t("Show codes")}
           </label>
         </div>
 
         {result.error && (
           <Notice
             tone="danger"
-            title="Could not load codes"
+            title={t("Could not load codes")}
             action={
               <Button size="sm" onClick={reload} busy={pending}>
-                Try again
+                {t("Try again")}
               </Button>
             }
           >
-            {result.error}
+            {t.api(result.error)}
           </Notice>
         )}
 
@@ -395,8 +397,8 @@ function CodesBody({ product, onChanged }) {
           <LoadingState />
         ) : data ? (
           data.unsold.length === 0 ? (
-            <EmptyState title="No codes in stock">
-              Paste codes above. Buyers can&apos;t pay for this product while it has no codes.
+            <EmptyState title={t("No codes in stock")}>
+              {t("Paste codes above. Buyers can't pay for this product while it has no codes.")}
             </EmptyState>
           ) : (
             <>
@@ -408,15 +410,15 @@ function CodesBody({ product, onChanged }) {
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search codes"
-                  aria-label="Search unsold codes"
+                  placeholder={t("Search codes")}
+                  aria-label={t("Search unsold codes")}
                   className={`${inputClass} pl-9`}
                 />
               </div>
 
               {visible.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm font-medium text-white/40">
-                  No codes match &quot;{query.trim()}&quot;.
+                  {t("No codes match \"{query}\".", { query: query.trim() })}
                 </p>
               ) : (
                 <ul className="divide-y divide-white/5 overflow-hidden rounded-xl border border-white/10">
@@ -426,32 +428,32 @@ function CodesBody({ product, onChanged }) {
                       <li key={code.id} className="flex items-center gap-2 px-3 py-2 sm:px-4">
                         <span
                           className={`min-w-0 flex-1 break-all font-mono text-xs ${open ? "text-white" : "text-white/50"}`}
-                          aria-label={open ? undefined : "Hidden code"}
+                          aria-label={open ? undefined : t("Hidden code")}
                         >
                           {open ? code.code : mask(code.code)}
                         </span>
-                        {code.reserved && <Badge tone="warning">Reserved</Badge>}
+                        {code.reserved && <Badge tone="warning">{t("code::Reserved")}</Badge>}
                         <div className="flex shrink-0 items-center">
                           {!showAll && (
                             <button
                               type="button"
                               onClick={() => toggleReveal(code.id)}
                               aria-pressed={open}
-                              aria-label={open ? "Hide code" : "Show code"}
-                              title={open ? "Hide code" : "Show code"}
+                              aria-label={open ? t("Hide code") : t("Show code")}
+                              title={open ? t("Hide code") : t("Show code")}
                               className={iconButton}
                             >
                               <Icon name={open ? "eyeOff" : "eye"} />
                             </button>
                           )}
-                          <CopyButton value={code.code} label="Copy code" />
-                          <span title={code.reserved ? "A buyer is checking out with this code right now" : "Delete code"}>
+                          <CopyButton value={code.code} label={t("Copy code")} />
+                          <span title={code.reserved ? t("A buyer is checking out with this code right now") : t("Delete code")}>
                             <button
                               type="button"
                               onClick={() => remove(code)}
                               disabled={code.reserved}
                               aria-label={
-                                code.reserved ? "Can't delete: a buyer is checking out with this code right now" : "Delete code"
+                                code.reserved ? t("Can't delete: a buyer is checking out with this code right now") : t("Delete code")
                               }
                               className={dangerIconButton}
                             >
@@ -467,8 +469,9 @@ function CodesBody({ product, onChanged }) {
 
               {(visible.length < shownTotal || !loadedAll) && (
                 <p className="text-xs font-medium text-white/40">
-                  Showing {visible.length} of {shownTotal}
-                  {!loadedAll ? `. Search covers the oldest ${data.unsold.length} codes.` : "."}
+                  {loadedAll
+                    ? t("Showing {shown} of {total}.", { shown: visible.length, total: shownTotal })
+                    : t("Showing {shown} of {total}. Search covers the oldest {count} codes.", { shown: visible.length, total: shownTotal, count: data.unsold.length })}
                 </p>
               )}
             </>
@@ -486,7 +489,7 @@ function CodesBody({ product, onChanged }) {
             className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-sm font-bold text-white/80 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
           >
             <span className="flex items-center gap-2">
-              Sold codes
+              {t("Sold codes")}
               <span className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/50">{stock?.sold ?? data.sold.length}</span>
             </span>
             <Icon
@@ -500,12 +503,12 @@ function CodesBody({ product, onChanged }) {
                 {data.sold.map((code) => (
                   <li key={code.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
                     <span className="min-w-0 break-all font-mono text-xs text-white/60">{code.code}</span>
-                    <span className="text-xs font-medium text-white/35">{formatDate(code.soldAt)}</span>
+                    <span className="text-xs font-medium text-white/35">{formatDate(code.soldAt, t)}</span>
                   </li>
                 ))}
               </ul>
               {(stock?.sold ?? 0) > data.sold.length && (
-                <p className="pt-2 text-xs font-medium text-white/35">Showing the latest {data.sold.length} sold codes.</p>
+                <p className="pt-2 text-xs font-medium text-white/35">{t("Showing the latest {count} sold codes.", { count: data.sold.length })}</p>
               )}
             </div>
           )}
@@ -516,6 +519,7 @@ function CodesBody({ product, onChanged }) {
 }
 
 export default function CodesManager({ product, onClose, onChanged }) {
+  const t = useT();
   const [last, setLast] = useState(product);
   if (product && product !== last) setLast(product);
   const current = product ?? last;
@@ -526,9 +530,9 @@ export default function CodesManager({ product, onClose, onChanged }) {
       open={Boolean(product)}
       onClose={close}
       size="lg"
-      title={current ? `Codes for ${current.name}` : "Codes"}
-      description="Each buyer gets one unique code from this list, sent by DM right after payment."
-      footer={<Button onClick={onClose}>Done</Button>}
+      title={current ? t("Codes for {name}", { name: current.name }) : t("Codes")}
+      description={t("Each buyer gets one unique code from this list, sent by DM right after payment.")}
+      footer={<Button onClick={onClose}>{t("Done")}</Button>}
     >
       {current && <CodesBody key={current.id} product={current} onChanged={onChanged} />}
     </Modal>

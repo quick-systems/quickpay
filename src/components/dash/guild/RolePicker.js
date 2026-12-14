@@ -3,12 +3,14 @@
 import { useId, useMemo, useState } from "react";
 
 import { Notice, inputClass } from "@/components/ui/controls";
+import { useT } from "@/components/i18n/I18nProvider";
 
 export const ROLE_ID_PATTERN = /^\d{5,25}$/;
 
 export const roleHex = (color) => (color ? `#${Number(color).toString(16).padStart(6, "0")}` : "#99aab5");
 
 function ManualRoleInput({ value, onChange, disabled, id, invalid }) {
+  const t = useT();
   const generated = useId();
   const inputId = id ?? generated;
   const hintId = `${inputId}-hint`;
@@ -17,12 +19,12 @@ function ManualRoleInput({ value, onChange, disabled, id, invalid }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <Notice tone="neutral" title="The bot has not shared this server's roles yet">
-        Update or restart the quickpay bot and the role list shows up here. For now, paste the role ID.
+      <Notice tone="neutral" title={t("The bot has not shared this server's roles yet")}>
+        {t("Update or restart the quickpay bot and the role list shows up here. For now, paste the role ID.")}
       </Notice>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={inputId} className="text-sm font-bold text-white">
-          Role ID
+          {t("Role ID")}
         </label>
         <input
           id={inputId}
@@ -30,7 +32,7 @@ function ManualRoleInput({ value, onChange, disabled, id, invalid }) {
           inputMode="numeric"
           autoComplete="off"
           spellCheck={false}
-          placeholder="e.g. 1187364520194830336"
+          placeholder={t("e.g. {id}", { id: "1187364520194830336" })}
           value={value ?? ""}
           disabled={disabled}
           aria-invalid={bad || invalid ? true : undefined}
@@ -40,8 +42,8 @@ function ManualRoleInput({ value, onChange, disabled, id, invalid }) {
         />
         <p id={hintId} className={`text-xs font-medium ${bad ? "text-red-400" : "text-white/40"}`}>
           {bad
-            ? "A role ID is a number with 5 to 25 digits."
-            : "In Discord, turn on Developer Mode (User Settings, Advanced), then right click the role in Server Settings, Roles and pick Copy Role ID."}
+            ? t("A role ID is a number with 5 to 25 digits.")
+            : t("In Discord, turn on Developer Mode (User Settings, Advanced), then right click the role in Server Settings, Roles and pick Copy Role ID.")}
         </p>
       </div>
     </div>
@@ -49,6 +51,7 @@ function ManualRoleInput({ value, onChange, disabled, id, invalid }) {
 }
 
 function RoleListbox({ roles, value, onChange, disabled, id, invalid }) {
+  const t = useT();
   const generated = useId();
   const inputId = id ?? generated;
   const listId = `${inputId}-list`;
@@ -110,7 +113,7 @@ function RoleListbox({ roles, value, onChange, disabled, id, invalid }) {
             <path d="M10 8v4M10 14.5v.5" strokeLinecap="round" />
           </svg>
           <span>
-            The role this product gives (ID <span className="font-mono">{value}</span>) is no longer in the server. Pick another one.
+            {t("The role this product gives (ID {id}) is no longer in the server. Pick another one.", { id: <span className="font-mono">{value}</span> })}
           </span>
         </div>
       )}
@@ -138,7 +141,7 @@ function RoleListbox({ roles, value, onChange, disabled, id, invalid }) {
           aria-invalid={invalid ? true : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder="Search roles"
+          placeholder={t("Search roles")}
           value={query}
           disabled={disabled}
           onChange={(event) => {
@@ -153,15 +156,15 @@ function RoleListbox({ roles, value, onChange, disabled, id, invalid }) {
       <div
         id={listId}
         role="listbox"
-        aria-label="Roles"
+        aria-label={t("Roles")}
         className="qp-scroll max-h-64 overflow-y-auto rounded-xl border border-white/10 bg-white/[0.02] p-1"
       >
         {roles.length === 0 ? (
           <p className="px-3 py-4 text-center text-xs font-medium text-white/40">
-            This server has no roles yet. Create one in Server Settings, Roles.
+            {t("This server has no roles yet. Create one in Server Settings, Roles.")}
           </p>
         ) : filtered.length === 0 ? (
-          <p className="px-3 py-4 text-center text-xs font-medium text-white/40">No role matches &quot;{query.trim()}&quot;.</p>
+          <p className="px-3 py-4 text-center text-xs font-medium text-white/40">{t("No role matches \"{query}\".", { query: query.trim() })}</p>
         ) : (
           filtered.map((role, index) => {
             const selected = role.id === value;
@@ -191,7 +194,7 @@ function RoleListbox({ roles, value, onChange, disabled, id, invalid }) {
                 />
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-sm font-bold ${blocked ? "text-white/35" : "text-white"}`}>{role.name}</span>
-                  {blocked && <span className="mt-0.5 block text-[11px] font-medium leading-snug text-white/35">{role.problem}</span>}
+                  {blocked && <span className="mt-0.5 block text-[11px] font-medium leading-snug text-white/35">{t.api(role.problem)}</span>}
                 </span>
                 {selected && (
                   <svg viewBox="0 0 20 20" className="mt-1 h-4 w-4 shrink-0 text-[#b66dff]" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">

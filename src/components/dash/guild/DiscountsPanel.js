@@ -7,6 +7,7 @@ import Modal from "@/components/ui/Modal";
 import { Badge, Button, CopyButton, EmptyState, Field, Switch, inputClass } from "@/components/ui/controls";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const CODE_PATTERN = /^[A-Z0-9_-]{2,32}$/;
 const READABLE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -17,32 +18,33 @@ function randomCode(length = 8) {
   return Array.from(bytes, (value) => READABLE[value % READABLE.length]).join("");
 }
 
-function codeError(code) {
-  if (!code) return "Enter a code";
-  if (code.length < 2) return "At least 2 characters";
-  if (code.length > 32) return "At most 32 characters";
-  if (!CODE_PATTERN.test(code)) return "Use letters, numbers, - or _ only";
+function codeError(code, t) {
+  if (!code) return t("Enter a code");
+  if (code.length < 2) return t("At least 2 characters");
+  if (code.length > 32) return t("At most 32 characters");
+  if (!CODE_PATTERN.test(code)) return t("Use letters, numbers, - or _ only");
   return null;
 }
 
-function percentError(value) {
-  if (value === "") return "Enter a discount";
+function percentError(value, t) {
+  if (value === "") return t("Enter a discount");
   const number = Number(value);
-  if (!Number.isInteger(number) || number < 1 || number > 100) return "Whole number from 1 to 100";
+  if (!Number.isInteger(number) || number < 1 || number > 100) return t("Whole number from 1 to 100");
   return null;
 }
 
-function maxUsesError(value, usedCount = 0) {
+function maxUsesError(value, t, usedCount = 0) {
   if (value === "") return null;
   const number = Number(value);
-  if (!Number.isInteger(number) || number < 1) return "Whole number above 0, or leave empty";
-  if (number < usedCount) return `Already used ${usedCount} ${usedCount === 1 ? "time" : "times"}, so the limit can't go lower`;
+  if (!Number.isInteger(number) || number < 1) return t("Whole number above 0, or leave empty");
+  if (number < usedCount) return t.n(usedCount, "Already used {count} time, so the limit can't go lower", "Already used {count} times, so the limit can't go lower");
   return null;
 }
 
 const isUsedUp = (code) => code.maxUses !== null && code.maxUses !== undefined && code.usedCount >= code.maxUses;
 
 function CreateForm({ guildId, onCreated }) {
+  const t = useT();
   const { toast } = useToast();
   const [code, setCode] = useState("");
   const [percentOff, setPercentOff] = useState("");
@@ -53,9 +55,9 @@ function CreateForm({ guildId, onCreated }) {
   const [busy, setBusy] = useState(false);
 
   const errors = {
-    code: codeError(code),
-    percentOff: percentError(percentOff),
-    maxUses: maxUsesError(maxUses),
+    code: codeError(code, t),
+    percentOff: percentError(percentOff, t),
+    maxUses: maxUsesError(maxUses, t),
   };
   const show = (field) => ((submitted || touched[field]) && errors[field]) || null;
   const blur = (field) => () => setTouched((prev) => ({ ...prev, [field]: true }));
@@ -74,7 +76,7 @@ function CreateForm({ guildId, onCreated }) {
       });
       const body = await response.json().catch(() => ({ error: true }));
       if (body.error || !body.code) {
-        setError(body.message || "Could not create the code.");
+        setError(t.api(body.message, "Could not create the code."));
       } else {
         onCreated(body.code);
         setCode("");
@@ -82,19 +84,19 @@ function CreateForm({ guildId, onCreated }) {
         setMaxUses("");
         setTouched({});
         setSubmitted(false);
-        toast("Code created", `${body.code.code} gives ${body.code.percentOff}% off.`, { type: "success" });
+        toast(t("Code created"), t("{code} gives {percent}% off.", { code: body.code.code, percent: body.code.percentOff }), { type: "success" });
       }
     } catch {
-      setError("Could not reach the server. Check your connection.");
+      setError(t("Could not reach the server. Check your connection."));
     }
     setBusy(false);
   };
 
   return (
     <form onSubmit={submit} noValidate className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
-      <p className="font-mono text-[10px] tracking-[0.25em] text-white/45">NEW CODE</p>
+      <p className="font-mono text-[10px] tracking-[0.25em] text-white/45">{t("NEW CODE")}</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_7rem_9rem_auto] sm:items-start">
-        <Field label="Code" error={show("code")}>
+        <Field label={t("Code")} error={show("code")}>
           {({ id, invalid }) => (
             <div className="flex gap-2">
               <input
@@ -118,12 +120,12 @@ function CreateForm({ guildId, onCreated }) {
                   setTouched((prev) => ({ ...prev, code: true }));
                 }}
               >
-                Generate
+                {t("Generate")}
               </Button>
             </div>
           )}
         </Field>
-        <Field label="Percent off" error={show("percentOff")}>
+        <Field label={t("discount::Percent off")} error={show("percentOff")}>
           {({ id, invalid }) => (
             <div className="relative">
               <input
@@ -140,7 +142,7 @@ function CreateForm({ guildId, onCreated }) {
             </div>
           )}
         </Field>
-        <Field label="Max uses" optional error={show("maxUses")}>
+        <Field label={t("discount::Max uses")} optional error={show("maxUses")}>
           {({ id, invalid }) => (
             <input
               id={id}
@@ -149,7 +151,7 @@ function CreateForm({ guildId, onCreated }) {
               onBlur={blur("maxUses")}
               aria-invalid={invalid}
               inputMode="numeric"
-              placeholder="Unlimited"
+              placeholder={t("Unlimited")}
               className={inputClass}
             />
           )}
@@ -159,7 +161,7 @@ function CreateForm({ guildId, onCreated }) {
             &nbsp;
           </span>
           <Button type="submit" variant="primary" busy={busy}>
-            Add
+            {t("Add")}
           </Button>
         </div>
       </div>
@@ -173,12 +175,13 @@ function CreateForm({ guildId, onCreated }) {
 }
 
 function EditModal({ code, onClose, onSaved }) {
+  const t = useT();
   const [percentOff, setPercentOff] = useState(String(code.percentOff));
   const [maxUses, setMaxUses] = useState(code.maxUses === null || code.maxUses === undefined ? "" : String(code.maxUses));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  const errors = { percentOff: percentError(percentOff), maxUses: maxUsesError(maxUses, code.usedCount) };
+  const errors = { percentOff: percentError(percentOff, t), maxUses: maxUsesError(maxUses, t, code.usedCount) };
 
   const save = async (event) => {
     event?.preventDefault();
@@ -193,14 +196,14 @@ function EditModal({ code, onClose, onSaved }) {
       });
       const body = await response.json().catch(() => ({ error: true }));
       if (body.error || !body.code) {
-        setError(body.message || "Could not save the code.");
+        setError(t.api(body.message, "Could not save the code."));
         setBusy(false);
         return;
       }
       setBusy(false);
       onSaved(body.code);
     } catch {
-      setError("Could not reach the server. Check your connection.");
+      setError(t("Could not reach the server. Check your connection."));
       setBusy(false);
     }
   };
@@ -211,15 +214,15 @@ function EditModal({ code, onClose, onSaved }) {
       onClose={onClose}
       busy={busy}
       size="sm"
-      title={`Edit ${code.code}`}
-      description={`Used ${code.usedCount} ${code.usedCount === 1 ? "time" : "times"} so far.`}
+      title={t("Edit {code}", { code: code.code })}
+      description={t.n(code.usedCount, "Used {count} time so far.", "Used {count} times so far.")}
       footer={
         <>
           <Button onClick={onClose} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" onClick={save} busy={busy} disabled={Boolean(errors.percentOff || errors.maxUses)}>
-            Save
+            {t("Save")}
           </Button>
         </>
       }
@@ -235,7 +238,7 @@ function EditModal({ code, onClose, onSaved }) {
         noValidate
         className="flex flex-col gap-4"
       >
-        <Field label="Percent off" error={errors.percentOff}>
+        <Field label={t("Percent off")} error={errors.percentOff}>
           {({ id, invalid }) => (
             <div className="relative">
               <input
@@ -251,7 +254,7 @@ function EditModal({ code, onClose, onSaved }) {
             </div>
           )}
         </Field>
-        <Field label="Max uses" optional error={errors.maxUses} hint="Leave empty for no limit.">
+        <Field label={t("Max uses")} optional error={errors.maxUses} hint={t("Leave empty for no limit.")}>
           {({ id, invalid }) => (
             <input
               id={id}
@@ -259,7 +262,7 @@ function EditModal({ code, onClose, onSaved }) {
               onChange={(event) => setMaxUses(event.target.value.replace(/[^0-9]/g, "").slice(0, 7))}
               aria-invalid={invalid}
               inputMode="numeric"
-              placeholder="Unlimited"
+              placeholder={t("Unlimited")}
               className={inputClass}
             />
           )}
@@ -275,11 +278,12 @@ function EditModal({ code, onClose, onSaved }) {
 }
 
 function Usage({ code }) {
+  const t = useT();
   const limited = code.maxUses !== null && code.maxUses !== undefined;
   if (!limited) {
     return (
       <p className="text-xs font-medium text-white/40">
-        {code.usedCount} used · no limit
+        {t("{count} used · no limit", { count: code.usedCount })}
       </p>
     );
   }
@@ -287,12 +291,12 @@ function Usage({ code }) {
   return (
     <div className="flex items-center gap-2">
       <p className="shrink-0 text-xs font-medium text-white/40">
-        {code.usedCount} / {code.maxUses} used
+        {t("{used} / {max} used", { used: code.usedCount, max: code.maxUses })}
       </p>
       <div
         className="h-1 w-20 overflow-hidden rounded-full bg-white/10"
         role="progressbar"
-        aria-label="Uses"
+        aria-label={t("Uses")}
         aria-valuemin={0}
         aria-valuemax={code.maxUses}
         aria-valuenow={Math.min(code.usedCount, code.maxUses)}
@@ -307,6 +311,7 @@ function Usage({ code }) {
 }
 
 export default function DiscountsPanel({ guildId, initialCodes }) {
+  const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
   const { toast } = useToast();
@@ -336,17 +341,17 @@ export default function DiscountsPanel({ guildId, initialCodes }) {
       const body = await response.json().catch(() => ({ error: true }));
       if (body.error) {
         replace({ id: code.id, active: !active });
-        toast("Could not update code", body.message || "Try again in a moment.", { type: "error" });
+        toast(t("Could not update code"), t.api(body.message, "Try again in a moment."), { type: "error" });
       } else {
         if (body.code) replace(body.code);
-        toast(active ? "Code turned on" : "Code turned off", active ? `${code.code} works at checkout again.` : `${code.code} no longer works at checkout.`, {
+        toast(active ? t("Code turned on") : t("Code turned off"), active ? t("{code} works at checkout again.", { code: code.code }) : t("{code} no longer works at checkout.", { code: code.code }), {
           type: "success",
         });
         router.refresh();
       }
     } catch {
       replace({ id: code.id, active: !active });
-      toast("Could not update code", "Check your connection and try again.", { type: "error" });
+      toast(t("Could not update code"), t("Check your connection and try again."), { type: "error" });
     }
     setToggling((prev) => {
       const next = new Set(prev);
@@ -357,14 +362,10 @@ export default function DiscountsPanel({ guildId, initialCodes }) {
 
   const remove = (code) =>
     confirm({
-      title: "Delete this code?",
-      description: (
-        <>
-          <b>{code.code}</b> stops working at checkout right away. This can&apos;t be undone.
-        </>
-      ),
-      confirmText: "Delete code",
-      cancelText: "Keep it",
+      title: t("Delete this code?"),
+      description: <>{t("{code} stops working at checkout right away. This can't be undone.", { code: <b>{code.code}</b> })}</>,
+      confirmText: t("Delete code"),
+      cancelText: t("Keep it"),
       destructive: true,
       onConfirm: async () => {
         let body;
@@ -372,11 +373,11 @@ export default function DiscountsPanel({ guildId, initialCodes }) {
           const response = await fetch(`/api/codes/${code.id}`, { method: "DELETE" });
           body = await response.json().catch(() => ({ error: true }));
         } catch {
-          throw new Error("Could not reach the server. Check your connection.");
+          throw new Error(t("Could not reach the server. Check your connection."));
         }
-        if (body.error) throw new Error(body.message || "Could not delete the code.");
+        if (body.error) throw new Error(t.api(body.message, "Could not delete the code."));
         setCodes((prev) => prev.filter((c) => c.id !== code.id));
-        toast("Code deleted", `${code.code} no longer works.`);
+        toast(t("Code deleted"), t("{code} no longer works.", { code: code.code }));
         router.refresh();
       },
     });
@@ -392,11 +393,11 @@ export default function DiscountsPanel({ guildId, initialCodes }) {
       />
 
       <p className="text-xs font-medium text-white/40">
-        Buyers use <span className="font-mono text-white/70">/buy code:SUMMER20</span> in Discord.
+        {t("Buyers use {command} in Discord.", { command: <span className="font-mono text-white/70">/buy code:SUMMER20</span> })}
       </p>
 
       {codes.length === 0 ? (
-        <EmptyState title="No discount codes yet">Create a code above and share it with your members.</EmptyState>
+        <EmptyState title={t("No discount codes yet")}>{t("Create a code above and share it with your members.")}</EmptyState>
       ) : (
         <ul className="grid grid-cols-1 gap-2">
           {codes.map((code) => {
@@ -413,11 +414,11 @@ export default function DiscountsPanel({ guildId, initialCodes }) {
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="flex min-w-0 items-center gap-0.5">
                       <span className="truncate font-mono text-sm font-bold text-white">{code.code}</span>
-                      <CopyButton value={code.code} label={`Copy ${code.code}`} />
+                      <CopyButton value={code.code} label={t("Copy {code}", { code: code.code })} />
                     </span>
                     <Badge tone="accent">-{code.percentOff}%</Badge>
-                    {!code.active && <Badge>Off</Badge>}
-                    {code.active && usedUp && <Badge tone="warning">Used up</Badge>}
+                    {!code.active && <Badge>{t("code::Off")}</Badge>}
+                    {code.active && usedUp && <Badge tone="warning">{t("code::Used up")}</Badge>}
                   </div>
                   <Usage code={code} />
                 </div>
@@ -427,13 +428,13 @@ export default function DiscountsPanel({ guildId, initialCodes }) {
                     on={code.active}
                     disabled={toggling.has(code.id)}
                     onChange={(next) => toggle(code, next)}
-                    label={code.active ? `Turn off ${code.code}` : `Turn on ${code.code}`}
+                    label={code.active ? t("Turn off {code}", { code: code.code }) : t("Turn on {code}", { code: code.code })}
                   />
                   <Button size="sm" onClick={() => setEditing(code)}>
-                    Edit
+                    {t("Edit")}
                   </Button>
                   <Button size="sm" variant="dangerGhost" onClick={() => remove(code)}>
-                    Delete
+                    {t("Delete")}
                   </Button>
                 </div>
               </li>
@@ -450,7 +451,7 @@ export default function DiscountsPanel({ guildId, initialCodes }) {
           onSaved={(saved) => {
             replace(saved);
             setEditing(null);
-            toast("Code updated", `${saved.code} now gives ${saved.percentOff}% off.`, { type: "success" });
+            toast(t("Code updated"), t("{code} now gives {percent}% off.", { code: saved.code, percent: saved.percentOff }), { type: "success" });
             router.refresh();
           }}
         />

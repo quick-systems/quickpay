@@ -7,6 +7,9 @@ import { Button, Field, Notice, Switch, inputClass } from "@/components/ui/contr
 import { segmentClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
+import { tr } from "@/lib/bot-i18n";
+import { htmlLang } from "@/lib/locales";
 import { CURRENCIES, MIN_CHARGE_MINOR, ZERO_DECIMAL, fromMinorUnits, toMinorUnits } from "@/lib/currencies";
 import RolePicker, { ROLE_ID_PATTERN, roleHex } from "@/components/dash/guild/RolePicker";
 import TipPricing, { PricingSwitch, tipFormErrors, tipFormFrom, tipPayload } from "@/components/dash/TipPricing";
@@ -85,46 +88,46 @@ function toPayload(form) {
   };
 }
 
-function validate(form, { roles, rolesSynced, keepRoleId }) {
+function validate(form, { roles, rolesSynced, keepRoleId }, t) {
   const errors = {};
-  if (!form.name.trim()) errors.name = "Give the product a name.";
+  if (!form.name.trim()) errors.name = t("Give the product a name.");
 
   const price = parsePrice(form.price);
   if (form.pricing === "tip") {
     const tip = tipFormErrors(form.tip, form.currency);
     if (Object.keys(tip).length) errors.price = Object.values(tip)[0];
-  } else if (!String(form.price).trim()) errors.price = "Enter a price.";
-  else if (!Number.isFinite(price)) errors.price = "Use a number like 9.99 or 9,99.";
+  } else if (!String(form.price).trim()) errors.price = t("Enter a price.");
+  else if (!Number.isFinite(price)) errors.price = t("Use a number like 9.99 or 9,99.");
   else if (toMinorUnits(price, form.currency) < MIN_CHARGE_MINOR) {
-    errors.price = `The lowest price is ${lowestPrice(form.currency)} ${form.currency}.`;
+    errors.price = t("The lowest price is {price} {currency}.", { price: lowestPrice(form.currency), currency: form.currency });
   } else if (priceDecimals(form.currency) === 0 && !Number.isInteger(price)) {
-    errors.price = `Use a whole number for ${form.currency}.`;
-  } else if (price > 100000) errors.price = "The highest price is 100000.";
+    errors.price = t("Use a whole number for {currency}.", { currency: form.currency });
+  } else if (price > 100000) errors.price = t("The highest price is 100000.");
 
-  if (!CURRENCIES.some((c) => c.code === form.currency)) errors.currency = "Pick a currency.";
+  if (!CURRENCIES.some((c) => c.code === form.currency)) errors.currency = t("Pick a currency.");
 
   if (form.pricing !== "tip" && !form.giveRole && !form.giveMessage && !form.giveCode) {
-    errors.gets = "Pick at least one thing the buyer gets.";
+    errors.gets = t("Pick at least one thing the buyer gets.");
   }
 
   if (form.giveRole) {
     const roleId = form.roleId.trim();
-    if (!roleId) errors.role = rolesSynced ? "Pick a role." : "Enter the role ID.";
-    else if (!ROLE_ID_PATTERN.test(roleId)) errors.role = "A role ID is a number with 5 to 25 digits.";
+    if (!roleId) errors.role = rolesSynced ? t("Pick a role.") : t("Enter the role ID.");
+    else if (!ROLE_ID_PATTERN.test(roleId)) errors.role = t("A role ID is a number with 5 to 25 digits.");
     else if (rolesSynced && roleId !== keepRoleId) {
       const role = roles.find((candidate) => candidate.id === roleId);
-      if (!role) errors.role = "Pick a role from the list.";
-      else if (role.problem) errors.role = role.problem;
+      if (!role) errors.role = t("Pick a role from the list.");
+      else if (role.problem) errors.role = t.api(role.problem);
     }
     if (form.timed && !inRange(parseWhole(form.days), 1, 3650)) {
-      errors.days = "Use a whole number of days from 1 to 3650.";
+      errors.days = t("Use a whole number of days from 1 to 3650.");
     }
   }
 
-  if (form.giveMessage && !form.message.trim()) errors.message = "Write the message, or turn Message off.";
+  if (form.giveMessage && !form.message.trim()) errors.message = t("Write the message, or turn Message off.");
 
   if (form.limitMode === "custom" && !inRange(parseWhole(form.limit), 1, 1000)) {
-    errors.limit = "Use a whole number from 1 to 1000.";
+    errors.limit = t("Use a whole number from 1 to 1000.");
   }
 
   return errors;
@@ -150,7 +153,23 @@ function changedFields(before, after) {
   return changes;
 }
 
-const dayLabel = (days) => `${days} day${days === 1 ? "" : "s"}`;
+const dayLabel = (days, t) => t.n(days, "{count} day", "{count} days");
+
+const fillBot = (text, values) => text.replace(/\{(\w+)\}/g, (match, name) => (values[name] === undefined ? match : String(values[name])));
+
+function BotRich({ text, values, strongClass }) {
+  return text.split(/\*\*(.+?)\*\*/).map((part, index) =>
+    index % 2 ? (
+      <strong key={index} className={strongClass}>
+        {fillBot(part, values)}
+      </strong>
+    ) : (
+      fillBot(part, values)
+    )
+  );
+}
+
+const botLine = (locale, english) => tr(locale, english).replace(/^-# /, "");
 
 function Counter({ value, max }) {
   const near = value > max * 0.9;
@@ -386,11 +405,12 @@ function DiscordPanel({ accent, children }) {
 
 const Divider = () => <hr className="my-1 border-[#3f4147]" />;
 
-function BuyPreview({ name, priceText, currency, stock, timedDays, active, description, tipFrom = null }) {
+function BuyPreview({ name, priceText, currency, stock, timedDays, active, description, tipFrom = null, locale }) {
+  const t = useT();
   const soldOut = stock === 0;
-  const parts = [tipFrom ? `Pay what you want, from ${tipFrom} ${currency}` : `${priceText} ${currency}`];
-  if (typeof stock === "number") parts.push(`${stock} left`);
-  if (timedDays) parts.push(`${dayLabel(timedDays)} access`);
+  const parts = [tipFrom ? tr(locale, "Pay what you want, from {amount}", { amount: `${tipFrom} ${currency}` }) : `${priceText} ${currency}`];
+  if (typeof stock === "number") parts.push(tr(locale, "{count} left", { count: stock }));
+  if (timedDays) parts.push(tr(locale, "{duration} access", { duration: tr(locale, "{count} days", { count: timedDays }) }));
   const optionText = parts.join(" · ").slice(0, 100);
   const label = name.slice(0, 100);
   const subtext = oneLine(description, 300);
@@ -402,11 +422,11 @@ function BuyPreview({ name, priceText, currency, stock, timedDays, active, descr
         <BotHeader />
         <div className="mt-2 pl-9">
           <DiscordPanel accent="#b66dff">
-            <p className="text-[17px] font-bold text-[#f2f3f5]">Shop</p>
+            <p className="text-[17px] font-bold text-[#f2f3f5]">{tr(locale, "Shop")}</p>
             <Divider />
             {soldOut ? (
               <p>
-                <s>{name}</s> · sold out
+                <s>{name}</s> · {tr(locale, "sold out")}
               </p>
             ) : (
               <p>
@@ -418,14 +438,14 @@ function BuyPreview({ name, priceText, currency, stock, timedDays, active, descr
             <Divider />
             <div className="overflow-hidden rounded-md border border-[#1e1f22] bg-[#1e1f22]">
               <div className="flex items-center justify-between px-2.5 py-2 text-[#949ba4]">
-                <span>Select a product</span>
+                <span>{tr(locale, "Select a product")}</span>
                 <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <path d="M5 8l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
               {soldOut ? (
                 <p className="border-t border-[#2b2d31] bg-[#2b2d31]/60 px-2.5 py-2 text-[11px] text-[#949ba4]">
-                  Not in the menu while sold out.
+                  {t("Not in the menu while sold out.")}
                 </p>
               ) : (
                 <div className="border-t border-[#2b2d31] bg-[#2b2d31] px-2.5 py-2">
@@ -437,68 +457,71 @@ function BuyPreview({ name, priceText, currency, stock, timedDays, active, descr
           </DiscordPanel>
         </div>
       </div>
-      {!active && <p className="text-[11px] font-medium text-amber-300">Paused, so /buy does not list it until you turn sales back on.</p>}
+      {!active && <p className="text-[11px] font-medium text-amber-300">{t("Paused, so /buy does not list it until you turn sales back on.")}</p>}
     </div>
   );
 }
 
-function DmPreview({ name, guildName, giveRole, expiry, giveCode, message }) {
+function DmPreview({ name, guildName, giveRole, expiry, giveCode, message, locale }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[11px] font-bold text-white/50">DM after payment</p>
+      <p className="text-[11px] font-bold text-white/50">{t("DM after payment")}</p>
       <div className="rounded-xl bg-[#313338] p-3" style={DISCORD_FONT}>
         <BotHeader />
         <div className="mt-2 pl-9">
           <DiscordPanel accent="#2dd4a7">
-            <p className="text-[17px] font-bold text-[#f2f3f5]">Purchase complete</p>
+            <p className="text-[17px] font-bold text-[#f2f3f5]">{tr(locale, "Purchase complete")}</p>
             <Divider />
             <p>
-              Thanks for your support. <strong className="font-bold text-[#f2f3f5]">{name}</strong> is now yours.
+              <BotRich text={tr(locale, "Thanks for your support. **{product}** is now yours.")} values={{ product: name }} strongClass="font-bold text-[#f2f3f5]" />
             </p>
             {giveRole && (
               <p className="text-[11px] text-[#949ba4]">
-                Your role has been added in <strong className="font-bold">{guildName}</strong>.
+                <BotRich text={botLine(locale, "-# Your role has been added in **{server}**.")} values={{ server: guildName }} strongClass="font-bold" />
               </p>
             )}
-            {giveRole && expiry && <p className="text-[11px] text-[#949ba4]">It lasts until {expiry}.</p>}
+            {giveRole && expiry && <p className="text-[11px] text-[#949ba4]">{fillBot(botLine(locale, "-# It lasts until {date}."), { date: expiry })}</p>}
             {giveCode && (
               <>
                 <Divider />
-                <p className="text-[15px] font-bold text-[#f2f3f5]">Your code</p>
+                <p className="text-[15px] font-bold text-[#f2f3f5]">{tr(locale, "Your code")}</p>
                 <pre className="rounded-md border border-[#1e1f22] bg-[#1e1f22] p-2 font-mono text-[12px] text-[#dbdee1]">{SAMPLE_CODE}</pre>
               </>
             )}
             {message && (
               <>
                 <Divider />
-                <p className="text-[15px] font-bold text-[#f2f3f5]">From the seller</p>
+                <p className="text-[15px] font-bold text-[#f2f3f5]">{tr(locale, "From the seller")}</p>
                 <DiscordMarkdown source={message} />
               </>
             )}
             {(giveCode || message) && (
-              <p className="text-[11px] text-[#949ba4]">Lost this message? Run /purchases in the server to see it again.</p>
+              <p className="text-[11px] text-[#949ba4]">{tr(locale, "Lost this message? Run /purchases in the server to see it again.")}</p>
             )}
           </DiscordPanel>
         </div>
       </div>
-      {giveCode && <p className="text-xs font-medium text-white/40">The code shown is an example. Each buyer gets a real one from your pool.</p>}
+      {giveCode && <p className="text-xs font-medium text-white/40">{t("The code shown is an example. Each buyer gets a real one from your pool.")}</p>}
     </div>
   );
 }
 
 function RolePill({ role, roleId }) {
+  const t = useT();
   const hex = roleHex(role?.color);
   return (
     <span
       className="inline-flex max-w-full items-center truncate rounded px-1.5 py-0.5 text-xs font-semibold"
       style={{ color: hex, backgroundColor: `${hex}26` }}
     >
-      @{role?.name ?? `role ${roleId}`}
+      @{role?.name ?? t("role {id}", { id: roleId })}
     </span>
   );
 }
 
-function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, onClose, onManageCodes, onSaved }) {
+function EditorDialog({ open, guildId, guildName, locale = "en", product, roles, rolesSynced, onClose, onManageCodes, onSaved }) {
+  const t = useT();
   const { confirm } = usePopup();
   const { toast } = useToast();
   const uid = useId();
@@ -527,7 +550,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
   const [openedAt] = useState(() => Date.now());
 
   const keepRoleId = isEdit ? product.grantRoleId ?? null : null;
-  const errors = showErrors ? validate(form, { roles, rolesSynced, keepRoleId }) : {};
+  const errors = showErrors ? validate(form, { roles, rolesSynced, keepRoleId }, t) : {};
   const errorFor = (key) => errors[key] ?? (serverError?.field === key ? serverError.message : null);
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
 
@@ -548,10 +571,10 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
   const discardThen = (action) => {
     if (!dirty) return action();
     confirm({
-      title: "Discard changes?",
-      description: isEdit ? "Your edits to this product are not saved." : "This product has not been saved yet.",
-      confirmText: "Discard",
-      cancelText: "Keep editing",
+      title: t("Discard changes?"),
+      description: isEdit ? t("Your edits to this product are not saved.") : t("This product has not been saved yet."),
+      confirmText: t("Discard"),
+      cancelText: t("Keep editing"),
       destructive: true,
       onConfirm: () => action(),
     });
@@ -566,7 +589,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
     event?.preventDefault();
     if (saving) return;
 
-    const found = validate(form, { roles, rolesSynced, keepRoleId });
+    const found = validate(form, { roles, rolesSynced, keepRoleId }, t);
     setShowErrors(true);
     const firstInvalid = FIELD_ORDER.find((key) => found[key]);
     if (firstInvalid) {
@@ -597,9 +620,8 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data || data.error || !data.product) {
-        const message = data?.message || "Could not save the product. Try again.";
-        const field = fieldForServerMessage(message);
-        setServerError({ field, message });
+        const field = fieldForServerMessage(data?.message);
+        setServerError({ field, message: t.api(data?.message, "Could not save the product. Try again.") });
         setSaving(false);
         if (field) focusField(field);
         return;
@@ -609,21 +631,21 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
       const saved = data.product;
       if (created) {
         toast(
-          "Product created",
+          t("Product created"),
           saved.useCodes
-            ? "Add codes next so buyers can get one."
+            ? t("Add codes next so buyers can get one.")
             : saved.active
-              ? `${saved.name} is on sale in /buy.`
-              : `${saved.name} is saved as paused.`,
+              ? t("{name} is on sale in /buy.", { name: saved.name })
+              : t("product::{name} is saved as paused.", { name: saved.name }),
           { type: "success" }
         );
       } else {
-        toast("Changes saved", saved.name, { type: "success" });
+        toast(t("Changes saved"), saved.name, { type: "success" });
       }
       setSaving(false);
       onSaved?.(saved, created);
     } catch {
-      setServerError({ field: null, message: "Could not reach quickpay. Check your connection and try again." });
+      setServerError({ field: null, message: t("Could not reach quickpay. Check your connection and try again.") });
       setSaving(false);
     }
   };
@@ -645,30 +667,30 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
   const days = parseWhole(form.days);
   const timedDays = form.giveRole && form.timed && inRange(days, 1, 3650) ? days : null;
   const expiry = timedDays
-    ? new Date(openedAt + timedDays * DAY_MS).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+    ? new Date(openedAt + timedDays * DAY_MS).toLocaleDateString(locale === "en" ? "en-US" : htmlLang(locale), { month: "long", day: "numeric", year: "numeric" })
     : null;
 
   const hadCodes = isEdit && Boolean(product.useCodes);
   const stockInfo = hadCodes && product.stock ? product.stock : null;
   const stock = form.giveCode ? (stockInfo ? stockInfo.available : 0) : null;
-  const previewName = form.name.trim() || "Product name";
+  const previewName = form.name.trim() || t("Product name");
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 
-  const title = isEdit ? "Edit product" : isDuplicate ? "Duplicate product" : "New product";
+  const title = isEdit ? t("Edit product") : isDuplicate ? t("Duplicate product") : t("New product");
   const description = isEdit
-    ? "Changes apply to the next purchase. Orders already paid keep what they got."
-    : "Members buy it with /buy in your server.";
+    ? t("Changes apply to the next purchase. Orders already paid keep what they got.")
+    : t("Members buy it with /buy in your server.");
 
   const previewBody = (
     <div className="flex flex-col gap-5">
       {(form.giveRole || form.giveCode || form.giveMessage) && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-white/45">
-          <span>Buyer gets</span>
+          <span>{t("Buyer gets")}</span>
           {form.giveRole && form.roleId.trim() && <RolePill role={selectedRole} roleId={form.roleId.trim()} />}
-          {form.giveRole && form.roleId.trim() && <span>{timedDays ? `for ${dayLabel(timedDays)}` : "for good"}</span>}
-          {form.giveRole && !form.roleId.trim() && <span className="rounded bg-white/5 px-1.5 py-0.5 font-bold text-white/60">a role</span>}
-          {form.giveCode && <span className="rounded bg-white/5 px-1.5 py-0.5 font-bold text-white/60">a code</span>}
-          {form.giveMessage && <span className="rounded bg-white/5 px-1.5 py-0.5 font-bold text-white/60">a DM</span>}
+          {form.giveRole && form.roleId.trim() && <span>{timedDays ? t("for {duration}", { duration: dayLabel(timedDays, t) }) : t("for good")}</span>}
+          {form.giveRole && !form.roleId.trim() && <span className="rounded bg-white/5 px-1.5 py-0.5 font-bold text-white/60">{t("a role")}</span>}
+          {form.giveCode && <span className="rounded bg-white/5 px-1.5 py-0.5 font-bold text-white/60">{t("a code")}</span>}
+          {form.giveMessage && <span className="rounded bg-white/5 px-1.5 py-0.5 font-bold text-white/60">{t("a DM")}</span>}
         </div>
       )}
       <BuyPreview
@@ -680,10 +702,12 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
         timedDays={timedDays}
         active={form.active}
         description={form.description}
+        locale={locale}
       />
       <DmPreview
+        locale={locale}
         name={previewName}
-        guildName={guildName || "your server"}
+        guildName={guildName || t("your server")}
         giveRole={form.giveRole}
         expiry={expiry}
         giveCode={form.giveCode}
@@ -703,13 +727,13 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
       footer={
         <>
           <span className="hidden text-xs font-medium text-white/40 sm:mr-auto sm:inline">
-            {isMac ? "Cmd" : "Ctrl"} + Enter to save
+            {t("{keys} + Enter to save", { keys: isMac ? "Cmd" : "Ctrl" })}
           </span>
           <Button onClick={requestClose} disabled={saving}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" type="submit" form={ids.form} busy={saving}>
-            {isEdit ? "Save changes" : "Create product"}
+            {isEdit ? t("Save changes") : t("Create product")}
           </Button>
         </>
       }
@@ -718,7 +742,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
         <form id={ids.form} noValidate onSubmit={submit} onKeyDown={onFormKeyDown} className="flex min-w-0 flex-col gap-8">
           {serverError && !serverError.field && (
             <div role="alert">
-              <Notice tone="danger" title="Could not save the product">
+              <Notice tone="danger" title={t("Could not save the product")}>
                 {serverError.message}
               </Notice>
             </div>
@@ -726,13 +750,13 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
 
           <section className="flex flex-col gap-4" aria-labelledby={`${uid}-basics`}>
             <h3 id={`${uid}-basics`} className={sectionLabel}>
-              Basics
+              {t("Basics")}
             </h3>
             <Field
               id={ids.name}
-              label="Name"
+              label={t("Name")}
               error={errorFor("name")}
-              hint={<HintWithCounter value={form.name.length} max={MAX.name}>Shown in /buy and on the receipt.</HintWithCounter>}
+              hint={<HintWithCounter value={form.name.length} max={MAX.name}>{t("Shown in /buy and on the receipt.")}</HintWithCounter>}
             >
               {({ id, invalid }) => (
                 <input
@@ -741,7 +765,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
                   type="text"
                   maxLength={MAX.name}
                   autoComplete="off"
-                  placeholder="VIP membership"
+                  placeholder={t("VIP membership")}
                   value={form.name}
                   aria-invalid={invalid || undefined}
                   onChange={(event) => update({ name: event.target.value })}
@@ -752,11 +776,11 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
 
             <Field
               id={ids.description}
-              label="Description"
+              label={t("Description")}
               optional
               hint={
                 <HintWithCounter value={form.description.length} max={MAX.description}>
-                  A short line buyers see in /buy.
+                  {t("A short line buyers see in /buy.")}
                 </HintWithCounter>
               }
             >
@@ -765,7 +789,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
                   id={id}
                   rows={2}
                   maxLength={MAX.description}
-                  placeholder="Access to members-only channels and monthly giveaways."
+                  placeholder={t("Access to members-only channels and monthly giveaways.")}
                   value={form.description}
                   onChange={(event) => update({ description: event.target.value })}
                   className={`${inputClass} resize-y`}
@@ -777,10 +801,10 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
             <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
               {form.pricing === "tip" ? (
                 <p id={ids.price} tabIndex={-1} className="self-end pb-2.5 text-xs font-medium text-white/45 outline-none">
-                  Members pick the amount in a short form after choosing it in /buy, with an optional name and public message.
+                  {t("Members pick the amount in a short form after choosing it in /buy, with an optional name and public message.")}
                 </p>
               ) : (
-              <Field id={ids.price} label="Price" error={errorFor("price")} hint={`From ${lowestPrice(form.currency)} up to 100000.`}>
+              <Field id={ids.price} label={t("Price")} error={errorFor("price")} hint={t("From {price} up to 100000.", { price: lowestPrice(form.currency) })}>
                 {({ id, invalid }) => (
                   <input
                     id={id}
@@ -803,7 +827,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
                 )}
               </Field>
               )}
-              <Field id={ids.currency} label="Currency" error={errorFor("currency")}>
+              <Field id={ids.currency} label={t("Currency")} error={errorFor("currency")}>
                 {({ id, invalid }) => (
                   <select
                     id={id}
@@ -840,12 +864,12 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
           <section className="flex flex-col gap-3" aria-labelledby={`${uid}-gets-label`}>
             <div>
               <h3 id={`${uid}-gets-label`} className={sectionLabel}>
-                What the buyer gets
+                {t("What the buyer gets")}
               </h3>
               <p className="mt-1.5 text-xs font-medium text-white/40">
                 {form.pricing === "tip"
-                  ? "Optional for pay what you want. A thank-you role or message is delivered right after payment."
-                  : "Pick one or more. Everything is delivered right after payment."}
+                  ? t("Optional for pay what you want. A thank-you role or message is delivered right after payment.")
+                  : t("Pick one or more. Everything is delivered right after payment.")}
               </p>
             </div>
 
@@ -861,13 +885,13 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
               on={form.giveRole}
               invalid={Boolean(errorFor("gets"))}
               onToggle={() => update({ giveRole: !form.giveRole })}
-              title="Role"
-              text="The bot gives the buyer a role in this server."
+              title={t("Role")}
+              text={t("The bot gives the buyer a role in this server.")}
             >
               <div className="flex flex-col gap-1.5">
                 {rolesSynced && (
                   <label htmlFor={ids.role} className="text-sm font-bold text-white">
-                    Role
+                    {t("Role")}
                   </label>
                 )}
                 <RolePicker
@@ -885,19 +909,19 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
                   </p>
                 )}
                 {!errorFor("role") && selectedProblem && (
-                  <p className="text-xs font-medium text-amber-300">The bot cannot hand out this role right now. {selectedProblem}</p>
+                  <p className="text-xs font-medium text-amber-300">{t("The bot cannot hand out this role right now. {problem}", { problem: t.api(selectedProblem) })}</p>
                 )}
               </div>
 
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-bold text-white">
-                  How long
+                  {t("How long")}
                 </p>
                 <Segmented
-                  label="How long the role lasts"
+                  label={t("How long the role lasts")}
                   options={[
-                    ["permanent", "Permanent"],
-                    ["timed", "Time limited"],
+                    ["permanent", t("Permanent")],
+                    ["timed", t("Time limited")],
                   ]}
                   value={form.timed ? "timed" : "permanent"}
                   onChange={(key) => update({ timed: key === "timed" })}
@@ -906,7 +930,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
 
               {form.timed && (
                 <div className="flex flex-col gap-2">
-                  <Field id={ids.days} label="Days" error={errorFor("days")}>
+                  <Field id={ids.days} label={t("Days")} error={errorFor("days")}>
                     {({ id, invalid }) => (
                       <input
                         id={id}
@@ -922,7 +946,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
                       />
                     )}
                   </Field>
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick durations">
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Quick durations")}>
                     {DAY_CHIPS.map((chip) => {
                       const selected = parseWhole(form.days) === chip;
                       return (
@@ -937,13 +961,13 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
                               : "border-white/10 text-white/50 hover:border-white/20 hover:text-white"
                           }`}
                         >
-                          {dayLabel(chip)}
+                          {dayLabel(chip, t)}
                         </button>
                       );
                     })}
                   </div>
                   <p className="text-xs font-medium text-white/40">
-                    When the time runs out, the bot removes the role. Buying again extends it.
+                    {t("When the time runs out, the bot removes the role. Buying again extends it.")}
                   </p>
                 </div>
               )}
@@ -954,16 +978,16 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
               on={form.giveMessage}
               invalid={Boolean(errorFor("gets"))}
               onToggle={() => update({ giveMessage: !form.giveMessage })}
-              title="Message"
-              text="A private message the bot sends to the buyer."
+              title={t("Message")}
+              text={t("A private message the bot sends to the buyer.")}
             >
               <Field
                 id={ids.message}
-                label="Message"
+                label={t("Message")}
                 error={errorFor("message")}
                 hint={
                   <HintWithCounter value={form.message.length} max={MAX.message}>
-                    Sent by DM after payment. Discord markdown works. Use it for links, instructions or access details.
+                    {t("Sent by DM after payment. Discord markdown works. Use it for links, instructions or access details.")}
                   </HintWithCounter>
                 }
               >
@@ -972,7 +996,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
                     id={id}
                     rows={5}
                     maxLength={MAX.message}
-                    placeholder={"Welcome in! Grab the download here: https://example.com/download\nQuestions? Open a ticket in #support."}
+                    placeholder={t("Welcome in! Grab the download here: https://example.com/download\nQuestions? Open a ticket in #support.")}
                     value={form.message}
                     aria-invalid={invalid || undefined}
                     onChange={(event) => update({ message: event.target.value })}
@@ -987,20 +1011,20 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
               on={form.giveCode}
               invalid={Boolean(errorFor("gets"))}
               onToggle={() => update({ giveCode: !form.giveCode })}
-              title="Unique code"
-              text="A license key, gift card or any one-time code."
+              title={t("Unique code")}
+              text={t("A license key, gift card or any one-time code.")}
             >
               <p className="text-sm font-medium text-white/55">
-                Each buyer gets one code from this product&apos;s pool. The same code is never sent twice.
+                {t("Each buyer gets one code from this product's pool. The same code is never sent twice.")}
               </p>
 
               {hadCodes && stockInfo ? (
                 <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:flex-row sm:items-center sm:justify-between">
                   <dl className="grid grid-cols-3 gap-4 text-center sm:text-left">
                     {[
-                      ["Available", stockInfo.available, stockInfo.available === 0 ? "text-red-400" : "text-white"],
-                      ["Reserved", stockInfo.reserved, "text-white"],
-                      ["Sold", stockInfo.sold, "text-white"],
+                      [t("codes::Available"), stockInfo.available, stockInfo.available === 0 ? "text-red-400" : "text-white"],
+                      [t("codes::Reserved"), stockInfo.reserved, "text-white"],
+                      [t("codes::Sold"), stockInfo.sold, "text-white"],
                     ].map(([label, value, tone]) => (
                       <div key={label}>
                         <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">{label}</dt>
@@ -1009,26 +1033,26 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
                     ))}
                   </dl>
                   <Button size="sm" onClick={() => discardThen(() => onManageCodes?.(product))} disabled={saving}>
-                    Manage codes
+                    {t("Manage codes")}
                   </Button>
                 </div>
               ) : null}
 
               {hadCodes && stockInfo && stockInfo.available === 0 && (
-                <Notice tone="warning" title="No codes left">
-                  The product shows as sold out in /buy until you add more.
+                <Notice tone="warning" title={t("No codes left")}>
+                  {t("The product shows as sold out in /buy until you add more.")}
                 </Notice>
               )}
 
               {!isEdit && (
-                <Notice tone="accent" title="You add codes right after saving">
-                  The code manager opens as soon as the product is created. Until it has codes, the product shows as sold out.
+                <Notice tone="accent" title={t("You add codes right after saving")}>
+                  {t("The code manager opens as soon as the product is created. Until it has codes, the product shows as sold out.")}
                 </Notice>
               )}
 
               {isEdit && !hadCodes && (
-                <Notice tone="warning" title="Sold out until codes are added">
-                  If this product has no codes yet, it shows as sold out in /buy. Save, then use Manage codes on the product.
+                <Notice tone="warning" title={t("Sold out until codes are added")}>
+                  {t("If this product has no codes yet, it shows as sold out in /buy. Save, then use Manage codes on the product.")}
                 </Notice>
               )}
             </DeliverableCard>
@@ -1036,33 +1060,33 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
 
           <section className="flex flex-col gap-4" aria-labelledby={`${uid}-availability`}>
             <h3 id={`${uid}-availability`} className={sectionLabel}>
-              Availability
+              {t("Availability")}
             </h3>
 
             <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
               <div className="min-w-0">
-                <p className="text-sm font-bold text-white">On sale</p>
+                <p className="text-sm font-bold text-white">{t("On sale")}</p>
                 <p className="mt-0.5 text-xs font-medium text-white/40">
-                  {form.active ? "Listed in /buy." : "Paused. It stays here but /buy does not list it."}
+                  {form.active ? t("product::Listed in /buy.") : t("Paused. It stays here but /buy does not list it.")}
                 </p>
               </div>
-              <Switch on={form.active} onChange={(active) => update({ active })} label="On sale" />
+              <Switch on={form.active} onChange={(active) => update({ active })} label={t("On sale")} />
             </div>
 
             <div className="flex flex-col gap-2">
-              <p className="text-sm font-bold text-white">Limit per buyer</p>
+              <p className="text-sm font-bold text-white">{t("Limit per buyer")}</p>
               <Segmented
-                label="Limit per buyer"
+                label={t("Limit per buyer")}
                 options={[
-                  ["unlimited", "Unlimited"],
-                  ["once", "Once"],
-                  ["custom", "Custom"],
+                  ["unlimited", t("Unlimited")],
+                  ["once", t("Once")],
+                  ["custom", t("limit::Custom")],
                 ]}
                 value={form.limitMode}
                 onChange={(limitMode) => update({ limitMode })}
               />
               {form.limitMode === "custom" ? (
-                <Field id={ids.limit} label="Purchases per buyer" error={errorFor("limit")} hint="From 1 to 1000.">
+                <Field id={ids.limit} label={t("Purchases per buyer")} error={errorFor("limit")} hint={t("From 1 to 1000.")}>
                   {({ id, invalid }) => (
                     <input
                       id={id}
@@ -1081,15 +1105,15 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
               ) : (
                 <p className="text-xs font-medium text-white/40">
                   {form.limitMode === "once"
-                    ? "Each Discord account can buy this one time."
-                    : "Buyers can purchase this as many times as they like."}
+                    ? t("Each Discord account can buy this one time.")
+                    : t("Buyers can purchase this as many times as they like.")}
                 </p>
               )}
             </div>
           </section>
         </form>
 
-        <aside className="min-w-0 lg:sticky lg:top-0 lg:self-start" aria-label="Preview in Discord">
+        <aside className="min-w-0 lg:sticky lg:top-0 lg:self-start" aria-label={t("Preview in Discord")}>
           <button
             type="button"
             aria-expanded={previewOpen}
@@ -1097,7 +1121,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
             onClick={() => setPreviewOpen((value) => !value)}
             className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-left outline-none transition-colors duration-200 hover:border-white/20 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 lg:hidden"
           >
-            <span className="text-sm font-bold text-white">Preview in Discord</span>
+            <span className="text-sm font-bold text-white">{t("Preview in Discord")}</span>
             <svg
               viewBox="0 0 20 20"
               className={`h-4 w-4 text-white/40 motion-safe:transition-transform motion-safe:duration-200 ${previewOpen ? "rotate-180" : ""}`}
@@ -1109,7 +1133,7 @@ function EditorDialog({ open, guildId, guildName, product, roles, rolesSynced, o
               <path d="M5 8l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          <p className={`${sectionLabel} mb-4 hidden lg:block`}>Preview in Discord</p>
+          <p className={`${sectionLabel} mb-4 hidden lg:block`}>{t("Preview in Discord")}</p>
           <div id={ids.preview} className={`${previewOpen ? "mt-4 block" : "hidden"} lg:mt-0 lg:block`}>
             {previewBody}
           </div>
