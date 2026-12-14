@@ -9,28 +9,29 @@ import { Badge, Button, CopyButton, EmptyState, Notice, inputClass } from "@/com
 import { labelClass, segmentClass, segmentGroupClass, surfaceClass, textLinkClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
-import { formatMoney } from "@/lib/currencies";
 import { roleHex } from "@/components/dash/guild/RolePicker";
 import SubscriptionEditor from "@/components/dash/guild/SubscriptionEditor";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/i18n";
 
 const STATE = {
-  active: { label: "Active", tone: "success" },
-  canceling: { label: "Canceling", tone: "warning" },
-  past_due: { label: "Payment failed", tone: "warning" },
-  unpaid: { label: "Unpaid", tone: "danger" },
-  incomplete: { label: "Incomplete", tone: "neutral" },
-  paused: { label: "Paused", tone: "neutral" },
-  ended: { label: "Ended", tone: "neutral" },
+  active: { label: msg("subscription::Active"), tone: "success" },
+  canceling: { label: msg("Canceling"), tone: "warning" },
+  past_due: { label: msg("Payment failed"), tone: "warning" },
+  unpaid: { label: msg("Unpaid"), tone: "danger" },
+  incomplete: { label: msg("Incomplete"), tone: "neutral" },
+  paused: { label: msg("subscription::Paused"), tone: "neutral" },
+  ended: { label: msg("subscription::Ended"), tone: "neutral" },
 };
 
 const PROBLEMS = new Set(["past_due", "unpaid", "incomplete"]);
 
 const FILTERS = [
-  { key: "all", label: "All", test: () => true },
-  { key: "active", label: "Active", test: (s) => s.state === "active" },
-  { key: "canceling", label: "Canceling", test: (s) => s.state === "canceling" },
-  { key: "problems", label: "Payment problems", test: (s) => PROBLEMS.has(s.state) },
-  { key: "ended", label: "Ended", test: (s) => s.state === "ended" || s.state === "paused" },
+  { key: "all", label: msg("All"), test: () => true },
+  { key: "active", label: msg("subscription::Active"), test: (s) => s.state === "active" },
+  { key: "canceling", label: msg("Canceling"), test: (s) => s.state === "canceling" },
+  { key: "problems", label: msg("Payment problems"), test: (s) => PROBLEMS.has(s.state) },
+  { key: "ended", label: msg("subscription::Ended"), test: (s) => s.state === "ended" || s.state === "paused" },
 ];
 
 const TICK = 30000;
@@ -42,27 +43,30 @@ const readClock = () => Math.floor(Date.now() / TICK) * TICK;
 const readServerClock = () => null;
 const useNow = () => useSyncExternalStore(subscribeClock, readClock, readServerClock);
 
-const per = (interval) => (interval === "year" ? "year" : "month");
+const per = (interval) => (interval === "year" ? msg("year") : msg("month"));
 
 function DateText({ iso, now }) {
+  const t = useT();
   if (!iso) return null;
-  const label = now === null ? iso.slice(0, 10) : new Date(iso).toLocaleDateString("en-US", { dateStyle: "medium" });
+  const label = now === null ? iso.slice(0, 10) : t.date(iso, { dateStyle: "medium" }, "en-US");
   return <time dateTime={iso}>{label}</time>;
 }
 
 function StateBadge({ state }) {
+  const t = useT();
   const item = STATE[state] ?? STATE.active;
-  return <Badge tone={item.tone}>{item.label}</Badge>;
+  return <Badge tone={item.tone}>{t(item.label)}</Badge>;
 }
 
 function NextLine({ sub, now }) {
-  if (sub.state === "active") return <>Renews <DateText iso={sub.currentPeriodEnd} now={now} /></>;
-  if (sub.state === "canceling") return <>Ends <DateText iso={sub.currentPeriodEnd} now={now} /></>;
-  if (sub.state === "past_due") return <>Stripe is retrying the payment</>;
-  if (sub.state === "unpaid") return <>Waiting for the member to pay</>;
-  if (sub.state === "incomplete") return <>First payment not finished</>;
-  if (sub.endedAt) return <>Ended <DateText iso={sub.endedAt} now={now} /></>;
-  return <>Ended</>;
+  const t = useT();
+  if (sub.state === "active") return t("Renews {date}", { date: <DateText iso={sub.currentPeriodEnd} now={now} /> });
+  if (sub.state === "canceling") return t("Ends {date}", { date: <DateText iso={sub.currentPeriodEnd} now={now} /> });
+  if (sub.state === "past_due") return t("Stripe is retrying the payment");
+  if (sub.state === "unpaid") return t("Waiting for the member to pay");
+  if (sub.state === "incomplete") return t("First payment not finished");
+  if (sub.endedAt) return t("Ended {date}", { date: <DateText iso={sub.endedAt} now={now} /> });
+  return t("subscription::Ended");
 }
 
 function Stat({ label, children, highlight = false, className = "" }) {
@@ -100,6 +104,7 @@ function onlyWhenTopmost(close) {
 }
 
 export default function SubscriptionsPanel({ guildId, guildName, data, roles, rolesSynced, defaultCurrency = "PLN" }) {
+  const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
   const { toast } = useToast();
@@ -141,73 +146,67 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
         body: JSON.stringify(body),
       });
       const result = await response.json();
-      if (result.error) toast("Could not update the subscription", result.message, { type: "error" });
+      if (result.error) toast(t("Could not update the subscription"), t.api(result.message), { type: "error" });
       else {
         toast(message, "", { type: "success" });
         router.refresh();
       }
     } catch {
-      toast("Could not update the subscription", "Check your connection and try again.", { type: "error" });
+      toast(t("Could not update the subscription"), t("Check your connection and try again."), { type: "error" });
     }
     setBusyId(null);
   };
 
   const remove = (product) =>
     confirm({
-      title: "Delete this subscription?",
-      description: (
-        <>
-          <b>{product.name}</b> disappears from /buy and from this list. Past payments stay in your sales history.
-        </>
-      ),
-      confirmText: "Delete",
-      cancelText: "Keep it",
+      title: t("Delete this subscription?"),
+      description: t("{name} disappears from /buy and from this list. Past payments stay in your sales history.", { name: <b>{product.name}</b> }),
+      confirmText: t("Delete"),
+      cancelText: t("Keep it"),
       destructive: true,
       onConfirm: async () => {
         const response = await fetch(`/api/role-subscription-products/${product.id}`, { method: "DELETE" });
         const result = await response.json().catch(() => ({}));
-        if (result.error) throw new Error(result.message || "Could not delete the subscription");
-        toast("Subscription deleted", `${product.name} is no longer for sale.`);
+        if (result.error) throw new Error(t.api(result.message, "Could not delete the subscription"));
+        toast(t("Subscription deleted"), t("{name} is no longer for sale.", { name: product.name }));
         router.refresh();
       },
     });
 
   const ACTIONS = {
     cancel_at_period_end: {
-      title: "Cancel at the end of the period?",
-      body: (sub) => (
-        <>
-          The member keeps <b>{sub.product}</b> and its role until <DateText iso={sub.currentPeriodEnd} now={now} />. Nothing is
-          charged after that.
-        </>
-      ),
-      confirmText: "Cancel at period end",
-      done: "Subscription will end at the period end",
+      title: t("Cancel at the end of the period?"),
+      body: (sub) =>
+        t("The member keeps {product} and its role until {date}. Nothing is charged after that.", {
+          product: <b>{sub.product}</b>,
+          date: <DateText iso={sub.currentPeriodEnd} now={now} />,
+        }),
+      confirmText: t("Cancel at period end"),
+      done: t("Subscription will end at the period end"),
     },
     resume: {
-      title: "Keep this subscription?",
-      body: (sub) => <>The cancellation is withdrawn and <b>{sub.product}</b> renews as usual.</>,
-      confirmText: "Keep subscription",
-      done: "Subscription resumed",
+      title: t("Keep this subscription?"),
+      body: (sub) => t("The cancellation is withdrawn and {product} renews as usual.", { product: <b>{sub.product}</b> }),
+      confirmText: t("Keep subscription"),
+      done: t("Subscription resumed"),
     },
     cancel_now: {
-      title: "Cancel now?",
-      body: (sub) => <>The subscription ends today and the role is removed. The last payment for <b>{sub.product}</b> is not refunded.</>,
-      confirmText: "Cancel now",
+      title: t("Cancel now?"),
+      body: (sub) =>
+        t("The subscription ends today and the role is removed. The last payment for {product} is not refunded.", { product: <b>{sub.product}</b> }),
+      confirmText: t("Cancel now"),
       destructive: true,
-      done: "Subscription canceled",
+      done: t("Subscription canceled"),
     },
     refund_and_cancel: {
-      title: "Refund and cancel?",
-      body: (sub) => (
-        <>
-          The last payment of <b>{formatMoney(sub.amount, sub.currency)}</b> goes back to the member, the subscription ends today and
-          the role is removed.
-        </>
-      ),
-      confirmText: "Refund and cancel",
+      title: t("Refund and cancel?"),
+      body: (sub) =>
+        t("The last payment of {amount} goes back to the member, the subscription ends today and the role is removed.", {
+          amount: <b>{t.money(sub.amount, sub.currency)}</b>,
+        }),
+      confirmText: t("Refund and cancel"),
       destructive: true,
-      done: "Refund started and subscription canceled",
+      done: t("Refund started and subscription canceled"),
     },
   };
 
@@ -217,7 +216,7 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
       title: spec.title,
       description: spec.body(sub),
       confirmText: spec.confirmText,
-      cancelText: "Back",
+      cancelText: t("Back"),
       destructive: Boolean(spec.destructive),
       onConfirm: async () => {
         let result;
@@ -229,9 +228,9 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
           });
           result = await response.json().catch(() => ({ error: true }));
         } catch {
-          throw new Error("Could not reach the server. Check your connection.");
+          throw new Error(t("Could not reach the server. Check your connection."));
         }
-        if (result.error) throw new Error(result.message || "Stripe did not accept the change.");
+        if (result.error) throw new Error(t.api(result.message, "Stripe did not accept the change."));
         toast(spec.done, sub.product, { type: "success" });
         router.refresh();
       },
@@ -240,26 +239,26 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
 
   const footer = shown ? (
     <>
-      <Button onClick={() => setOpenId(null)}>Close</Button>
+      <Button onClick={() => setOpenId(null)}>{t("Close")}</Button>
       {shown.canManage && shown.state !== "ended" && (
         <>
           {shown.payments > 0 && (
             <Button variant="dangerGhost" onClick={() => act(shown, "refund_and_cancel")}>
-              Refund and cancel
+              {t("Refund and cancel")}
             </Button>
           )}
           <Button variant="dangerGhost" onClick={() => act(shown, "cancel_now")}>
-            Cancel now
+            {t("Cancel now")}
           </Button>
           {shown.state === "canceling" ? (
             <Button variant="primary" onClick={() => act(shown, "resume")}>
-              Keep subscription
+              {t("Keep subscription")}
             </Button>
           ) : (
             shown.state !== "unpaid" &&
             shown.state !== "incomplete" && (
               <Button variant="primary" onClick={() => act(shown, "cancel_at_period_end")}>
-                Cancel at period end
+                {t("Cancel at period end")}
               </Button>
             )
           )}
@@ -273,20 +272,20 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
   return (
     <div className="flex flex-col gap-6">
       <section
-        aria-label="Subscription numbers"
+        aria-label={t("Subscription numbers")}
         className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 md:grid-cols-3"
       >
         <Stat label="MRR">
           {mrr.length === 0
-            ? formatMoney(0, defaultCurrency)
+            ? t.money(0, defaultCurrency)
             : mrr.map((row, index) => (
                 <span key={row.currency} className={`block ${index > 0 ? "mt-0.5 text-base font-bold text-white/60" : ""}`}>
-                  {formatMoney(row.amount, row.currency)}
+                  {t.money(row.amount, row.currency)}
                 </span>
               ))}
         </Stat>
-        <Stat label="SUBSCRIBERS">{activeCount}</Stat>
-        <Stat label="PAYMENT PROBLEMS" highlight={problems > 0} className="col-span-2 md:col-span-1">
+        <Stat label={t("SUBSCRIBERS")}>{activeCount}</Stat>
+        <Stat label={t("PAYMENT PROBLEMS")} highlight={problems > 0} className="col-span-2 md:col-span-1">
           {problems}
         </Stat>
       </section>
@@ -294,32 +293,32 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
       <section className="flex flex-col gap-4" aria-labelledby="subscription-plans">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="subscription-plans" className={labelClass}>
-            SUBSCRIPTIONS FOR SALE
+            {t("SUBSCRIPTIONS FOR SALE")}
           </h2>
           <Button variant="primary" onClick={newProduct}>
             <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
               <path d="M10 4v12M4 10h12" strokeLinecap="round" />
             </svg>
-            New subscription
+            {t("New subscription")}
           </Button>
         </div>
 
         {!rolesSynced && (
-          <Notice tone="neutral" title="Role list not available yet">
-            Restart or update the quickpay bot so it can share this server&apos;s roles. Until then roles are entered by ID.
+          <Notice tone="neutral" title={t("Role list not available yet")}>
+            {t("Restart or update the quickpay bot so it can share this server's roles. Until then roles are entered by ID.")}
           </Notice>
         )}
 
         {products.length === 0 ? (
           <EmptyState
-            title="No subscriptions yet"
+            title={t("No subscriptions yet")}
             action={
               <Button variant="primary" onClick={newProduct}>
-                Create a subscription
+                {t("Create a subscription")}
               </Button>
             }
           >
-            Members pay every month or year and keep a role while they do. They subscribe with /buy in {guildName}.
+            {t("Members pay every month or year and keep a role while they do. They subscribe with /buy in {server}.", { server: guildName })}
           </EmptyState>
         ) : (
           <ul className="grid grid-cols-1 gap-3">
@@ -334,46 +333,46 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className={`truncate text-base font-bold ${product.active ? "text-white" : "text-white/50"}`}>{product.name}</h3>
-                      {!product.active && <Badge>Paused</Badge>}
+                      {!product.active && <Badge>{t("subscription::Paused")}</Badge>}
                     </div>
                     {product.description && <p className="mt-1 line-clamp-2 text-sm font-medium text-white/45">{product.description}</p>}
                     <div className="mt-3 flex flex-wrap gap-2">
                       <RolePill role={roleById.get(product.grantRoleId)} roleId={product.grantRoleId} />
                       <span className="rounded-lg bg-white/5 px-2 py-1 text-xs font-medium text-white/50">
-                        {product.graceDays === 0 ? "No grace period" : `${product.graceDays} day${product.graceDays === 1 ? "" : "s"} grace`}
+                        {product.graceDays === 0 ? t("No grace period") : t.n(product.graceDays, "{count} day grace", "{count} days grace")}
                       </span>
                     </div>
                   </div>
                   <div className="text-left sm:text-right">
                     <p className="text-lg font-black text-white">
-                      {formatMoney(product.monthlyPrice, product.currency)}
-                      <span className="text-sm font-bold text-white/40"> / month</span>
+                      {t.money(product.monthlyPrice, product.currency)}
+                      <span className="text-sm font-bold text-white/40"> / {t("month")}</span>
                     </p>
                     {product.yearlyPrice != null && (
                       <p className="text-sm font-bold text-white/60">
-                        {formatMoney(product.yearlyPrice, product.currency)}
-                        <span className="text-white/40"> / year</span>
+                        {t.money(product.yearlyPrice, product.currency)}
+                        <span className="text-white/40"> / {t("year")}</span>
                       </p>
                     )}
                     <p className="text-xs font-medium text-white/35">
-                      {product.subscribers} subscriber{product.subscribers === 1 ? "" : "s"}
+                      {t.n(product.subscribers, "{count} subscriber", "{count} subscribers")}
                     </p>
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/5 pt-4">
                   <Button size="sm" onClick={() => setEditing(product)}>
-                    Edit
+                    {t("Edit")}
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
                     busy={busyId === product.id}
-                    onClick={() => patch(product, { active: !product.active }, product.active ? "Subscription paused" : "Subscription back on sale")}
+                    onClick={() => patch(product, { active: !product.active }, product.active ? t("Subscription paused") : t("Subscription back on sale"))}
                   >
-                    {product.active ? "Pause" : "Resume sales"}
+                    {product.active ? t("Pause") : t("Resume sales")}
                   </Button>
                   <Button size="sm" variant="dangerGhost" className="sm:ml-auto" onClick={() => remove(product)}>
-                    Delete
+                    {t("Delete")}
                   </Button>
                 </div>
               </li>
@@ -384,15 +383,15 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
 
       <section className="flex flex-col gap-4" aria-labelledby="subscription-members">
         <h2 id="subscription-members" className={labelClass}>
-          SUBSCRIBERS
+          {t("SUBSCRIBERS")}
         </h2>
         {subscribers.length === 0 ? (
-          <EmptyState title="No subscribers yet">Subscribers show up here as soon as their first payment clears.</EmptyState>
+          <EmptyState title={t("No subscribers yet")}>{t("Subscribers show up here as soon as their first payment clears.")}</EmptyState>
         ) : (
           <>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="qp-scroll max-w-full overflow-x-auto">
-                <div className={`${segmentGroupClass} w-max`} role="group" aria-label="Filter subscribers">
+                <div className={`${segmentGroupClass} w-max`} role="group" aria-label={t("Filter subscribers")}>
                   {FILTERS.map((item) => (
                     <button
                       key={item.key}
@@ -401,7 +400,7 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
                       onClick={() => setFilter(item.key)}
                       className={`${segmentClass(filter === item.key)} whitespace-nowrap`}
                     >
-                      {item.label}
+                      {t(item.label)}
                       <span
                         className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] ${
                           item.key === "problems" && counts.problems > 0 ? "bg-amber-300/10 text-amber-300" : "bg-white/5 text-white/50"
@@ -429,8 +428,8 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Subscription, email, Discord ID"
-                  aria-label="Search subscribers"
+                  placeholder={t("Subscription, email, Discord ID")}
+                  aria-label={t("Search subscribers")}
                   className={`${inputClass} pl-9`}
                 />
               </div>
@@ -438,7 +437,7 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
 
             {visible.length === 0 ? (
               <EmptyState
-                title="No subscribers match"
+                title={t("No subscribers match")}
                 action={
                   <Button
                     size="sm"
@@ -447,11 +446,11 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
                       setQuery("");
                     }}
                   >
-                    Clear filters
+                    {t("Clear filters")}
                   </Button>
                 }
               >
-                Try another filter or search.
+                {t("Try another filter or search.")}
               </EmptyState>
             ) : (
               <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d0f]">
@@ -459,10 +458,10 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
                   className="hidden gap-4 border-b border-white/10 px-5 py-3 font-mono text-[10px] tracking-[0.25em] text-white/45 md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.3fr)_9rem]"
                   aria-hidden="true"
                 >
-                  <span>SUBSCRIPTION</span>
-                  <span>PRICE</span>
-                  <span>MEMBER</span>
-                  <span>STATUS</span>
+                  <span>{t("SUBSCRIPTION")}</span>
+                  <span>{t("PRICE")}</span>
+                  <span>{t("MEMBER")}</span>
+                  <span>{t("STATUS")}</span>
                 </div>
                 <ul className="divide-y divide-white/5">
                   {visible.map((sub) => (
@@ -491,19 +490,19 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
                         </div>
                       </div>
                       <p className="text-sm font-black text-white md:font-bold">
-                        {formatMoney(sub.amount, sub.currency)}
-                        <span className="font-medium text-white/40"> / {per(sub.interval)}</span>
+                        {t.money(sub.amount, sub.currency)}
+                        <span className="font-medium text-white/40"> / {t(per(sub.interval))}</span>
                       </p>
                       <div className="flex min-w-0 flex-col gap-0.5">
                         {sub.email && (
                           <span className="flex min-w-0 items-center gap-1">
                             <span className="truncate text-xs font-medium text-white/70">{sub.email}</span>
-                            <CopyButton value={sub.email} label="Copy email" className="relative z-10" />
+                            <CopyButton value={sub.email} label={t("Copy email")} className="relative z-10" />
                           </span>
                         )}
                         <span className="flex min-w-0 items-center gap-1">
                           <span className="truncate font-mono text-[11px] text-white/45">{sub.discordUserId}</span>
-                          <CopyButton value={sub.discordUserId} label="Copy Discord user ID" className="relative z-10" />
+                          <CopyButton value={sub.discordUserId} label={t("Copy Discord user ID")} className="relative z-10" />
                         </span>
                       </div>
                       <div className="hidden md:block">
@@ -517,11 +516,13 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
           </>
         )}
         <p className="text-xs font-medium text-white/40">
-          Every payment also shows under Orders and on the{" "}
-          <Link href="/dash/sales" className={textLinkClass}>
-            Sales page
-          </Link>
-          . Buyer emails and the cancel and refund actions are only available to the account that receives the payments.
+          {t("Every payment also shows under Orders and on the {link}. Buyer emails and the cancel and refund actions are only available to the account that receives the payments.", {
+            link: (
+              <Link href="/dash/sales" className={textLinkClass}>
+                {t("Sales page")}
+              </Link>
+            ),
+          })}
         </p>
       </section>
 
@@ -529,8 +530,8 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
         open={Boolean(live)}
         onClose={onlyWhenTopmost(() => setOpenId(null))}
         size="md"
-        title="Subscriber"
-        description={shown ? <>Since <DateText iso={shown.createdAt} now={now} /></> : null}
+        title={t("Subscriber")}
+        description={shown ? t("Since {date}", { date: <DateText iso={shown.createdAt} now={now} /> }) : null}
         footer={footer}
       >
         {shown && (
@@ -539,47 +540,47 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
               <div className="min-w-0">
                 <p className="truncate text-base font-bold text-white">{shown.product}</p>
                 <p className="mt-0.5 text-2xl font-black text-white">
-                  {formatMoney(shown.amount, shown.currency)}
-                  <span className="text-base font-bold text-white/40"> / {per(shown.interval)}</span>
+                  {t.money(shown.amount, shown.currency)}
+                  <span className="text-base font-bold text-white/40"> / {t(per(shown.interval))}</span>
                 </p>
               </div>
               <StateBadge state={shown.state} />
             </div>
             {shown.state === "past_due" && (
-              <Notice tone="warning" title="The last renewal failed">
-                Stripe retries the payment on its own. The member keeps the role until the grace period ends.
+              <Notice tone="warning" title={t("The last renewal failed")}>
+                {t("Stripe retries the payment on its own. The member keeps the role until the grace period ends.")}
               </Notice>
             )}
             <dl className="divide-y divide-white/5">
-              <DetailRow label="NEXT">
+              <DetailRow label={t("NEXT")}>
                 <NextLine sub={shown} now={now} />
               </DetailRow>
-              <DetailRow label="PAID">
-                {formatMoney(shown.paidTotal, shown.currency)} in {shown.payments} payment{shown.payments === 1 ? "" : "s"}
+              <DetailRow label={t("PAID")}>
+                {t.n(shown.payments, "{amount} in {count} payment", "{amount} in {count} payments", { amount: t.money(shown.paidTotal, shown.currency) })}
               </DetailRow>
               {shown.email && (
-                <DetailRow label="EMAIL">
+                <DetailRow label={t("EMAIL")}>
                   <span className="flex min-w-0 items-center gap-1">
                     <span className="truncate">{shown.email}</span>
-                    <CopyButton value={shown.email} label="Copy email" />
+                    <CopyButton value={shown.email} label={t("Copy email")} />
                   </span>
                 </DetailRow>
               )}
-              <DetailRow label="DISCORD ID">
+              <DetailRow label={t("DISCORD ID")}>
                 <span className="flex min-w-0 items-center gap-1">
                   <span className="truncate font-mono text-xs">{shown.discordUserId}</span>
-                  <CopyButton value={shown.discordUserId} label="Copy Discord user ID" />
+                  <CopyButton value={shown.discordUserId} label={t("Copy Discord user ID")} />
                 </span>
               </DetailRow>
               <DetailRow label="ID">
                 <span className="flex min-w-0 items-center gap-1">
                   <span className="truncate font-mono text-xs text-white/60">{shown.id}</span>
-                  <CopyButton value={shown.id} label="Copy subscription ID" />
+                  <CopyButton value={shown.id} label={t("Copy subscription ID")} />
                 </span>
               </DetailRow>
             </dl>
             {!shown.canManage && shown.state !== "ended" && (
-              <p className="text-xs font-medium text-white/40">Only the account that receives these payments can cancel or refund it.</p>
+              <p className="text-xs font-medium text-white/40">{t("Only the account that receives these payments can cancel or refund it.")}</p>
             )}
           </div>
         )}
