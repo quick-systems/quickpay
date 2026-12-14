@@ -35,6 +35,12 @@ const pl = {
   "Something went wrong. Try again.": "Coś poszło nie tak. Spróbuj ponownie.",
   "just now": "przed chwilą",
 
+  "Sign in to quickpay": "Zaloguj się do quickpay",
+  "Your shops, orders and payouts sit behind your Discord account.": "Twoje sklepy, zamówienia i wypłaty są powiązane z Twoim kontem Discord.",
+  "Sign in failed: {error}": "Logowanie nie powiodło się: {error}",
+  "Continue with Discord": "Kontynuuj przez Discord",
+  "Back to homepage": "Wróć na stronę główną",
+
   "Loading": "Wczytywanie",
   "Loading your overview": "Wczytywanie przeglądu",
   "Loading your account": "Wczytywanie konta",
