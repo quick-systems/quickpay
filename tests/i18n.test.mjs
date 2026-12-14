@@ -157,6 +157,12 @@ test("plurals use the Polish forms and placeholders fill in", () => {
   assert.equal(en.n(1, "{count} sale", "{count} sales"), "1 sale");
   assert.equal(en.n(3, "{count} sale", "{count} sales"), "3 sales");
   assert.equal(t("Hello {name}", { name: "Ola" }), "Cześć Ola");
+  const gendered = i18n.createT("pl", { Active: "Aktywny", "subscription::Active": "Aktywna" });
+  assert.equal(gendered("Active"), "Aktywny");
+  assert.equal(gendered("subscription::Active"), "Aktywna");
+  assert.equal(gendered("goal::Active"), "Active");
+  assert.equal(en("subscription::Active"), "Active");
+  assert.equal(en.n(2, "codes::{count} item", "codes::{count} items"), "2 items");
   assert.equal(t("Missing {name}", { name: "x" }), "Missing x");
   const rich = t("Hello {name}", { name: { type: "b", props: {} } });
   assert.equal(typeof rich, "object");

@@ -38,6 +38,9 @@ export function intlLocale(lang, english = "en-GB") {
 }
 
 const PLACEHOLDER = /\{(\w+)\}/g;
+const CONTEXT = /^[a-z][\w-]*::/;
+
+const shown = (text) => String(text).replace(CONTEXT, "");
 
 function fill(text, vars) {
   if (!vars) return text;
@@ -107,21 +110,22 @@ export function createT(lang = "en", messages = null, api = null) {
   let patterns = null;
 
   function t(text, vars) {
-    if (!pl) return fill(text, vars);
+    if (!pl) return fill(shown(text), vars);
     const entry = pl[text];
     if (typeof entry !== "string") warnMissing(text);
-    return fill(typeof entry === "string" ? entry : text, vars);
+    return fill(typeof entry === "string" ? entry : shown(text), vars);
   }
 
   t.lang = pl ? "pl" : "en";
 
+
   t.n = (count, one, other, vars) => {
     const all = { count, ...vars };
-    if (!pl) return fill(Number(count) === 1 ? one : other, all);
+    if (!pl) return fill(shown(Number(count) === 1 ? one : other), all);
     const entry = pl[one];
     if (!entry || typeof entry !== "object") {
       warnMissing(one);
-      return fill(Number(count) === 1 ? one : other, all);
+      return fill(shown(Number(count) === 1 ? one : other), all);
     }
     const form = entry[pluralForm("pl", count)] ?? entry.other ?? entry.many;
     return fill(form, all);
