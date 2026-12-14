@@ -96,12 +96,12 @@ export default function GoalSetup({ products, origin, onClose }) {
               >
                 <input type="checkbox" checked={selected.includes(product.id)} onChange={() => toggle(product.id)} className="h-4 w-4 shrink-0 accent-qp-accent" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-white">{product.name}</span>
+                  <span className="block truncate text-sm font-semibold text-white">{product.name}</span>
                   <span className="block truncate text-xs font-medium text-white/40">
                     {product.kind === "buttonIds" ? t("Website") : "Discord"} · {product.place}
                   </span>
                 </span>
-                <span className={`shrink-0 text-xs font-bold tabular-nums ${product.tip ? "text-qp-accent-text" : "text-white/55"}`}>
+                <span className={`shrink-0 text-xs font-semibold tabular-nums ${product.tip ? "text-qp-accent-text" : "text-white/55"}`}>
                   {product.tip ? t("Pay what you want") : t.money(product.price, product.currency)}
                 </span>
               </label>

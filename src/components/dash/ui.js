@@ -93,7 +93,7 @@ export function TrendPill({ trend, invert = false, period, t = englishT }) {
         </svg>
         {label}
       </span>
-      <span>{period ?? t("vs previous 30 days")}</span>
+      <span className="sr-only sm:not-sr-only">{period ?? t("vs previous 30 days")}</span>
     </span>
   );
 }
@@ -132,7 +132,7 @@ export function MoneyLines({ lines, negative = false, animate = false, empty = "
   return lines.map((line, index) => (
     <span
       key={line.currency}
-      className={`block break-words ${index > 0 ? "mt-0.5 text-base font-bold text-white/60" : ""} ${negative ? "text-white/50" : ""}`}
+      className={`block break-words ${index > 0 ? "mt-0.5 text-base font-semibold text-white/60" : ""} ${negative ? "text-white/50" : ""}`}
     >
       {negative ? "-" : ""}
       {animate && index === 0 ? <CountUp value={line.amount} currency={line.currency} /> : t.money(line.amount, line.currency)}
@@ -232,7 +232,7 @@ export function ErrorState({ title, children, action, t = englishT }) {
           <path d="M10 6v5m0 3h.01M8.3 3.3 2.2 14a2 2 0 0 0 1.7 3h12.2a2 2 0 0 0 1.7-3L11.7 3.3a2 2 0 0 0-3.4 0Z" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
-      <p className="text-sm font-bold text-white">{title ?? t("Something went wrong")}</p>
+      <p className="text-sm font-semibold text-white">{title ?? t("Something went wrong")}</p>
       {children && <div className="max-w-sm text-sm font-medium text-white/55">{children}</div>}
       {action && <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>

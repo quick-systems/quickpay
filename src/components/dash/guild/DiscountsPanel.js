@@ -103,7 +103,7 @@ function EditModal({ code, onClose, onSaved }) {
                 inputMode="numeric"
                 className={`${inputClass} pr-8`}
               />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-white/30">%</span>
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/30">%</span>
             </div>
           )}
         </Field>
@@ -275,7 +275,7 @@ export default function DiscountsPanel({ initialCodes }) {
                 <div className={`flex min-w-0 flex-1 flex-col gap-1.5 ${muted ? "opacity-60" : ""}`}>
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="flex min-w-0 items-center gap-0.5">
-                      <span className="truncate font-mono text-sm font-bold text-white">{code.code}</span>
+                      <span className="truncate font-mono text-sm font-semibold text-white">{code.code}</span>
                       <CopyButton value={code.code} label={t("Copy {code}", { code: code.code })} />
                     </span>
                     <Badge tone="accent">-{code.percentOff}%</Badge>

@@ -216,8 +216,10 @@ export default function DashHeader({ user }) {
         <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-5">
             <Link href="/dash" className="flex shrink-0 items-center gap-2.5 rounded-qp-small outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60">
-              <Image src="/logo.webp" width={26} height={26} alt="quickpay" />
-              <span className="hidden text-[15px] font-semibold tracking-tight text-white sm:inline">quickpay</span>
+              <Image src="/logo.webp" width={30} height={30} alt="" loading="eager" />
+              <span className="text-base font-semibold tracking-tight text-white">
+                quick<span className="text-qp-accent-text">pay</span>
+              </span>
             </Link>
             <nav aria-label={t("Dashboard")} className="hidden items-center md:flex">
               <div className="flex items-center gap-0.5">
@@ -235,7 +237,7 @@ export default function DashHeader({ user }) {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <CreateMenu />
-            <AccountMenu name={user.name} email={user.email} image={user.image} />
+            <AccountMenu name={user.name} email={user.email} image={user.image} nameShownFrom="lg:inline" />
           </div>
         </div>
       </header>

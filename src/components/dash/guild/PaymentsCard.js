@@ -62,7 +62,7 @@ function StayingSubscriptions({ staying, owner, isOwner, guildId }) {
   const t = useT();
   if (!staying?.length) return null;
   const link = (
-    <Link href={`/dash/guilds/${encodeURIComponent(guildId)}?tab=subscriptions`} className="font-bold text-white underline decoration-white/25 underline-offset-2">
+    <Link href={`/dash/guilds/${encodeURIComponent(guildId)}?tab=subscriptions`} className="font-semibold text-white underline decoration-white/25 underline-offset-2">
       {t("Subscriptions")}
     </Link>
   );
@@ -78,7 +78,7 @@ function StayingSubscriptions({ staying, owner, isOwner, guildId }) {
       <ul className="divide-y divide-white/5 rounded-qp-control border border-qp-line bg-white/5">
         {staying.slice(0, 10).map((sub) => (
           <li key={sub.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <span className="min-w-0 truncate text-sm font-bold text-white">
+            <span className="min-w-0 truncate text-sm font-semibold text-white">
               {sub.product}{" "}
               <span className="font-medium text-white/45">
                 {sub.interval === "year"
@@ -214,7 +214,7 @@ function PayoutHistory({ events }) {
   const t = useT();
   return (
     <div className="mt-6">
-      <h3 className="text-sm font-bold text-white">{t("Recent changes")}</h3>
+      <h3 className="text-sm font-semibold text-white">{t("Recent changes")}</h3>
       <p className="mt-1 text-xs font-medium text-white/40">
         {t("Every claim, handover and response for this server's payouts. Only you and the Discord server owner can see this.")}
       </p>
@@ -354,7 +354,7 @@ export default function PaymentsCard({ guildId, payments }) {
         <div className="flex min-w-0 items-center gap-3">
           <Avatar person={payments.owner} />
           <div className="min-w-0">
-            <p className="truncate font-bold text-white">
+            <p className="truncate font-semibold text-white">
               {payments.owner ? payments.owner.name || t("Unnamed account") : t("Nobody")}
               {payments.isOwner && <span className="ml-2 text-xs font-medium text-white/40">{t("(you)")}</span>}
             </p>
@@ -370,7 +370,7 @@ export default function PaymentsCard({ guildId, payments }) {
             <Avatar person={payments.pendingTo} />
             <p className="min-w-0 text-sm font-medium text-white/70">
               {payments.isOwner
-                ? t("Waiting for {name} to accept.", { name: <span className="font-bold text-white">{payments.pendingTo.name || t("them")}</span> })
+                ? t("Waiting for {name} to accept.", { name: <span className="font-semibold text-white">{payments.pendingTo.name || t("them")}</span> })
                 : t("This handover is waiting for you.")}
               {payments.pendingExpiresAt && (
                 <span className="block text-xs text-white/40">

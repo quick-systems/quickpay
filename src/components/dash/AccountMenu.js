@@ -14,7 +14,7 @@ const DEFAULT_LINKS = [
   { href: "/", label: msg("Homepage") },
 ];
 
-export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS }) {
+export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS, nameShownFrom = "sm:inline" }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const container = useRef(null);
@@ -72,7 +72,7 @@ export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS 
             {initials}
           </span>
         )}
-        <span className="hidden max-w-32 truncate text-sm font-bold text-white sm:inline">{name}</span>
+        <span className="hidden max-w-32 truncate text-sm font-semibold text-white sm:inline">{name}</span>
       </button>
 
       <div
@@ -82,7 +82,7 @@ export default function AccountMenu({ name, email, image, links = DEFAULT_LINKS 
         }`}
       >
         <div className="border-b border-white/5 px-3 py-3">
-          <p className="truncate text-sm font-bold text-white">{name}</p>
+          <p className="truncate text-sm font-semibold text-white">{name}</p>
           {email && <p className="mt-0.5 truncate text-xs font-medium text-white/40">{email}</p>}
         </div>
 

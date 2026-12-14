@@ -8,7 +8,7 @@ export const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
 
 const BUTTON_BASE =
-  "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap font-bold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap font-[var(--qp-button-weight)] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 const BUTTON_VARIANTS = {
   primary: "bg-qp-accent-strong text-white hover:bg-qp-accent-hover",
@@ -19,8 +19,8 @@ const BUTTON_VARIANTS = {
 };
 
 const BUTTON_SIZES = {
-  sm: "rounded-qp-small px-3 py-1.5 text-xs",
-  md: "rounded-qp-control px-4 py-2.5 text-sm",
+  sm: "min-h-[var(--qp-hit-sm)] rounded-qp-small px-3 py-1.5 text-xs",
+  md: "min-h-[var(--qp-hit-md)] rounded-qp-control px-4 py-2 text-sm",
   lg: "rounded-qp-control px-6 py-3 text-sm",
 };
 

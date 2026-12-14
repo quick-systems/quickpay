@@ -102,7 +102,7 @@ export function EditorToolbar({ editor, status, busy, onSave, onPublish, onReset
           className={`h-2 w-2 shrink-0 rounded-full ${editor.dirty ? "bg-amber-400" : status === "Published" ? "bg-emerald-400" : "bg-white/30"}`}
           aria-hidden="true"
         />
-        <p className="truncate text-sm font-bold text-white" role="status" aria-live="polite">
+        <p className="truncate text-sm font-semibold text-white" role="status" aria-live="polite">
           {label}
         </p>
         {publishedAt ? <span className="hidden text-xs font-medium text-white/40 sm:inline">{t("Live since {date}", { date: t.date(publishedAt, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) })}</span> : null}
@@ -144,7 +144,7 @@ export function EditorSection({ title, description, children, defaultOpen = true
           className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left outline-none transition-colors duration-150 hover:bg-white/[0.03] focus-visible:bg-white/[0.05]"
         >
           <span>
-            <span className="block text-sm font-bold text-white">{title}</span>
+            <span className="block text-sm font-semibold text-white">{title}</span>
             {description ? <span className="mt-0.5 block text-xs font-medium text-white/40">{description}</span> : null}
           </span>
           <span className={`text-xs text-white/40 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} aria-hidden="true">
@@ -181,7 +181,7 @@ export function Choice({ label, value, options, onChange, defaultValue, hint }) 
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span id={id} className="text-xs font-bold text-white/60">
+        <span id={id} className="text-xs font-semibold text-white/60">
           {label}
         </span>
         <ResetField label={label} visible={defaultValue !== undefined && value !== defaultValue} onReset={() => onChange(defaultValue)} />
@@ -217,7 +217,7 @@ export function TextSetting({ label, value, onChange, maxLength, placeholder, de
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-bold text-white/60">
+        <label htmlFor={id} className="text-xs font-semibold text-white/60">
           {label}
         </label>
         <span className="flex items-center gap-1">
@@ -255,7 +255,7 @@ export function SliderSetting({ label, value, min, max, step = 1, unit = "px", o
   return (
     <div>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-bold text-white/60">
+        <label htmlFor={id} className="text-xs font-semibold text-white/60">
           {label}
         </label>
         <span className="flex items-center gap-1">
@@ -292,7 +292,7 @@ export function PresetGallery({ presets, activeId, onApply, swatches }) {
                 <span key={`${color}-${index}`} className="flex-1" style={{ background: color }} />
               ))}
             </span>
-            <span className="text-sm font-bold text-white">{preset.name}</span>
+            <span className="text-sm font-semibold text-white">{preset.name}</span>
             <span className="text-[11px] font-medium leading-snug text-white/40">{t(preset.description)}</span>
           </button>
         );

@@ -17,7 +17,7 @@ export default function MigrationNotice() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
           <p className="qp-label text-qp-accent">{t("WELCOME BACK")}</p>
-          <h2 id="migration-title" className="mt-3 text-lg font-bold text-white">
+          <h2 id="migration-title" className="mt-3 text-lg font-semibold text-white">
             {t("Your products and checkout buttons need adding again")}
           </h2>
           <p className="mt-3 text-sm font-medium leading-relaxed text-white/55">

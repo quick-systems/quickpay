@@ -349,7 +349,7 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
           <div className="flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-sm font-bold text-white">{t("Yearly price")}</p>
+                <p className="text-sm font-semibold text-white">{t("Yearly price")}</p>
                 <p className="mt-0.5 text-xs font-medium text-white/40">{t("Let members pay once a year instead, usually for less.")}</p>
               </div>
               <Switch on={form.yearly} onChange={(yearly) => update({ yearly })} label={t("Yearly price")} />
@@ -386,7 +386,7 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
           </h3>
           <div className="flex flex-col gap-1.5">
             {rolesSynced && (
-              <label htmlFor={ids.role} className="text-sm font-bold text-white">
+              <label htmlFor={ids.role} className="text-sm font-semibold text-white">
                 {t("Role subscribers get")}
               </label>
             )}
@@ -449,7 +449,7 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
                     type="button"
                     aria-pressed={selected}
                     onClick={() => update({ graceDays: String(chip) })}
-                    className={`cursor-pointer rounded-qp-small border px-2.5 py-1 text-xs font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${
+                    className={`cursor-pointer rounded-qp-small border px-2.5 py-1 text-xs font-semibold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${
                       selected
                         ? "border-qp-accent/40 bg-qp-accent/10 text-qp-accent"
                         : "border-qp-line text-white/50 hover:border-white/20 hover:text-white"
@@ -469,7 +469,7 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
           </h3>
           <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-white">{t("On sale")}</p>
+              <p className="text-sm font-semibold text-white">{t("On sale")}</p>
               <p className="mt-0.5 text-xs font-medium text-white/40">
                 {form.active ? t("Listed in /buy.") : t("Paused. New members cannot subscribe; current subscribers keep renewing.")}
               </p>

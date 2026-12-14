@@ -106,7 +106,7 @@ export default async function AccountPage() {
         />
 
         <div className="mt-6 border-t border-white/5 pt-6">
-          <p className="mb-3 text-sm font-bold text-white">{t("Stripe and session")}</p>
+          <p className="mb-3 text-sm font-semibold text-white">{t("Stripe and session")}</p>
           <AccountActions hasStripe={Boolean(user.stripeAccountId)} />
         </div>
       </Panel>

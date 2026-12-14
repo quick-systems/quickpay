@@ -167,7 +167,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
           {sortedRevenue.length === 0
             ? t.money(0, region.currency)
             : sortedRevenue.map((r, index) => (
-                <span key={r.currency} className={`block ${index > 0 ? "mt-0.5 text-base font-bold text-white/60" : ""}`}>
+                <span key={r.currency} className={`block ${index > 0 ? "mt-0.5 text-base font-semibold text-white/60" : ""}`}>
                   {index === 0 ? <CountUp value={r.amount} currency={r.currency} /> : t.money(r.amount, r.currency)}
                 </span>
               ))}

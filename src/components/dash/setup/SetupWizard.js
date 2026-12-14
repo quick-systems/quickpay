@@ -154,7 +154,7 @@ export default function SetupWizard({ title, intro, docs, steps, submitLabel, on
           >
             <div className="flex min-w-0 flex-col gap-5">
               <div>
-                <h3 ref={heading} tabIndex={-1} data-autofocus className="text-lg font-bold text-white outline-none">
+                <h3 ref={heading} tabIndex={-1} data-autofocus className="text-lg font-semibold text-white outline-none">
                   {step.title}
                 </h3>
                 {step.hint && <p className="mt-1 text-sm font-medium text-white/50">{step.hint}</p>}

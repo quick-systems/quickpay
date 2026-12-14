@@ -173,7 +173,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
         )}
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold text-white">{t("Discount")}</span>
+          <span className="text-sm font-semibold text-white">{t("Discount")}</span>
           <div className={`${segmentGroupClass} self-start`} role="radiogroup" aria-label={t("Discount type")}>
             {[
               ["percent", t("Percent")],
@@ -199,7 +199,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
                     placeholder="20"
                     className={`${inputClass} pr-8 tabular-nums`}
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-white/30">%</span>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/30">%</span>
                 </div>
               )}
             </Field>
@@ -267,7 +267,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold text-white">{t("Works on")}</span>
+          <span className="text-sm font-semibold text-white">{t("Works on")}</span>
           <div className={`${segmentGroupClass} self-start`} role="radiogroup" aria-label={t("Products")}>
             {[
               ["all", t("Every product")],
@@ -474,7 +474,7 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
                   <div className={`flex min-w-0 flex-1 flex-col gap-1.5 ${muted ? "opacity-60" : ""}`}>
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <span className="flex min-w-0 items-center gap-0.5">
-                        <span className="truncate font-mono text-sm font-bold text-white">{code.code}</span>
+                        <span className="truncate font-mono text-sm font-semibold text-white">{code.code}</span>
                         <CopyButton value={code.code} label={t("Copy {code}", { code: code.code })} />
                       </span>
                       <Badge tone="accent">{discountText(code, t)}</Badge>

@@ -57,7 +57,7 @@ export function TabList({ tabs, value, onSelect, label, idPrefix = "tab" }) {
             aria-controls={`${idPrefix}-panel-${item.key}`}
             tabIndex={active ? 0 : -1}
             onClick={() => onSelect(item.key)}
-            className={`relative -mb-px flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-t-qp-small border-b-2 px-4 py-3 text-sm font-bold outline-none transition-colors duration-200 focus-visible:bg-white/5 focus-visible:text-white ${
+            className={`relative -mb-px flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-t-qp-small border-b-2 px-4 py-3 text-sm font-semibold outline-none transition-colors duration-200 focus-visible:bg-white/5 focus-visible:text-white ${
               active ? "border-qp-accent text-white" : "border-transparent text-white/45 hover:text-white/80"
             }`}
           >

@@ -175,7 +175,7 @@ export default function PayoutsPanel() {
           {justConnected && <SuccessMark className="h-12 w-12" />}
           <div className="min-w-0">
             <p className={labelClass}>{t("STRIPE ACCOUNT")}</p>
-            <h2 id="stripe-title" className="mt-3 text-lg font-bold text-white">
+            <h2 id="stripe-title" className="mt-3 text-lg font-semibold text-white">
               {justConnected ? t("Stripe is connected") : meta ? t(meta.title) : t("Checking your account")}
             </h2>
           </div>
@@ -214,11 +214,11 @@ export default function PayoutsPanel() {
             <ol className="mt-6 grid gap-2 sm:grid-cols-3">
               {CONNECT_STEPS.map((step, index) => (
                 <li key={step.title} style={{ "--i": index }} className="qp-rise flex gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
-                  <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 font-mono text-[10px] font-bold text-white/60">
+                  <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 font-mono text-[10px] font-semibold text-white/60">
                     {index + 1}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-bold text-white">{t(step.title)}</span>
+                    <span className="block text-sm font-semibold text-white">{t(step.title)}</span>
                     <span className="mt-1 block text-xs font-medium text-white/45">{t(step.text)}</span>
                   </span>
                 </li>

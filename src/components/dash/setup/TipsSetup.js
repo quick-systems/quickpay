@@ -504,7 +504,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
         <>
           <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-white">{t("Fundraising goal")}</p>
+              <p className="text-sm font-semibold text-white">{t("Fundraising goal")}</p>
               <p className="mt-0.5 text-xs font-medium text-white/45">{goalOn ? t("Paid tips count from today. Refunds are taken off again.") : t("No goal for now.")}</p>
             </div>
             <Switch on={goalOn} onChange={setGoalOn} label={t("Fundraising goal")} />

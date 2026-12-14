@@ -145,7 +145,7 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
       </form>
 
       <div className="mt-6 flex flex-col gap-1.5">
-        <p id="secret-label" className="text-sm font-bold text-white">
+        <p id="secret-label" className="text-sm font-semibold text-white">
           {t("Signing secret")}
         </p>
         <div className="flex flex-wrap items-center gap-2">

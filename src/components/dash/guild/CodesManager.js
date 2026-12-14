@@ -368,12 +368,12 @@ function CodesBody({ product, onChanged }) {
 
       <section aria-labelledby="unsold-heading" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 id="unsold-heading" className="flex items-center gap-2 text-sm font-bold text-white">
+          <h3 id="unsold-heading" className="flex items-center gap-2 text-sm font-semibold text-white">
             {t("Unsold codes")}
             {stock && <span className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/50">{totalUnsold}</span>}
             {pending && data && <Spinner className="h-3 w-3 text-white/40" />}
           </h3>
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-white/60">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-white/60">
             <Switch size="sm" on={showAll} onChange={setShowAll} label={t("Show codes")} />
             {t("Show codes")}
           </label>
@@ -486,7 +486,7 @@ function CodesBody({ product, onChanged }) {
             onClick={() => setSoldOpen((value) => !value)}
             aria-expanded={soldOpen}
             aria-controls="sold-codes"
-            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-qp-control px-4 py-3 text-left text-sm font-bold text-white/80 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
+            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-qp-control px-4 py-3 text-left text-sm font-semibold text-white/80 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
           >
             <span className="flex items-center gap-2">
               {t("Sold codes")}

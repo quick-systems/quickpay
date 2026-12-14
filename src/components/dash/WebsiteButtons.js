@@ -467,7 +467,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                 <li key={button.id} className={`min-w-0 rounded-qp-control border bg-white/[0.03] p-4 transition-colors duration-200 ${open ? "border-qp-accent/30" : "border-qp-line"}`}>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                     <div className="min-w-0 flex-1 basis-48">
-                      <p className="truncate font-bold text-white" title={button.name}>
+                      <p className="truncate font-semibold text-white" title={button.name}>
                         {button.name}
                       </p>
                       <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-white/40">
@@ -493,10 +493,10 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                     {button.tip ? (
                       <span className="flex flex-col items-end gap-1 text-right">
                         <Badge tone="accent">{t("Pay what you want")}</Badge>
-                        <span className="text-xs font-bold tabular-nums text-white/70">{tipRange(t, button.tip, button.currency)}</span>
+                        <span className="text-xs font-semibold tabular-nums text-white/70">{tipRange(t, button.tip, button.currency)}</span>
                       </span>
                     ) : (
-                      <span className="font-bold tabular-nums text-white">{t.money(button.price, button.currency)}</span>
+                      <span className="font-semibold tabular-nums text-white">{t.money(button.price, button.currency)}</span>
                     )}
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       {!linkOnly && (

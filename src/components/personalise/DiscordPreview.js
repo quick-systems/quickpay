@@ -62,8 +62,8 @@ function Markdown({ text }) {
       return;
     }
     const key = `line-${index}`;
-    if (line.startsWith("## ")) out.push(<p key={key} className="text-[20px] font-bold leading-tight text-white">{inline(line.slice(3), key, t)}</p>);
-    else if (line.startsWith("### ")) out.push(<p key={key} className="text-[16px] font-bold leading-snug text-white">{inline(line.slice(4), key, t)}</p>);
+    if (line.startsWith("## ")) out.push(<p key={key} className="text-[20px] font-semibold leading-tight text-white">{inline(line.slice(3), key, t)}</p>);
+    else if (line.startsWith("### ")) out.push(<p key={key} className="text-[16px] font-semibold leading-snug text-white">{inline(line.slice(4), key, t)}</p>);
     else if (line.startsWith("-# ")) out.push(<p key={key} className="text-[12px] leading-snug text-[#949ba4]">{inline(line.slice(3), key, t)}</p>);
     else if (line.trim() === "") out.push(<div key={key} className="h-2" />);
     else out.push(<p key={key} className="leading-[1.375rem]">{inline(line, key, t)}</p>);

@@ -338,7 +338,7 @@ const pl = {
   "Status": "Status",
   "When": "Kiedy",
   "Amount": "Kwota",
-  "vs before": "wobec poprzednich",
+  "{count} in the 30 days before": { one: "{count} w poprzednich 30 dniach", few: "{count} w poprzednich 30 dniach", many: "{count} w poprzednich 30 dniach", other: "{count} w poprzednich 30 dniach" },
   "Average sale": "Średnia sprzedaż",
   "All time": "Od początku",
   "Selling in": "Sprzedajesz w",
@@ -357,6 +357,7 @@ const pl = {
   "Run a launch discount": "Zrób rabat na start",
   "A code with a limit and a last day.": "Kod z limitem i ostatnim dniem.",
   "Partners bring buyers with a link and a code.": "Partnerzy przyprowadzają kupujących przez link i kod.",
+  "Choose where": "Wybierz miejsce",
 };
 
 export default pl;

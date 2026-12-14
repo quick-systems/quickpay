@@ -196,7 +196,7 @@ function Editor({ guildId, initial }) {
             <Choice label={t("Between sections")} value={theme.style.separators} options={[{ value: "lines", label: t("lines") }, { value: "space", label: t("space only") }]} defaultValue={base.style.separators} onChange={(value) => editor.set("style.separators", value)} />
             <div className="flex items-center justify-between gap-3 rounded-qp-control border border-qp-line px-3 py-2.5">
               <span>
-                <span className="block text-xs font-bold text-white/70">{t("Timestamp on every panel")}</span>
+                <span className="block text-xs font-semibold text-white/70">{t("Timestamp on every panel")}</span>
                 <span className="block text-xs font-medium text-white/40">{t("Shown in each buyer's own time zone.")}</span>
               </span>
               <Switch on={theme.style.timestamp} onChange={(value) => editor.set("style.timestamp", value)} label={t("Timestamp on every panel")} size="sm" />

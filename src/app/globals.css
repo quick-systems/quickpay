@@ -41,6 +41,9 @@
   --qp-label-tracking: 0.25em;
   --qp-label-color: rgb(255 255 255 / 0.45);
   --qp-label-weight: 400;
+  --qp-button-weight: 700;
+  --qp-hit-sm: 0px;
+  --qp-hit-md: 0px;
 }
 
 .qp-dash {
@@ -60,8 +63,12 @@
   --qp-label-tracking: 0.04em;
   --qp-label-color: rgb(255 255 255 / 0.5);
   --qp-label-weight: 500;
+  --qp-button-weight: 600;
+  --qp-hit-sm: 2rem;
+  --qp-hit-md: 2.5rem;
   background: var(--qp-bg);
   color-scheme: dark;
+  font-variant-numeric: tabular-nums;
 }
 
 @layer components {

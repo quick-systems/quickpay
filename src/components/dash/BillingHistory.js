@@ -32,7 +32,7 @@ function DocumentRow({ title, badge, note, number, created, amount, pdf, url, na
   return (
     <li className="qp-rise flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-white">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
           <span className="min-w-0 break-words">{title}</span>
           {badge}
         </p>
@@ -45,7 +45,7 @@ function DocumentRow({ title, badge, note, number, created, amount, pdf, url, na
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <span className="mr-1 text-sm font-bold tabular-nums text-white">{amount}</span>
+        <span className="mr-1 text-sm font-semibold tabular-nums text-white">{amount}</span>
         {pdf && (
           <a href={pdf} className={linkClass} aria-label={t("Download {name} as PDF", { name })}>
             PDF

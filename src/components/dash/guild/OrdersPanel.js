@@ -188,7 +188,7 @@ function Timeline({ order, refundPending }) {
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <p className="text-sm font-bold text-white">{step.title}</p>
+            <p className="text-sm font-semibold text-white">{step.title}</p>
             {step.at && <p className="text-xs font-medium text-white/45">{exactTime(t, step.at)}</p>}
             {step.note && <p className="mt-0.5 text-xs font-medium text-white/45">{step.note}</p>}
           </div>
@@ -219,7 +219,7 @@ function CodeReveal({ code }) {
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-pressed={open}
-        className="shrink-0 cursor-pointer rounded-qp-small px-2 py-1 text-xs font-bold text-white/50 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
+        className="shrink-0 cursor-pointer rounded-qp-small px-2 py-1 text-xs font-semibold text-white/50 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
       >
         {open ? t("Hide") : t("Show")}
       </button>
@@ -234,7 +234,7 @@ function OrderDetails({ order, refundPending, now }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-base font-bold text-white">{order.product}</p>
+          <p className="truncate text-base font-semibold text-white">{order.product}</p>
           <p className="mt-0.5 text-2xl font-semibold text-white">{t.money(order.amount, order.currency)}</p>
         </div>
         <StatusBadge status={order.status} refundPending={refundPending} />
@@ -254,7 +254,7 @@ function OrderDetails({ order, refundPending, now }) {
       <dl className="divide-y divide-white/5">
         {order.role && (
           <DetailRow label={t("ROLE")}>
-            <span className="font-bold text-white">@{order.role}</span>
+            <span className="font-semibold text-white">@{order.role}</span>
             <span className="block text-xs text-white/45">{roleLine(t, order, now)}</span>
           </DetailRow>
         )}
@@ -365,7 +365,7 @@ export default function OrdersPanel({ orders }) {
           {order.role && <li>{t("The @{role} role is removed automatically once the refund goes through.", { role: order.role })}</li>}
           <li>{t("Refunds usually complete in a few seconds. Stripe keeps its processing fee.")}</li>
           <li>
-            <a href="/docs#seller-refunds" target="_blank" rel="noopener noreferrer" className="font-bold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
+            <a href="/docs#seller-refunds" target="_blank" rel="noopener noreferrer" className="font-semibold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
               {t("About refunds")}
             </a>
           </li>
@@ -521,7 +521,7 @@ export default function OrdersPanel({ orders }) {
                       <button
                         type="button"
                         onClick={() => setOpenId(order.id)}
-                        className="max-w-full cursor-pointer truncate text-left text-sm font-bold text-white outline-none after:absolute after:inset-0 after:rounded-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-qp-accent/50"
+                        className="max-w-full cursor-pointer truncate text-left text-sm font-semibold text-white outline-none after:absolute after:inset-0 after:rounded-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-qp-accent/50"
                       >
                         {order.product}
                       </button>
@@ -534,7 +534,7 @@ export default function OrdersPanel({ orders }) {
                       <StatusBadge status={order.status} refundPending={isRefundPending(order)} />
                     </div>
                   </div>
-                  <p className="text-sm font-semibold text-white md:font-bold">{t.money(order.amount, order.currency)}</p>
+                  <p className="text-sm font-semibold text-white md:font-semibold">{t.money(order.amount, order.currency)}</p>
                   <Buyer order={order} />
                   <div className="hidden md:block">
                     <StatusBadge status={order.status} refundPending={isRefundPending(order)} />

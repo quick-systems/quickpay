@@ -26,8 +26,8 @@ export function CheckoutPreview({ shop, name, currency, price = null, tip = null
       )}
       <div className="flex flex-col gap-3 p-4">
         <div>
-          {shop && <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-black/40">{shop}</p>}
-          <p className="mt-1 break-words text-base font-bold">{name || t("Your product")}</p>
+          {shop && <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-black/40">{shop}</p>}
+          <p className="mt-1 break-words text-base font-semibold">{name || t("Your product")}</p>
           {description && <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-xs text-black/55">{description}</p>}
         </div>
         {tip ? (
@@ -37,7 +37,7 @@ export function CheckoutPreview({ shop, name, currency, price = null, tip = null
                 {chips.slice(0, 4).map((value, index) => (
                   <span
                     key={`${value}-${index}`}
-                    className={`truncate rounded-qp-small border px-1 py-1.5 text-center text-xs font-bold tabular-nums ${index === 0 ? "border-qp-accent-strong bg-qp-accent-strong text-white" : "border-black/10"}`}
+                    className={`truncate rounded-qp-small border px-1 py-1.5 text-center text-xs font-semibold tabular-nums ${index === 0 ? "border-qp-accent-strong bg-qp-accent-strong text-white" : "border-black/10"}`}
                   >
                     {t.money(value, currency)}
                   </span>
@@ -55,7 +55,7 @@ export function CheckoutPreview({ shop, name, currency, price = null, tip = null
         ) : (
           <p className="text-2xl font-semibold tabular-nums">{Number.isFinite(amount) ? t.money(amount, currency) : t.money(0, currency)}</p>
         )}
-        <span className="rounded-qp-small bg-qp-accent-strong px-3 py-2.5 text-center text-sm font-bold text-white">
+        <span className="rounded-qp-small bg-qp-accent-strong px-3 py-2.5 text-center text-sm font-semibold text-white">
           {Number.isFinite(amount) && amount > 0 ? t("Pay {amount}", { amount: t.money(amount, currency) }) : t("Pay")}
         </span>
       </div>
@@ -70,8 +70,8 @@ export function GoalBarPreview({ title, target, currency }) {
   return (
     <div aria-hidden="true" className="rounded-qp-control border border-qp-line bg-[#141018] p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="min-w-0 truncate text-sm font-bold text-white">{title || t("Your goal")}</p>
-        <p className="shrink-0 font-mono text-xs font-bold tabular-nums text-qp-accent-text">35%</p>
+        <p className="min-w-0 truncate text-sm font-semibold text-white">{title || t("Your goal")}</p>
+        <p className="shrink-0 font-mono text-xs font-semibold tabular-nums text-qp-accent-text">35%</p>
       </div>
       <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10">
         <div className="h-full w-[35%] rounded-full bg-qp-accent" />
@@ -86,16 +86,16 @@ export function GoalBarPreview({ title, target, currency }) {
 export function DiscordPreview({ server, title, lines, button }) {
   return (
     <div aria-hidden="true" className="rounded-qp-control bg-[#313338] p-4 text-[#dbdee1]">
-      <p className="text-[11px] font-bold text-[#b5bac1]">{server}</p>
+      <p className="text-[11px] font-semibold text-[#b5bac1]">{server}</p>
       <div className="mt-2 rounded-md border-l-4 border-qp-accent bg-[#2b2d31] p-3">
-        <p className="break-words text-sm font-bold text-white">{title}</p>
+        <p className="break-words text-sm font-semibold text-white">{title}</p>
         {lines.map((line, index) => (
           <p key={index} className="mt-1 break-words text-xs">
             {line}
           </p>
         ))}
       </div>
-      {button && <span className="mt-3 inline-block rounded bg-[#5865f2] px-3 py-1.5 text-xs font-bold text-white">{button}</span>}
+      {button && <span className="mt-3 inline-block rounded bg-[#5865f2] px-3 py-1.5 text-xs font-semibold text-white">{button}</span>}
     </div>
   );
 }

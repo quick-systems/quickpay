@@ -5,7 +5,7 @@ import { SuccessMark } from "@/components/dash/ui";
 import { choiceClass, focusRing, labelClass } from "@/components/ui/styles";
 
 export function chipClass(active) {
-  return `inline-flex shrink-0 cursor-pointer items-center justify-center rounded-qp-small border px-3 py-2 text-xs font-bold tabular-nums transition-colors duration-200 ${focusRing} ${
+  return `inline-flex shrink-0 cursor-pointer items-center justify-center rounded-qp-small border px-3 py-2 text-xs font-semibold tabular-nums transition-colors duration-200 ${focusRing} ${
     active ? "border-qp-accent/60 bg-qp-accent-strong/25 text-white" : "border-qp-line bg-white/5 text-white/60 hover:border-qp-accent/30 hover:text-white"
   }`;
 }
@@ -42,7 +42,7 @@ export function ChoiceCards({ label, value, options, onChange, columns = 1 }) {
             onClick={() => onChange(option.value)}
             className={`${choiceClass(active)} flex-col items-start gap-1 px-4 py-3`}
           >
-            <span className="text-sm font-bold">{option.title}</span>
+            <span className="text-sm font-semibold">{option.title}</span>
             {option.text && <span className="text-xs font-medium text-white/50">{option.text}</span>}
           </button>
         );
@@ -75,7 +75,7 @@ export function DoneHeader({ title, children }) {
     <div className="flex items-start gap-4">
       <SuccessMark className="h-11 w-11" />
       <div className="min-w-0">
-        <p className="text-lg font-bold text-white">{title}</p>
+        <p className="text-lg font-semibold text-white">{title}</p>
         {children && <p className="mt-1 text-sm font-medium text-white/50">{children}</p>}
       </div>
     </div>

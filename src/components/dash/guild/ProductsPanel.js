@@ -156,7 +156,7 @@ export default function ProductsPanel({ guildId, guildName, locale = "en", produ
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className={`truncate text-base font-bold ${product.active ? "text-white" : "text-white/50"}`}>
+                    <h3 className={`truncate text-base font-semibold ${product.active ? "text-white" : "text-white/50"}`}>
                       {product.name}
                     </h3>
                     {!product.active && <Badge>{t("Paused")}</Badge>}
@@ -167,17 +167,17 @@ export default function ProductsPanel({ guildId, guildName, locale = "en", produ
                   )}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {product.grantRoleId && (
-                      <span className="inline-flex items-center gap-1.5 rounded-qp-small bg-white/5 px-2 py-1 text-xs font-bold text-white/70">
+                      <span className="inline-flex items-center gap-1.5 rounded-qp-small bg-white/5 px-2 py-1 text-xs font-semibold text-white/70">
                         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: roleColor(product.role?.color) }} />
                         @{product.role?.name ?? product.grantRoleId}
                         <span className="font-medium text-white/40">· {durationLabel(product.roleDurationDays, t)}</span>
                       </span>
                     )}
                     {product.useCodes && (
-                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-xs font-bold text-white/70">{t("Unique code")}</span>
+                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-xs font-semibold text-white/70">{t("Unique code")}</span>
                     )}
                     {product.deliveryMessage && (
-                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-xs font-bold text-white/70">{t("DM message")}</span>
+                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-xs font-semibold text-white/70">{t("DM message")}</span>
                     )}
                     {product.perUserLimit && (
                       <span className="rounded-qp-small bg-white/5 px-2 py-1 text-xs font-medium text-white/50">

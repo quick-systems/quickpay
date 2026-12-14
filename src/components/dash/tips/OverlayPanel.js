@@ -114,7 +114,7 @@ function AlertOverlay({ origin, initialToken, currency }) {
               )}
             </Field>
             <div className="flex min-w-0 flex-col gap-1.5">
-              <p className="text-sm font-bold text-white">{t("On screen for")}</p>
+              <p className="text-sm font-semibold text-white">{t("On screen for")}</p>
               <div role="radiogroup" aria-label={t("On screen for")} className={segmentGroupClass}>
                 {DURATIONS.map((seconds) => (
                   <button key={seconds} type="button" role="radio" aria-checked={duration === seconds} onClick={() => setDuration(seconds)} className={`flex-1 ${segmentClass(duration === seconds)}`}>
@@ -125,7 +125,7 @@ function AlertOverlay({ origin, initialToken, currency }) {
             </div>
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
-            <p className="text-sm font-bold text-white">{t("Accent")}</p>
+            <p className="text-sm font-semibold text-white">{t("Accent")}</p>
             <div role="radiogroup" aria-label={t("Accent colour")} className="flex flex-wrap gap-2">
               {ACCENTS.map(([hex, name]) => (
                 <button

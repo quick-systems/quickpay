@@ -151,7 +151,7 @@ export default function AffiliateSetup({ places, cookieDays, onClose }) {
                     onChange={(event) => setPercent(event.target.value)}
                     className={`${inputClass} pr-8 tabular-nums`}
                   />
-                  <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-white/40">
+                  <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/40">
                     %
                   </span>
                 </div>
@@ -201,10 +201,10 @@ export default function AffiliateSetup({ places, cookieDays, onClose }) {
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className="font-medium text-white/55">{t("Their code")}</span>
-              <span className="rounded-md border border-qp-accent/40 px-2 py-0.5 font-mono text-xs font-bold text-qp-accent-text">{shownCode || "CODE"}</span>
+              <span className="rounded-md border border-qp-accent/40 px-2 py-0.5 font-mono text-xs font-semibold text-qp-accent-text">{shownCode || "CODE"}</span>
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-qp-line pt-3">
-              <span className="font-bold text-white">{t("They earn")}</span>
+              <span className="font-semibold text-white">{t("They earn")}</span>
               <span className="text-lg font-semibold tabular-nums text-white">{Number.isFinite(value) ? t.number(Math.round(value * 100) / 100, { maximumFractionDigits: 2 }) : 0}</span>
             </div>
           </div>

@@ -18,9 +18,9 @@ function Program({ program }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className={labelClass}>{t("YOU PROMOTE")}</p>
-          <h3 className="mt-2 truncate text-lg font-bold text-white">{program.seller ?? t("A quickpay seller")}</h3>
+          <h3 className="mt-2 truncate text-lg font-semibold text-white">{program.seller ?? t("A quickpay seller")}</h3>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-medium text-white/45">
-            {t("Your code")} <span className="font-mono font-bold text-qp-accent-text">{program.code}</span>
+            {t("Your code")} <span className="font-mono font-semibold text-qp-accent-text">{program.code}</span>
             <Badge tone="accent">{t("{percent}% commission", { percent: program.commissionPercent })}</Badge>
             {!program.active && <Badge tone="warning">{t("Paused by the seller")}</Badge>}
           </p>
@@ -54,7 +54,7 @@ function Program({ program }) {
           <ul className="flex flex-wrap gap-2">
             {program.payouts.map((payout) => (
               <li key={payout.id} className="rounded-qp-small border border-qp-line bg-white/5 px-3 py-1.5 text-xs font-medium text-white/70">
-                {t.date(payout.createdAt, DAY)} · <span className="font-bold tabular-nums text-white">{t.money(payout.amount, payout.currency)}</span>
+                {t.date(payout.createdAt, DAY)} · <span className="font-semibold tabular-nums text-white">{t.money(payout.amount, payout.currency)}</span>
               </li>
             ))}
           </ul>

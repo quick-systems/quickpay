@@ -197,14 +197,14 @@ export default function DiscountSetup({ place, onClose }) {
           <div aria-hidden="true" className="flex flex-col gap-2 text-sm">
             <div className="flex items-center justify-between gap-3">
               <span className="font-medium text-white/55">{sample?.name ?? t("Sample item")}</span>
-              <span className="font-bold tabular-nums text-white">{t.money(samplePrice, sampleCurrency)}</span>
+              <span className="font-semibold tabular-nums text-white">{t.money(samplePrice, sampleCurrency)}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span className="rounded-md border border-qp-accent/40 px-2 py-0.5 font-mono text-xs font-bold text-qp-accent-text">{normal || "CODE"}</span>
-              <span className="font-bold tabular-nums text-emerald-300">{result.ok ? `-${t.money(fromMinorUnits(result.discountMinor, sampleCurrency), sampleCurrency)}` : off}</span>
+              <span className="rounded-md border border-qp-accent/40 px-2 py-0.5 font-mono text-xs font-semibold text-qp-accent-text">{normal || "CODE"}</span>
+              <span className="font-semibold tabular-nums text-emerald-300">{result.ok ? `-${t.money(fromMinorUnits(result.discountMinor, sampleCurrency), sampleCurrency)}` : off}</span>
             </div>
             <div className="mt-1 flex items-center justify-between gap-3 border-t border-qp-line pt-3">
-              <span className="font-bold text-white">{t("Buyer pays")}</span>
+              <span className="font-semibold text-white">{t("Buyer pays")}</span>
               <span className="text-lg font-semibold tabular-nums text-white">
                 {t.money(result.ok ? fromMinorUnits(result.totalMinor, sampleCurrency) : samplePrice, sampleCurrency)}
               </span>
@@ -255,7 +255,7 @@ export default function DiscountSetup({ place, onClose }) {
           </div>
           {website && products.length > 0 && (
             <fieldset className="flex min-w-0 flex-col gap-2">
-              <legend className="mb-1 text-sm font-bold text-white">{t("Works on")}</legend>
+              <legend className="mb-1 text-sm font-semibold text-white">{t("Works on")}</legend>
               <div role="radiogroup" aria-label={t("Works on")} className={`${segmentGroupClass} max-w-sm`}>
                 {[
                   ["all", t("Every product")],
@@ -276,7 +276,7 @@ export default function DiscountSetup({ place, onClose }) {
                         onChange={() => setPicked((list) => (list.includes(product.id) ? list.filter((id) => id !== product.id) : [...list, product.id]))}
                         className="h-4 w-4 shrink-0 accent-qp-accent"
                       />
-                      <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{product.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{product.name}</span>
                     </label>
                   ))}
                   {show && limitErrors.products && (

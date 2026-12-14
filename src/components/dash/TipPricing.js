@@ -141,7 +141,7 @@ export default function TipPricing({ form, currency, errors = {}, onChange, idPr
         </Field>
       </div>
       <fieldset className="flex min-w-0 flex-col gap-1.5">
-        <legend className="mb-1.5 flex w-full items-baseline justify-between gap-3 text-sm font-bold text-white">
+        <legend className="mb-1.5 flex w-full items-baseline justify-between gap-3 text-sm font-semibold text-white">
           <span>{t("Quick amounts")}</span>
           <span className="text-xs font-medium text-white/35">{t("Optional")}</span>
         </legend>

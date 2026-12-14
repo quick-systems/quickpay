@@ -21,7 +21,7 @@ function StepMark({ index, done, next }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] font-bold ${
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] font-semibold ${
         next ? "border-qp-accent/70 bg-qp-accent-strong/25 text-white" : "border-white/15 text-white/45"
       }`}
     >
@@ -97,7 +97,7 @@ export default function SetupChecklist({ checklist, items, compact = false }) {
               <div className="flex min-w-0 items-start gap-3.5">
                 <StepMark index={index} done={step.done} next={next} />
                 <div className="min-w-0 pt-0.5">
-                  <p className={`text-sm font-bold ${step.done ? "text-white/45" : "text-white"}`}>
+                  <p className={`text-sm font-semibold ${step.done ? "text-white/45" : "text-white"}`}>
                     {item.title}
                     <span className="sr-only">{step.done ? ` ${t("(done)")}` : ` ${t("(to do)")}`}</span>
                   </p>

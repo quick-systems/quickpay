@@ -23,10 +23,10 @@ function TipRow({ tip, busy, onToggle }) {
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-56">
           <p className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className={`truncate font-bold ${tip.name ? "text-white" : "text-white/55"}`} title={tip.name ?? undefined}>
+            <span className={`truncate font-semibold ${tip.name ? "text-white" : "text-white/55"}`} title={tip.name ?? undefined}>
               {tip.name || t("Anonymous")}
             </span>
-            <span className={`font-bold tabular-nums ${tip.refunded ? "text-white/40 line-through" : "text-qp-accent-text"}`}>
+            <span className={`font-semibold tabular-nums ${tip.refunded ? "text-white/40 line-through" : "text-qp-accent-text"}`}>
               {t.money(tip.amount, tip.currency)}
             </span>
             {tip.hidden && <Badge>{t("tip::Hidden")}</Badge>}

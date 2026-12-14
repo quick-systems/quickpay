@@ -151,7 +151,7 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
           {EVENTS.map((event) => (
             <li key={event.key} className="flex items-center justify-between gap-4 px-4 py-3.5">
               <div className="min-w-0">
-                <p id={`event-${event.key}`} className="text-sm font-bold text-white">
+                <p id={`event-${event.key}`} className="text-sm font-semibold text-white">
                   {t(event.label)}
                 </p>
                 <p className="mt-0.5 text-xs font-medium text-white/45">{t(event.desc)}</p>

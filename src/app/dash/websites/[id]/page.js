@@ -152,7 +152,7 @@ export default async function WebsitePage({ params, searchParams }) {
               {status.label}
             </Badge>
             {linkOnly ? (
-              <span className="text-xs font-bold text-white/55">{t("Product pages only")}</span>
+              <span className="text-xs font-semibold text-white/55">{t("Product pages only")}</span>
             ) : (
               website.name && <span className="break-all font-mono text-xs text-white/55">{website.domain}</span>
             )}

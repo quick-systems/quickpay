@@ -31,15 +31,15 @@ export default function TipProducts({ products, t = englishT }) {
       >
         <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
-            <p className="font-bold text-white">{t("On your website")}</p>
+            <p className="font-semibold text-white">{t("On your website")}</p>
             <p className="text-sm font-medium text-white/50">{t("Open a website, choose Pay what you want above the button form and paste the snippet. The popup asks for the amount, a name and a message.")}</p>
           </div>
           <div className="flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
-            <p className="font-bold text-white">{t("In your Discord server")}</p>
+            <p className="font-semibold text-white">{t("In your Discord server")}</p>
             <p className="text-sm font-medium text-white/50">{t("Create a product and switch its pricing to Pay what you want. Members pick it in /buy and type the amount, a name and a message.")}</p>
           </div>
           <div className="flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
-            <p className="font-bold text-white">{t("On a tip page")}</p>
+            <p className="font-semibold text-white">{t("On a tip page")}</p>
             <p className="text-sm font-medium text-white/50">{t("A page on quickpay with its own link and QR code. No website needed.")}</p>
           </div>
         </div>
@@ -52,7 +52,7 @@ export default function TipProducts({ products, t = englishT }) {
           {list.map((product) => (
             <li key={product.id} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
               <div className="min-w-0 flex-1 basis-48">
-                <p className="truncate font-bold text-white" title={product.name}>
+                <p className="truncate font-semibold text-white" title={product.name}>
                   {product.name}
                 </p>
                 <p className="mt-1 truncate text-xs font-medium text-white/40">

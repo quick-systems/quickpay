@@ -179,7 +179,7 @@ function MoneyPanel({ data, primary, days, period, allTime, totalSales, places, 
   const others = period.slice(1).filter((line) => line.amount > 0 || line.previousAmount > 0);
   const average = primary?.count > 0 ? primary.amount / primary.count : null;
   const facts = [
-    { label: t("Payments"), value: <CountUp value={data.countNow} />, hint: <TrendPill trend={trend(data.countNow, data.countBefore)} period={t("vs before")} t={t} /> },
+    { label: t("Payments"), value: <CountUp value={data.countNow} />, hint: t.n(data.countBefore, "{count} in the 30 days before", "{count} in the 30 days before") },
     { label: t("Average sale"), value: average ? t.money(average, primary.currency) : "-" },
     { label: t("All time"), value: <MoneyLines lines={allTime} t={t} />, hint: t.n(totalSales, "{count} payment kept", "{count} payments kept") },
     {
@@ -255,15 +255,17 @@ function NextUp({ items, t }) {
       </h2>
       <ul className="divide-y divide-white/[0.05]">
         {items.map((item) => (
-          <li key={item.key} className="flex items-start gap-3 px-4 py-3.5 sm:px-5">
+          <li key={item.key} className="flex items-start gap-3 px-4 py-4 sm:px-5">
             <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.tone === "warning" ? "bg-amber-300" : "bg-qp-accent"}`} />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-white">{item.title}</p>
-              <p className="mt-0.5 text-xs text-white/50">{item.text}</p>
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5">
+              <div>
+                <p className="text-sm font-medium text-white">{item.title}</p>
+                <p className="mt-0.5 text-xs text-white/50">{item.text}</p>
+              </div>
+              <Link href={item.href} className={buttonClass(item.tone === "warning" ? "primary" : "secondary", "sm")}>
+                {item.action}
+              </Link>
             </div>
-            <Link href={item.href} className={`${buttonClass(item.tone === "warning" ? "primary" : "secondary", "sm")} shrink-0`}>
-              {item.action}
-            </Link>
           </li>
         ))}
       </ul>
@@ -436,8 +438,8 @@ export default async function DashOverview() {
 
       {isLegacyAccount(user) && <MigrationNotice />}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
-        <div className={`flex min-w-0 flex-col gap-4 lg:gap-6 ${checklist.complete ? "" : "order-2 lg:order-none"}`}>
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className={`flex min-w-0 flex-col gap-4 sm:gap-6 ${checklist.complete ? "" : "order-2 lg:order-none"}`}>
           <MoneyPanel data={data} primary={data.primary} days={data.days} period={data.period} allTime={data.allTime} totalSales={totalSales} places={places} t={t} />
           <Section
             id="recent"
@@ -454,7 +456,7 @@ export default async function DashOverview() {
           </Section>
         </div>
 
-        <aside aria-label={t("Next actions")} className={`flex min-w-0 flex-col gap-4 lg:gap-6 ${checklist.complete ? "" : "order-1 lg:order-none"}`}>
+        <aside aria-label={t("Next actions")} className={`flex min-w-0 flex-col gap-4 sm:gap-6 ${checklist.complete ? "" : "order-1 lg:order-none"}`}>
           <SetupChecklist checklist={checklist} items={checklistItems} compact />
           <NextUp items={nextUp} t={t} />
           <Section

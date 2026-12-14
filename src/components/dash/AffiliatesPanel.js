@@ -176,7 +176,7 @@ function AffiliateModal({ affiliate, onClose, onSaved }) {
                 placeholder="10"
                 className={`${inputClass} pr-8 tabular-nums`}
               />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-white/30">%</span>
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/30">%</span>
             </div>
           )}
         </Field>
@@ -308,7 +308,7 @@ export function LinkList({ links, code }) {
           {links.map((link) => (
             <li key={link.url} className="flex min-w-0 items-center gap-1 rounded-qp-small border border-qp-line bg-white/5 py-1 pl-3 pr-1">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-bold text-white/80">{link.label}</span>
+                <span className="block truncate text-xs font-semibold text-white/80">{link.label}</span>
                 <span className="block truncate font-mono text-[11px] text-white/45" title={link.url}>
                   {link.url}
                 </span>
@@ -344,7 +344,7 @@ export function ReferralList({ rows, showAffiliate = true, empty }) {
             <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-5 py-3 text-sm md:grid-cols-[7rem_minmax(0,1fr)_7rem_7rem_9rem] md:items-center">
               <span className="order-3 text-xs font-medium text-white/45 md:order-none">{t.date(row.createdAt, DAY)}</span>
               <span className="order-1 min-w-0 md:order-none">
-                <span className="block truncate font-bold text-white">{row.product ?? t("Sale")}</span>
+                <span className="block truncate font-semibold text-white">{row.product ?? t("Sale")}</span>
                 <span className="block truncate text-xs font-medium text-white/40">
                   {showAffiliate && row.affiliate ? `${row.affiliate} · ` : ""}
                   {row.source === "code" ? t("typed code") : t("link")}
@@ -354,7 +354,7 @@ export function ReferralList({ rows, showAffiliate = true, empty }) {
                 {t.money(row.sale, row.currency)}
                 {row.refunded && <span className="block text-[11px] text-white/35">{t("after refund")}</span>}
               </span>
-              <span className="order-2 text-right font-bold tabular-nums text-white md:order-none">{t.money(row.commission, row.currency)}</span>
+              <span className="order-2 text-right font-semibold tabular-nums text-white md:order-none">{t.money(row.commission, row.currency)}</span>
               <span className="order-5 col-span-2 flex justify-end md:order-none md:col-span-1">
                 <Badge tone={status.tone}>{t(status.label)}</Badge>
               </span>
@@ -421,7 +421,7 @@ function WindowSetting({ initial }) {
                 inputMode="numeric"
                 className={`${inputClass} pr-14 tabular-nums`}
               />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-white/30">{t("days")}</span>
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/30">{t("days")}</span>
             </div>
           )}
         </Field>
@@ -532,9 +532,9 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                     <div className={`min-w-0 flex-1 ${affiliate.active ? "" : "opacity-60"}`}>
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <span className="truncate font-bold text-white">{affiliate.name}</span>
+                        <span className="truncate font-semibold text-white">{affiliate.name}</span>
                         <span className="flex items-center">
-                          <span className="font-mono text-xs font-bold text-qp-accent-text">{affiliate.code}</span>
+                          <span className="font-mono text-xs font-semibold text-qp-accent-text">{affiliate.code}</span>
                           <CopyButton value={affiliate.code} label={t("Copy {code}", { code: affiliate.code })} />
                         </span>
                         <Badge tone="accent">{affiliate.commissionPercent}%</Badge>
@@ -546,17 +546,17 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
                     <dl className="grid grid-cols-3 gap-4 text-xs lg:w-[24rem]">
                       <div>
                         <dt className="font-medium text-white/45">{t("Sales")}</dt>
-                        <dd className="mt-1 text-sm font-bold tabular-nums text-white">{affiliate.sales}</dd>
+                        <dd className="mt-1 text-sm font-semibold tabular-nums text-white">{affiliate.sales}</dd>
                       </div>
                       <div className="min-w-0">
                         <dt className="font-medium text-white/45">{t("Earned")}</dt>
-                        <dd className="mt-1 text-sm font-bold tabular-nums text-white">
+                        <dd className="mt-1 text-sm font-semibold tabular-nums text-white">
                           <Money lines={affiliate.earned} />
                         </dd>
                       </div>
                       <div className="min-w-0">
                         <dt className="font-medium text-white/45">{t("Owed")}</dt>
-                        <dd className={`mt-1 text-sm font-bold tabular-nums ${affiliate.owed.length ? "text-qp-accent-text" : "text-white/60"}`}>
+                        <dd className={`mt-1 text-sm font-semibold tabular-nums ${affiliate.owed.length ? "text-qp-accent-text" : "text-white/60"}`}>
                           <Money lines={affiliate.owed} />
                         </dd>
                       </div>
@@ -612,13 +612,13 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
             {payouts.map((payout) => (
               <li key={payout.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                 <span className="min-w-0">
-                  <span className="block font-bold text-white">{payout.affiliate ?? t("Affiliate")}</span>
+                  <span className="block font-semibold text-white">{payout.affiliate ?? t("Affiliate")}</span>
                   <span className="block truncate text-xs font-medium text-white/40">
                     {t.date(payout.createdAt, DAY)}
                     {payout.note ? ` · ${payout.note}` : ""}
                   </span>
                 </span>
-                <span className="font-bold tabular-nums text-white">{t.money(payout.amount, payout.currency)}</span>
+                <span className="font-semibold tabular-nums text-white">{t.money(payout.amount, payout.currency)}</span>
               </li>
             ))}
           </ul>

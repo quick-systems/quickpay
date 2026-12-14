@@ -162,7 +162,7 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
                   {summary.map(([key, term, value], index) => (
                     <div key={key} style={{ "--i": index + 1 }} className="qp-rise flex items-center justify-between gap-4 px-4 py-3">
                       <dt className="qp-label text-white/45">{term.toUpperCase()}</dt>
-                      <dd className="flex min-w-0 items-center gap-2 text-sm font-bold text-white">
+                      <dd className="flex min-w-0 items-center gap-2 text-sm font-semibold text-white">
                         {key !== "payments" || sellerState === "ready" ? (
                           <CheckIcon className="h-3 w-3 shrink-0 text-emerald-300" />
                         ) : (

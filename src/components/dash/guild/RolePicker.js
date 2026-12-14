@@ -23,7 +23,7 @@ function ManualRoleInput({ value, onChange, disabled, id, invalid }) {
         {t("Update or restart the quickpay bot and the role list shows up here. For now, paste the role ID.")}
       </Notice>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className="text-sm font-bold text-white">
+        <label htmlFor={inputId} className="text-sm font-semibold text-white">
           {t("Role ID")}
         </label>
         <input
@@ -193,7 +193,7 @@ function RoleListbox({ roles, value, onChange, disabled, id, invalid }) {
                   aria-hidden="true"
                 />
                 <span className="min-w-0 flex-1">
-                  <span className={`block truncate text-sm font-bold ${blocked ? "text-white/35" : "text-white"}`}>{role.name}</span>
+                  <span className={`block truncate text-sm font-semibold ${blocked ? "text-white/35" : "text-white"}`}>{role.name}</span>
                   {blocked && <span className="mt-0.5 block text-[11px] font-medium leading-snug text-white/35">{t.api(role.problem)}</span>}
                 </span>
                 {selected && (

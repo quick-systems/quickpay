@@ -191,7 +191,7 @@ function GoalModal({ goal, products, onClose, onSaved }) {
         </Field>
 
         <fieldset className="flex min-w-0 flex-col gap-2">
-          <legend className="mb-1 flex w-full items-baseline justify-between gap-3 text-sm font-bold text-white">
+          <legend className="mb-1 flex w-full items-baseline justify-between gap-3 text-sm font-semibold text-white">
             <span>{t("Counts sales of")}</span>
             <span className="font-mono text-[11px] font-medium tabular-nums text-white/35">{t("{count} linked", { count: linked })}</span>
           </legend>
@@ -214,8 +214,8 @@ function GoalModal({ goal, products, onClose, onSaved }) {
                       }`}
                     >
                       <input type="checkbox" checked={selected(product)} onChange={() => toggle(product)} className="h-4 w-4 shrink-0 accent-qp-accent" />
-                      <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{product.name}</span>
-                      <span className={`shrink-0 text-xs font-bold tabular-nums ${product.tip ? "text-qp-accent-text" : "text-white/55"}`}>{productLabel(product, t)}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{product.name}</span>
+                      <span className={`shrink-0 text-xs font-semibold tabular-nums ${product.tip ? "text-qp-accent-text" : "text-white/55"}`}>{productLabel(product, t)}</span>
                     </label>
                   ))}
                 </div>
@@ -311,7 +311,7 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-56">
           <p className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-lg font-bold text-white" title={goal.title}>
+            <span className="truncate text-lg font-semibold text-white" title={goal.title}>
               {goal.title}
             </span>
             <Badge tone={status.tone} dot>
@@ -346,9 +346,9 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
       <div className="mt-5 flex flex-wrap items-end justify-between gap-2">
         <p className="text-2xl font-semibold tabular-nums text-white">
           {t.money(raised, currency)}
-          <span className="ml-2 text-sm font-bold text-white/45">{t("of {amount}", { amount: t.money(target, currency) })}</span>
+          <span className="ml-2 text-sm font-semibold text-white/45">{t("of {amount}", { amount: t.money(target, currency) })}</span>
         </p>
-        <p className="font-mono text-sm font-bold tabular-nums text-qp-accent-text">{Math.floor(percent)}%</p>
+        <p className="font-mono text-sm font-semibold tabular-nums text-qp-accent-text">{Math.floor(percent)}%</p>
       </div>
       <div className="mt-2.5">
         <ProgressBar percent={percent} reached={goal.progress.reached} />
@@ -356,7 +356,7 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
       {names.length > 0 && (
         <p className="mt-3 flex flex-wrap gap-1.5">
           {names.map((product) => (
-            <span key={product.id} className="max-w-full truncate rounded-md border border-qp-line bg-white/[0.04] px-2 py-0.5 text-[11px] font-bold text-white/60">
+            <span key={product.id} className="max-w-full truncate rounded-md border border-qp-line bg-white/[0.04] px-2 py-0.5 text-[11px] font-semibold text-white/60">
               {product.name}
             </span>
           ))}

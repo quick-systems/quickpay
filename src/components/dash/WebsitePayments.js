@@ -41,7 +41,7 @@ export default function WebsitePayments({ state, feePercent, currencies, t = eng
       <dl className="mt-6 grid gap-px overflow-hidden rounded-qp-control border border-qp-line bg-white/10 sm:grid-cols-2">
         <div className="bg-qp-surface px-4 py-3.5">
           <dt className="qp-label text-white/45">{t("FEE PER SALE")}</dt>
-          <dd className="mt-1.5 text-sm font-bold text-white">{t("{percent} plus Stripe's processing fee", { percent: t.percent(feePercent) })}</dd>
+          <dd className="mt-1.5 text-sm font-semibold text-white">{t("{percent} plus Stripe's processing fee", { percent: t.percent(feePercent) })}</dd>
         </div>
         <div className="bg-qp-surface px-4 py-3.5">
           <dt className="qp-label text-white/45">{t("CURRENCIES")}</dt>

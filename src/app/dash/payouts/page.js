@@ -116,7 +116,7 @@ export default async function PayoutsPage() {
                       <td className={cell}>
                         <Badge tone={meta.tone}>{meta.label}</Badge>
                       </td>
-                      <td className={`${cell} text-right font-bold tabular-nums text-white`}>
+                      <td className={`${cell} text-right font-semibold tabular-nums text-white`}>
                         {t.number(withdrawal.amount, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}
                       </td>
                     </tr>

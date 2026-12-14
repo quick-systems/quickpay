@@ -91,7 +91,7 @@ function DetailRow({ label, children }) {
 function RolePill({ role, roleId }) {
   const hex = roleHex(role?.color);
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-qp-small bg-white/5 px-2 py-1 text-xs font-bold text-white/70">
+    <span className="inline-flex items-center gap-1.5 rounded-qp-small bg-white/5 px-2 py-1 text-xs font-semibold text-white/70">
       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: hex }} />@{role?.name ?? roleId}
     </span>
   );
@@ -280,7 +280,7 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
           {mrr.length === 0
             ? t.money(0, defaultCurrency)
             : mrr.map((row, index) => (
-                <span key={row.currency} className={`block ${index > 0 ? "mt-0.5 text-base font-bold text-white/60" : ""}`}>
+                <span key={row.currency} className={`block ${index > 0 ? "mt-0.5 text-base font-semibold text-white/60" : ""}`}>
                   {t.money(row.amount, row.currency)}
                 </span>
               ))}
@@ -333,7 +333,7 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className={`truncate text-base font-bold ${product.active ? "text-white" : "text-white/50"}`}>{product.name}</h3>
+                      <h3 className={`truncate text-base font-semibold ${product.active ? "text-white" : "text-white/50"}`}>{product.name}</h3>
                       {!product.active && <Badge>{t("subscription::Paused")}</Badge>}
                     </div>
                     {product.description && <p className="mt-1 line-clamp-2 text-sm font-medium text-white/45">{product.description}</p>}
@@ -347,10 +347,10 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
                   <div className="text-left sm:text-right">
                     <p className="text-lg font-semibold text-white">
                       {t.money(product.monthlyPrice, product.currency)}
-                      <span className="text-sm font-bold text-white/40"> / {t("month")}</span>
+                      <span className="text-sm font-semibold text-white/40"> / {t("month")}</span>
                     </p>
                     {product.yearlyPrice != null && (
-                      <p className="text-sm font-bold text-white/60">
+                      <p className="text-sm font-semibold text-white/60">
                         {t.money(product.yearlyPrice, product.currency)}
                         <span className="text-white/40"> / {t("year")}</span>
                       </p>
@@ -475,7 +475,7 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
                           <button
                             type="button"
                             onClick={() => setOpenId(sub.id)}
-                            className="max-w-full cursor-pointer truncate text-left text-sm font-bold text-white outline-none after:absolute after:inset-0 after:rounded-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-qp-accent/50"
+                            className="max-w-full cursor-pointer truncate text-left text-sm font-semibold text-white outline-none after:absolute after:inset-0 after:rounded-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-qp-accent/50"
                           >
                             {sub.product}
                           </button>
@@ -490,7 +490,7 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
                           <StateBadge state={sub.state} />
                         </div>
                       </div>
-                      <p className="text-sm font-semibold text-white md:font-bold">
+                      <p className="text-sm font-semibold text-white md:font-semibold">
                         {t.money(sub.amount, sub.currency)}
                         <span className="font-medium text-white/40"> / {t(per(sub.interval))}</span>
                       </p>
@@ -539,10 +539,10 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
           <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-base font-bold text-white">{shown.product}</p>
+                <p className="truncate text-base font-semibold text-white">{shown.product}</p>
                 <p className="mt-0.5 text-2xl font-semibold text-white">
                   {t.money(shown.amount, shown.currency)}
-                  <span className="text-base font-bold text-white/40"> / {t(per(shown.interval))}</span>
+                  <span className="text-base font-semibold text-white/40"> / {t(per(shown.interval))}</span>
                 </p>
               </div>
               <StateBadge state={shown.state} />

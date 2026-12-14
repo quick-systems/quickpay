@@ -131,7 +131,7 @@ export default function ProductPageModal({ button, base, onClose }) {
       <form onSubmit={save} noValidate className="flex flex-col gap-5">
         <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3">
           <div className="min-w-0">
-            <p className="text-sm font-bold text-white">{t("Public page")}</p>
+            <p className="text-sm font-semibold text-white">{t("Public page")}</p>
             <p className="mt-0.5 text-xs font-medium text-white/45">{enabled ? t("Anyone with the link can see it and buy.") : t("Off: the link shows a not found page.")}</p>
           </div>
           <div className="flex items-center gap-2">

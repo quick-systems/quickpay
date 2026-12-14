@@ -131,23 +131,23 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
   return (
     <section id="delete-account" aria-labelledby="delete-account-title" className={`rounded-qp-panel border border-red-500/25 ${surfaceClass} p-5 sm:p-8`}>
       <p className="qp-label text-red-300/75">{t("DANGER ZONE")}</p>
-      <h2 id="delete-account-title" className="mt-3 text-lg font-bold text-white">{t("Delete account")}</h2>
+      <h2 id="delete-account-title" className="mt-3 text-lg font-semibold text-white">{t("Delete account")}</h2>
       <p className="mt-2 text-sm font-medium text-white/50">
         {t("{quickpay} and {quickshop} share one account, so this closes both. This cannot be undone.", {
-          quickpay: <span className="font-bold text-white/60">quickpay</span>,
-          quickshop: <span className="font-bold text-white/60">quickshop</span>,
+          quickpay: <span className="font-semibold text-white/60">quickpay</span>,
+          quickshop: <span className="font-semibold text-white/60">quickshop</span>,
         })}
       </p>
 
       <div className="mt-4 space-y-3 text-sm font-medium text-white/40">
         <p>
           {t("{label} your Discord sign-in link and its tokens, every signed-in session on quickpay and quickshop, plugin API keys, your memberships in other people's shops, shop invites sent to you, your pending notices, and your name, email, avatar and Discord username. Website names, webhooks and redirect addresses are cleared and your checkout buttons stop selling.", {
-            label: <span className="font-bold text-white/60">{t("Deleted now:")}</span>,
+            label: <span className="font-semibold text-white/60">{t("Deleted now:")}</span>,
           })}
         </p>
         <p>
           {t("{label} sales, orders, refunds, disputes, payout handover history and withdrawals, with their amounts, dates and buyer details, because accounting, tax and chargeback rules require them. They stay linked to an anonymous account number, together with your Stripe connected account and Stripe customer ids so late refunds and disputes still work. Your Stripe account itself is not deleted, manage it at Stripe.", {
-            label: <span className="font-bold text-white/60">{t("Kept, without your name or email:")}</span>,
+            label: <span className="font-semibold text-white/60">{t("Kept, without your name or email:")}</span>,
           })}
         </p>
         <p>
@@ -157,13 +157,13 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
 
       {blocked && (
         <div className="mt-6 rounded-qp-control border border-amber-400/30 bg-amber-400/[0.06] p-4">
-          <p className="text-sm font-bold text-amber-300">{t("Before you can delete your account")}</p>
+          <p className="text-sm font-semibold text-amber-300">{t("Before you can delete your account")}</p>
           <ul className="mt-3 space-y-3">
             {blockers.map((blocker, index) => {
               const line = blockerLines(blocker, quickshopUrl, t);
               return (
                 <li key={`${blocker.code}-${index}`} className="text-sm font-medium text-white/55">
-                  <p className="font-bold text-white">{line.title}</p>
+                  <p className="font-semibold text-white">{line.title}</p>
                   {line.hint && <p className="mt-1">{line.hint}</p>}
                   {line.links.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
@@ -205,7 +205,7 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
       ) : (
         <div className="qp-dash-enter mt-6">
           <label htmlFor="confirm" className="text-sm font-medium text-white/55">
-            {t("Type {phrase} to confirm.", { phrase: <span className="font-mono font-bold text-white">{phrase}</span> })}
+            {t("Type {phrase} to confirm.", { phrase: <span className="font-mono font-semibold text-white">{phrase}</span> })}
           </label>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row">
             <input

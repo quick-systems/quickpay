@@ -345,6 +345,7 @@ const pl = {
 
   "Dispute lost: the code was already delivered and cannot be taken back.": "Spór przegrany: kod został już dostarczony i nie można go cofnąć.",
   "Could not remove the role: {reason}": "Nie udało się odebrać roli: {reason}",
+  "Missing Permissions": "Bot nie ma wymaganych uprawnień na serwerze",
 };
 
 export default pl;

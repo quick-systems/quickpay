@@ -42,7 +42,7 @@ export default function SaleActions({ saleId, itemName, amountLabel, canRetry, c
             amount: <b>{amountLabel}</b>,
             item: <b>{itemName}</b>,
           })}{" "}
-          <a href="/docs#seller-refunds" target="_blank" rel="noopener noreferrer" className="font-bold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
+          <a href="/docs#seller-refunds" target="_blank" rel="noopener noreferrer" className="font-semibold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
             {t("About refunds")}
           </a>
         </>
