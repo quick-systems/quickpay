@@ -5,8 +5,10 @@ import { useSession } from "next-auth/react";
 
 import AccountMenu from "@/components/dash/AccountMenu";
 import { buttonClass } from "@/components/ui/styles";
+import { useT } from "@/components/i18n/I18nProvider";
 
 export default function HeaderAuth() {
+  const t = useT();
   const { data: session, status } = useSession();
 
   if (status === "loading") {
@@ -17,7 +19,7 @@ export default function HeaderAuth() {
   if (!session?.user) {
     return (
       <Link href="/auth" className={buttonClass("primary")}>
-        Sign in
+        {t("Sign in")}
       </Link>
     );
   }

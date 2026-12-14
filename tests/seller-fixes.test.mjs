@@ -315,7 +315,7 @@ test("the free plan is called Free everywhere and paid plans only claim what the
   const plans = await source("src/lib/plans.js");
   assert.match(plans, /name: "Free"/);
   const home = await source("src/app/page.js");
-  assert.match(home, /<PricingPlans cards=\{planCards\(PLANS\)\} \/>/);
+  assert.match(home, /<PricingPlans cards=\{planCards\(PLANS, t\)\} \/>/);
   assert.doesNotMatch(home, /analytics history/);
   const copy = home + (await source("src/components/PricingPlans.js")) + (await source("src/content/docs.js")) + (await source("src/components/dash/PlanActions.js"));
   assert.doesNotMatch(copy, /pays for itself|worth it above|break.even/i);

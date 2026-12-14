@@ -39,7 +39,11 @@ export default function CountUp({ value, decimals = 0, suffix = "", currency, du
     };
   }, [value, duration, reduced]);
 
-  const render = (amount) => (currency ? t.money(amount, currency) : `${Number(amount).toFixed(decimals)}${suffix}`);
+  const render = (amount) => {
+    if (currency) return t.money(amount, currency);
+    const fixed = Number(amount).toFixed(decimals);
+    return `${t.lang === "pl" ? fixed.replace(".", ",") : fixed}${suffix}`;
+  };
 
   return (
     <span ref={ref} className={`tabular-nums ${className ?? ""}`}>
