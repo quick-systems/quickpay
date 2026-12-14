@@ -4,7 +4,6 @@ import "./globals.css";
 import AnalyticsGate from "@/components/legal/AnalyticsGate";
 import LegalAcceptanceDialog from "@/components/legal/LegalAcceptanceDialog";
 import { DOCUMENTS } from "@/content/legal-v2";
-import { legalPublished } from "@/lib/legal-flag";
 
 import SessionWrapper from "@/components/SessionWrapper";
 import { ToastProvider } from "@/components/ToastContext";
@@ -72,7 +71,6 @@ export const viewport = {
 };
 
 export default function RootLayout({ children }) {
-  const published = legalPublished();
   const cookieVersion = DOCUMENTS.cookies.version;
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
@@ -81,12 +79,12 @@ export default function RootLayout({ children }) {
           <ToastProvider>
             <PopupProvider>
               {children}
-              <CookieConsent choice={published} version={cookieVersion} />
-              {published && <LegalAcceptanceDialog />}
+              <CookieConsent version={cookieVersion} />
+              <LegalAcceptanceDialog />
             </PopupProvider>
           </ToastProvider>
         </SessionWrapper>
-        <AnalyticsGate choice={published} version={cookieVersion} />
+        <AnalyticsGate version={cookieVersion} />
       </body>
     </html>
   );

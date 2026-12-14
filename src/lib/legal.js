@@ -1,8 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { ACCEPTANCE_DOCUMENTS, currentVersion, documentTitle } from "@/content/legal-v2";
-import { legalPath, legalPublished } from "@/lib/legal-flag";
-
-export { legalPath, legalPublished };
+import { ACCEPTANCE_DOCUMENTS, DOCUMENTS, currentVersion, documentTitle } from "@/content/legal-v2";
 
 export const LEGAL_APP = "quickpay";
 export const SELLER_DOCUMENTS = ["terms", "seller_terms", "dpa"];
@@ -14,12 +11,11 @@ export function describeDocument(id) {
     id,
     version: currentVersion(id),
     title: { pl: documentTitle(id, "pl"), en: documentTitle(id, "en") },
-    url: legalPath(id, true),
+    url: DOCUMENTS[id] ? `/${DOCUMENTS[id].slug}` : null,
   };
 }
 
-export async function missingAcceptances(userId, documents, env = process.env) {
-  if (!legalPublished(env)) return [];
+export async function missingAcceptances(userId, documents) {
   const wanted = documents.filter((id) => ACCEPTANCE_DOCUMENTS.includes(id));
   if (!wanted.length) return [];
   const rows = await prisma.legalAcceptance.findMany({
@@ -29,8 +25,8 @@ export async function missingAcceptances(userId, documents, env = process.env) {
   return wanted.filter((id) => !rows.some((row) => row.document === id && row.version === currentVersion(id)));
 }
 
-export async function reacceptanceNeeded(userId, env = process.env) {
-  if (!userId || !legalPublished(env)) return [];
+export async function reacceptanceNeeded(userId) {
+  if (!userId) return [];
   try {
     const rows = await prisma.legalAcceptance.findMany({
       where: { userId, app: LEGAL_APP, document: { in: SELLER_DOCUMENTS } },
@@ -57,10 +53,9 @@ export function acceptanceRequired(missing) {
   );
 }
 
-export async function legalGate(userId, documents, env = process.env) {
-  if (!legalPublished(env)) return null;
+export async function legalGate(userId, documents) {
   try {
-    const missing = await missingAcceptances(userId, documents, env);
+    const missing = await missingAcceptances(userId, documents);
     return missing.length ? acceptanceRequired(missing) : null;
   } catch (error) {
     console.error("legal acceptance check failed:", error?.message || error);
@@ -73,24 +68,4 @@ export async function recordAcceptances(userId, documents) {
     data: documents.map((id) => ({ userId, app: LEGAL_APP, document: id, version: currentVersion(id) })),
     skipDuplicates: true,
   });
-}
-
-export async function canPreviewLegal(userId, env = process.env) {
-  if (env?.NODE_ENV === "development") return true;
-  if (!userId) return false;
-  const allowed = String(env?.LEGAL_PREVIEW_USER_IDS ?? "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter((value) => /^\d{15,25}$/.test(value));
-  if (!allowed.length) return false;
-  try {
-    const accounts = await prisma.account.findMany({
-      where: { userId, provider: "discord" },
-      select: { providerAccountId: true },
-    });
-    return accounts.some((account) => allowed.includes(account.providerAccountId));
-  } catch (error) {
-    console.error("legal preview check failed:", error?.message || error);
-    return false;
-  }
 }

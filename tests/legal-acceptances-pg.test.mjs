@@ -147,8 +147,7 @@ test("account deletion is never blocked by acceptances and keeps them as the rec
 });
 
 test("the gate and the accept path work against the real table, and a version bump needs a new acceptance", { skip }, async () => {
-  const env = { LEGAL_V2_PUBLISHED: "true" };
-  const legal = await legalModule(prisma, env);
+  const legal = await legalModule(prisma);
   const content = await legalContent();
   const blocked = await legal.legalGate(USER, ["terms", "seller_terms", "dpa"]);
   assert.equal(blocked.status, 409);

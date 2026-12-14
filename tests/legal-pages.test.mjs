@@ -1,22 +1,19 @@
 import assert from "node:assert/strict";
+import { access, readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 
-import { elements, legalContent, legalFlag, legalModule, loadJsx, render, texts } from "./legal-helpers.mjs";
+import { loadModule } from "./helpers.mjs";
+import { elements, legalContent, loadJsx, render, texts } from "./legal-helpers.mjs";
 
-const NOT_FOUND = "NEXT_NOT_FOUND";
 const content = await legalContent();
+const SLUGS = Object.values(content.DOCUMENTS).map((doc) => doc.slug);
+const query = (value = {}) => Promise.resolve(value);
+const hrefs = (nodes) => elements(nodes, "a").map((node) => node.props.href);
 
-async function pages(env, { userId = null, discordIds = ["123456789012345678"] } = {}) {
-  const flag = await legalFlag(env);
-  const prisma = {
-    account: { findMany: async ({ where }) => (where.userId === userId ? discordIds.map((providerAccountId) => ({ providerAccountId })) : []) },
-  };
-  const navigation = {
-    notFound: () => {
-      throw new Error(NOT_FOUND);
-    },
-  };
-  const globals = { process: { env } };
+const release = (legal = content) => loadModule("src/lib/legal-release.js", { "@/content/legal-v2": legal }, { JSON, Object });
+
+async function pages(legalRelease) {
+  const globals = { process: { env: {} } };
   const LegalDocument = await loadJsx("src/components/legal/LegalDocument.js", {
     "next/image": { default: function Image() {
       return null;
@@ -25,86 +22,27 @@ async function pages(env, { userId = null, discordIds = ["123456789012345678"] }
       return { type: "a", props };
     } },
     "@/content/legal-v2": content,
-    "@/lib/legal-flag": flag,
     "@/components/legal/CookieSettingsButton": { default: function CookieSettingsButton() {
       return { type: "button", props: { children: "cookie-settings" } };
     } },
   }, globals);
   const legalPages = await loadJsx("src/components/legal/legal-pages.js", {
-    "next/navigation": navigation,
     "@/components/legal/LegalDocument": LegalDocument,
     "@/content/legal-v2": content,
-    "@/lib/legal-flag": flag,
+    "@/lib/legal-release": legalRelease ?? (await release()),
   }, globals);
-  const LegalPage = function LegalPage(props) {
-    return { type: "v1", props: { children: props.title } };
-  };
-  const base = { "@/components/legal/legal-pages": legalPages, "@/lib/legal-flag": flag };
+  const page = (path) => loadJsx(path, { "@/components/legal/legal-pages": legalPages }, globals);
   return {
-    privacy: await loadJsx("src/app/privacy/page.js", { ...base, "@/components/LegalPage": { default: LegalPage }, "@/content/privacy": { privacy: [] } }, globals),
-    terms: await loadJsx("src/app/terms/page.js", { ...base, "@/components/LegalPage": { default: LegalPage }, "@/content/terms": { terms: [] } }, globals),
-    sellerTerms: await loadJsx("src/app/seller-terms/page.js", { ...base, "next/navigation": navigation }, globals),
-    cookies: await loadJsx("src/app/cookies/page.js", { ...base, "next/navigation": navigation }, globals),
-    dpa: await loadJsx("src/app/dpa/page.js", { ...base, "next/navigation": navigation }, globals),
-    preview: await loadJsx("src/app/legal/preview/[doc]/page.js", {
-      "next/navigation": navigation,
-      "@/components/legal/LegalDocument": LegalDocument,
-      "@/content/legal-v2": content,
-      "@/lib/legal": await legalModule(prisma, env),
-      "@/lib/legal-flag": flag,
-      "@/lib/session": { getSession: async () => (userId ? { user: { id: userId } } : null) },
-    }, globals),
+    privacy: await page("src/app/privacy/page.js"),
+    terms: await page("src/app/terms/page.js"),
+    sellerTerms: await page("src/app/seller-terms/page.js"),
+    cookies: await page("src/app/cookies/page.js"),
+    dpa: await page("src/app/dpa/page.js"),
   };
 }
 
-const query = (value = {}) => Promise.resolve(value);
-const host = (value) => JSON.parse(JSON.stringify(value));
-const hrefs = (nodes) => elements(nodes, "a").map((node) => node.props.href);
-
-test("with the flag off /privacy and /terms keep the published v1 pages and the new routes do not exist", async () => {
-  const p = await pages({});
-  for (const [page, title] of [[p.privacy, "Privacy policy"], [p.terms, "Terms of service"]]) {
-    const tree = await render(page.default({ searchParams: query({ lang: "en" }) }));
-    assert.equal(tree[0].type, "v1");
-    assert.equal(texts(tree), title);
-  }
-  assert.deepEqual(host(await p.privacy.generateMetadata({ searchParams: query() })), { title: "Privacy policy • quickpay" });
-  assert.deepEqual(host(await p.terms.generateMetadata({ searchParams: query() })), { title: "Terms of service • quickpay" });
-  for (const page of [p.sellerTerms, p.cookies, p.dpa]) {
-    await assert.rejects(() => render(page.default({ searchParams: query() })), { message: NOT_FOUND });
-    await assert.rejects(() => page.generateMetadata({ searchParams: query() }), { message: NOT_FOUND });
-  }
-});
-
-test("with the flag off the public cannot open the preview, an allowed Discord id can", async () => {
-  const anonymous = await pages({ LEGAL_PREVIEW_USER_IDS: "123456789012345678" });
-  await assert.rejects(() => anonymous.preview.default({ params: query({ doc: "terms" }), searchParams: query() }), { message: NOT_FOUND });
-
-  const stranger = await pages({ LEGAL_PREVIEW_USER_IDS: "123456789012345678" }, { userId: "user_x", discordIds: ["999999999999999999"] });
-  await assert.rejects(() => stranger.preview.default({ params: query({ doc: "terms" }), searchParams: query() }), { message: NOT_FOUND });
-
-  const unlisted = await pages({}, { userId: "user_a" });
-  await assert.rejects(() => unlisted.preview.default({ params: query({ doc: "terms" }), searchParams: query() }), { message: NOT_FOUND });
-
-  const allowed = await pages({ LEGAL_PREVIEW_USER_IDS: "123456789012345678" }, { userId: "user_a" });
-  await assert.rejects(() => allowed.preview.default({ params: query({ doc: "nope" }), searchParams: query() }), { message: NOT_FOUND });
-  const tree = await render(allowed.preview.default({ params: query({ doc: "seller-terms" }), searchParams: query({ lang: "en" }) }));
-  const text = texts(tree);
-  assert.match(text, /Seller terms/);
-  assert.match(text, /DRAFT: this document is not in force yet/);
-  assert.match(text, new RegExp(content.currentVersion("seller_terms")));
-  assert.ok(hrefs(tree).includes("/legal/preview/seller-terms?lang=pl"));
-  assert.ok(hrefs(tree).includes("/legal/preview/dpa?lang=en"));
-  assert.ok(!hrefs(tree).includes("/seller-terms?lang=pl"));
-  assert.deepEqual(JSON.parse(JSON.stringify(allowed.preview.metadata.robots)), { index: false, follow: false });
-
-  const development = await pages({ NODE_ENV: "development" });
-  const dev = texts(await render(development.preview.default({ params: query({ doc: "privacy" }), searchParams: query() })));
-  assert.match(dev, /Polityka prywatności/);
-});
-
-test("with the flag on every route renders v2 in Polish by default and in English on ?lang=en", async () => {
-  const p = await pages({ LEGAL_V2_PUBLISHED: "true" });
+test("every legal page renders v2 with no environment variable set, in Polish by default and in English on ?lang=en", async () => {
+  const p = await pages();
   const cases = [
     [p.privacy, "privacy", "Polityka prywatności", "Privacy policy"],
     [p.terms, "terms", "Regulamin", "Terms of service"],
@@ -115,14 +53,15 @@ test("with the flag on every route renders v2 in Polish by default and in Englis
   for (const [page, slug, pl, en] of cases) {
     const polish = await render(page.default({ searchParams: query() }));
     assert.ok(texts(polish).includes(pl), slug);
-    assert.doesNotMatch(texts(polish), /PROJEKT: dokument nie jest jeszcze obowiązujący/);
+    assert.doesNotMatch(texts(polish), /PROJEKT|DRAFT/);
     assert.match(texts(polish), /Wersja\s*:\s*2026-12-13/);
+    assert.match(texts(polish), /Data\s*:\s*2026-12-13/);
     assert.ok(hrefs(polish).includes(`/${slug}?lang=en`), slug);
-    assert.ok(hrefs(polish).includes("/seller-terms?lang=pl"), slug);
+    for (const other of SLUGS) assert.ok(hrefs(polish).includes(`/${other}?lang=pl`), `${slug} -> ${other}`);
+    assert.ok(!hrefs(polish).some((href) => href.startsWith("/legal")), slug);
 
     const english = await render(page.default({ searchParams: query({ lang: "en" }) }));
     assert.ok(texts(english).includes(en), slug);
-    assert.doesNotMatch(texts(english), /DRAFT: this document is not in force yet/);
     assert.match(texts(english), /Version\s*:\s*2026-12-13/);
     assert.ok(hrefs(english).includes(`/${slug}?lang=pl`), slug);
 
@@ -130,70 +69,80 @@ test("with the flag on every route renders v2 in Polish by default and in Englis
     assert.ok(texts(unknown).includes(pl), slug);
 
     const metadata = await page.generateMetadata({ searchParams: query({ lang: "en" }) });
-    assert.equal(metadata.title, `${en} • quickpay`);
+    assert.deepEqual({ ...metadata.title }, { absolute: `${en} • quickpay` });
+    assert.equal(metadata.alternates.canonical, `/${slug}`);
     assert.equal(metadata.robots, undefined);
   }
   const cookies = await render(p.cookies.default({ searchParams: query() }));
   assert.ok(texts(cookies).includes("cookie-settings"));
 });
 
-test("the pay page shows a plain buyer notice with links only when the flag is on", async () => {
-  const env = {};
-  const flag = await legalFlag(env);
+test("a legal document marked DRAFT or carrying the owner marker fails the release check, so the pages and the build fail", async () => {
+  const real = await release();
+  assert.deepEqual(Array.from(real.unfinishedLegalDocuments()), []);
+  real.assertLegalDocumentsFinal();
+
+  const drafted = await release({ ...content, DOCUMENTS: { ...content.DOCUMENTS, terms: { ...content.DOCUMENTS.terms, status: "DRAFT" } } });
+  assert.deepEqual(Array.from(drafted.unfinishedLegalDocuments()), ["terms is marked DRAFT"]);
+  assert.throws(() => drafted.assertLegalDocumentsFinal(), { message: /not final: terms is marked DRAFT/ });
+
+  const marked = await release({ ...content, legalText: (lang) => (lang === "pl" ? { x: "OWNER CONFIRMATION REQUIRED: x" } : content.legalText(lang)) });
+  assert.deepEqual(Array.from(marked.unfinishedLegalDocuments()), ["the pl text still contains OWNER CONFIRMATION REQUIRED"]);
+
+  await assert.rejects(() => pages(drafted), { message: /not final/ });
+  await assert.rejects(() => pages(marked), { message: /OWNER CONFIRMATION REQUIRED/ });
+  const source = await readFile(new URL("../src/components/legal/legal-pages.js", import.meta.url), "utf8");
+  assert.match(source, /^assertLegalDocumentsFinal\(\);$/m);
+});
+
+test("the preview paths and /legal redirect to the published pages and the query string is kept", async () => {
+  const config = await import("../next.config.mjs");
+  assert.deepEqual([...config.LEGAL_SLUGS].sort(), [...SLUGS].sort());
+  const redirects = await config.default.redirects();
+  assert.deepEqual(redirects, config.legalRedirects());
+  const target = (path) => redirects.find((rule) => rule.source === path);
+  for (const slug of SLUGS) {
+    assert.deepEqual(target(`/legal/preview/${slug}`), { source: `/legal/preview/${slug}`, destination: `/${slug}`, permanent: true }, slug);
+  }
+  assert.equal(target("/legal/preview").destination, "/terms");
+  assert.equal(target("/legal").destination, "/terms");
+  for (const rule of redirects) {
+    assert.ok(!rule.destination.includes("?"), "Next passes ?lang= through on its own");
+    assert.ok(SLUGS.includes(rule.destination.slice(1)), rule.destination);
+  }
+});
+
+test("the old v1 documents, their page component, the preview route and the flag are gone", async () => {
+  for (const path of ["content/terms.js", "content/privacy.js", "components/LegalPage.js", "lib/legal-flag.js", "app/legal"]) {
+    await assert.rejects(() => access(new URL(`../src/${path}`, import.meta.url)), path);
+  }
+  const root = new URL("..", import.meta.url).pathname;
+  const files = (await readdir(`${root}src`, { recursive: true, withFileTypes: true }))
+    .filter((entry) => entry.isFile() && /\.m?js$/.test(entry.name))
+    .map((entry) => `${entry.parentPath}/${entry.name}`);
+  for (const file of [...files, `${root}README.md`, `${root}.env.example`]) {
+    const source = await readFile(file, "utf8");
+    assert.doesNotMatch(source, /LEGAL_V2_|LEGAL_PREVIEW_|legalPublished|legal-flag|canPreviewLegal|legal\/preview\/</, file);
+  }
+});
+
+test("the homepage footer and the sitemap list every legal page", async () => {
+  const home = await readFile(new URL("../src/app/page.js", import.meta.url), "utf8");
+  for (const slug of SLUGS) assert.match(home, new RegExp(`<Link href="/${slug}" className=\\{footerLinkClass\\}>`), slug);
+  const sitemap = (await loadModule("src/app/sitemap.js", {}, { process: { env: {} }, Date, URL })).default().map((entry) => new URL(entry.url).pathname);
+  for (const slug of SLUGS) assert.ok(sitemap.includes(`/${slug}`), slug);
+});
+
+test("the pay page always shows a plain buyer notice with links to the terms and privacy policy", async () => {
   const page = await loadJsx("src/app/pay/[id]/page.js", {
     "next/image": { default: () => null },
     "@/lib/prisma": { prisma: { payLink: { findUnique: async () => ({ id: "pl_1", url: "https://checkout.stripe.com/c/pay/cs_1", expiresAt: new Date(Date.now() + 60_000), status: "PENDING", productName: "VIP", guildId: null, sellerId: null }) } } },
     "@/components/pay/PayShell": { default: ({ children }) => ({ type: "shell", props: { children } }), LockIcon: () => null, discordUrl: () => "", primaryLinkClass: "", secondaryLinkClass: "" },
     "@/components/pay/PayRedirect": { default: () => null },
-    "@/lib/legal-flag": flag,
-  }, { process: { env } });
-  const off = await render(page.default({ params: query({ id: "pl_1" }) }));
-  assert.doesNotMatch(texts(off), /You are buying from the seller/);
-  assert.equal(elements(off, "input").length, 0);
-
-  env.LEGAL_V2_PUBLISHED = "true";
-  const on = await render(page.default({ params: query({ id: "pl_1" }) }));
-  assert.match(texts(on), /You are buying from the seller/);
-  assert.ok(hrefs(on).includes("/terms?lang=en"));
-  assert.ok(hrefs(on).includes("/privacy?lang=en"));
-  assert.equal(elements(on, "input").length, 0);
+  }, { process: { env: {} } });
+  const nodes = await render(page.default({ params: query({ id: "pl_1" }) }));
+  assert.match(texts(nodes), /You are buying from the seller/);
+  assert.ok(hrefs(nodes).includes("/terms?lang=en"));
+  assert.ok(hrefs(nodes).includes("/privacy?lang=en"));
+  assert.equal(elements(nodes, "input").length, 0);
 });
-
-test("in production the flag cannot publish documents that are still DRAFT or carry the owner marker, unless overridden", async () => {
-  const errors = [];
-  const ready = await legalContent();
-  const draft = {
-    ...ready,
-    DOCUMENTS: Object.fromEntries(Object.entries(ready.DOCUMENTS).map(([id, doc]) => [id, { ...doc, status: "DRAFT" }])),
-    legalText: () => ({ privacy: { title: `OWNER CONFIRMATION REQUIRED: address` } }),
-  };
-  const flag = await loadModuleWithConsole({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }, errors, draft);
-  assert.equal(flag.legalDraftReasons().length, 2);
-  assert.equal(flag.legalDraftBlocked({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), true);
-  assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), false);
-  assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), false);
-  assert.equal(errors.length, 1);
-  assert.match(errors[0], /LEGAL_V2_ALLOW_DRAFT/);
-  assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production", LEGAL_V2_ALLOW_DRAFT: "1" }), true);
-  assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "development" }), true);
-  assert.equal(flag.legalPublished({ NODE_ENV: "production", LEGAL_V2_ALLOW_DRAFT: "1" }), false);
-  assert.equal(flag.buyerLegalLinks({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), null);
-
-  const marked = await loadModuleWithConsole({}, errors, { ...ready, legalText: (lang) => (lang === "en" ? { x: "OWNER CONFIRMATION REQUIRED: x" } : ready.legalText(lang)) });
-  assert.deepEqual(Array.from(marked.legalDraftReasons()), ["documents still contain OWNER CONFIRMATION REQUIRED"]);
-
-  const real = await loadModuleWithConsole({}, errors);
-  assert.deepEqual(Array.from(real.legalDraftReasons()), []);
-  assert.equal(real.legalDraftBlocked({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), false);
-  assert.equal(real.legalPublished({ LEGAL_V2_PUBLISHED: "true", NODE_ENV: "production" }), true);
-  assert.equal(real.legalPublished({ NODE_ENV: "production" }), false);
-  assert.equal(errors.length, 1);
-
-  const pages = await import("node:fs/promises").then((fs) => fs.readFile(new URL("../.env.example", import.meta.url), "utf8"));
-  assert.match(pages, /^LEGAL_V2_ALLOW_DRAFT=/m);
-});
-
-async function loadModuleWithConsole(env, errors, content = null) {
-  const { loadModule } = await import("./helpers.mjs");
-  return loadModule("src/lib/legal-flag.js", { "@/content/legal-v2": content ?? (await legalContent()) }, { process: { env }, console: { error: (message) => errors.push(String(message)) } });
-}

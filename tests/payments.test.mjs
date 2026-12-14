@@ -803,7 +803,7 @@ async function botCheckoutHarness({ links = [], owned = 0, limit = null, expireF
       releaseCode: async (id) => { released.push(id); },
     },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }) },
-    "@/lib/legal-flag": { buyerLegalLinks: () => legal },
+    "@/lib/buyer-legal": { buyerLegalLinks: () => legal },
   });
   const call = async (body = {}) => {
     const response = await POST(new Request("https://quickpay.example", { method: "POST", body: JSON.stringify({

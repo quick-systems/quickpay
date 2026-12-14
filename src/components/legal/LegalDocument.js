@@ -1,23 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { DOCUMENT_IDS, LANGUAGES, OWNER_MARKER, UI, documentTitle } from "@/content/legal-v2";
-import { legalPath } from "@/lib/legal-flag";
+import { DOCUMENTS, DOCUMENT_IDS, LANGUAGES, UI, documentTitle } from "@/content/legal-v2";
 import CookieSettingsButton from "@/components/legal/CookieSettingsButton";
 import { panelClass, segmentClass, segmentGroupClass } from "@/components/ui/styles";
 
-const withLang = (path, lang) => `${path}?lang=${lang}`;
-
-function Paragraph({ text }) {
-  if (text.includes(OWNER_MARKER)) {
-    return (
-      <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm font-medium leading-relaxed text-amber-100/90">
-        {text}
-      </p>
-    );
-  }
-  return <p className="border-l border-white/10 pl-5 text-sm font-medium leading-relaxed text-white/60">{text}</p>;
-}
+const linkTo = (id, lang) => `/${DOCUMENTS[id].slug}?lang=${lang}`;
 
 function Body({ items }) {
   return items.map((item, index) =>
@@ -28,15 +16,15 @@ function Body({ items }) {
         ))}
       </ul>
     ) : (
-      <Paragraph key={index} text={item} />
+      <p key={index} className="border-l border-white/10 pl-5 text-sm font-medium leading-relaxed text-white/60">
+        {item}
+      </p>
     )
   );
 }
 
-export default function LegalDocument({ doc, published, preview = false, cookieVersion }) {
+export default function LegalDocument({ doc }) {
   const ui = UI[doc.lang];
-  const here = legalPath(doc.id, published && !preview);
-  const draft = doc.status === "DRAFT";
 
   return (
     <div className="min-h-screen">
@@ -52,7 +40,7 @@ export default function LegalDocument({ doc, published, preview = false, cookieV
             {LANGUAGES.map((lang) => (
               <Link
                 key={lang}
-                href={withLang(here, lang)}
+                href={linkTo(doc.id, lang)}
                 aria-current={lang === doc.lang ? "page" : undefined}
                 className={`${segmentClass(lang === doc.lang)} font-mono uppercase`}
               >
@@ -64,15 +52,6 @@ export default function LegalDocument({ doc, published, preview = false, cookieV
       </header>
 
       <main className="mx-auto w-full max-w-3xl px-6 py-16">
-        {(draft || preview) && (
-          <p
-            role="note"
-            className="mb-10 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-5 py-4 text-sm font-bold leading-relaxed text-amber-100"
-          >
-            {ui.draft}
-          </p>
-        )}
-
         <p className="font-mono text-xs tracking-[0.3em] text-[#b66dff]">{doc.status}</p>
         <h1 className="mt-4 text-4xl font-black text-white">{doc.title}</h1>
         <p className="mt-3 text-base font-medium text-white/50">{doc.summary}</p>
@@ -113,7 +92,7 @@ export default function LegalDocument({ doc, published, preview = false, cookieV
           ))}
         </div>
 
-        {doc.id === "cookies" && cookieVersion && (
+        {doc.id === "cookies" && (
           <div className="mt-10">
             <CookieSettingsButton lang={doc.lang} />
           </div>
@@ -123,7 +102,7 @@ export default function LegalDocument({ doc, published, preview = false, cookieV
           {DOCUMENT_IDS.map((id) => (
             <Link
               key={id}
-              href={withLang(legalPath(id, published && !preview), doc.lang)}
+              href={linkTo(id, doc.lang)}
               aria-current={id === doc.id ? "page" : undefined}
               className={`rounded-xl px-4 py-2 text-sm font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 ${
                 id === doc.id ? "bg-white/[0.07] text-white" : "text-white/45 hover:bg-white/5 hover:text-white"

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { loadModule } from "./helpers.mjs";
-import { legalModule } from "./legal-helpers.mjs";
+import { acceptedLegalModule } from "./legal-helpers.mjs";
 import { isLocalDatabase } from "../src/lib/database-config.mjs";
 
 const url = process.env.QUICKPAY_TEST_DATABASE_URL;
@@ -59,7 +59,7 @@ test("two concurrent accepts against Postgres move payouts once and write exactl
     const events = await loadModule("src/lib/payout-events.js", { "@/lib/prisma": { prisma }, "@/lib/notices": notices });
     const route = await loadModule("src/app/api/guilds/[id]/payouts/route.js", {
       "@/lib/handover-subscriptions": { subscriptionsStaying: async () => [], subscriptionsStayMessage: () => "" },
-      "@/lib/legal": await legalModule(prisma),
+      "@/lib/legal": await acceptedLegalModule(),
       "@/lib/session": { getSession: async () => ({ user: { id: targetId } }) },
       "@/lib/prisma": { prisma },
       "@/lib/api": {

@@ -4,7 +4,7 @@ import { ok, fail } from "@/lib/api";
 import { sameOrigin } from "@/lib/same-origin";
 import { rateLimit } from "@/lib/rate-limit";
 import { ACCEPTANCE_DOCUMENTS, currentVersion } from "@/content/legal-v2";
-import { describeDocument, legalPublished, recordAcceptances } from "@/lib/legal";
+import { describeDocument, recordAcceptances } from "@/lib/legal";
 
 const MAX_VERSION_LENGTH = 32;
 
@@ -26,7 +26,6 @@ function parseDocuments(body) {
 }
 
 export async function POST(request) {
-  if (!legalPublished()) return fail("Not found", 404);
   if (!sameOrigin(request)) return fail("Cross-site request blocked", 403);
 
   const session = await getSession();

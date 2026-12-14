@@ -5,7 +5,7 @@ import { after, before, test } from "node:test";
 import pg from "pg";
 
 import { loadModule } from "./helpers.mjs";
-import { legalModule } from "./legal-helpers.mjs";
+import { acceptedLegalModule } from "./legal-helpers.mjs";
 import { isLocalDatabase } from "../src/lib/database-config.mjs";
 
 const api = {
@@ -88,7 +88,7 @@ async function routes(w, userId) {
   const connectLib = await loadModule("src/lib/stripe-connect.js", { "@/lib/prisma": { prisma: w.prisma }, "@/lib/stripe": w.stripe }, globals);
   return {
     websites: await loadModule("src/app/api/websites/route.js", {
-      "@/lib/legal": await legalModule(w.prisma),
+      "@/lib/legal": await acceptedLegalModule(),
       crypto: { default: crypto },
       "@/lib/session": session(userId),
       "@/lib/prisma": { prisma: w.prisma },
@@ -103,7 +103,7 @@ async function routes(w, userId) {
       "@/lib/button-input": await loadModule("src/lib/button-input.js", {}, globals),
     }, globals),
     connect: await loadModule("src/app/api/stripe/connect/route.js", {
-      "@/lib/legal": await legalModule(w.prisma),
+      "@/lib/legal": await acceptedLegalModule(),
       "@/lib/session": session(userId),
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/api": api,
@@ -111,7 +111,7 @@ async function routes(w, userId) {
       "@/lib/stripe-connect": connectLib,
     }, globals),
     pro: await loadModule("src/app/api/subscription/checkout/route.js", {
-      "@/lib/legal": await legalModule(w.prisma),
+      "@/lib/legal": await acceptedLegalModule(),
       "@/lib/session": session(userId),
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/api": api,
@@ -301,7 +301,7 @@ after(async () => {
 
 async function websitesRoute(userId) {
   return loadModule("src/app/api/websites/route.js", {
-    "@/lib/legal": await legalModule(prisma),
+    "@/lib/legal": await acceptedLegalModule(),
     crypto: { default: crypto },
     "@/lib/session": session(userId),
     "@/lib/prisma": { prisma },

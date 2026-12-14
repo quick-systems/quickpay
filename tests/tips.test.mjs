@@ -336,7 +336,7 @@ test("a tip checkout charges the supporter's amount, carries the message and ref
     "@/lib/fees": { feePercentForUser: () => 5, applicationFee: (amount, percent) => Math.round((amount * percent) / 100) },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.9", networkKey: (value) => value, tooManyRequests: () => new Response(null, { status: 429 }) },
     "@/lib/origin": { normaliseOrigin: (value) => value },
-    "@/lib/legal-flag": { buyerLegalLinks: () => null },
+    "@/lib/buyer-legal": { buyerLegalLinks: () => null },
     "@/lib/checkout-theme": await checkoutThemeModule(),
     "@/lib/billing-documents": { buyerInvoiceParams: () => ({}), buyerInvoicesFor: async () => null },
     "@/lib/payment-methods": { ensurePaymentMethodDomain: async () => {} },

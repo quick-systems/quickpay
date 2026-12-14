@@ -85,21 +85,29 @@ async function gate(store) {
 
 const loaded = async (module, props) => (await render(module.default(props))).some((node) => node.type === "analytics");
 
-test("analytics never loads without consent: nothing with the flag off, and with the flag on only after acceptance of the current version", async () => {
-  assert.equal(await loaded(await gate(storage()), { choice: false, version: VERSION }), false);
-  const acceptedEarlier = storage({ "qp-cookie-choice": JSON.stringify({ version: VERSION, analytics: true }) });
-  assert.equal(await loaded(await gate(acceptedEarlier), { choice: false, version: VERSION }), false);
-  assert.equal(await loaded(await gate(storage()), { choice: true, version: VERSION }), false);
-  assert.equal(await loaded(await gate(blocked), { choice: true, version: VERSION }), false);
+test("analytics never loads without consent: only after acceptance of the current cookie policy version", async () => {
+  assert.equal(await loaded(await gate(storage()), { version: VERSION }), false);
+  assert.equal(await loaded(await gate(blocked), { version: VERSION }), false);
 
   const rejected = storage({ "qp-cookie-choice": JSON.stringify({ version: VERSION, analytics: false }) });
-  assert.equal(await loaded(await gate(rejected), { choice: true, version: VERSION }), false);
+  assert.equal(await loaded(await gate(rejected), { version: VERSION }), false);
 
   const accepted = storage({ "qp-cookie-choice": JSON.stringify({ version: VERSION, analytics: true }) });
-  assert.equal(await loaded(await gate(accepted), { choice: true, version: VERSION }), true);
+  assert.equal(await loaded(await gate(accepted), { version: VERSION }), true);
 
   const outdated = storage({ "qp-cookie-choice": JSON.stringify({ version: "2025-01-01", analytics: true }) });
-  assert.equal(await loaded(await gate(outdated), { choice: true, version: VERSION }), false);
+  assert.equal(await loaded(await gate(outdated), { version: VERSION }), false);
+});
+
+test("the layout always asks for the cookie choice, loads analytics through the gate and mounts the acceptance dialog", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const layout = await readFile(new URL("../src/app/layout.js", import.meta.url), "utf8");
+  assert.match(layout, /<AnalyticsGate version=\{cookieVersion\} \/>/);
+  assert.match(layout, /<CookieConsent version=\{cookieVersion\} \/>/);
+  assert.match(layout, /^\s+<LegalAcceptanceDialog \/>$/m);
+  const consent = await readFile(new URL("../src/components/CookieConsent.js", import.meta.url), "utf8");
+  assert.match(consent, /Accept analytics/);
+  assert.doesNotMatch(consent, /qp-cookie-consent|Got it|useDismissibleNotice/);
 });
 
 test("the acceptance helper retries only after the user accepts in the dialog", async () => {

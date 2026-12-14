@@ -4,19 +4,17 @@ import { test } from "node:test";
 import { flush, json, runEmbed } from "./fake-dom.mjs";
 import { checkoutThemeModule, loadModule } from "./helpers.mjs";
 
-async function legalFlag() {
-  return loadModule("src/lib/legal-flag.js", { "@/content/legal-v2": { DOCUMENTS: {}, LANGUAGES: [], OWNER_MARKER: "OWNER CONFIRMATION REQUIRED", legalText: () => null } }, { process: { env: {} }, String, JSON, console });
-}
-
-test("buyer legal links are absolute URLs from NEXTAUTH_URL and only exist while the flag is on", async () => {
-  const { buyerLegalLinks } = await legalFlag();
-  assert.equal(buyerLegalLinks({}), null);
-  assert.equal(buyerLegalLinks({ LEGAL_V2_PUBLISHED: "false", NEXTAUTH_URL: "https://quickpay.example" }), null);
-  assert.deepEqual({ ...buyerLegalLinks({ LEGAL_V2_PUBLISHED: "true", NEXTAUTH_URL: "https://quickpay.example/" }) }, {
-    terms: "https://quickpay.example/terms?lang=en",
-    privacy: "https://quickpay.example/privacy?lang=en",
+test("buyer legal links are always absolute URLs from NEXTAUTH_URL, with no flag to turn them off", async () => {
+  const { buyerLegalLinks } = await loadModule("src/lib/buyer-legal.js", {}, { process: { env: { NEXTAUTH_URL: "https://quickpay.kotelek.dev" } }, String });
+  assert.deepEqual({ ...buyerLegalLinks() }, {
+    terms: "https://quickpay.kotelek.dev/terms?lang=en",
+    privacy: "https://quickpay.kotelek.dev/privacy?lang=en",
   });
-  assert.deepEqual({ ...buyerLegalLinks({ LEGAL_V2_PUBLISHED: "on" }) }, {
+  assert.deepEqual({ ...buyerLegalLinks({ NEXTAUTH_URL: "https://quickpay.example/" }, "pl") }, {
+    terms: "https://quickpay.example/terms?lang=pl",
+    privacy: "https://quickpay.example/privacy?lang=pl",
+  });
+  assert.deepEqual({ ...buyerLegalLinks({}) }, {
     terms: "http://localhost:3000/terms?lang=en",
     privacy: "http://localhost:3000/privacy?lang=en",
   });
@@ -50,7 +48,7 @@ async function checkoutSession(legal) {
     },
     "@/lib/origin": { normaliseOrigin: (value) => value },
     "@/lib/currencies": { toMinorUnits: (a) => Math.round(a * 100), fromMinorUnits: (a) => a / 100, MIN_CHARGE_MINOR: 200 },
-    "@/lib/legal-flag": { buyerLegalLinks: () => legal },
+    "@/lib/buyer-legal": { buyerLegalLinks: () => legal },
     "@/lib/checkout-theme": await checkoutThemeModule(),
   }, { process: { env: { STRIPE_PUBLISHABLE_KEY: "pk_test" } }, URL, Math });
   const response = await route.POST(new Request("https://quickpay.example/api/checkout-session", {
@@ -60,19 +58,17 @@ async function checkoutSession(legal) {
   return { status: response.status, body: await response.json() };
 }
 
-test("the embed checkout session reports legal links only when they are published", async () => {
-  const off = await checkoutSession(null);
-  assert.equal(off.status, 200);
-  assert.deepEqual(Object.keys(off.body).sort(), ["client_secret", "error", "publishable_key", "stripe_account"]);
+test("the embed checkout session reports the legal links", async () => {
   const on = await checkoutSession(LEGAL);
+  assert.equal(on.status, 200);
   assert.deepEqual(on.body.legal, LEGAL);
   assert.equal(on.body.client_secret, "cs_secret");
 });
 
 test("the bot checkout and embed session routes take legal links from the shared helper", async () => {
-  for (const path of ["src/app/api/bot/checkout/route.js", "src/app/api/checkout-session/route.js"]) {
+  for (const path of ["src/app/api/bot/checkout/route.js", "src/app/api/checkout-session/route.js", "src/lib/role-subscription-checkout.js", "src/app/p/[slug]/page.js"]) {
     const source = await readFile(new URL(`../${path}`, import.meta.url), "utf8");
-    assert.match(source, /import \{ buyerLegalLinks \} from "@\/lib\/legal-flag";/, path);
+    assert.match(source, /import \{ buyerLegalLinks \} from "@\/lib\/buyer-legal";/, path);
   }
 });
 

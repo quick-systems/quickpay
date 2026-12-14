@@ -1,25 +1,23 @@
-import { notFound } from "next/navigation";
-
 import LegalDocument from "@/components/legal/LegalDocument";
-import { DOCUMENTS, legalDocument, normaliseLanguage } from "@/content/legal-v2";
-import { legalPublished } from "@/lib/legal-flag";
+import { legalDocument, normaliseLanguage } from "@/content/legal-v2";
+import { assertLegalDocumentsFinal } from "@/lib/legal-release";
+
+assertLegalDocumentsFinal();
 
 async function documentFor(id, searchParams) {
   const query = (await searchParams) ?? {};
   return legalDocument(id, normaliseLanguage(query.lang));
 }
 
-export async function publishedLegalMetadata(id, searchParams) {
+export async function legalMetadata(id, searchParams) {
   const doc = await documentFor(id, searchParams);
   return {
-    title: `${doc.title} • quickpay`,
+    // absolute: the root layout template would add " - quickpay" a second time.
+    title: { absolute: `${doc.title} • quickpay` },
     alternates: { canonical: `/${doc.slug}` },
-    ...(doc.status === "DRAFT" ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
-export async function PublishedLegalPage({ id, searchParams }) {
-  if (!legalPublished()) notFound();
-  const doc = await documentFor(id, searchParams);
-  return <LegalDocument doc={doc} published cookieVersion={DOCUMENTS.cookies.version} />;
+export async function LegalPage({ id, searchParams }) {
+  return <LegalDocument doc={await documentFor(id, searchParams)} />;
 }

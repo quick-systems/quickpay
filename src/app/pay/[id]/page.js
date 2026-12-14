@@ -3,7 +3,6 @@ import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import PayShell, { LockIcon, discordUrl, primaryLinkClass, secondaryLinkClass } from "@/components/pay/PayShell";
 import PayRedirect from "@/components/pay/PayRedirect";
-import { legalPublished } from "@/lib/legal-flag";
 import { htmlLang, legalLanguage, normaliseLocale } from "@/lib/locales";
 import { payStrings, payText } from "@/lib/pay-i18n";
 
@@ -128,7 +127,7 @@ export default async function PayPage({ params }) {
         {t("processedByStripe")}
       </p>
 
-      {legalPublished() && <BuyerNotice locale={locale} />}
+      <BuyerNotice locale={locale} />
     </PayShell>
   );
 }

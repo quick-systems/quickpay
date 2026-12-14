@@ -14,12 +14,27 @@ export const contentSecurityPolicy = [
   "object-src 'none'",
 ].join("; ");
 
+// Public legal pages. The drafts used to be served at /legal/preview/<slug>; those links now lead to the published page.
+export const LEGAL_SLUGS = ["terms", "privacy", "cookies", "seller-terms", "dpa"];
+
+export function legalRedirects() {
+  return [
+    ...LEGAL_SLUGS.map((slug) => ({ source: `/legal/preview/${slug}`, destination: `/${slug}`, permanent: true })),
+    { source: "/legal/preview", destination: "/terms", permanent: true },
+    { source: "/legal", destination: "/terms", permanent: true },
+  ];
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Don't advertise the framework/version to attackers.
   poweredByHeader: false,
 
   serverExternalPackages: ["@prisma/client", ".prisma/client"],
+
+  async redirects() {
+    return legalRedirects();
+  },
 
   async headers() {
     return [

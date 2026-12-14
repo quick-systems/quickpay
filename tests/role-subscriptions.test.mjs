@@ -538,7 +538,7 @@ async function checkoutWorld({ live = [], owner = {}, invoices = false } = {}) {
     },
     "@/lib/guilds": { guildSellerState: async (seller) => (seller?.stripeAccountId ? "ready" : "no_stripe") },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }) },
-    "@/lib/legal-flag": { buyerLegalLinks: () => null },
+    "@/lib/buyer-legal": { buyerLegalLinks: () => null },
   }, { process });
   const start = async (body) => {
     const response = await checkout.startRoleSubscriptionCheckout({ guildId: "guild_1", productId: "rsp_1", buyerId: BUYER, ...body });

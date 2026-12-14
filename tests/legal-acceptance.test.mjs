@@ -4,9 +4,8 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { loadModule } from "./helpers.mjs";
-import { legalContent, legalFlag, legalModule } from "./legal-helpers.mjs";
+import { legalContent, legalModule } from "./legal-helpers.mjs";
 
-const ON = { LEGAL_V2_PUBLISHED: "true" };
 const content = await legalContent();
 const VERSION = content.currentVersion("terms");
 const api = {
@@ -102,8 +101,8 @@ const accept = (state, documents, version = VERSION) => {
   for (const document of documents) state.acceptances.push({ userId: "user_a", app: "quickpay", document, version, acceptedAt: new Date() });
 };
 
-async function guardedRoutes(w, env) {
-  const legal = await legalModule(w.prisma, env);
+async function guardedRoutes(w, env = {}) {
+  const legal = await legalModule(w.prisma);
   const globals = { URL, Math, Symbol, process: { env } };
   const managed = (guild) => ({
     assertGuildManager: async () => guild,
@@ -173,22 +172,10 @@ const calls = (r) => ({
 });
 const NEEDS = { website: ["terms", "seller_terms", "dpa"], connect: ["terms", "seller_terms", "dpa"], pro: ["terms", "seller_terms"], claim: ["terms", "seller_terms", "dpa"], accept: ["terms", "seller_terms", "dpa"] };
 
-test("with the flag off no guarded route asks for acceptance or reads the table", async () => {
-  const w = world();
-  const r = await guardedRoutes(w, {});
-  for (const [name, call] of Object.entries(calls(r))) {
-    const response = await call();
-    const data = await response.json();
-    assert.notEqual(data.code, "legal_acceptance_required", name);
-    assert.ok(response.status < 400, `${name} ${response.status}`);
-  }
-  assert.equal(w.state.reads, 0);
-});
-
-test("with the flag on every guarded route refuses with 409 until the current documents are accepted", async () => {
+test("with no environment variable set every guarded route refuses with 409 until the current documents are accepted", async () => {
   for (const [name, needs] of Object.entries(NEEDS)) {
     const w = world();
-    const r = await guardedRoutes(w, ON);
+    const r = await guardedRoutes(w);
     const blocked = await calls(r)[name]();
     assert.equal(blocked.status, 409, name);
     const body = await blocked.json();
@@ -210,7 +197,7 @@ test("with the flag on every guarded route refuses with 409 until the current do
 
 test("an acceptance of an older version or of another app does not satisfy the gate", async () => {
   const w = world();
-  const r = await guardedRoutes(w, ON);
+  const r = await guardedRoutes(w);
   accept(w.state, ["terms", "seller_terms", "dpa"], "2020-01-01");
   w.state.acceptances.push({ userId: "user_a", app: "quickshop", document: "terms", version: VERSION });
   const response = await r.connect.POST();
@@ -227,8 +214,8 @@ test("bumping a document version requires acceptance again", async () => {
   };
   const legal = await loadModule(
     "src/lib/legal.js",
-    { "@/lib/prisma": { prisma: w.prisma }, "@/content/legal-v2": bumped, "@/lib/legal-flag": await legalFlag(ON) },
-    { process: { env: ON } }
+    { "@/lib/prisma": { prisma: w.prisma }, "@/content/legal-v2": bumped },
+    { process: { env: {} } }
   );
   const gate = await legal.legalGate("user_a", ["terms", "seller_terms", "dpa"]);
   assert.equal(gate.status, 409);
@@ -243,12 +230,13 @@ test("the gate fails closed when the acceptance table cannot be read", async () 
   w.prisma.legalAcceptance.findMany = async () => {
     throw new Error("db down");
   };
-  const legal = await legalModule(w.prisma, ON);
+  const legal = await legalModule(w.prisma);
   const response = await legal.legalGate("user_a", ["terms"]);
   assert.equal(response.status, 503);
 });
 
-async function acceptRoute(w, env = ON, { userId = "user_a", limitOk = true } = {}) {
+async function acceptRoute(w, { userId = "user_a", limitOk = true } = {}) {
+  const env = {};
   const limits = [];
   const route = await loadModule("src/app/api/legal/accept/route.js", {
     "@/lib/session": session(userId),
@@ -262,7 +250,7 @@ async function acceptRoute(w, env = ON, { userId = "user_a", limitOk = true } = 
       },
     },
     "@/content/legal-v2": content,
-    "@/lib/legal": await legalModule(w.prisma, env),
+    "@/lib/legal": await legalModule(w.prisma),
   }, { URL, process: { env } });
   return { route, limits };
 }
@@ -309,18 +297,17 @@ test("the accept endpoint validates documents and versions", async () => {
   assert.equal(w.state.acceptances.length, 0);
 });
 
-test("the accept endpoint refuses cross-site requests, signed-out users, a closed limit and the flag off", async () => {
+test("the accept endpoint refuses cross-site requests, signed-out users and a closed limit", async () => {
   const w = world();
   const { route } = await acceptRoute(w);
   assert.equal((await route.POST(post({ documents: allDocs() }, { origin: "https://evil.example" }))).status, 403);
   const noOrigin = new Request("https://quickpay.test/api", { method: "POST", body: JSON.stringify({ documents: allDocs() }), headers: { "sec-fetch-site": "cross-site" } });
   assert.equal((await route.POST(noOrigin)).status, 403);
-  assert.equal((await (await acceptRoute(w, ON, { userId: null })).route.POST(post({ documents: allDocs() }))).status, 401);
+  assert.equal((await (await acceptRoute(w, { userId: null })).route.POST(post({ documents: allDocs() }))).status, 401);
   w.state.users.get("user_a").deletedAt = new Date();
   assert.equal((await route.POST(post({ documents: allDocs() }))).status, 401);
   w.state.users.get("user_a").deletedAt = null;
-  assert.equal((await (await acceptRoute(w, ON, { limitOk: false })).route.POST(post({ documents: allDocs() }))).status, 429);
-  assert.equal((await (await acceptRoute(w, {})).route.POST(post({ documents: allDocs() }))).status, 404);
+  assert.equal((await (await acceptRoute(w, { limitOk: false })).route.POST(post({ documents: allDocs() }))).status, 429);
   assert.equal(w.state.acceptances.length, 0);
 });
 
@@ -346,50 +333,24 @@ test("reading, exporting and deleting the account never pass through the legal g
       return [{ data: { account: { id: "user_a" }, legalAcceptances: [] } }];
     },
   };
-  const lib = await loadModule("src/lib/account-deletion.js", { "@/lib/prisma": { prisma } }, { process: { env: ON }, fetch: async () => new Response("{}") });
+  const lib = await loadModule("src/lib/account-deletion.js", { "@/lib/prisma": { prisma } }, { process: { env: {} }, fetch: async () => new Response("{}") });
   const route = await loadModule("src/app/api/account/export/route.js", {
     "@/lib/session": session(),
     "@/lib/account-deletion": lib,
-  }, { process: { env: ON } });
+  }, { process: { env: {} } });
   const response = await route.GET();
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).legalAcceptances, []);
   assert.ok(queries.some((sql) => sql.includes("account_data_export")));
 });
 
-test("preview access needs a listed Discord id unless running in development", async () => {
-  const w = world();
-  const legal = await legalModule(w.prisma, {});
-  assert.equal(await legal.canPreviewLegal("user_a", {}), false);
-  assert.equal(await legal.canPreviewLegal("user_a", { LEGAL_PREVIEW_USER_IDS: "999999999999999999" }), false);
-  assert.equal(await legal.canPreviewLegal("user_a", { LEGAL_PREVIEW_USER_IDS: " 999999999999999999, 123456789012345678 " }), true);
-  assert.equal(await legal.canPreviewLegal("user_b", { LEGAL_PREVIEW_USER_IDS: "123456789012345678" }), false);
-  assert.equal(await legal.canPreviewLegal(null, { LEGAL_PREVIEW_USER_IDS: "123456789012345678" }), false);
-  assert.equal(await legal.canPreviewLegal("user_a", { LEGAL_PREVIEW_USER_IDS: "user_a" }), false);
-  assert.equal(await legal.canPreviewLegal(null, { NODE_ENV: "development" }), true);
-  assert.equal(await legal.canPreviewLegal("user_a", { NODE_ENV: "production", LEGAL_PREVIEW_USER_IDS: "" }), false);
-});
-
-test("the flag reads LEGAL_V2_PUBLISHED and defaults to off", async () => {
-  const flag = await legalFlag({});
-  assert.equal(flag.legalPublished({}), false);
-  assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: "false" }), false);
-  assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: "0" }), false);
-  assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: "true" }), true);
-  assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: " ON " }), true);
-  assert.equal(flag.legalPath("seller_terms", true), "/seller-terms");
-  assert.equal(flag.legalPath("seller_terms", false), "/legal/preview/seller-terms");
-});
-
-test("the quickpay dashboard banner shows only after a version bump of an accepted document and only with the flag on", async () => {
+test("the quickpay dashboard banner shows only after a version bump of an accepted document", async () => {
   const w = world();
   w.state.acceptances.push({ userId: "user_a", app: "quickpay", document: "terms", version: "2020-01-01" });
   w.state.acceptances.push({ userId: "user_a", app: "quickpay", document: "dpa", version: (await legalContent()).currentVersion("dpa") });
-  const legal = await legalModule(w.prisma, ON);
-  assert.deepEqual(JSON.parse(JSON.stringify((await legal.reacceptanceNeeded("user_a")).map((doc) => doc.id))), ["terms"]);
+  const legal = await legalModule(w.prisma);
+  assert.deepEqual(JSON.parse(JSON.stringify((await legal.reacceptanceNeeded("user_a")).map((doc) => [doc.id, doc.url]))), [["terms", "/terms"]]);
   assert.deepEqual(JSON.parse(JSON.stringify(await legal.reacceptanceNeeded("user_new"))), []);
-  const off = await legalModule(w.prisma, {});
-  assert.deepEqual(JSON.parse(JSON.stringify(await off.reacceptanceNeeded("user_a"))), []);
   w.prisma.legalAcceptance.findMany = async () => {
     throw new Error("db down");
   };

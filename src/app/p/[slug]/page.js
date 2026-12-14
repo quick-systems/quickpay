@@ -6,7 +6,7 @@ import { htmlLang, normaliseLocale } from "@/lib/locales";
 import { payStrings, popupLabels } from "@/lib/pay-i18n";
 import { chargesEnabled } from "@/lib/guilds";
 import { getBaseUrl, getStripe, isStripeConfigured } from "@/lib/stripe";
-import { buyerLegalLinks } from "@/lib/legal-flag";
+import { buyerLegalLinks } from "@/lib/buyer-legal";
 import { productPagePath, shortDescription } from "@/lib/product-pages";
 import { normaliseAffiliateCode } from "@/lib/affiliates";
 import { prisma } from "@/lib/prisma";

@@ -3,13 +3,13 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { loadModule } from "./helpers.mjs";
-import { legalFlag, loadJsx, render, texts } from "./legal-helpers.mjs";
+import { loadJsx, render, texts } from "./legal-helpers.mjs";
 
 const pure = { Intl, Math, JSON, URL };
 const locales = await loadModule("src/lib/locales.js", {}, pure);
 const pay = await loadModule("src/lib/pay-i18n.js", { "./locales.js": locales }, pure);
 const bot = await loadModule("src/lib/bot-i18n.js", {}, pure);
-const legal = await legalFlag({ LEGAL_V2_PUBLISHED: "true", NEXTAUTH_URL: "https://quickpay.kotelek.dev" });
+const legal = await loadModule("src/lib/buyer-legal.js", {}, { process: { env: { NEXTAUTH_URL: "https://quickpay.kotelek.dev" } }, String });
 
 const placeholders = (text) => (String(text).match(/\{\w+\}/g) ?? []).sort();
 
@@ -88,7 +88,6 @@ test("the website buy button reports labels in the website language", async () =
 });
 
 test("the pay page speaks the server language", async () => {
-  const flag = await legalFlag({ LEGAL_V2_PUBLISHED: "true" });
   const page = await loadJsx("src/app/pay/[id]/page.js", {
     "next/image": { default: () => null },
     "@/lib/prisma": {
@@ -99,8 +98,7 @@ test("the pay page speaks the server language", async () => {
     },
     "@/components/pay/PayShell": { default: ({ children, lang }) => ({ type: "shell", props: { children, lang } }), LockIcon: () => null, discordUrl: () => "", primaryLinkClass: "", secondaryLinkClass: "" },
     "@/components/pay/PayRedirect": { default: () => null },
-    "@/lib/legal-flag": flag,
-  }, { process: { env: { LEGAL_V2_PUBLISHED: "true" } } });
+  });
   const nodes = await render(page.default({ params: Promise.resolve({ id: "pl_1" }) }));
   const text = texts(nodes);
   assert.match(text, /Przechodzisz do bezpiecznej płatności/);

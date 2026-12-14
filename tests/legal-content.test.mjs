@@ -140,10 +140,10 @@ test("the language switch falls back to Polish and unknown slugs are rejected", 
   assert.equal(content.legalDocument("privacy", "fr").lang, "pl");
 });
 
-test("quickpay and quickshop ship the same legal content", async () => {
-  for (const file of ["index.js", "pl.js", "en.js", "owner.js"]) {
-    const here = await readFile(new URL(`../src/content/legal-v2/${file}`, import.meta.url), "utf8");
-    const there = await readFile(new URL(`../../quickshop/src/content/legal-v2/${file}`, import.meta.url), "utf8");
+test("quickpay and quickshop ship the same legal content and the same release check", async () => {
+  for (const file of ["content/legal-v2/index.js", "content/legal-v2/pl.js", "content/legal-v2/en.js", "content/legal-v2/owner.js", "lib/legal-release.js"]) {
+    const here = await readFile(new URL(`../src/${file}`, import.meta.url), "utf8");
+    const there = await readFile(new URL(`../../quickshop/src/${file}`, import.meta.url), "utf8");
     assert.equal(here, there, file);
   }
 });

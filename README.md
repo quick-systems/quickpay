@@ -84,6 +84,7 @@ returning to a success page. A buyer closing the tab cannot lose an order.
 | **Plans** | Free (`AccountType` `BASIC`, 5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0% and no quickshop shop limit), shared with quickshop and paid in PLN, EUR or USD. Admins can grant Pro or Network, and a seller's individual fee rate overrides the plan's. |
 | **13 currencies** | Including zero decimal JPY, handled correctly in Stripe's minor units. |
 | **Data export and deletion** | Sales as CSV, the whole quickpay and quickshop account as JSON, and self service account deletion with blockers. |
+| **Legal documents** | Terms, seller terms, data processing agreement, privacy and cookie policies in Polish and English at `/terms`, `/seller-terms`, `/dpa`, `/privacy` and `/cookies` (`?lang=en` for English), shared word for word with quickshop. Sellers accept the current versions before connecting Stripe, adding a website, claiming payouts or changing a paid plan, a banner asks again after a new version, and analytics load only after cookie consent. |
 
 The seller and buyer documentation lives in [`src/content/docs.js`](src/content/docs.js) and is served at
 [`/docs`](https://quickpay.kotelek.dev/docs); every page has its own address (`/docs#payment-webhooks`).
@@ -116,7 +117,7 @@ src/
     admin/           platform admin panel (ADMIN_PASSWORD)
     docs/            public documentation
   components/        UI, split into dash/, personalise/, legal/ and shared
-  content/           docs, terms and privacy copy, and the Polish dashboard text (i18n/pl), as data
+  content/           docs, the legal documents (legal-v2) and the Polish dashboard text (i18n/pl), as data
   lib/               stripe, fees, currencies, auth, rate limiting, webhooks, bot theme and i18n
 tests/               node:test suites, run with npm test
 ```
@@ -157,7 +158,6 @@ Stripe test keys.
 | Income limit | `MINIMUM_WAGE_<year>` | Minimum wage in PLN for the quarterly limit on `/admin/income`. 2026 and 2027 are built in. |
 | Bot | `BOT_SECRET` | Must equal the bot's `BOT_SECRET`. |
 | quickshop | `QUICKSHOP_DISCORD_CLIENT_ID`, `QUICKSHOP_DISCORD_CLIENT_SECRET`, `NEXT_PUBLIC_QUICKSHOP_URL`, `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `THEME_TOKEN_KEY`, `THEME_TOKEN_KEY_PREVIOUS` | Used by account deletion to revoke the quickshop grants. |
-| Legal | `LEGAL_V2_PUBLISHED`, `LEGAL_V2_ALLOW_DRAFT`, `LEGAL_PREVIEW_USER_IDS` | |
 
 The embed script only talks to `https://quickpay.kotelek.dev` (or to
 `http://localhost` / `127.0.0.1` when it is loaded from there), whatever host
@@ -462,6 +462,11 @@ npm run lint
 npm run build
 npm audit
 ```
+
+The legal documents in `src/content/legal-v2` must stay byte-identical to
+quickshop's, which a test checks. A document whose status is not `FINAL`, or
+whose text still contains `OWNER CONFIRMATION REQUIRED`, fails the tests and
+`npm run build`, so an unfinished edit cannot ship.
 
 The `*-pg` and integration suites run against a real Postgres only when
 `QUICKPAY_TEST_DATABASE_URL` (migrations, payout events, dispute holds, plugin

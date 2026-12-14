@@ -9,7 +9,7 @@ import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies
 import { guildSellerState } from "@/lib/guilds";
 import { reserveCode, releaseCode } from "@/lib/product-codes";
 import { rateLimit } from "@/lib/rate-limit";
-import { buyerLegalLinks } from "@/lib/legal-flag";
+import { buyerLegalLinks } from "@/lib/buyer-legal";
 import { isLocale, stripeLocale } from "@/lib/locales";
 import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
 import { isSubscriptionProductId } from "@/lib/role-subscriptions";

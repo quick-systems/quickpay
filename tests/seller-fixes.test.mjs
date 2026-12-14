@@ -234,7 +234,7 @@ test("website buttons are unavailable and refuse checkout until Stripe accepts p
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.1", networkKey: (value) => value, tooManyRequests: () => new Response(null, { status: 429 }) },
     "@/lib/origin": { normaliseOrigin: (value) => value },
     "@/lib/currencies": { toMinorUnits: (a) => Math.round(a * 100), fromMinorUnits: (a) => a / 100, MIN_CHARGE_MINOR: 200 },
-    "@/lib/legal-flag": { buyerLegalLinks: () => null },
+    "@/lib/buyer-legal": { buyerLegalLinks: () => null },
     "@/lib/checkout-theme": await checkoutThemeModule(),
     "@/lib/locales": { stripeLocale: () => "en" },
   }, { process: { env: {} }, URL, Math });

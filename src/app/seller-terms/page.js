@@ -1,13 +1,9 @@
-import { notFound } from "next/navigation";
-
-import { PublishedLegalPage, publishedLegalMetadata } from "@/components/legal/legal-pages";
-import { legalPublished } from "@/lib/legal-flag";
+import { LegalPage, legalMetadata } from "@/components/legal/legal-pages";
 
 export async function generateMetadata({ searchParams }) {
-  if (!legalPublished()) notFound();
-  return publishedLegalMetadata("seller_terms", searchParams);
+  return legalMetadata("seller_terms", searchParams);
 }
 
 export default function SellerTermsPage({ searchParams }) {
-  return <PublishedLegalPage id="seller_terms" searchParams={searchParams} />;
+  return <LegalPage id="seller_terms" searchParams={searchParams} />;
 }

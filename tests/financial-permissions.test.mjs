@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadModule } from "./helpers.mjs";
-import { legalModule } from "./legal-helpers.mjs";
+import { acceptedLegalModule } from "./legal-helpers.mjs";
 
 const GUILD = "1204961723006722129";
 const OTHER_GUILD = "1204961723006722130";
@@ -230,7 +230,7 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
   const routes = {
     payouts: await loadModule("src/app/api/guilds/[id]/payouts/route.js", {
       "@/lib/handover-subscriptions": { subscriptionsStaying: async () => [], subscriptionsStayMessage: () => "" },
-      "@/lib/legal": await legalModule(prisma),
+      "@/lib/legal": await acceptedLegalModule(),
       "@/lib/session": session,
       "@/lib/prisma": { prisma },
       "@/lib/api": api,
@@ -299,7 +299,7 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
       },
     }),
     connect: await loadModule("src/app/api/stripe/connect/route.js", {
-      "@/lib/legal": await legalModule(prisma),
+      "@/lib/legal": await acceptedLegalModule(),
       "@/lib/session": session,
       "@/lib/prisma": { prisma },
       "@/lib/api": api,

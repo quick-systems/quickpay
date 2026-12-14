@@ -31,7 +31,7 @@ export function applyConsent(choice, reload) {
   }
 }
 
-function ConsentedAnalytics({ version }) {
+export default function AnalyticsGate({ version }) {
   const { choice } = useCookieChoice(version);
   useEffect(() => {
     applyConsent(choice, () => window.location.reload());
@@ -40,9 +40,4 @@ function ConsentedAnalytics({ version }) {
     };
   }, [choice]);
   return choice?.analytics === true ? <Analytics beforeSend={consentedEvent} /> : null;
-}
-
-export default function AnalyticsGate({ choice, version }) {
-  if (!choice) return null;
-  return <ConsentedAnalytics version={version} />;
 }

@@ -5,7 +5,7 @@ import { PLAN_FIELDS } from "@/lib/plans";
 import { rateLimit, clientIp, networkKey, tooManyRequests } from "@/lib/rate-limit";
 import { normaliseOrigin } from "@/lib/origin";
 import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies";
-import { buyerLegalLinks } from "@/lib/legal-flag";
+import { buyerLegalLinks } from "@/lib/buyer-legal";
 import { stripeBranding } from "@/lib/checkout-theme";
 import { stripeLocale } from "@/lib/locales";
 import { chargesEnabled } from "@/lib/guilds";

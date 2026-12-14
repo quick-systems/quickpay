@@ -12,17 +12,20 @@ export async function legalContent() {
   return loadModule("src/content/legal-v2/index.js", { "./pl.js": pl, "./en.js": en });
 }
 
-export async function legalFlag(env = {}) {
-  return loadModule("src/lib/legal-flag.js", { "@/content/legal-v2": await legalContent() }, { process: { env } });
+export async function legalModule(prisma) {
+  return loadModule("src/lib/legal.js", { "@/lib/prisma": { prisma }, "@/content/legal-v2": await legalContent() });
 }
 
-export async function legalModule(prisma, env = {}) {
+// For tests about other rules: the legal gate is always on, so the user has already accepted the current documents.
+export async function acceptedLegalModule() {
   const content = await legalContent();
-  return loadModule(
-    "src/lib/legal.js",
-    { "@/lib/prisma": { prisma }, "@/content/legal-v2": content, "@/lib/legal-flag": await legalFlag(env) },
-    { process: { env } }
-  );
+  const prisma = {
+    legalAcceptance: {
+      findMany: async ({ where }) => where.document.in.map((document) => ({ document, version: content.currentVersion(document) })),
+      createMany: async ({ data }) => ({ count: data.length }),
+    },
+  };
+  return loadModule("src/lib/legal.js", { "@/lib/prisma": { prisma }, "@/content/legal-v2": content });
 }
 
 const require = createRequire(import.meta.url);

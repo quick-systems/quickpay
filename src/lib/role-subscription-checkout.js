@@ -7,7 +7,7 @@ import { createPayLink, markCheckout, newPayLinkId } from "@/lib/pay-link";
 import { MIN_CHARGE_MINOR, toMinorUnits } from "@/lib/currencies";
 import { guildSellerState } from "@/lib/guilds";
 import { rateLimit } from "@/lib/rate-limit";
-import { buyerLegalLinks } from "@/lib/legal-flag";
+import { buyerLegalLinks } from "@/lib/buyer-legal";
 import { isLocale, stripeLocale } from "@/lib/locales";
 import { buyerInvoicesFor } from "@/lib/billing-documents";
 import {

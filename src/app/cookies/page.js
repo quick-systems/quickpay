@@ -1,13 +1,9 @@
-import { notFound } from "next/navigation";
-
-import { PublishedLegalPage, publishedLegalMetadata } from "@/components/legal/legal-pages";
-import { legalPublished } from "@/lib/legal-flag";
+import { LegalPage, legalMetadata } from "@/components/legal/legal-pages";
 
 export async function generateMetadata({ searchParams }) {
-  if (!legalPublished()) notFound();
-  return publishedLegalMetadata("cookies", searchParams);
+  return legalMetadata("cookies", searchParams);
 }
 
 export default function CookiesPage({ searchParams }) {
-  return <PublishedLegalPage id="cookies" searchParams={searchParams} />;
+  return <LegalPage id="cookies" searchParams={searchParams} />;
 }

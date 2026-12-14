@@ -12,7 +12,6 @@ import { I18nProvider } from "@/components/i18n/I18nProvider";
 import PolishProvider from "@/components/i18n/PolishProvider";
 import { planCatalog } from "@/lib/plans";
 import { planCards } from "@/lib/plan-view";
-import { legalPublished } from "@/lib/legal-flag";
 import { msg } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n-server";
 import { buttonClass, surfaceClass } from "@/components/ui/styles";
@@ -416,19 +415,15 @@ export default async function Home() {
               <Link href="/privacy" className={footerLinkClass}>
                 {t("Privacy")}
               </Link>
-              {legalPublished() && (
-                <>
-                  <Link href="/seller-terms" className={footerLinkClass}>
-                    {t("Seller terms")}
-                  </Link>
-                  <Link href="/cookies" className={footerLinkClass}>
-                    {t("Cookies")}
-                  </Link>
-                  <Link href="/dpa" className={footerLinkClass}>
-                    {t("Data processing")}
-                  </Link>
-                </>
-              )}
+              <Link href="/seller-terms" className={footerLinkClass}>
+                {t("Seller terms")}
+              </Link>
+              <Link href="/cookies" className={footerLinkClass}>
+                {t("Cookies")}
+              </Link>
+              <Link href="/dpa" className={footerLinkClass}>
+                {t("Data processing")}
+              </Link>
               <Link href={SUPPORT_URL} target="_blank" className={footerLinkClass}>
                 {t("Support")}
               </Link>

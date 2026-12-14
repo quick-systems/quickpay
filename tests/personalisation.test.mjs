@@ -226,7 +226,7 @@ async function checkoutSession(theme, stripeBehaviour = {}) {
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "1.1.1.1", networkKey: (ip) => ip, tooManyRequests: () => Response.json({}, { status: 429 }) },
     "@/lib/origin": { normaliseOrigin: (value) => value },
     "@/lib/currencies": { toMinorUnits: (a) => Math.round(a * 100), fromMinorUnits: (a) => a / 100, MIN_CHARGE_MINOR: 200 },
-    "@/lib/legal-flag": { buyerLegalLinks: () => null },
+    "@/lib/buyer-legal": { buyerLegalLinks: () => null },
     "@/lib/checkout-theme": ct,
   }, { process: { env: { STRIPE_PUBLISHABLE_KEY: "pk_test" } }, URL, Math, JSON, String });
   const res = await route.POST(new Request("https://quickpay.example/api/checkout-session", { method: "POST", body: JSON.stringify({ website_id: "web_1", button_id: "btn_1" }) }));

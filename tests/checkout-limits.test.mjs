@@ -53,7 +53,7 @@ async function checkoutRoute() {
     "@/lib/rate-limit": limiter,
     "@/lib/origin": { normaliseOrigin: (value) => value },
     "@/lib/currencies": { toMinorUnits: (a) => Math.round(a * 100), fromMinorUnits: (a) => a / 100, MIN_CHARGE_MINOR: 200 },
-    "@/lib/legal-flag": { buyerLegalLinks: () => null },
+    "@/lib/buyer-legal": { buyerLegalLinks: () => null },
     "@/lib/checkout-theme": await checkoutThemeModule(),
   }, { process: { env: {} }, URL, Math });
   const post = (ip, websiteId = "web_v") => route.POST(new Request("https://quickpay.example/api/checkout-session", {

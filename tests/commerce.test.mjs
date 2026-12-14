@@ -257,7 +257,7 @@ async function sessionRoute({ db, button: overrides = {}, owner = {}, stripeDown
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.7", networkKey: (value) => value, tooManyRequests: () => new Response("slow down", { status: 429 }) },
     "@/lib/origin": await loadModule("src/lib/origin.js", {}, pure),
     "@/lib/currencies": currencies,
-    "@/lib/legal-flag": { buyerLegalLinks: () => null },
+    "@/lib/buyer-legal": { buyerLegalLinks: () => null },
     "@/lib/checkout-theme": await checkoutThemeModule(),
     "@/lib/guilds": { chargesEnabled: async () => true },
   }, { process: { env: { STRIPE_PUBLISHABLE_KEY: "pk_test", NEXTAUTH_URL: "https://quickpay.example" } }, URL, Math });
