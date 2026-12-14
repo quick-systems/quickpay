@@ -1,10 +1,19 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 
+// The tab follows ?tab= in the address, so a link to another tab of the same page switches it.
 export function useTabState(tabs, initial) {
   const first = tabs[0]?.key;
-  const [tab, setTab] = useState(tabs.some((item) => item.key === initial) ? initial : first);
+  const known = (key) => (tabs.some((item) => item.key === key) ? key : null);
+  const fromUrl = known(useSearchParams()?.get("tab"));
+  const [tab, setTab] = useState(known(initial) ?? first);
+  const [seen, setSeen] = useState(fromUrl);
+  if (fromUrl !== seen) {
+    setSeen(fromUrl);
+    setTab(fromUrl ?? first);
+  }
 
   const select = useCallback(
     (key) => {
