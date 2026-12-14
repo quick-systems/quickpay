@@ -80,7 +80,7 @@ returning to a success page. A buyer closing the tab cannot lose an order.
 | **Payout ownership** | Each server has one payout account. The Discord server owner claims it, the payout account can hand it over with explicit acceptance, and every change is logged. |
 | **Notifications** | Per event Discord channel messages for new sale, failed payment, checkout started, refund, disputes and payout changes. |
 | **Personalisation** | Bot design editor per server (presets, colors, style, images, 23 texts) and checkout popup editor per website, both with drafts, variants and live previews. |
-| **19 languages** | Per server and per website: the bot, payment pages and Stripe Checkout. The dashboard is in English and Polish. |
+| **19 languages** | Per server and per website: the bot, payment pages and Stripe Checkout. The dashboard and the homepage are in English and Polish, picked by the `qp_lang` cookie, then a Polish IP country or browser language. |
 | **Plans** | Free (`AccountType` `BASIC`, 5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0% and no quickshop shop limit), shared with quickshop and paid in PLN, EUR or USD. Admins can grant Pro or Network, and a seller's individual fee rate overrides the plan's. |
 | **13 currencies** | Including zero decimal JPY, handled correctly in Stripe's minor units. |
 | **Data export and deletion** | Sales as CSV, the whole quickpay and quickshop account as JSON, and self service account deletion with blockers. |
@@ -116,7 +116,7 @@ src/
     admin/           platform admin panel (ADMIN_PASSWORD)
     docs/            public documentation
   components/        UI, split into dash/, personalise/, legal/ and shared
-  content/           docs, terms and privacy copy as data
+  content/           docs, terms and privacy copy, and the Polish dashboard text (i18n/pl), as data
   lib/               stripe, fees, currencies, auth, rate limiting, webhooks, bot theme and i18n
 tests/               node:test suites, run with npm test
 ```

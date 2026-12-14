@@ -38,7 +38,7 @@ export const DOCS = [
           "For a website: a page where you can add HTML, and optionally a server that receives webhooks.",
         ],
       },
-      { type: "note", text: "The dashboard is in English and Polish. Everything buyers see (the bot, the payment pages and the Stripe checkout) can be in one of 19 languages, chosen per server and per website." },
+      { type: "note", text: "The dashboard is in English or Polish: it follows your browser and country until you pick a language in the footer or on the Account page. Everything buyers see (the bot, the payment pages and the Stripe checkout) can be in one of 19 languages, chosen per server and per website." },
     ],
   },
   {
