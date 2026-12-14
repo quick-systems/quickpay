@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import { Badge, Button } from "@/components/ui/controls";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 
 export default function SaleActions({ saleId, itemName, amountLabel, canRetry, canRefund }) {
+  const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
   const { toast } = useToast();
@@ -20,31 +22,33 @@ export default function SaleActions({ saleId, itemName, amountLabel, canRetry, c
       const response = await fetch(`/api/sales/${saleId}/redeliver`, { method: "POST" });
       const data = await response.json().catch(() => ({ error: true }));
       if (data.error) {
-        toast("Could not retry delivery", data.message || "Try again in a moment.", { type: "error" });
+        toast(t("Could not retry delivery"), t.api(data.message, "Try again in a moment."), { type: "error" });
       } else {
-        toast("Delivery queued", "The bot will try to deliver this order again shortly.", { type: "success" });
+        toast(t("Delivery queued"), t("The bot will try to deliver this order again shortly."), { type: "success" });
         router.refresh();
       }
     } catch {
-      toast("Could not retry delivery", "Check your connection and try again.", { type: "error" });
+      toast(t("Could not retry delivery"), t("Check your connection and try again."), { type: "error" });
     }
     setRetrying(false);
   };
 
   const refund = () =>
     confirm({
-      title: "Refund this sale?",
+      title: t("Refund this sale?"),
       description: (
         <>
-          <b>{amountLabel}</b> for <b>{itemName}</b> goes back to the buyer through Stripe. This cannot be undone, and Stripe keeps its
-          processing fee.{" "}
+          {t("{amount} for {item} goes back to the buyer through Stripe. This cannot be undone, and Stripe keeps its processing fee.", {
+            amount: <b>{amountLabel}</b>,
+            item: <b>{itemName}</b>,
+          })}{" "}
           <a href="/docs#seller-refunds" target="_blank" rel="noopener noreferrer" className="font-bold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
-            About refunds
+            {t("About refunds")}
           </a>
         </>
       ),
-      confirmText: "Refund",
-      cancelText: "Keep it",
+      confirmText: t("Refund"),
+      cancelText: t("Keep it"),
       destructive: true,
       onConfirm: async () => {
         let data;
@@ -52,11 +56,11 @@ export default function SaleActions({ saleId, itemName, amountLabel, canRetry, c
           const response = await fetch(`/api/sales/${saleId}/refund`, { method: "POST" });
           data = await response.json().catch(() => ({ error: true }));
         } catch {
-          throw new Error("Check your connection and try again.");
+          throw new Error(t("Check your connection and try again."));
         }
-        if (data.error) throw new Error(data.message || "The refund did not go through.");
+        if (data.error) throw new Error(t.api(data.message, "The refund did not go through."));
         setRefundRequested(true);
-        toast("Refund requested", "The sale is marked refunded once Stripe confirms it.", { type: "success" });
+        toast(t("Refund requested"), t("The sale is marked refunded once Stripe confirms it."), { type: "success" });
         router.refresh();
       },
     });
@@ -66,16 +70,16 @@ export default function SaleActions({ saleId, itemName, amountLabel, canRetry, c
   return (
     <div className="flex flex-wrap items-center gap-2">
       {canRetry && !refundRequested && (
-        <Button variant="secondary" size="sm" busy={retrying} onClick={retry} aria-label={`Retry delivery of ${itemName}`}>
-          {retrying ? "Retrying..." : "Retry"}
+        <Button variant="secondary" size="sm" busy={retrying} onClick={retry} aria-label={t("Retry delivery of {item}", { item: itemName })}>
+          {retrying ? t("Retrying...") : t("Retry")}
         </Button>
       )}
       {refundRequested ? (
-        <Badge tone="neutral">Refund pending</Badge>
+        <Badge tone="neutral">{t("Refund pending")}</Badge>
       ) : (
         canRefund && (
-          <Button variant="dangerGhost" size="sm" onClick={refund} aria-label={`Refund ${itemName}`}>
-            Refund
+          <Button variant="dangerGhost" size="sm" onClick={refund} aria-label={t("Refund {item}", { item: itemName })}>
+            {t("Refund")}
           </Button>
         )
       )}

@@ -3,17 +3,20 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { keptSales } from "@/lib/sales";
-import { formatMoney } from "@/lib/currencies";
 import { websiteLabel } from "@/lib/website-name";
 import { Badge, EmptyState, Notice } from "@/components/ui/controls";
-import { comparePeriods, moneyByCurrency, periodWindows, relativeTime, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
+import { comparePeriods, moneyByCurrency, periodWindows, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
+import { getT } from "@/lib/i18n-server";
 import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass } from "@/components/dash/ui";
 import SalesFilters from "@/components/dash/sales/SalesFilters";
 import SaleActions from "@/components/dash/sales/SaleActions";
 import { ATTENTION_STATUSES, SALE_STATUS, attentionWhere, saleStatus } from "@/components/dash/sales/status";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sales" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Sales") };
+}
 
 const PAGE_SIZE = 50;
 const MAX_QUERY = 100;
@@ -58,40 +61,37 @@ function hrefFor(filters, page) {
   return query ? `/dash/sales?${query}` : "/dash/sales";
 }
 
-const exactFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
-const dayFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
-
-function toRow(sale, now) {
+function toRow(sale, now, t) {
   const status = saleStatus(sale);
   const amount = Number(sale.amount);
   const buyer = { email: sale.customerEmail, discord: sale.discordUserId };
   let role = null;
   if (sale.source === "GUILD" && sale.delivered && sale.grantRoleId) {
-    if (sale.roleRemovedAt) role = "Role removed";
-    else if (sale.roleExpiresAt) role = `Role until ${dayFormat.format(sale.roleExpiresAt)}`;
+    if (sale.roleRemovedAt) role = t("Role removed");
+    else if (sale.roleExpiresAt) role = t("Role until {date}", { date: t.date(sale.roleExpiresAt, { dateStyle: "medium", timeZone: "UTC" }) });
   }
 
   return {
     id: sale.id,
     itemName: sale.itemName,
-    source: sale.source === "WEBSITE" ? websiteLabel(sale.website) || "Website" : sale.guild?.name ?? "Discord server",
+    source: sale.source === "WEBSITE" ? websiteLabel(sale.website) || t("Website") : sale.guild?.name ?? t("Discord server"),
     guildId: sale.source === "GUILD" ? sale.guildId : null,
     iso: sale.createdAt.toISOString(),
-    exact: `${exactFormat.format(sale.createdAt)} UTC`,
-    relative: relativeTime(sale.createdAt, now),
+    exact: `${t.date(sale.createdAt, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC`,
+    relative: t.relative(sale.createdAt, now),
     buyer,
-    amountLabel: formatMoney(amount, sale.currency),
+    amountLabel: t.money(amount, sale.currency),
     refunded: Boolean(sale.refundedAt),
     status,
     attention: ATTENTION_STATUSES.has(status),
-    error: sale.deliveryError,
+    error: sale.deliveryError ? t.api(sale.deliveryError) : null,
     role,
     canRetry: status === "retrying" || status === "failed",
     canRefund: !sale.refundedAt && !sale.disputeId && Boolean(sale.paymentIntentId) && amount > 0,
   };
 }
 
-async function loadSales(userId, filters) {
+async function loadSales(userId, filters, t) {
   const where = salesWhere(userId, filters);
 
   const { previousStart, start } = periodWindows(Date.now(), TREND_DAYS);
@@ -169,12 +169,12 @@ async function loadSales(userId, filters) {
     filteredCount,
     page,
     pages,
-    rows: sales.map((sale) => toRow(sale, now)),
+    rows: sales.map((sale) => toRow(sale, now, t)),
   };
 }
 
-function Buyer({ buyer, compact = false }) {
-  if (!buyer.email && !buyer.discord) return <span className="text-white/35">No buyer details</span>;
+function Buyer({ buyer, compact = false, t }) {
+  if (!buyer.email && !buyer.discord) return <span className="text-white/35">{t("No buyer details")}</span>;
   return (
     <span className={`flex min-w-0 flex-col ${compact ? "gap-0" : "gap-0.5"}`}>
       {buyer.email && <span className="truncate text-white/75">{buyer.email}</span>}
@@ -183,13 +183,13 @@ function Buyer({ buyer, compact = false }) {
   );
 }
 
-function Problem({ sale }) {
+function Problem({ sale, t }) {
   if (sale.status === "disputed") {
     return (
       <p className="mt-1.5 break-words text-xs font-medium text-red-300">
-        Answer it in your Stripe Dashboard before the deadline.{" "}
+        {t("Answer it in your Stripe Dashboard before the deadline.")}{" "}
         <Link href="/docs#seller-disputes" className="rounded font-bold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
-          How to answer a dispute
+          {t("How to answer a dispute")}
         </Link>
       </p>
     );
@@ -199,7 +199,7 @@ function Problem({ sale }) {
   return (
     <p className={`mt-1.5 break-words text-xs font-medium ${sale.status === "failed" ? "text-red-300" : "text-amber-300"}`}>
       {waitingForCodes
-        ? "Out of codes. Add more to this product and the order is delivered automatically."
+        ? t("Out of codes. Add more to this product and the order is delivered automatically.")
         : sale.error}
       {waitingForCodes && sale.guildId && (
         <>
@@ -208,7 +208,7 @@ function Problem({ sale }) {
             href={`/dash/guilds/${sale.guildId}`}
             className="rounded font-bold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white"
           >
-            Add codes
+            {t("Add codes")}
           </Link>
         </>
       )}
@@ -236,7 +236,7 @@ function Actions({ sale }) {
   );
 }
 
-function SaleCard({ sale }) {
+function SaleCard({ sale, t }) {
   const meta = SALE_STATUS[sale.status] ?? SALE_STATUS.paid;
   const hasActions = sale.canRetry || sale.canRefund;
 
@@ -258,14 +258,14 @@ function SaleCard({ sale }) {
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           <Amount sale={sale} />
-          <Badge tone={meta.tone}>{meta.label}</Badge>
+          <Badge tone={meta.tone}>{t(meta.label)}</Badge>
         </div>
       </div>
       <div className="mt-2 text-xs font-medium">
-        <Buyer buyer={sale.buyer} compact />
+        <Buyer buyer={sale.buyer} compact t={t} />
         {sale.role && <p className="mt-1 text-[11px] text-white/40">{sale.role}</p>}
       </div>
-      <Problem sale={sale} />
+      <Problem sale={sale} t={t} />
       {hasActions && (
         <div className="mt-3 flex justify-end border-t border-white/5 pt-3">
           <Actions sale={sale} />
@@ -277,11 +277,11 @@ function SaleCard({ sale }) {
 
 const TH = "sticky top-0 z-10 border-b border-white/10 bg-[#0d0d0f]/95 px-4 py-3 font-mono text-[10px] font-medium tracking-[0.2em] text-white/45 backdrop-blur";
 
-function SalesTable({ rows }) {
+function SalesTable({ rows, t }) {
   return (
     <div className="hidden rounded-2xl border border-white/10 bg-[#0d0d0f] md:block">
       <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm">
-        <caption className="sr-only">Sales</caption>
+        <caption className="sr-only">{t("Sales")}</caption>
         <colgroup>
           <col className="w-[31%]" />
           <col className="w-[22%]" />
@@ -292,19 +292,19 @@ function SalesTable({ rows }) {
         <thead>
           <tr>
             <th scope="col" className={`${TH} rounded-tl-2xl`}>
-              ITEM
+              {t("ITEM")}
             </th>
             <th scope="col" className={TH}>
-              BUYER
+              {t("BUYER")}
             </th>
             <th scope="col" className={TH}>
-              DATE
+              {t("DATE")}
             </th>
             <th scope="col" className={TH}>
-              STATUS
+              {t("STATUS")}
             </th>
             <th scope="col" className={`${TH} rounded-tr-2xl text-right`}>
-              AMOUNT
+              {t("AMOUNT")}
             </th>
           </tr>
         </thead>
@@ -328,10 +328,10 @@ function SalesTable({ rows }) {
                     </p>
                     {sale.role && <p className="mt-0.5 text-[11px] font-medium text-white/40">{sale.role}</p>}
                   </div>
-                  <Problem sale={sale} />
+                  <Problem sale={sale} t={t} />
                 </td>
                 <td className={`${cell} text-xs font-medium`}>
-                  <Buyer buyer={sale.buyer} />
+                  <Buyer buyer={sale.buyer} t={t} />
                 </td>
                 <td className={`${cell} text-xs font-medium text-white/60`}>
                   <time dateTime={sale.iso} title={sale.exact}>
@@ -339,7 +339,7 @@ function SalesTable({ rows }) {
                   </time>
                 </td>
                 <td className={cell}>
-                  <Badge tone={meta.tone}>{meta.label}</Badge>
+                  <Badge tone={meta.tone}>{t(meta.label)}</Badge>
                 </td>
                 <td className={`${cell} text-right`}>
                   <Amount sale={sale} />
@@ -381,7 +381,8 @@ function PageLink({ href, label, children }) {
 export default async function SalesPage({ searchParams }) {
   const user = await requireUser();
   const filters = readFilters(await searchParams);
-  const data = await loadSales(user.id, filters);
+  const t = await getT();
+  const data = await loadSales(user.id, filters, t);
 
   const filtered = filters.source !== "all" || filters.status !== "all" || Boolean(filters.q);
   const onlyAttention = filters.status === "attention" && filters.source === "all" && !filters.q;
@@ -396,67 +397,69 @@ export default async function SalesPage({ searchParams }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="SALES"
-        title="Sales"
-        description="Every payment from your Discord servers and websites, newest first."
+        eyebrow={t("SALES")}
+        title={t("Sales")}
+        description={t("Every payment from your Discord servers and websites, newest first.")}
         actions={
           data.totalCount > 0 && (
             <a href="/api/sales/export" download className={linkButtonClass}>
               <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              Export CSV
+              {t("Export CSV")}
             </a>
           )
         }
       />
 
-      <StatGrid label="Totals" columns={refundedCount > 0 ? 4 : 3}>
+      <StatGrid label={t("Totals")} columns={refundedCount > 0 ? 4 : 3}>
         <StatCard
-          label={`REVENUE, ${TREND_DAYS} DAYS`}
+          label={t("REVENUE, {days} DAYS", { days: TREND_DAYS })}
           trend={primary?.trend}
-          hint={otherPeriod.length > 0 ? `Also ${otherPeriod.map((line) => formatMoney(line.amount, line.currency)).join(", ")}` : null}
+          hint={otherPeriod.length > 0 ? t("Also {amounts}", { amounts: otherPeriod.map((line) => t.money(line.amount, line.currency)).join(", ") }) : null}
+          t={t}
         >
-          {formatMoney(primary?.amount ?? 0, primary?.currency ?? data.earned[0]?.currency ?? "PLN")}
+          {t.money(primary?.amount ?? 0, primary?.currency ?? data.earned[0]?.currency ?? "PLN")}
         </StatCard>
-        <StatCard label={`SALES, ${TREND_DAYS} DAYS`} trend={trend(data.countNow, data.countBefore)}>
+        <StatCard label={t("SALES, {days} DAYS", { days: TREND_DAYS })} trend={trend(data.countNow, data.countBefore)} t={t}>
           {data.countNow}
         </StatCard>
-        <StatCard label="EARNED, ALL TIME" hint={`${keptCount} payment${keptCount === 1 ? "" : "s"} kept`}>
-          <MoneyLines lines={data.earned} />
+        <StatCard label={t("EARNED, ALL TIME")} hint={t.n(keptCount, "{count} payment kept", "{count} payments kept")} t={t}>
+          <MoneyLines lines={data.earned} t={t} />
         </StatCard>
         {refundedCount > 0 && (
-          <StatCard label="REFUNDED" tone="muted" hint={`${refundedCount} payment${refundedCount === 1 ? "" : "s"} handed back`}>
-            <MoneyLines lines={data.refunds} negative />
+          <StatCard label={t("REFUNDED")} tone="muted" hint={t.n(refundedCount, "{count} payment handed back", "{count} payments handed back")} t={t}>
+            <MoneyLines lines={data.refunds} negative t={t} />
           </StatCard>
         )}
       </StatGrid>
 
       {data.totalCount === 0 ? (
         <EmptyState
-          title="No sales yet"
+          title={t("No sales yet")}
           action={
             <Link href="/dash" className={linkButtonClass}>
-              Back to overview
+              {t("Back to overview")}
             </Link>
           }
         >
-          Payments show up here the moment Stripe confirms them. Add the bot to a server or embed a checkout button to
-          start selling.
+          {t("Payments show up here the moment Stripe confirms them. Add the bot to a server or embed a checkout button to start selling.")}
         </EmptyState>
       ) : (
         <>
           {data.attentionCount > 0 && filters.status !== "attention" && (
             <Notice
               tone="warning"
-              title={`${data.attentionCount} Discord order${single ? " needs" : "s need"} attention`}
+              title={t.n(data.attentionCount, "{count} Discord order needs attention", "{count} Discord orders need attention")}
               action={
                 <Link href={hrefFor({ ...filters, status: "attention" }, 1)} className={linkButtonClass}>
-                  Show {single ? "it" : "them"}
+                  {single ? t("Show it") : t("Show them")}
                 </Link>
               }
             >
-              The bot could not deliver {single ? "it" : "them"} yet. Retry, or add codes if the product ran out.
+              {single
+                ? t("The bot could not deliver it yet. Retry, or add codes if the product ran out.")
+                : t("The bot could not deliver them yet. Retry, or add codes if the product ran out.")}
             </Notice>
           )}
 
@@ -470,40 +473,40 @@ export default async function SalesPage({ searchParams }) {
 
           {data.rows.length === 0 ? (
             <EmptyState
-              title={onlyAttention ? "Nothing needs attention" : "No sales match"}
+              title={onlyAttention ? t("Nothing needs attention") : t("No sales match")}
               action={
                 filtered && (
                   <Link href="/dash/sales" className={linkButtonClass}>
-                    Clear filters
+                    {t("Clear filters")}
                   </Link>
                 )
               }
             >
               {onlyAttention
-                ? "Every Discord order is delivered or on its way."
-                : "Try another search, or clear the filters to see every sale."}
+                ? t("Every Discord order is delivered or on its way.")
+                : t("Try another search, or clear the filters to see every sale.")}
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-3">
               <p className="text-xs font-medium text-white/50" aria-live="polite">
-                {data.filteredCount === 1 ? "1 sale" : `Showing ${from} to ${to} of ${data.filteredCount} sales`}
+                {data.filteredCount === 1 ? t("1 sale") : t("Showing {from} to {to} of {total} sales", { from, to, total: data.filteredCount })}
               </p>
-              <SalesTable rows={data.rows} />
+              <SalesTable rows={data.rows} t={t} />
               <ul className="grid grid-cols-1 gap-2 md:hidden">
                 {data.rows.map((sale) => (
-                  <SaleCard key={sale.id} sale={sale} />
+                  <SaleCard key={sale.id} sale={sale} t={t} />
                 ))}
               </ul>
               {data.pages > 1 && (
-                <nav aria-label="Pages" className="flex items-center justify-between gap-3 pt-2">
-                  <PageLink href={data.page > 1 ? hrefFor(filters, data.page - 1) : null} label="Previous page">
-                    Previous
+                <nav aria-label={t("Pages")} className="flex items-center justify-between gap-3 pt-2">
+                  <PageLink href={data.page > 1 ? hrefFor(filters, data.page - 1) : null} label={t("Previous page")}>
+                    {t("page::Previous")}
                   </PageLink>
                   <span className="text-xs font-medium text-white/50">
-                    Page {data.page} of {data.pages}
+                    {t("Page {page} of {pages}", { page: data.page, pages: data.pages })}
                   </span>
-                  <PageLink href={data.page < data.pages ? hrefFor(filters, data.page + 1) : null} label="Next page">
-                    Next
+                  <PageLink href={data.page < data.pages ? hrefFor(filters, data.page + 1) : null} label={t("Next page")}>
+                    {t("page::Next")}
                   </PageLink>
                 </nav>
               )}

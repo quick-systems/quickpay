@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 
 import { inputClass, Spinner } from "@/components/ui/controls";
 import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/i18n";
 
 const MAX_QUERY = 100;
 const DEBOUNCE_MS = 300;
@@ -12,9 +14,9 @@ const DEBOUNCE_MS = 300;
 const normalise = (value) => String(value ?? "").trim().slice(0, MAX_QUERY);
 
 const SOURCES = [
-  ["all", "All sources"],
+  ["all", msg("All sources")],
   ["discord", "Discord"],
-  ["website", "Website"],
+  ["website", msg("Website")],
 ];
 
 function Segment({ label, options, value, onChange }) {
@@ -45,6 +47,7 @@ function Segment({ label, options, value, onChange }) {
 }
 
 export default function SalesFilters({ source, status, q, attentionCount, refundedCount }) {
+  const t = useT();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [text, setText] = useState(q);
@@ -99,7 +102,7 @@ export default function SalesFilters({ source, status, q, attentionCount, refund
     <div className="flex flex-col gap-3">
       <div className="relative">
         <label htmlFor="sales-search" className="sr-only">
-          Search sales
+          {t("Search sales")}
         </label>
         <svg
           viewBox="0 0 20 20"
@@ -122,13 +125,13 @@ export default function SalesFilters({ source, status, q, attentionCount, refund
               setText("");
             }
           }}
-          placeholder="Item, email, Discord ID or sale ID"
+          placeholder={t("Item, email, Discord ID or sale ID")}
           autoComplete="off"
           spellCheck={false}
           className={`${inputClass} pl-10 pr-10`}
         />
         {pending && (
-          <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" role="status" aria-label="Loading results">
+          <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" role="status" aria-label={t("Loading results")}>
             <Spinner />
           </span>
         )}
@@ -137,20 +140,20 @@ export default function SalesFilters({ source, status, q, attentionCount, refund
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Segment
-            label="Filter by status"
+            label={t("Filter by status")}
             value={status}
             onChange={(key) => pick({ status: key })}
             options={[
-              { key: "all", label: "All" },
-              { key: "attention", label: "Needs attention", count: attentionCount, highlight: attentionCount > 0 },
-              { key: "refunded", label: "Refunded", count: refundedCount },
+              { key: "all", label: t("All") },
+              { key: "attention", label: t("Needs attention"), count: attentionCount, highlight: attentionCount > 0 },
+              { key: "refunded", label: t("Refunded"), count: refundedCount },
             ]}
           />
           <Segment
-            label="Filter by source"
+            label={t("Filter by source")}
             value={source}
             onChange={(key) => pick({ source: key })}
-            options={SOURCES.map(([key, label]) => ({ key, label }))}
+            options={SOURCES.map(([key, label]) => ({ key, label: t(label) }))}
           />
         </div>
         {active && (
@@ -159,7 +162,7 @@ export default function SalesFilters({ source, status, q, attentionCount, refund
             onClick={clear}
             className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-white/45 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
           >
-            Clear filters
+            {t("Clear filters")}
           </button>
         )}
       </div>
