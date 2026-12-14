@@ -6,7 +6,8 @@ import { Badge, Notice } from "@/components/ui/controls";
 import { buttonClass, labelClass, surfaceClass } from "@/components/ui/styles";
 import { BackLink } from "@/components/dash/ui";
 import { TabList, TabPanel, useTabState } from "@/components/dash/Tabs";
-import { formatMoney } from "@/lib/currencies";
+import { msg } from "@/lib/i18n";
+import { useT } from "@/components/i18n/I18nProvider";
 import ProductsPanel from "@/components/dash/guild/ProductsPanel";
 import OrdersPanel from "@/components/dash/guild/OrdersPanel";
 import DiscountsPanel from "@/components/dash/guild/DiscountsPanel";
@@ -19,27 +20,29 @@ import { GuildAvatar } from "@/components/dash/GuildCard";
 import CountUp from "@/components/CountUp";
 
 const TABS = [
-  { key: "products", label: "Products" },
-  { key: "subscriptions", label: "Subscriptions" },
-  { key: "orders", label: "Orders" },
-  { key: "discounts", label: "Discounts" },
-  { key: "design", label: "Bot design" },
-  { key: "settings", label: "Settings" },
+  { key: "products", label: msg("Products") },
+  { key: "subscriptions", label: msg("Subscriptions") },
+  { key: "orders", label: msg("Orders") },
+  { key: "discounts", label: msg("Discounts") },
+  { key: "design", label: msg("Bot design") },
+  { key: "settings", label: msg("Settings") },
 ];
 
 const ATTENTION = new Set(["failed", "waiting_code", "retrying", "over_limit"]);
 
+const PAYMENT_STATUS = {
+  ready: { tone: "success", label: msg("Taking payments") },
+  no_owner: { tone: "warning", label: msg("No payout account") },
+  no_stripe: { tone: "warning", label: msg("Stripe not connected") },
+  stripe_incomplete: { tone: "warning", label: msg("Stripe setup unfinished") },
+};
+
 function PaymentStatus({ payments }) {
-  const map = {
-    ready: { tone: "success", label: "Taking payments" },
-    no_owner: { tone: "warning", label: "No payout account" },
-    no_stripe: { tone: "warning", label: "Stripe not connected" },
-    stripe_incomplete: { tone: "warning", label: "Stripe setup unfinished" },
-  };
-  const item = map[payments.state] ?? map.no_owner;
+  const t = useT();
+  const item = PAYMENT_STATUS[payments.state] ?? PAYMENT_STATUS.no_owner;
   return (
     <Badge tone={item.tone} dot>
-      {item.label}
+      {t(item.label)}
     </Badge>
   );
 }
@@ -53,14 +56,15 @@ function SettingsButton({ onClick, children }) {
 }
 
 function PaymentBanner({ payments, onOpenSettings }) {
+  const t = useT();
   if (payments.canAccept) {
     return (
       <Notice
         tone="accent"
-        title="You were offered this server's payouts"
-        action={<SettingsButton onClick={onOpenSettings}>Review handover</SettingsButton>}
+        title={t("You were offered this server's payouts")}
+        action={<SettingsButton onClick={onOpenSettings}>{t("Review handover")}</SettingsButton>}
       >
-        Nothing changes until you accept.
+        {t("Nothing changes until you accept.")}
       </Notice>
     );
   }
@@ -72,16 +76,16 @@ function PaymentBanner({ payments, onOpenSettings }) {
     return (
       <Notice
         tone="warning"
-        title={finishing ? "Finish Stripe setup to start selling" : "Connect Stripe to start selling"}
+        title={finishing ? t("Finish Stripe setup to start selling") : t("Connect Stripe to start selling")}
         action={
           <Link href="/dash/payouts" className={buttonClass("primary")}>
-            {finishing ? "Finish setup" : "Connect Stripe"}
+            {finishing ? t("Finish setup") : t("Connect Stripe")}
           </Link>
         }
       >
         {finishing
-          ? "Stripe still needs a few details before it can accept card payments. Until then /buy tells members the shop is not ready."
-          : "Products stay listed here, but /buy cannot take payments until Stripe is connected."}
+          ? t("Stripe still needs a few details before it can accept card payments. Until then /buy tells members the shop is not ready.")
+          : t("Products stay listed here, but /buy cannot take payments until Stripe is connected.")}
       </Notice>
     );
   }
@@ -90,16 +94,14 @@ function PaymentBanner({ payments, onOpenSettings }) {
     return payments.canClaim ? (
       <Notice
         tone="warning"
-        title="Choose who receives payments"
-        action={<SettingsButton onClick={onOpenSettings}>Set up payouts</SettingsButton>}
+        title={t("Choose who receives payments")}
+        action={<SettingsButton onClick={onOpenSettings}>{t("Set up payouts")}</SettingsButton>}
       >
-        No account receives payments for this server yet, so /buy is blocked. As the Discord server owner you can link
-        your Stripe account.
+        {t("No account receives payments for this server yet, so /buy is blocked. As the Discord server owner you can link your Stripe account.")}
       </Notice>
     ) : (
-      <Notice tone="warning" title="Payouts are not set up">
-        Only the Discord server owner can choose which account receives payments. Until then /buy is blocked. You can
-        still prepare products.
+      <Notice tone="warning" title={t("Payouts are not set up")}>
+        {t("Only the Discord server owner can choose which account receives payments. Until then /buy is blocked. You can still prepare products.")}
       </Notice>
     );
   }
@@ -107,16 +109,22 @@ function PaymentBanner({ payments, onOpenSettings }) {
   return (
     <Notice
       tone="warning"
-      title="The payout account cannot take payments yet"
-      action={payments.canClaim ? <SettingsButton onClick={onOpenSettings}>Review payouts</SettingsButton> : null}
+      title={t("The payout account cannot take payments yet")}
+      action={payments.canClaim ? <SettingsButton onClick={onOpenSettings}>{t("Review payouts")}</SettingsButton> : null}
     >
-      {payments.owner?.name ? `${payments.owner.name}'s` : "That"} Stripe account is not ready, so /buy is blocked. Only
-      that account{payments.canClaim ? " or you, as the Discord server owner," : ""} can change this.
+      {payments.owner?.name
+        ? payments.canClaim
+          ? t("{name}'s Stripe account is not ready, so /buy is blocked. Only that account or you, as the Discord server owner, can change this.", { name: payments.owner.name })
+          : t("{name}'s Stripe account is not ready, so /buy is blocked. Only that account can change this.", { name: payments.owner.name })
+        : payments.canClaim
+          ? t("That Stripe account is not ready, so /buy is blocked. Only that account or you, as the Discord server owner, can change this.")
+          : t("That Stripe account is not ready, so /buy is blocked. Only that account can change this.")}
     </Notice>
   );
 }
 
 export default function GuildWorkspace({ initialTab, guild, payments, revenue, products, roles, orders, codes, notifications, subscriptions = { products: [], subscribers: [], mrr: [] }, region = { locale: "en", currency: "PLN" } }) {
+  const t = useT();
   const [tab, select] = useTabState(TABS, initialTab);
 
   const attention = orders.filter((o) => ATTENTION.has(o.status)).length;
@@ -130,13 +138,11 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
         <div className="flex min-w-0 items-center gap-4">
           <GuildAvatar name={guild.name} icon={guild.icon} size="lg" />
           <div className="min-w-0">
-            <BackLink href="/dash" label="OVERVIEW" />
+            <BackLink href="/dash" label={t("OVERVIEW")} />
             <h1 className="mt-2 truncate text-2xl font-black text-white sm:text-3xl">{guild.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <PaymentStatus payments={payments} />
-              <Badge>
-                {onSale} of {products.length} on sale
-              </Badge>
+              <Badge>{t("{onSale} of {total} on sale", { onSale, total: products.length })}</Badge>
             </div>
           </div>
         </div>
@@ -145,42 +151,43 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
       <PaymentBanner payments={payments} onOpenSettings={() => select("settings")} />
 
       <section
-        aria-label="Server numbers"
+        aria-label={t("Server numbers")}
         className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 md:grid-cols-4"
       >
-        <Stat label="REVENUE">
+        <Stat label={t("REVENUE")}>
           {sortedRevenue.length === 0
-            ? formatMoney(0, region.currency)
+            ? t.money(0, region.currency)
             : sortedRevenue.map((r, index) => (
                 <span key={r.currency} className={`block ${index > 0 ? "mt-0.5 text-base font-bold text-white/60" : ""}`}>
-                  {index === 0 ? <CountUp value={r.amount} currency={r.currency} /> : formatMoney(r.amount, r.currency)}
+                  {index === 0 ? <CountUp value={r.amount} currency={r.currency} /> : t.money(r.amount, r.currency)}
                 </span>
               ))}
         </Stat>
-        <Stat label="ORDERS">
+        <Stat label={t("ORDERS")}>
           <CountUp value={revenue.reduce((sum, r) => sum + r.count, 0)} />
         </Stat>
-        <Stat label="ON SALE">{onSale}</Stat>
-        <Stat label="NEEDS ATTENTION" highlight={attention > 0}>
+        <Stat label={t("ON SALE")}>{onSale}</Stat>
+        <Stat label={t("NEEDS ATTENTION")} highlight={attention > 0}>
           {attention}
         </Stat>
       </section>
 
       <div>
         <TabList
-          label="Server sections"
+          label={t("Server sections")}
           value={tab}
           onSelect={select}
           tabs={TABS.map((item) => ({
             ...item,
+            label: t(item.label),
             count: counts[item.key],
-            alert: item.key === "orders" && attention > 0 ? `${attention} need attention` : null,
+            alert: item.key === "orders" && attention > 0 ? t.n(attention, "{count} need attention", "{count} need attention") : null,
           }))}
         />
 
         <TabPanel key={tab} value={tab} tabKey={tab}>
           {tab === "products" && (
-            <ProductsPanel guildId={guild.id} guildName={guild.name} products={products} roles={roles} rolesSynced={guild.rolesSynced} defaultCurrency={region.currency} />
+            <ProductsPanel guildId={guild.id} guildName={guild.name} products={products} roles={roles} rolesSynced={guild.rolesSynced} defaultCurrency={region.currency} locale={region.locale} />
           )}
           {tab === "subscriptions" && (
             <SubscriptionsPanel guildId={guild.id} guildName={guild.name} data={subscriptions} roles={roles} rolesSynced={guild.rolesSynced} defaultCurrency={region.currency} />

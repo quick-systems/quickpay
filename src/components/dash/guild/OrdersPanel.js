@@ -9,27 +9,34 @@ import { Badge, Button, CopyButton as SharedCopyButton, EmptyState, inputClass }
 import { segmentClass, segmentGroupClass, textLinkClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
-import { formatMoney } from "@/lib/currencies";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/i18n";
 
 const STATUS = {
-  pending: { label: "Delivering", tone: "accent" },
-  retrying: { label: "Retrying", tone: "warning" },
-  failed: { label: "Delivery failed", tone: "danger" },
-  waiting_code: { label: "Waiting for codes", tone: "warning" },
-  over_limit: { label: "Over buyer limit", tone: "warning" },
-  delivered: { label: "Delivered", tone: "success" },
-  refunded: { label: "Refunded", tone: "neutral" },
-  no_buyer: { label: "No Discord buyer", tone: "neutral" },
+  pending: { label: msg("Delivering"), tone: "accent" },
+  retrying: { label: msg("Retrying"), tone: "warning" },
+  failed: { label: msg("Delivery failed"), tone: "danger" },
+  waiting_code: { label: msg("Waiting for codes"), tone: "warning" },
+  over_limit: { label: msg("Over buyer limit"), tone: "warning" },
+  delivered: { label: msg("Delivered"), tone: "success" },
+  refunded: { label: msg("Refunded"), tone: "neutral" },
+  no_buyer: { label: msg("No Discord buyer"), tone: "neutral" },
 };
 
 const ATTENTION = new Set(["failed", "waiting_code", "retrying", "over_limit"]);
 
 const FILTERS = [
-  { key: "all", label: "All", test: () => true },
-  { key: "attention", label: "Needs attention", test: (o) => ATTENTION.has(o.status) },
-  { key: "delivered", label: "Delivered", test: (o) => o.status === "delivered" },
-  { key: "refunded", label: "Refunded", test: (o) => o.status === "refunded" },
+  { key: "all", label: msg("All"), test: () => true },
+  { key: "attention", label: msg("Needs attention"), test: (o) => ATTENTION.has(o.status) },
+  { key: "delivered", label: msg("Delivered"), test: (o) => o.status === "delivered" },
+  { key: "refunded", label: msg("Refunded"), test: (o) => o.status === "refunded" },
 ];
+
+const KNOWN_ERRORS = new Set([
+  msg("Out of codes: add more codes to this product, then retry delivery."),
+  msg("Assigning a code to this order."),
+  msg("Over the per-buyer limit: refund this order, or send it anyway."),
+]);
 
 const TICK = 30000;
 const subscribeClock = (callback) => {
@@ -40,7 +47,7 @@ const readClock = () => Math.floor(Date.now() / TICK) * TICK;
 const readServerClock = () => null;
 const useNow = () => useSyncExternalStore(subscribeClock, readClock, readServerClock);
 
-const relativeFormat = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+const relativeFormats = new Map();
 const UNITS = [
   ["minute", 60],
   ["hour", 3600],
@@ -54,17 +61,18 @@ function CopyButton(props) {
   return <SharedCopyButton {...props} className="relative z-10" />;
 }
 
-function relativeTime(iso, now) {
+function relativeTime(t, iso, now) {
   const seconds = (new Date(iso).getTime() - now) / 1000;
   const abs = Math.abs(seconds);
-  if (abs < 45) return "just now";
+  if (abs < 45) return t("just now");
   let unit = UNITS[0];
   for (const candidate of UNITS) if (abs >= candidate[1]) unit = candidate;
-  return relativeFormat.format(Math.round(seconds / unit[1]), unit[0]);
+  if (!relativeFormats.has(t.lang)) relativeFormats.set(t.lang, new Intl.RelativeTimeFormat(t.lang, { numeric: "auto" }));
+  return relativeFormats.get(t.lang).format(Math.round(seconds / unit[1]), unit[0]);
 }
 
-const exactTime = (iso) => new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
-const longDate = (iso) => new Date(iso).toLocaleDateString("en-US", { dateStyle: "long" });
+const exactTime = (t, iso) => t.date(iso, { dateStyle: "medium", timeStyle: "short" }, "en-US");
+const longDate = (t, iso) => t.date(iso, { dateStyle: "long" }, "en-US");
 
 const maskCode = (code) =>
   code.length <= 6 ? "•".repeat(code.length) : `${code.slice(0, 3)}${"•".repeat(Math.min(8, code.length - 6))}${code.slice(-3)}`;
@@ -77,25 +85,27 @@ function onlyWhenTopmost(close) {
 }
 
 function StatusBadge({ status, refundPending }) {
-  if (refundPending) return <Badge tone="neutral">Refund pending</Badge>;
+  const t = useT();
+  if (refundPending) return <Badge tone="neutral">{t("Refund pending")}</Badge>;
   const item = STATUS[status] ?? STATUS.pending;
-  return <Badge tone={item.tone}>{item.label}</Badge>;
+  return <Badge tone={item.tone}>{t(item.label)}</Badge>;
 }
 
 function Buyer({ order }) {
-  if (!order.email && !order.discordUserId) return <span className="text-xs font-medium text-white/45">Unknown buyer</span>;
+  const t = useT();
+  if (!order.email && !order.discordUserId) return <span className="text-xs font-medium text-white/45">{t("Unknown buyer")}</span>;
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       {order.email && (
         <span className="flex min-w-0 items-center gap-1">
           <span className="truncate text-xs font-medium text-white/70">{order.email}</span>
-          <CopyButton value={order.email} label="Copy email" />
+          <CopyButton value={order.email} label={t("Copy email")} />
         </span>
       )}
       {order.discordUserId && (
         <span className="flex min-w-0 items-center gap-1">
           <span className="truncate font-mono text-[11px] text-white/45">{order.discordUserId}</span>
-          <CopyButton value={order.discordUserId} label="Copy Discord user ID" />
+          <CopyButton value={order.discordUserId} label={t("Copy Discord user ID")} />
         </span>
       )}
     </div>
@@ -103,13 +113,14 @@ function Buyer({ order }) {
 }
 
 function When({ iso, now }) {
+  const t = useT();
   if (!iso) return null;
   if (now === null) {
     return <time dateTime={iso}>{iso.slice(0, 10)}</time>;
   }
   return (
-    <time dateTime={iso} title={exactTime(iso)}>
-      {relativeTime(iso, now)}
+    <time dateTime={iso} title={exactTime(t, iso)}>
+      {relativeTime(t, iso, now)}
     </time>
   );
 }
@@ -123,36 +134,36 @@ function DetailRow({ label, children }) {
   );
 }
 
-function timeline(order, refundPending) {
-  const steps = [{ title: "Paid", at: order.createdAt, done: true }];
-  if (order.deliveredAt) steps.push({ title: "Delivered", at: order.deliveredAt, done: true });
+function timeline(t, order, refundPending) {
+  const steps = [{ title: t("Paid"), at: order.createdAt, done: true }];
+  if (order.deliveredAt) steps.push({ title: t("Delivered"), at: order.deliveredAt, done: true });
 
   if (order.status === "refunded") {
-    steps.push({ title: "Refunded", note: "The money went back to the buyer.", done: true });
+    steps.push({ title: t("Refunded"), note: t("The money went back to the buyer."), done: true });
   } else if (refundPending) {
-    steps.push({ title: "Refund pending", note: "Stripe confirms refunds in a few seconds.", current: true });
+    steps.push({ title: t("Refund pending"), note: t("Stripe confirms refunds in a few seconds."), current: true });
   } else if (order.status === "pending") {
-    steps.push({ title: "Delivering", note: "The bot is sending this order now.", current: true });
+    steps.push({ title: t("Delivering"), note: t("The bot is sending this order now."), current: true });
   } else if (order.status === "retrying") {
-    steps.push({ title: "Retrying delivery", note: "The last attempt failed. The bot keeps trying on its own.", current: true, tone: "warning" });
+    steps.push({ title: t("Retrying delivery"), note: t("The last attempt failed. The bot keeps trying on its own."), current: true, tone: "warning" });
   } else if (order.status === "failed") {
-    steps.push({ title: "Delivery failed", note: "The bot stopped trying. Fix the problem below, then retry.", current: true, tone: "danger" });
+    steps.push({ title: t("Delivery failed"), note: t("The bot stopped trying. Fix the problem below, then retry."), current: true, tone: "danger" });
   } else if (order.status === "waiting_code") {
     steps.push({
-      title: "Waiting for codes",
-      note: `Add codes to ${order.product} and this order is delivered automatically.`,
+      title: t("Waiting for codes"),
+      note: t("Add codes to {product} and this order is delivered automatically.", { product: order.product }),
       current: true,
       tone: "warning",
     });
   } else if (order.status === "over_limit") {
     steps.push({
-      title: "Over the buyer limit",
-      note: "This buyer already reached the limit for this product, so the order was not delivered. Refund it, or send it anyway.",
+      title: t("Over the buyer limit"),
+      note: t("This buyer already reached the limit for this product, so the order was not delivered. Refund it, or send it anyway."),
       current: true,
       tone: "warning",
     });
   } else if (order.status === "no_buyer") {
-    steps.push({ title: "No Discord buyer", note: "This payment has no Discord account attached, so there is nothing to deliver.", current: true });
+    steps.push({ title: t("No Discord buyer"), note: t("This payment has no Discord account attached, so there is nothing to deliver."), current: true });
   }
   return steps;
 }
@@ -165,7 +176,8 @@ const DOT = {
 };
 
 function Timeline({ order, refundPending }) {
-  const steps = timeline(order, refundPending);
+  const t = useT();
+  const steps = timeline(t, order, refundPending);
   return (
     <ol className="flex flex-col">
       {steps.map((step, index) => (
@@ -177,7 +189,7 @@ function Timeline({ order, refundPending }) {
           />
           <div className="min-w-0">
             <p className="text-sm font-bold text-white">{step.title}</p>
-            {step.at && <p className="text-xs font-medium text-white/45">{exactTime(step.at)}</p>}
+            {step.at && <p className="text-xs font-medium text-white/45">{exactTime(t, step.at)}</p>}
             {step.note && <p className="mt-0.5 text-xs font-medium text-white/45">{step.note}</p>}
           </div>
         </li>
@@ -186,17 +198,19 @@ function Timeline({ order, refundPending }) {
   );
 }
 
-function roleLine(order, now) {
-  if (order.roleRemoved) return "Role removed";
-  if (order.subscription) return "Subscription role, kept while the subscription is paid";
+function roleLine(t, order, now) {
+  if (order.roleRemoved) return t("Role removed");
+  if (order.subscription) return t("Subscription role, kept while the subscription is paid");
   if (order.roleExpiresAt) {
     const past = now !== null && new Date(order.roleExpiresAt).getTime() < now;
-    return `Role ${past ? "expired" : "expires"} ${longDate(order.roleExpiresAt)}`;
+    const date = longDate(t, order.roleExpiresAt);
+    return past ? t("Role expired {date}", { date }) : t("Role expires {date}", { date });
   }
-  return "Permanent role";
+  return t("Permanent role");
 }
 
 function CodeReveal({ code }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <span className="flex min-w-0 items-center gap-1">
@@ -207,69 +221,70 @@ function CodeReveal({ code }) {
         aria-pressed={open}
         className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-white/50 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50"
       >
-        {open ? "Hide" : "Show"}
+        {open ? t("Hide") : t("Show")}
       </button>
-      <CopyButton value={code} label="Copy code" />
+      <CopyButton value={code} label={t("Copy code")} />
     </span>
   );
 }
 
 function OrderDetails({ order, refundPending, now }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-base font-bold text-white">{order.product}</p>
-          <p className="mt-0.5 text-2xl font-black text-white">{formatMoney(order.amount, order.currency)}</p>
+          <p className="mt-0.5 text-2xl font-black text-white">{t.money(order.amount, order.currency)}</p>
         </div>
         <StatusBadge status={order.status} refundPending={refundPending} />
       </div>
 
-      <section aria-label="Timeline" className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+      <section aria-label={t("Timeline")} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
         <Timeline order={order} refundPending={refundPending} />
       </section>
 
       {order.error && order.status !== "delivered" && order.status !== "refunded" && (
         <div className="rounded-xl border border-red-500/30 bg-red-500/[0.07] p-4">
-          <p className="font-mono text-[10px] tracking-[0.25em] text-red-400/80">LAST DELIVERY ERROR</p>
-          <p className="mt-1 break-words text-sm font-medium text-white/80">{order.error}</p>
+          <p className="font-mono text-[10px] tracking-[0.25em] text-red-400/80">{t("LAST DELIVERY ERROR")}</p>
+          <p className="mt-1 break-words text-sm font-medium text-white/80">{KNOWN_ERRORS.has(order.error) ? t(order.error) : order.error}</p>
         </div>
       )}
 
       <dl className="divide-y divide-white/5">
         {order.role && (
-          <DetailRow label="ROLE">
+          <DetailRow label={t("ROLE")}>
             <span className="font-bold text-white">@{order.role}</span>
-            <span className="block text-xs text-white/45">{roleLine(order, now)}</span>
+            <span className="block text-xs text-white/45">{roleLine(t, order, now)}</span>
           </DetailRow>
         )}
         {order.code && (
-          <DetailRow label="CODE">
+          <DetailRow label={t("CODE")}>
             <CodeReveal code={order.code} />
           </DetailRow>
         )}
         {order.email && (
-          <DetailRow label="EMAIL">
+          <DetailRow label={t("EMAIL")}>
             <span className="flex min-w-0 items-center gap-1">
               <span className="truncate">{order.email}</span>
-              <CopyButton value={order.email} label="Copy email" />
+              <CopyButton value={order.email} label={t("Copy email")} />
             </span>
           </DetailRow>
         )}
-        <DetailRow label="DISCORD ID">
+        <DetailRow label={t("DISCORD ID")}>
           {order.discordUserId ? (
             <span className="flex min-w-0 items-center gap-1">
               <span className="truncate font-mono text-xs">{order.discordUserId}</span>
-              <CopyButton value={order.discordUserId} label="Copy Discord user ID" />
+              <CopyButton value={order.discordUserId} label={t("Copy Discord user ID")} />
             </span>
           ) : (
-            <span className="text-white/40">None</span>
+            <span className="text-white/40">{t("None")}</span>
           )}
         </DetailRow>
-        <DetailRow label="ORDER ID">
+        <DetailRow label={t("ORDER ID")}>
           <span className="flex min-w-0 items-center gap-1">
             <span className="truncate font-mono text-xs text-white/60">{order.id}</span>
-            <CopyButton value={order.id} label="Copy order ID" />
+            <CopyButton value={order.id} label={t("Copy order ID")} />
           </span>
         </DetailRow>
       </dl>
@@ -278,6 +293,7 @@ function OrderDetails({ order, refundPending, now }) {
 }
 
 export default function OrdersPanel({ orders }) {
+  const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
   const { toast } = useToast();
@@ -320,44 +336,43 @@ export default function OrdersPanel({ orders }) {
       const response = await fetch(`/api/sales/${order.id}/redeliver`, { method: "POST" });
       const body = await response.json().catch(() => ({ error: true }));
       if (body.error) {
-        toast("Could not queue delivery", body.message || "Try again in a moment.", { type: "error" });
+        toast(t("Could not queue delivery"), t.api(body.message, "Try again in a moment."), { type: "error" });
       } else {
         toast(
-          order.status === "delivered" ? "Sending again" : "Delivery queued",
+          order.status === "delivered" ? t("Sending again") : t("Delivery queued"),
           body.roleEnded
-            ? "The role has ended, so only the code and message are sent again."
-            : "The bot picks it up within a minute.",
+            ? t("The role has ended, so only the code and message are sent again.")
+            : t("The bot picks it up within a minute."),
           { type: "success" }
         );
         router.refresh();
       }
     } catch {
-      toast("Could not queue delivery", "Check your connection and try again.", { type: "error" });
+      toast(t("Could not queue delivery"), t("Check your connection and try again."), { type: "error" });
     }
     setRetrying(false);
   };
 
   const refund = (order) =>
     confirm({
-      title: "Refund this order?",
-      description: (
-        <>
-          <b>{formatMoney(order.amount, order.currency)}</b> goes back to the buyer for <b>{order.product}</b>.
-        </>
-      ),
+      title: t("Refund this order?"),
+      description: t("{amount} goes back to the buyer for {product}.", {
+        amount: <b>{t.money(order.amount, order.currency)}</b>,
+        product: <b>{order.product}</b>,
+      }),
       body: (
         <ul className="flex list-disc flex-col gap-1 pl-5 text-sm font-medium text-white/55">
-          {order.role && <li>The @{order.role} role is removed automatically once the refund goes through.</li>}
-          <li>Refunds usually complete in a few seconds. Stripe keeps its processing fee.</li>
+          {order.role && <li>{t("The @{role} role is removed automatically once the refund goes through.", { role: order.role })}</li>}
+          <li>{t("Refunds usually complete in a few seconds. Stripe keeps its processing fee.")}</li>
           <li>
             <a href="/docs#seller-refunds" target="_blank" rel="noopener noreferrer" className="font-bold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
-              About refunds
+              {t("About refunds")}
             </a>
           </li>
         </ul>
       ),
-      confirmText: "Refund",
-      cancelText: "Cancel",
+      confirmText: t("Refund"),
+      cancelText: t("Cancel"),
       destructive: true,
       onConfirm: async () => {
         let body;
@@ -365,16 +380,16 @@ export default function OrdersPanel({ orders }) {
           const response = await fetch(`/api/sales/${order.id}/refund`, { method: "POST" });
           body = await response.json().catch(() => ({ error: true }));
         } catch {
-          toast("Refund failed", "Check your connection and try again.", { type: "error" });
-          throw new Error("Could not reach the server. Check your connection.");
+          toast(t("Refund failed"), t("Check your connection and try again."), { type: "error" });
+          throw new Error(t("Could not reach the server. Check your connection."));
         }
         if (body.error) {
-          const message = body.message || "Stripe did not accept the refund.";
-          toast("Refund failed", message, { type: "error" });
+          const message = t.api(body.message, "Stripe did not accept the refund.");
+          toast(t("Refund failed"), message, { type: "error" });
           throw new Error(message);
         }
         setRefundPending((prev) => new Set(prev).add(order.id));
-        toast("Refund started", "It completes in a few seconds.", { type: "success" });
+        toast(t("Refund started"), t("It completes in a few seconds."), { type: "success" });
         router.refresh();
         setTimeout(() => router.refresh(), 5000);
       },
@@ -394,15 +409,15 @@ export default function OrdersPanel({ orders }) {
 
   const footer = shown ? (
     <>
-      <Button onClick={() => setOpenId(null)}>Close</Button>
+      <Button onClick={() => setOpenId(null)}>{t("Close")}</Button>
       {canRefund && (
         <Button variant="dangerGhost" onClick={() => refund(shown)} disabled={retrying}>
-          Refund
+          {t("Refund")}
         </Button>
       )}
       {canRetry && (
         <Button variant="primary" onClick={() => retry(shown)} busy={retrying}>
-          {shown.status === "delivered" ? "Send again" : shown.status === "over_limit" ? "Send anyway" : "Retry delivery"}
+          {shown.status === "delivered" ? t("Send again") : shown.status === "over_limit" ? t("Send anyway") : t("Retry delivery")}
         </Button>
       )}
     </>
@@ -411,7 +426,7 @@ export default function OrdersPanel({ orders }) {
   if (orders.length === 0) {
     return (
       <div className="flex flex-col gap-4">
-        <EmptyState title="No orders yet">Orders show up here as soon as someone pays through /buy in this server.</EmptyState>
+        <EmptyState title={t("No orders yet")}>{t("Orders show up here as soon as someone pays through /buy in this server.")}</EmptyState>
         <SalesNote />
       </div>
     );
@@ -421,7 +436,7 @@ export default function OrdersPanel({ orders }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="qp-scroll max-w-full overflow-x-auto">
-          <div className={`${segmentGroupClass} w-max`} role="group" aria-label="Filter orders">
+          <div className={`${segmentGroupClass} w-max`} role="group" aria-label={t("Filter orders")}>
             {FILTERS.map((item) => (
               <button
                 key={item.key}
@@ -430,7 +445,7 @@ export default function OrdersPanel({ orders }) {
                 onClick={() => setFilter(item.key)}
                 className={`${segmentClass(filter === item.key)} whitespace-nowrap`}
               >
-                {item.label}
+                {t(item.label)}
                 <span
                   className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] ${
                     item.key === "attention" && counts.attention > 0 ? "bg-amber-300/10 text-amber-300" : "bg-white/5 text-white/50"
@@ -458,8 +473,8 @@ export default function OrdersPanel({ orders }) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Product, email, Discord ID, order ID"
-            aria-label="Search orders"
+            placeholder={t("Product, email, Discord ID, order ID")}
+            aria-label={t("Search orders")}
             className={`${inputClass} pl-9`}
           />
         </div>
@@ -467,7 +482,7 @@ export default function OrdersPanel({ orders }) {
 
       {visible.length === 0 ? (
         <EmptyState
-          title="No orders match"
+          title={t("No orders match")}
           action={
             <Button
               size="sm"
@@ -476,11 +491,11 @@ export default function OrdersPanel({ orders }) {
                 setQuery("");
               }}
             >
-              Clear filters
+              {t("Clear filters")}
             </Button>
           }
         >
-          {filter === "attention" && !query.trim() ? "Nothing needs your attention right now." : "Try another filter or search."}
+          {filter === "attention" && !query.trim() ? t("Nothing needs your attention right now.") : t("Try another filter or search.")}
         </EmptyState>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d0f]">
@@ -488,10 +503,10 @@ export default function OrdersPanel({ orders }) {
             className="hidden gap-4 border-b border-white/10 px-5 py-3 font-mono text-[10px] tracking-[0.25em] text-white/45 md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_9rem]"
             aria-hidden="true"
           >
-            <span>PRODUCT</span>
-            <span>AMOUNT</span>
-            <span>BUYER</span>
-            <span>STATUS</span>
+            <span>{t("PRODUCT")}</span>
+            <span>{t("AMOUNT")}</span>
+            <span>{t("BUYER")}</span>
+            <span>{t("STATUS")}</span>
           </div>
           <ul className="divide-y divide-white/5">
             {visible.map((order) => {
@@ -519,7 +534,7 @@ export default function OrdersPanel({ orders }) {
                       <StatusBadge status={order.status} refundPending={isRefundPending(order)} />
                     </div>
                   </div>
-                  <p className="text-sm font-black text-white md:font-bold">{formatMoney(order.amount, order.currency)}</p>
+                  <p className="text-sm font-black text-white md:font-bold">{t.money(order.amount, order.currency)}</p>
                   <Buyer order={order} />
                   <div className="hidden md:block">
                     <StatusBadge status={order.status} refundPending={isRefundPending(order)} />
@@ -538,7 +553,7 @@ export default function OrdersPanel({ orders }) {
         onClose={onlyWhenTopmost(() => setOpenId(null))}
         busy={retrying}
         size="md"
-        title="Order details"
+        title={t("Order details")}
         description={shown ? <When iso={shown.createdAt} now={now} /> : null}
         footer={footer}
       >
@@ -549,14 +564,16 @@ export default function OrdersPanel({ orders }) {
 }
 
 function SalesNote() {
+  const t = useT();
   return (
     <p className="text-xs font-medium text-white/40">
-      Showing the latest 100 orders in this server. Refunds, buyer emails, full history and CSV export are only
-      available to the account that received the payment, on its{" "}
-      <Link href="/dash/sales" className={textLinkClass}>
-        Sales page
-      </Link>
-      .
+      {t("Showing the latest 100 orders in this server. Refunds, buyer emails, full history and CSV export are only available to the account that received the payment, on its {link}.", {
+        link: (
+          <Link href="/dash/sales" className={textLinkClass}>
+            {t("Sales page")}
+          </Link>
+        ),
+      })}
     </p>
   );
 }

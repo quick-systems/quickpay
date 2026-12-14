@@ -299,7 +299,7 @@ test("sale alert webhook URLs from Discord, Canary, PTB and discordapp.com are a
 
 test("the Failed payment alert describes what it really reports", async () => {
   const card = await source("src/components/dash/GuildNotifications.js");
-  assert.match(card, /label: "Failed payment", desc: "A delayed payment such as a bank debit failed, or a paid order is out of codes or over the buyer limit\."/);
+  assert.match(card, /label: msg\("Failed payment"\), desc: msg\("A delayed payment such as a bank debit failed, or a paid order is out of codes or over the buyer limit\."\)/);
   assert.doesNotMatch(card, /declined or errored/);
   const webhook = await source("src/app/api/webhooks/stripe/route.js");
   assert.match(webhook, /"checkout\.session\.async_payment_failed"\) \{\n\s+await handleFailed\(event\);/);

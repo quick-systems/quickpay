@@ -14,6 +14,7 @@ import { guildSubscriptions } from "@/lib/role-subscription-manage";
 import { subscriptionsStaying } from "@/lib/handover-subscriptions";
 import GuildWorkspace from "@/components/dash/guild/GuildWorkspace";
 import AddBotIntro from "@/components/dash/guild/AddBotIntro";
+import { getT } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export default async function GuildPage({ params, searchParams }) {
   if (!record?.botAdded) {
     const inviteUrl = botInviteUrl(id, `${getBaseUrl()}/dash/guilds/added`);
 
-    return <AddBotIntro guild={{ name: discordGuild.name, icon }} inviteUrl={inviteUrl} />;
+    return <AddBotIntro guild={{ name: discordGuild.name, icon }} inviteUrl={inviteUrl} t={await getT()} />;
   }
 
   const guild = await prisma.guild.findUnique({

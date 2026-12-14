@@ -9,16 +9,20 @@ import Modal from "@/components/ui/Modal";
 import { Panel } from "@/components/dash/ui";
 import { buttonClass } from "@/components/ui/styles";
 import { Badge, Button, Field, Notice, inputClass } from "@/components/ui/controls";
-import { formatMoney } from "@/lib/currencies";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/i18n";
 
 const STATE_TEXT = {
-  ready: { tone: "success", label: "Ready", text: "Card payments land directly in this Stripe account." },
-  no_stripe: { tone: "warning", label: "Stripe not connected", text: "This account has not connected Stripe, so /buy is blocked." },
-  stripe_incomplete: { tone: "warning", label: "Setup unfinished", text: "Stripe still needs details before it accepts payments." },
-  no_owner: { tone: "warning", label: "Not linked", text: "No account receives payments for this server yet." },
+  ready: { tone: "success", label: msg("Ready"), text: msg("Card payments land directly in this Stripe account.") },
+  no_stripe: { tone: "warning", label: msg("Stripe not connected"), text: msg("This account has not connected Stripe, so /buy is blocked.") },
+  stripe_incomplete: { tone: "warning", label: msg("Setup unfinished"), text: msg("Stripe still needs details before it accepts payments.") },
+  no_owner: { tone: "warning", label: msg("Not linked"), text: msg("No account receives payments for this server yet.") },
 };
+
+const UNNAMED = "Unnamed account";
+const DELETED = "Deleted account";
 
 async function payoutsRequest(guildId, body) {
   const response = await legalFetch(`/api/guilds/${guildId}/payouts`, {
@@ -43,20 +47,33 @@ function Avatar({ person }) {
   );
 }
 
-const subscriptionCount = (count) => `${count} role subscription${count === 1 ? "" : "s"}`;
+function stayingTitle(t, count, owner, isOwner) {
+  if (isOwner) return t.n(count, "{count} role subscription stay on your Stripe account", "{count} role subscriptions stay on your Stripe account");
+  if (owner?.name) return t.n(count, "{count} role subscription stay on {name}'s Stripe account", "{count} role subscriptions stay on {name}'s Stripe account", { name: owner.name });
+  return t.n(count, "{count} role subscription stay on the current account's Stripe account", "{count} role subscriptions stay on the current account's Stripe account");
+}
+
+function stayingNote(t, count, owner) {
+  if (owner?.name) return t.n(count, "{count} role subscription keep renewing on {name}'s Stripe account, because Stripe cannot move subscriptions.", "{count} role subscriptions keep renewing on {name}'s Stripe account, because Stripe cannot move subscriptions.", { name: owner.name });
+  return t.n(count, "{count} role subscription keep renewing on the current account's Stripe account, because Stripe cannot move subscriptions.", "{count} role subscriptions keep renewing on the current account's Stripe account, because Stripe cannot move subscriptions.");
+}
 
 function StayingSubscriptions({ staying, owner, isOwner, guildId }) {
+  const t = useT();
   if (!staying?.length) return null;
-  const whose = isOwner ? "your" : `${owner?.name || "the current account"}'s`;
+  const link = (
+    <Link href={`/dash/guilds/${encodeURIComponent(guildId)}?tab=subscriptions`} className="font-bold text-white underline decoration-white/25 underline-offset-2">
+      {t("Subscriptions")}
+    </Link>
+  );
   return (
     <div className="mt-3 flex flex-col gap-3">
-      <Notice tone="warning" title={`${subscriptionCount(staying.length)} stay on ${whose} Stripe account`}>
-        Stripe cannot move a subscription to another account. After a handover these keep renewing and paying {whose} Stripe
-        account, and only that account can cancel or refund them. To end them, cancel them in{" "}
-        <Link href={`/dash/guilds/${encodeURIComponent(guildId)}?tab=subscriptions`} className="font-bold text-white underline decoration-white/25 underline-offset-2">
-          Subscriptions
-        </Link>{" "}
-        first.
+      <Notice tone="warning" title={stayingTitle(t, staying.length, owner, isOwner)}>
+        {isOwner
+          ? t("Stripe cannot move a subscription to another account. After a handover these keep renewing and paying your Stripe account, and only that account can cancel or refund them. To end them, cancel them in {link} first.", { link })
+          : owner?.name
+            ? t("Stripe cannot move a subscription to another account. After a handover these keep renewing and paying {name}'s Stripe account, and only that account can cancel or refund them. To end them, cancel them in {link} first.", { name: owner.name, link })
+            : t("Stripe cannot move a subscription to another account. After a handover these keep renewing and paying the current account's Stripe account, and only that account can cancel or refund them. To end them, cancel them in {link} first.", { link })}
       </Notice>
       <ul className="divide-y divide-white/5 rounded-xl border border-white/10 bg-white/5">
         {staying.slice(0, 10).map((sub) => (
@@ -64,14 +81,16 @@ function StayingSubscriptions({ staying, owner, isOwner, guildId }) {
             <span className="min-w-0 truncate text-sm font-bold text-white">
               {sub.product}{" "}
               <span className="font-medium text-white/45">
-                {formatMoney(sub.amount, sub.currency)} / {sub.interval === "year" ? "year" : "month"}
+                {sub.interval === "year"
+                  ? t("{amount} / year", { amount: t.money(sub.amount, sub.currency) })
+                  : t("{amount} / month", { amount: t.money(sub.amount, sub.currency) })}
               </span>
             </span>
             <span className="shrink-0 font-mono text-[11px] text-white/45">{sub.discordUserId}</span>
           </li>
         ))}
         {staying.length > 10 && (
-          <li className="px-4 py-3 text-xs font-medium text-white/40">and {staying.length - 10} more</li>
+          <li className="px-4 py-3 text-xs font-medium text-white/40">{t("and {count} more", { count: staying.length - 10 })}</li>
         )}
       </ul>
     </div>
@@ -79,6 +98,7 @@ function StayingSubscriptions({ staying, owner, isOwner, guildId }) {
 }
 
 function HandoverModal({ open, onClose, guildId, onDone, staying = 0 }) {
+  const t = useT();
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -95,7 +115,7 @@ function HandoverModal({ open, onClose, guildId, onDone, staying = 0 }) {
       setValue("");
       onDone();
     } catch (failure) {
-      setError(failure.message);
+      setError(t.api(failure.message, "Something went wrong. Try again."));
     } finally {
       setBusy(false);
     }
@@ -107,23 +127,23 @@ function HandoverModal({ open, onClose, guildId, onDone, staying = 0 }) {
       onClose={onClose}
       busy={busy}
       size="sm"
-      title="Hand over payouts"
-      description="They accept from this page, so they need Manage Server in this Discord server and a finished Stripe account. Nothing changes until they accept. Orders already paid stay with you."
+      title={t("Hand over payouts")}
+      description={t("They accept from this page, so they need Manage Server in this Discord server and a finished Stripe account. Nothing changes until they accept. Orders already paid stay with you.")}
       footer={
         <>
           <Button onClick={onClose} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" onClick={submit} busy={busy} disabled={!valid}>
-            Send handover
+            {t("Send handover")}
           </Button>
         </>
       }
     >
       <form onSubmit={submit}>
         <Field
-          label="Their Discord user ID"
-          hint="In Discord turn on Developer Mode, then right click the person and pick Copy User ID."
+          label={t("Their Discord user ID")}
+          hint={t("In Discord turn on Developer Mode, then right click the person and pick Copy User ID.")}
           error={error}
         >
           {({ id, invalid }) => (
@@ -149,8 +169,7 @@ function HandoverModal({ open, onClose, guildId, onDone, staying = 0 }) {
               className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#611aa8]"
             />
             <span className="text-sm font-medium text-white/70">
-              I understand that {subscriptionCount(staying)} keep renewing on my Stripe account after the handover, and only I can cancel
-              or refund them.
+              {t.n(staying, "I understand that {count} role subscription keep renewing on my Stripe account after the handover, and only I can cancel or refund them.", "I understand that {count} role subscriptions keep renewing on my Stripe account after the handover, and only I can cancel or refund them.")}
             </span>
           </label>
         )}
@@ -159,51 +178,60 @@ function HandoverModal({ open, onClose, guildId, onDone, staying = 0 }) {
   );
 }
 
-const eventTime = (iso) =>
-  new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }) + " UTC";
+const eventTime = (t, iso) => `${t.date(iso, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }, "en-US")} UTC`;
 
-function who(person, start = false) {
-  if (!person) return start ? "Someone" : "someone";
-  if (person.you) return start ? "You" : "you";
-  return person.name || "Unnamed account";
+function actorName(t, person) {
+  if (!person) return t("by::Someone");
+  if (person.you) return t("by::You");
+  if (!person.name || person.name === UNNAMED) return t("by::Unnamed account");
+  if (person.name === DELETED) return t("by::Deleted account");
+  return person.name;
 }
 
-function eventText({ action, actor, from, to }) {
+function otherName(t, person) {
+  if (!person) return t("of::someone");
+  if (person.you) return t("of::you");
+  if (!person.name || person.name === UNNAMED) return t("of::Unnamed account");
+  if (person.name === DELETED) return t("of::Deleted account");
+  return person.name;
+}
+
+function eventText(t, { action, actor, from, to }) {
+  const names = { actor: actorName(t, actor), from: otherName(t, from), to: otherName(t, to) };
   if (action === "claim") {
-    return from
-      ? `${who(actor, true)} moved payouts from ${who(from)} to ${who(to)}.`
-      : `${who(actor, true)} linked payouts to ${who(to)}.`;
+    return from ? t("{actor} moved payouts from {from} to {to}.", names) : t("{actor} linked payouts to {to}.", names);
   }
-  if (action === "offer") return `${who(actor, true)} offered payouts to ${who(to)}.`;
-  if (action === "cancel") return `${who(actor, true)} cancelled the handover to ${who(to)}.`;
-  if (action === "accept") return `${who(actor, true)} accepted payouts from ${who(from)}.`;
-  if (action === "decline") return `${who(actor, true)} declined the handover from ${who(from)}.`;
-  if (action === "expire") return `The handover to ${who(to)} expired.`;
-  if (action === "release") return "Payouts were released because the account receiving them was deleted.";
-  return "Payouts changed.";
+  if (action === "offer") return t("{actor} offered payouts to {to}.", names);
+  if (action === "cancel") return t("{actor} cancelled the handover to {to}.", names);
+  if (action === "accept") return t("{actor} accepted payouts from {from}.", names);
+  if (action === "decline") return t("{actor} declined the handover from {from}.", names);
+  if (action === "expire") return t("The handover to {to} expired.", names);
+  if (action === "release") return t("Payouts were released because the account receiving them was deleted.");
+  return t("Payouts changed.");
 }
 
 function PayoutHistory({ events }) {
+  const t = useT();
   return (
     <div className="mt-6">
-      <h3 className="text-sm font-bold text-white">Recent changes</h3>
+      <h3 className="text-sm font-bold text-white">{t("Recent changes")}</h3>
       <p className="mt-1 text-xs font-medium text-white/40">
-        Every claim, handover and response for this server&apos;s payouts. Only you and the Discord server owner can see this.
+        {t("Every claim, handover and response for this server's payouts. Only you and the Discord server owner can see this.")}
       </p>
       {events.length ? (
         <ul className="mt-3 divide-y divide-white/5 rounded-xl border border-white/10 bg-white/5">
           {events.map((event) => (
             <li key={event.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-sm font-medium text-white/70">{eventText(event)}</span>
+              <span className="text-sm font-medium text-white/70">{eventText(t, event)}</span>
               <time dateTime={event.createdAt} className="shrink-0 text-xs font-medium text-white/40">
-                {eventTime(event.createdAt)}
+                {eventTime(t, event.createdAt)}
               </time>
             </li>
           ))}
         </ul>
       ) : (
         <p className="mt-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white/40">
-          No payout changes yet.
+          {t("No payout changes yet.")}
         </p>
       )}
     </div>
@@ -211,6 +239,7 @@ function PayoutHistory({ events }) {
 }
 
 export default function PaymentsCard({ guildId, payments }) {
+  const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
   const { toast } = useToast();
@@ -224,54 +253,56 @@ export default function PaymentsCard({ guildId, payments }) {
   };
 
   const staying = Array.isArray(payments.staying) ? payments.staying.length : 0;
-  const stayingNote = staying
-    ? ` ${subscriptionCount(staying)} keep renewing on ${payments.owner?.name || "the current account"}'s Stripe account, because Stripe cannot move subscriptions.`
-    : "";
+  const withNote = (text) => (staying ? `${text} ${stayingNote(t, staying, payments.owner)}` : text);
 
   const claim = () =>
     confirm({
-      title: "Receive this server's payments?",
+      title: t("Receive this server's payments?"),
       description: payments.owner
-        ? `New sales will be paid to your Stripe account instead of ${payments.owner.name || "the current account"}. Orders already paid stay where they are.${stayingNote}`
-        : "New sales in this server will be paid to your Stripe account.",
-      confirmText: "Use my account",
-      cancelText: "Cancel",
-      progressText: "Linking your Stripe account. If the terms appear, accept them and this continues on its own.",
+        ? withNote(
+            payments.owner.name
+              ? t("New sales will be paid to your Stripe account instead of {name}. Orders already paid stay where they are.", { name: payments.owner.name })
+              : t("New sales will be paid to your Stripe account instead of the current account. Orders already paid stay where they are.")
+          )
+        : t("New sales in this server will be paid to your Stripe account."),
+      confirmText: t("Use my account"),
+      cancelText: t("Cancel"),
+      progressText: t("Linking your Stripe account. If the terms appear, accept them and this continues on its own."),
       destructive: Boolean(payments.owner),
       onConfirm: run(
         { action: "claim", confirm: true, ...(staying ? { confirmSubscriptions: true } : {}) },
-        "Payouts linked",
-        "New sales in this server are paid to you."
+        t("Payouts linked"),
+        t("New sales in this server are paid to you.")
       ),
     });
 
   const cancelHandover = () =>
     confirm({
-      title: "Cancel the handover?",
-      description: "Payouts keep going to you.",
-      confirmText: "Cancel handover",
-      cancelText: "Keep it",
-      onConfirm: run({ action: "cancel" }, "Handover cancelled", "Payouts keep going to you."),
+      title: t("Cancel the handover?"),
+      description: t("Payouts keep going to you."),
+      confirmText: t("Cancel handover"),
+      cancelText: t("Keep it"),
+      onConfirm: run({ action: "cancel" }, t("Handover cancelled"), t("Payouts keep going to you.")),
     });
 
   const accept = () =>
     confirm({
-      title: "Receive this server's payments?",
-      description: `New sales will be paid to your Stripe account. You become the only account that can refund them or hand payouts on.${stayingNote}`,
-      confirmText: "Accept",
-      cancelText: "Not now",
-      progressText: "Linking your Stripe account. If the terms appear, accept them and this continues on its own.",
-      onConfirm: run({ action: "accept", ...(staying ? { confirmSubscriptions: true } : {}) }, "Payouts are yours", "New sales in this server are paid to you."),
+      title: t("Receive this server's payments?"),
+      description: withNote(t("New sales will be paid to your Stripe account. You become the only account that can refund them or hand payouts on.")),
+      confirmText: t("Accept"),
+      cancelText: t("Not now"),
+      progressText: t("Linking your Stripe account. If the terms appear, accept them and this continues on its own."),
+      onConfirm: run({ action: "accept", ...(staying ? { confirmSubscriptions: true } : {}) }, t("Payouts are yours"), t("New sales in this server are paid to you.")),
     });
 
   const decline = () =>
     confirm({
-      title: "Decline the handover?",
-      description: "Payouts stay with the current account.",
-      confirmText: "Decline",
-      cancelText: "Back",
+      title: t("Decline the handover?"),
+      description: t("Payouts stay with the current account."),
+      confirmText: t("Decline"),
+      cancelText: t("Back"),
       destructive: true,
-      onConfirm: run({ action: "decline" }, "Handover declined", "Nothing changed."),
+      onConfirm: run({ action: "decline" }, t("Handover declined"), t("Nothing changed.")),
     });
 
   const stripeLink = (label) => (
@@ -283,38 +314,38 @@ export default function PaymentsCard({ guildId, payments }) {
   let action = null;
   if (payments.isOwner) {
     if (payments.state !== "ready") {
-      action = stripeLink(payments.state === "stripe_incomplete" ? "Finish Stripe setup" : "Connect Stripe");
+      action = stripeLink(payments.state === "stripe_incomplete" ? t("Finish Stripe setup") : t("Connect Stripe"));
     } else if (!payments.pendingTo) {
-      action = <Button onClick={() => setHandover(true)}>Hand over</Button>;
+      action = <Button onClick={() => setHandover(true)}>{t("Hand over")}</Button>;
     }
   } else if (payments.canAccept) {
     action = (
       <div className="flex gap-2">
-        <Button onClick={decline}>Decline</Button>
+        <Button onClick={decline}>{t("Decline")}</Button>
         <Button variant="primary" onClick={accept}>
-          Accept payouts
+          {t("Accept payouts")}
         </Button>
       </div>
     );
   } else if (payments.canClaim) {
     action = payments.youHaveStripe ? (
       <Button variant={payments.owner ? "dangerGhost" : "primary"} onClick={claim}>
-        {payments.owner ? "Move payouts to me" : "Receive payments here"}
+        {payments.owner ? t("Move payouts to me") : t("Receive payments here")}
       </Button>
     ) : (
-      stripeLink("Connect Stripe first")
+      stripeLink(t("Connect Stripe first"))
     );
   }
 
   return (
     <Panel
       id="guild-payouts"
-      label="PAYOUTS"
-      title="Who gets paid"
-      description="The Stripe account that receives money from /buy in this server."
+      label={t("PAYOUTS")}
+      title={t("Who gets paid")}
+      description={t("The Stripe account that receives money from /buy in this server.")}
       actions={
         <Badge tone={state.tone} dot>
-          {state.label}
+          {t(state.label)}
         </Badge>
       }
     >
@@ -324,10 +355,10 @@ export default function PaymentsCard({ guildId, payments }) {
           <Avatar person={payments.owner} />
           <div className="min-w-0">
             <p className="truncate font-bold text-white">
-              {payments.owner ? payments.owner.name || "Unnamed account" : "Nobody"}
-              {payments.isOwner && <span className="ml-2 text-xs font-medium text-white/40">(you)</span>}
+              {payments.owner ? payments.owner.name || t("Unnamed account") : t("Nobody")}
+              {payments.isOwner && <span className="ml-2 text-xs font-medium text-white/40">{t("(you)")}</span>}
             </p>
-            <p className="text-xs font-medium text-white/40">{state.text}</p>
+            <p className="text-xs font-medium text-white/40">{t(state.text)}</p>
           </div>
         </div>
         {action}
@@ -338,21 +369,19 @@ export default function PaymentsCard({ guildId, payments }) {
           <div className="flex min-w-0 items-center gap-3">
             <Avatar person={payments.pendingTo} />
             <p className="min-w-0 text-sm font-medium text-white/70">
-              {payments.isOwner ? (
-                <>
-                  Waiting for <span className="font-bold text-white">{payments.pendingTo.name || "them"}</span> to accept.
-                </>
-              ) : (
-                "This handover is waiting for you."
-              )}
+              {payments.isOwner
+                ? t("Waiting for {name} to accept.", { name: <span className="font-bold text-white">{payments.pendingTo.name || t("them")}</span> })
+                : t("This handover is waiting for you.")}
               {payments.pendingExpiresAt && (
                 <span className="block text-xs text-white/40">
-                  Expires {new Date(payments.pendingExpiresAt).toLocaleDateString()}
+                  {t("Expires {date}", {
+                    date: t.lang === "pl" ? t.date(payments.pendingExpiresAt) : new Date(payments.pendingExpiresAt).toLocaleDateString(),
+                  })}
                 </span>
               )}
             </p>
           </div>
-          {payments.isOwner && <Button onClick={cancelHandover}>Cancel handover</Button>}
+          {payments.isOwner && <Button onClick={cancelHandover}>{t("Cancel handover")}</Button>}
         </div>
       )}
 
@@ -362,10 +391,10 @@ export default function PaymentsCard({ guildId, payments }) {
 
       <p className="mt-3 text-xs font-medium text-white/40">
         {payments.isOwner
-          ? "Only you can refund orders paid to your account or hand payouts to someone else. Server managers can still edit products, orders and settings."
+          ? t("Only you can refund orders paid to your account or hand payouts to someone else. Server managers can still edit products, orders and settings.")
           : payments.canClaim
-            ? "As the Discord server owner you choose which account receives payments. Server managers cannot change this."
-            : "Payouts, refunds and handovers are limited to the account that receives payments. You can still manage products, deliveries and settings."}
+            ? t("As the Discord server owner you choose which account receives payments. Server managers cannot change this.")
+            : t("Payouts, refunds and handovers are limited to the account that receives payments. You can still manage products, deliveries and settings.")}
       </p>
 
       {Array.isArray(payments.events) && <PayoutHistory events={payments.events} />}
@@ -378,7 +407,7 @@ export default function PaymentsCard({ guildId, payments }) {
           staying={staying}
           onDone={() => {
             setHandover(false);
-            toast("Handover sent", "Payouts move once they accept.", { type: "success" });
+            toast(t("Handover sent"), t("Payouts move once they accept."), { type: "success" });
             router.refresh();
           }}
         />

@@ -4,10 +4,34 @@ import { CURRENCIES } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
 import { tr } from "@/lib/bot-i18n";
 import { choiceClass } from "@/components/ui/styles";
+import { msg } from "@/lib/i18n";
+import { useT } from "@/components/i18n/I18nProvider";
 
-export function LanguageGrid({ value, onChange, disabled = false, label = "Bot and checkout language" }) {
+const CURRENCY_NAMES = {
+  PLN: msg("Polish zloty"),
+  EUR: msg("Euro"),
+  USD: msg("US dollar"),
+  GBP: msg("British pound"),
+  CAD: msg("Canadian dollar"),
+  AUD: msg("Australian dollar"),
+  CHF: msg("Swiss franc"),
+  SEK: msg("Swedish krona"),
+  NOK: msg("Norwegian krone"),
+  DKK: msg("Danish krone"),
+  CZK: msg("Czech koruna"),
+  BRL: msg("Brazilian real"),
+  JPY: msg("Japanese yen"),
+};
+
+export function currencyName(t, code) {
+  if (CURRENCY_NAMES[code]) return t(CURRENCY_NAMES[code]);
+  return CURRENCIES.find((option) => option.code === code)?.label ?? code;
+}
+
+export function LanguageGrid({ value, onChange, disabled = false, label }) {
+  const t = useT();
   return (
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <div role="radiogroup" aria-label={label ?? t("Bot and checkout language")} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {LOCALES.map((option) => {
         const active = value === option.code;
         return (
@@ -26,16 +50,17 @@ export function LanguageGrid({ value, onChange, disabled = false, label = "Bot a
   );
 }
 
-export function CurrencyGrid({ value, onChange, disabled = false, label = "Default currency" }) {
+export function CurrencyGrid({ value, onChange, disabled = false, label }) {
+  const t = useT();
   return (
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <div role="radiogroup" aria-label={label ?? t("Default currency")} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {CURRENCIES.map((option) => {
         const active = value === option.code;
         return (
           <button key={option.code} type="button" role="radio" aria-checked={active} disabled={disabled} onClick={() => onChange(option.code)} className={`${choiceClass(active)} justify-between gap-2 px-3.5 py-2.5`}>
             <span className="min-w-0">
               <span className="block font-mono text-sm font-bold">{option.code}</span>
-              <span className="block truncate text-[11px] font-medium text-white/40">{option.label}</span>
+              <span className="block truncate text-[11px] font-medium text-white/40">{currencyName(t, option.code)}</span>
             </span>
             <span className="font-mono text-xs text-white/40">{option.symbol}</span>
           </button>
@@ -46,8 +71,9 @@ export function CurrencyGrid({ value, onChange, disabled = false, label = "Defau
 }
 
 export function BotLanguagePreview({ locale, product = "VIP" }) {
+  const t = useT();
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#2b2d31]" aria-label="Discord message preview">
+    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#2b2d31]" aria-label={t("Discord message preview")}>
       <div className="flex gap-3 p-4">
         <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#611aa8] text-sm font-black text-white" aria-hidden="true">
           Q

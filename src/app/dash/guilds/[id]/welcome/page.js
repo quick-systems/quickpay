@@ -6,10 +6,14 @@ import { getManageableGuilds, guildIconUrl } from "@/lib/discord";
 import { guildSellerState } from "@/lib/guilds";
 import { normaliseLocale } from "@/lib/locales";
 import GuildWelcome from "@/components/dash/guild/GuildWelcome";
+import { getT } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Set up your server" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Set up your server") };
+}
 
 function guessLocale(value) {
   const code = String(value ?? "").slice(0, 2).toLowerCase();

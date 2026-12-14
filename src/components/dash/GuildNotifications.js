@@ -6,13 +6,15 @@ import { useToast } from "@/components/ToastContext";
 import { Button, Field, Switch, inputClass } from "@/components/ui/controls";
 import { Panel } from "@/components/dash/ui";
 import { discordWebhookUrl } from "@/lib/discord-webhook";
+import { msg } from "@/lib/i18n";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const EVENTS = [
-  { key: "paymentSuccess", label: "New sale", desc: "A payment went through." },
-  { key: "paymentFailed", label: "Failed payment", desc: "A delayed payment such as a bank debit failed, or a paid order is out of codes or over the buyer limit." },
-  { key: "checkoutStarted", label: "Checkout started", desc: "A customer opened checkout." },
-  { key: "refund", label: "Refund issued", desc: "You refunded a payment." },
-  { key: "disputes", label: "Disputes", desc: "A buyer disputed a payment, or a dispute closed." },
+  { key: "paymentSuccess", label: msg("New sale"), desc: msg("A payment went through.") },
+  { key: "paymentFailed", label: msg("Failed payment"), desc: msg("A delayed payment such as a bank debit failed, or a paid order is out of codes or over the buyer limit.") },
+  { key: "checkoutStarted", label: msg("Checkout started"), desc: msg("A customer opened checkout.") },
+  { key: "refund", label: msg("Refund issued"), desc: msg("You refunded a payment.") },
+  { key: "disputes", label: msg("Disputes"), desc: msg("A buyer disputed a payment, or a dispute closed.") },
 ];
 
 const DEFAULT_EVENTS = {
@@ -24,6 +26,7 @@ const DEFAULT_EVENTS = {
 };
 
 export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, notifications }) {
+  const t = useT();
   const [enabled, setEnabled] = useState(notifyOnSale);
   const [savedUrl, setSavedUrl] = useState(webhookUrl || "");
   const [url, setUrl] = useState(webhookUrl || "");
@@ -45,14 +48,14 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
       });
       const data = await response.json();
       if (data.error) {
-        toast("Could not save", data.message || "Try again in a moment.", { type: "error" });
+        toast(t("Could not save"), t.api(data.message, "Try again in a moment."), { type: "error" });
       } else {
         saved = true;
         if (successMsg) toast(successMsg);
         router.refresh();
       }
     } catch {
-      toast("Could not save", "Check your connection and try again.", { type: "error" });
+      toast(t("Could not save"), t("Check your connection and try again."), { type: "error" });
     }
     setBusy(false);
     return saved;
@@ -61,21 +64,21 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
   const toggleMaster = async () => {
     const next = !enabled;
     setEnabled(next);
-    if (!(await patch({ notifyOnSale: next }, next ? "Sale alerts on" : "Sale alerts off"))) setEnabled(!next);
+    if (!(await patch({ notifyOnSale: next }, next ? t("Sale alerts on") : t("Sale alerts off")))) setEnabled(!next);
   };
 
   const toggleEvent = (key) => {
     setEvents((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const urlError = url.trim() && !discordWebhookUrl(url) ? "That is not a Discord webhook URL" : null;
+  const urlError = url.trim() && !discordWebhookUrl(url) ? t("That is not a Discord webhook URL") : null;
   const urlDirty = url.trim() !== savedUrl;
   const eventsDirty = EVENTS.some((event) => Boolean(events[event.key]) !== Boolean(savedEvents[event.key]));
   const dirty = urlDirty || eventsDirty;
 
   const save = async () => {
     if (urlError || !dirty) return;
-    if (await patch({ webhookUrl: url, notifications: events }, "Notifications saved")) {
+    if (await patch({ webhookUrl: url, notifications: events }, t("Notifications saved"))) {
       const next = url.trim() ? discordWebhookUrl(url) : "";
       setSavedUrl(next);
       setUrl(next);
@@ -88,10 +91,10 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
     try {
       const response = await fetch(`/api/guilds/${guildId}/test`, { method: "POST" });
       const data = await response.json();
-      if (data.error) toast("Test failed", data.message, { type: "error" });
-      else toast("Test message sent", "Check your Discord channel.", { type: "success" });
+      if (data.error) toast(t("Test failed"), t.api(data.message), { type: "error" });
+      else toast(t("Test message sent"), t("Check your Discord channel."), { type: "success" });
     } catch {
-      toast("Test failed", "Could not send a test message.", { type: "error" });
+      toast(t("Test failed"), t("Could not send a test message."), { type: "error" });
     }
     setTesting(false);
   };
@@ -99,20 +102,20 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
   return (
     <Panel
       id="guild-notifications"
-      label="NOTIFICATIONS"
-      title="Alerts in your Discord"
-      description="Post a message to a channel of your choice when something happens in your shop."
-      actions={<Switch on={enabled} onChange={toggleMaster} disabled={busy} label="Sale alerts" />}
+      label={t("NOTIFICATIONS")}
+      title={t("Alerts in your Discord")}
+      description={t("Post a message to a channel of your choice when something happens in your shop.")}
+      actions={<Switch on={enabled} onChange={toggleMaster} disabled={busy} label={t("Sale alerts")} />}
     >
       <p className="mt-3 text-xs font-medium text-white/45" aria-live="polite">
-        {enabled ? "On. The events you pick below are posted to your channel." : "Off. Nothing is posted."}
+        {enabled ? t("On. The events you pick below are posted to your channel.") : t("Off. Nothing is posted.")}
       </p>
 
       <Field
         className="mt-6"
-        label="Discord webhook URL"
+        label={t("Discord webhook URL")}
         error={urlError}
-        hint="In Discord: Server Settings, Integrations, Webhooks, New Webhook, then Copy Webhook URL."
+        hint={t("In Discord: Server Settings, Integrations, Webhooks, New Webhook, then Copy Webhook URL.")}
       >
         {({ id, invalid, describedBy }) => (
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -132,26 +135,26 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
               onClick={sendTest}
               busy={testing}
               disabled={busy || urlDirty || !savedUrl}
-              title={urlDirty ? "Save the new URL first" : undefined}
+              title={urlDirty ? t("Save the new URL first") : undefined}
               className="shrink-0"
             >
-              {testing ? "Sending" : "Send test"}
+              {testing ? t("Sending") : t("Send test")}
             </Button>
           </div>
         )}
       </Field>
 
       <fieldset className={`mt-6 border-t border-white/5 pt-6 transition-opacity duration-200 ${enabled ? "" : "opacity-45"}`} disabled={!enabled}>
-        <legend className="sr-only">Notify me about</legend>
-        <p aria-hidden="true" className="font-mono text-[10px] tracking-[0.25em] text-white/45">NOTIFY ME ABOUT</p>
+        <legend className="sr-only">{t("Notify me about")}</legend>
+        <p aria-hidden="true" className="font-mono text-[10px] tracking-[0.25em] text-white/45">{t("NOTIFY ME ABOUT")}</p>
         <ul className="mt-4 divide-y divide-white/5 rounded-xl border border-white/10">
           {EVENTS.map((event) => (
             <li key={event.key} className="flex items-center justify-between gap-4 px-4 py-3.5">
               <div className="min-w-0">
                 <p id={`event-${event.key}`} className="text-sm font-bold text-white">
-                  {event.label}
+                  {t(event.label)}
                 </p>
-                <p className="mt-0.5 text-xs font-medium text-white/45">{event.desc}</p>
+                <p className="mt-0.5 text-xs font-medium text-white/45">{t(event.desc)}</p>
               </div>
               <Switch
                 size="sm"
@@ -167,7 +170,7 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
 
       <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-white/5 pt-5">
         <Button variant="primary" onClick={save} busy={busy} disabled={!dirty || Boolean(urlError)}>
-          {busy ? "Saving" : "Save notifications"}
+          {busy ? t("Saving") : t("Save notifications")}
         </Button>
         {dirty && !busy && (
           <Button
@@ -177,7 +180,7 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
               setEvents(savedEvents);
             }}
           >
-            Undo
+            {t("Undo")}
           </Button>
         )}
       </div>
