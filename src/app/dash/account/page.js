@@ -3,9 +3,9 @@ import DeleteAccount from "@/components/dash/DeleteAccount";
 import AccountActions from "@/components/dash/AccountActions";
 import PlanActions from "@/components/dash/PlanActions";
 import BillingHistory from "@/components/dash/BillingHistory";
-import { feePercentForUser, formatPercent, grantJson, grantNotice, planCatalog, planLabel, planStatus } from "@/lib/plans";
+import { feePercentForUser, grantJson, planCatalog, planStatus } from "@/lib/plans";
 import { subscriptionSummary } from "@/lib/plan-billing";
-import { planCards } from "@/lib/plan-view";
+import { grantNoticeText, planCards, planLabelText } from "@/lib/plan-view";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { confirmationPhrase, deletionBlockers, deletionWarnings } from "@/lib/account-deletion";
 import { Badge } from "@/components/ui/controls";
@@ -13,9 +13,10 @@ import { PageHeader, Panel, linkButtonClass } from "@/components/dash/ui";
 import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 import { getT } from "@/lib/i18n-server";
 
-export const metadata = { title: "Account" };
-
-const dayFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Account") };
+}
 
 export default async function AccountPage() {
   const user = await requireUser();
@@ -37,32 +38,40 @@ export default async function AccountPage() {
     const summary = await subscriptionSummary(getStripe(), user).catch(() => null);
     currency = summary?.currency ?? null;
     if (summary?.cancelAt) {
-      planNotice = `Your ${plans[subscribed].name} ${granted ? "subscription" : "plan"} is set to cancel. It stays active until ${dayFormat.format(new Date(summary.cancelAt))}.`;
+      const vars = { plan: plans[subscribed].name, date: t.date(summary.cancelAt, { dateStyle: "long", timeZone: "UTC" }) };
+      planNotice = granted
+        ? t("Your {plan} subscription is set to cancel. It stays active until {date}.", vars)
+        : t("Your {plan} plan is set to cancel. It stays active until {date}.", vars);
     }
   }
-  const grantLine = grantNotice(status);
+  const grantLine = grantNoticeText(status, t);
 
+  const fee = t.percent(feePercent);
   const feeLine = custom
-    ? `${formatPercent(feePercent)} per sale, a custom rate set for your account.`
+    ? t("{fee} per sale, a custom rate set for your account.", { fee })
     : paid
       ? feePercent === 0
-        ? `No platform fee while ${current.name} is active.`
-        : `${formatPercent(feePercent)} per sale while ${current.name} is active.`
-      : `${formatPercent(feePercent)} per sale on Free. Pro lowers it to ${formatPercent(plans.PRO.feePercent)}${
-          plans.NETWORK.feePercent === 0 ? " and Network removes it." : ` and Network to ${formatPercent(plans.NETWORK.feePercent)}.`
-        }`;
+        ? t("No platform fee while {plan} is active.", { plan: current.name })
+        : t("{fee} per sale while {plan} is active.", { fee, plan: current.name })
+      : plans.NETWORK.feePercent === 0
+        ? t("{fee} per sale on Free. Pro lowers it to {pro} and Network removes it.", { fee, pro: t.percent(plans.PRO.feePercent) })
+        : t("{fee} per sale on Free. Pro lowers it to {pro} and Network to {network}.", {
+            fee,
+            pro: t.percent(plans.PRO.feePercent),
+            network: t.percent(plans.NETWORK.feePercent),
+          });
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <PageHeader eyebrow="ACCOUNT" title={user.name || "Your account"} description={user.email ? <span className="break-all">{user.email}</span> : null} />
+      <PageHeader eyebrow={t("ACCOUNT")} title={user.name || t("Your account")} description={user.email ? <span className="break-all">{user.email}</span> : null} />
 
       <Panel
         id="plan"
-        label="PLAN"
-        title={`${current.name} plan`}
+        label={t("PLAN")}
+        title={t("{plan} plan", { plan: current.name })}
         actions={
           <Badge tone={paid ? "accent" : "neutral"} dot={paid}>
-            {planLabel(status)}
+            {planLabelText(status, t)}
           </Badge>
         }
         className="qp-dash-enter"
@@ -81,12 +90,12 @@ export default async function AccountPage() {
           subscribed={subscribed}
           grant={grantJson(grant)}
           currency={currency}
-          cards={planCards(plans)}
+          cards={planCards(plans, t)}
           feeOverride={custom}
         />
 
         <div className="mt-6 border-t border-white/5 pt-6">
-          <p className="mb-3 text-sm font-bold text-white">Stripe and session</p>
+          <p className="mb-3 text-sm font-bold text-white">{t("Stripe and session")}</p>
           <AccountActions hasStripe={Boolean(user.stripeAccountId)} />
         </div>
       </Panel>
@@ -105,13 +114,13 @@ export default async function AccountPage() {
 
       <Panel
         id="data"
-        label="YOUR DATA"
-        title="Download your data"
+        label={t("YOUR DATA")}
+        title={t("Download your data")}
         className="qp-dash-enter"
-        description="Everything stored about your account on quickpay and quickshop as a JSON file: servers, websites, sales, shops, orders and purchases."
+        description={t("Everything stored about your account on quickpay and quickshop as a JSON file: servers, websites, sales, shops, orders and purchases.")}
       >
         <a href="/api/account/export" download className={`mt-6 ${linkButtonClass}`}>
-          Download data
+          {t("Download data")}
         </a>
       </Panel>
 

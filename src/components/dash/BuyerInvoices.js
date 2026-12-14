@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { useToast } from "@/components/ToastContext";
 import { Switch } from "@/components/ui/controls";
 import { Panel } from "@/components/dash/ui";
+import { useT } from "@/components/i18n/I18nProvider";
 
 export default function BuyerInvoices() {
+  const t = useT();
   const { toast } = useToast();
   const [on, setOn] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -38,17 +40,17 @@ export default function BuyerInvoices() {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data || data.error || typeof data.buyerInvoices !== "boolean") {
-        throw new Error(data?.message || "Try again in a moment.");
+        throw new Error(t.api(data?.message, "Try again in a moment."));
       }
       setOn(data.buyerInvoices);
       toast(
-        data.buyerInvoices ? "Invoices on" : "Invoices off",
-        data.buyerInvoices ? "New checkouts make a Stripe invoice for the buyer." : "New checkouts no longer make invoices.",
+        data.buyerInvoices ? t("Invoices on") : t("Invoices off"),
+        data.buyerInvoices ? t("New checkouts make a Stripe invoice for the buyer.") : t("New checkouts no longer make invoices."),
         { type: "success" }
       );
     } catch (error) {
       setOn(!next);
-      toast("Could not save", error?.message || "Try again in a moment.", { type: "error" });
+      toast(t("Could not save"), error?.message || t("Try again in a moment."), { type: "error" });
     }
     setSaving(false);
   };
@@ -56,16 +58,14 @@ export default function BuyerInvoices() {
   if (!connected) return null;
 
   return (
-    <Panel id="buyer-invoices" label="INVOICES FOR BUYERS" title="Stripe invoices" description="Off by default." className="qp-dash-enter">
+    <Panel id="buyer-invoices" label={t("INVOICES FOR BUYERS")} title={t("Stripe invoices")} description={t("Off by default.")} className="qp-dash-enter">
       <div className="mt-6 flex items-start justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
         <div className="min-w-0">
           <p id="buyer-invoices-label" className="text-sm font-bold text-white">
-            Make an invoice for every payment
+            {t("Make an invoice for every payment")}
           </p>
           <p id="buyer-invoices-help" className="mt-1 max-w-xl text-xs font-medium leading-5 text-white/45">
-            Stripe issues a paid invoice PDF from your own account, numbered and branded by your Stripe invoice settings. Checkout then asks
-            for a billing address and lets buyers add a business name and VAT ID. Refunds get a credit note. Stripe charges a fee per
-            invoice, and the setting covers quickpay and quickshop sales on this Stripe account.
+            {t("Stripe issues a paid invoice PDF from your own account, numbered and branded by your Stripe invoice settings. Checkout then asks for a billing address and lets buyers add a business name and VAT ID. Refunds get a credit note. Stripe charges a fee per invoice, and the setting covers quickpay and quickshop sales on this Stripe account.")}
           </p>
         </div>
         <Switch

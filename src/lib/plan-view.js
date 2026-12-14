@@ -1,25 +1,58 @@
-import { formatPercent, planCatalog } from "@/lib/plans";
+import { englishT } from "@/lib/i18n";
+import { planCatalog, planName, planOf } from "@/lib/plans";
 
 export const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
 
-const shopsLine = (plan) => (plan.maxShops == null ? "unlimited shops" : `up to ${plan.maxShops} shops`);
+const shopsLine = (plan, t) =>
+  plan.maxShops == null ? t("unlimited shops") : t.n(plan.maxShops, "up to {count} shops", "up to {count} shops");
+
+const listText = (items, t) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${t("and")} ${items[items.length - 1]}`);
 
 /** What each plan gives, in quickpay first and then in quickshop, where the same plan applies. */
-export function planCards(catalog = planCatalog()) {
+export function planCards(catalog = planCatalog(), t = englishT) {
   return PLAN_ORDER.map((id) => {
     const plan = catalog[id];
-    const quickshop = [shopsLine(plan), `${plan.analyticsDays} days of sales history`];
-    if (plan.proThemes) quickshop.push("Pro themes");
-    if (plan.customDomain) quickshop.push("a custom domain");
+    const quickshop = [shopsLine(plan, t), t.n(plan.analyticsDays, "{count} days of sales history", "{count} days of sales history")];
+    if (plan.proThemes) quickshop.push(t("Pro themes"));
+    if (plan.customDomain) quickshop.push(t("a custom domain"));
     return {
       id,
       key: plan.key,
       name: plan.name,
       feePercent: plan.feePercent,
-      feeLabel: plan.feePercent === 0 ? "No platform fee" : `${formatPercent(plan.feePercent)} platform fee per sale`,
+      feeLabel: plan.feePercent === 0 ? t("No platform fee") : t("{percent} platform fee per sale", { percent: t.percent(plan.feePercent) }),
       prices: plan.prices,
-      quickshop: `In quickshop: ${quickshop.join(", ").replace(/, ([^,]*)$/, " and $1")}`,
+      quickshop: t("In quickshop: {list}", { list: listText(quickshop, t) }),
       prioritySupport: plan.prioritySupport,
     };
   });
+}
+
+const planDate = (value, t) => t.date(value, { dateStyle: "long", timeZone: "UTC" });
+
+/** "Network, granted", or "Network, granted until 31 December 2026" when the grant ends. */
+export function grantLabelText(grant, t = englishT) {
+  if (!grant) return null;
+  const plan = planName(grant.plan);
+  return grant.until ? t("{plan}, granted until {date}", { plan, date: planDate(grant.until, t) }) : t("{plan}, granted", { plan });
+}
+
+/** "Network", or "Network, granted" when a grant is what gives the seller the plan. */
+export const planLabelText = ({ plan, granted }, t = englishT) => (granted ? t("{plan}, granted", { plan: planName(plan) }) : planName(plan));
+
+/** One line for the account page about a grant, or null without one. Takes planStatus(). */
+export function grantNoticeText({ subscribed, grant, granted }, t = englishT) {
+  if (!grant) return null;
+  const plan = planName(grant.plan);
+  const date = grant.until ? planDate(grant.until, t) : null;
+  if (!granted) {
+    return date
+      ? t("{plan} is also granted to your account until {date}, so you keep it if the subscription ends.", { plan, date })
+      : t("{plan} is also granted to your account, so you keep it if the subscription ends.", { plan });
+  }
+  const base = date
+    ? t("{plan} is granted to your account until {date}.", { plan, date })
+    : t("{plan} is granted to your account with no end date.", { plan });
+  if (planOf(subscribed) === "BASIC") return base;
+  return `${base} ${t("You also pay for {plan}, which applies again when the grant ends.", { plan: planName(subscribed) })}`;
 }

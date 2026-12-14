@@ -9,42 +9,47 @@ import { labelClass, surfaceClass, textLinkClass } from "@/components/ui/styles"
 import { CheckIcon, ErrorState, SuccessMark } from "@/components/dash/ui";
 import { useToast } from "@/components/ToastContext";
 import { payoutState } from "@/lib/dash-stats";
+import { msg } from "@/lib/i18n";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const STATES = {
   ready: {
-    title: "Connected",
-    badge: { tone: "success", label: "Ready to sell" },
-    body: "Payments go straight to your own Stripe account and Stripe pays out to your bank on its normal schedule.",
+    title: msg("Connected"),
+    badge: { tone: "success", label: msg("Ready to sell") },
+    body: msg("Payments go straight to your own Stripe account and Stripe pays out to your bank on its normal schedule."),
   },
   review: {
-    title: "In review",
-    badge: { tone: "accent", label: "Stripe is reviewing" },
-    body: "Your details are in and Stripe is reviewing them. This usually clears within a day and there is nothing more for you to do. Test mode accounts sometimes stay here until switched to live.",
+    title: msg("In review"),
+    badge: { tone: "accent", label: msg("Stripe is reviewing") },
+    body: msg("Your details are in and Stripe is reviewing them. This usually clears within a day and there is nothing more for you to do. Test mode accounts sometimes stay here until switched to live."),
   },
   incomplete: {
-    title: "Setup unfinished",
-    badge: { tone: "warning", label: "Action needed" },
-    body: "Stripe still needs a few details before it can accept payments or pay you out.",
+    title: msg("Setup unfinished"),
+    badge: { tone: "warning", label: msg("Action needed") },
+    body: msg("Stripe still needs a few details before it can accept payments or pay you out."),
   },
   disconnected: {
-    title: "Connect Stripe to get paid",
-    badge: { tone: "warning", label: "Not connected" },
-    body: "Buyers pay into your own Stripe account and Stripe pays out to your bank. quickpay never sees card details or your API keys.",
+    title: msg("Connect Stripe to get paid"),
+    badge: { tone: "warning", label: msg("Not connected") },
+    body: msg("Buyers pay into your own Stripe account and Stripe pays out to your bank. quickpay never sees card details or your API keys."),
   },
   unconfigured: {
-    title: "Not available",
-    badge: { tone: "neutral", label: "Unavailable" },
-    body: "Payments are not configured on this instance yet.",
+    title: msg("Not available"),
+    badge: { tone: "neutral", label: msg("Unavailable") },
+    body: msg("Payments are not configured on this instance yet."),
   },
 };
 
 const CONNECT_STEPS = [
-  { title: "Sign in to Stripe", text: "Use an existing Stripe account or create one." },
-  { title: "Add your details", text: "Stripe asks for business and bank details to pay you." },
-  { title: "Come back here", text: "quickpay checks your account and you can start selling." },
+  { title: msg("Sign in to Stripe"), text: msg("Use an existing Stripe account or create one.") },
+  { title: msg("Add your details"), text: msg("Stripe asks for business and bank details to pay you.") },
+  { title: msg("Come back here"), text: msg("quickpay checks your account and you can start selling.") },
 ];
 
+const READY_LINES = [msg("Payments on"), msg("Payouts to your bank on")];
+
 export default function PayoutsPanel() {
+  const t = useT();
   const { toast } = useToast();
   const [status, setStatus] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -122,9 +127,9 @@ export default function PayoutsPanel() {
         window.location.href = data.url;
         return;
       }
-      toast("Could not open Stripe", data.message || "Try again in a moment.", { type: "error" });
+      toast(t("Could not open Stripe"), t.api(data.message, "Try again in a moment."), { type: "error" });
     } catch {
-      toast("Could not open Stripe", "Check your connection and try again.", { type: "error" });
+      toast(t("Could not open Stripe"), t("Check your connection and try again."), { type: "error" });
     }
     setBusy(false);
   };
@@ -135,7 +140,8 @@ export default function PayoutsPanel() {
   if (failed && !status) {
     return (
       <ErrorState
-        title="Could not check your Stripe account"
+        title={t("Could not check your Stripe account")}
+        t={t}
         action={
           <Button
             busy={checking}
@@ -144,11 +150,11 @@ export default function PayoutsPanel() {
               load();
             }}
           >
-            {checking ? "Checking" : "Try again"}
+            {checking ? t("Checking") : t("Try again")}
           </Button>
         }
       >
-        Stripe did not answer just now. Your account and payouts are not affected.
+        {t("Stripe did not answer just now. Your account and payouts are not affected.")}
       </ErrorState>
     );
   }
@@ -168,15 +174,15 @@ export default function PayoutsPanel() {
         <div className="flex min-w-0 items-center gap-4">
           {justConnected && <SuccessMark className="h-12 w-12" />}
           <div className="min-w-0">
-            <p className={labelClass}>STRIPE ACCOUNT</p>
+            <p className={labelClass}>{t("STRIPE ACCOUNT")}</p>
             <h2 id="stripe-title" className="mt-3 text-lg font-bold text-white">
-              {justConnected ? "Stripe is connected" : meta ? meta.title : "Checking your account"}
+              {justConnected ? t("Stripe is connected") : meta ? t(meta.title) : t("Checking your account")}
             </h2>
           </div>
         </div>
         {meta && (
           <Badge tone={meta.badge.tone} dot>
-            {meta.badge.label}
+            {t(meta.badge.label)}
           </Badge>
         )}
       </div>
@@ -189,18 +195,18 @@ export default function PayoutsPanel() {
         </div>
       ) : (
         <>
-          <p className="mt-3 max-w-2xl text-sm font-medium text-white/55">{meta.body}</p>
+          <p className="mt-3 max-w-2xl text-sm font-medium text-white/55">{t(meta.body)}</p>
 
           {checkingReturn && (
             <p className="qp-dash-enter mt-4 flex items-center gap-2 text-xs font-medium text-white/55" role="status">
               <span aria-hidden="true" className="qp-pulse-dot h-2 w-2 rounded-full bg-[#b66dff]" />
-              Checking the details you just sent to Stripe.
+              {t("Checking the details you just sent to Stripe.")}
             </p>
           )}
 
           {state === "incomplete" && status?.requirementsCount > 0 && (
             <p className="mt-3 text-xs font-medium text-amber-200/80">
-              {status.requirementsCount} item{status.requirementsCount === 1 ? "" : "s"} still required by Stripe.
+              {t.n(status.requirementsCount, "{count} item still required by Stripe.", "{count} items still required by Stripe.")}
             </p>
           )}
 
@@ -212,8 +218,8 @@ export default function PayoutsPanel() {
                     {index + 1}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-bold text-white">{step.title}</span>
-                    <span className="mt-1 block text-xs font-medium text-white/45">{step.text}</span>
+                    <span className="block text-sm font-bold text-white">{t(step.title)}</span>
+                    <span className="mt-1 block text-xs font-medium text-white/45">{t(step.text)}</span>
                   </span>
                 </li>
               ))}
@@ -222,10 +228,10 @@ export default function PayoutsPanel() {
 
           {state === "ready" && (
             <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-white/55">
-              {["Payments on", "Payouts to your bank on"].map((line) => (
+              {READY_LINES.map((line) => (
                 <li key={line} className="flex items-center gap-1.5">
                   <CheckIcon className="h-3 w-3 text-emerald-300" />
-                  {line}
+                  {t(line)}
                 </li>
               ))}
             </ul>
@@ -235,17 +241,17 @@ export default function PayoutsPanel() {
             <div className="mt-6 flex flex-wrap items-center gap-2">
               {(state === "incomplete" || state === "disconnected") && (
                 <Button variant="primary" size={state === "disconnected" ? "lg" : "md"} busy={busy} onClick={() => open("/api/stripe/connect")}>
-                  {state === "incomplete" ? "Finish Stripe setup" : "Connect Stripe"}
+                  {state === "incomplete" ? t("Finish Stripe setup") : t("Connect Stripe")}
                 </Button>
               )}
               {status?.connected && (
                 <Button variant="secondary" disabled={busy} onClick={() => open("/api/stripe/dashboard")}>
-                  Open Stripe dashboard
+                  {t("Open Stripe dashboard")}
                 </Button>
               )}
-              {state === "disconnected" && <span className="text-xs font-medium text-white/40">Takes about five minutes on Stripe.</span>}
+              {state === "disconnected" && <span className="text-xs font-medium text-white/40">{t("Takes about five minutes on Stripe.")}</span>}
               <Link href="/docs#seller-account" className={`text-xs ${textLinkClass} ${state === "disconnected" ? "basis-full sm:basis-auto" : ""}`}>
-                Read the seller guide
+                {t("Read the seller guide")}
               </Link>
             </div>
           )}

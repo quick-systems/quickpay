@@ -7,11 +7,16 @@ import { Skeleton } from "@/components/Skeleton";
 import { Badge, Button, EmptyState } from "@/components/ui/controls";
 import { buttonClass, labelClass } from "@/components/ui/styles";
 import { ErrorState, Panel } from "@/components/dash/ui";
-import { formatMoney } from "@/lib/currencies";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const TONE = { paid: "success", open: "warning", void: "neutral", uncollectible: "danger" };
 
-const dayFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const statusLabels = (t) => ({
+  paid: t("invoice::Paid"),
+  open: t("invoice::Due"),
+  void: t("invoice::Void"),
+  uncollectible: t("invoice::Unpaid"),
+});
 
 const linkClass = buttonClass("secondary", "sm");
 
@@ -23,6 +28,7 @@ const DOCUMENT_ICON = (
 );
 
 function DocumentRow({ title, badge, note, number, created, amount, pdf, url, name }) {
+  const t = useT();
   return (
     <li className="qp-rise flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 flex-1">
@@ -33,7 +39,7 @@ function DocumentRow({ title, badge, note, number, created, amount, pdf, url, na
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
           {number && <span className="font-mono text-white/35">{number}</span>}
           <time dateTime={new Date(created).toISOString()} className="text-white/45">
-            {dayFormat.format(new Date(created))}
+            {t.date(created, { dateStyle: "medium", timeZone: "UTC" })}
           </time>
           {note && <span className="text-white/45">{note}</span>}
         </p>
@@ -41,13 +47,13 @@ function DocumentRow({ title, badge, note, number, created, amount, pdf, url, na
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <span className="mr-1 text-sm font-bold tabular-nums text-white">{amount}</span>
         {pdf && (
-          <a href={pdf} className={linkClass} aria-label={`Download ${name} as PDF`}>
+          <a href={pdf} className={linkClass} aria-label={t("Download {name} as PDF", { name })}>
             PDF
           </a>
         )}
         {url && (
-          <a href={url} target="_blank" rel="noopener noreferrer" className={linkClass} aria-label={`Open ${name} on Stripe`}>
-            View
+          <a href={url} target="_blank" rel="noopener noreferrer" className={linkClass} aria-label={t("Open {name} on Stripe", { name })}>
+            {t("View")}
           </a>
         )}
       </div>
@@ -56,6 +62,7 @@ function DocumentRow({ title, badge, note, number, created, amount, pdf, url, na
 }
 
 export default function BillingHistory() {
+  const t = useT();
   const { toast } = useToast();
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -94,9 +101,9 @@ export default function BillingHistory() {
         window.location.href = body.url;
         return;
       }
-      toast("Could not open billing", body.message || "Try again in a moment.", { type: "error" });
+      toast(t("Could not open billing"), t.api(body.message, "Try again in a moment."), { type: "error" });
     } catch {
-      toast("Could not open billing", "Check your connection and try again.", { type: "error" });
+      toast(t("Could not open billing"), t("Check your connection and try again."), { type: "error" });
     }
     setOpening(false);
   };
@@ -107,20 +114,14 @@ export default function BillingHistory() {
   return (
     <Panel
       id="billing"
-      label="BILLING"
-      title="Invoices"
-      description={
-        <>
-          Invoices for your plan, a monthly document for the platform fees taken from your sales, and credit notes for refunds. Billing
-          details sets the name, address and, if you have one, the company name and tax ID printed on them. Private individuals get
-          documents with name and address only.
-        </>
-      }
+      label={t("BILLING")}
+      title={t("Invoices")}
+      description={t("Invoices for your plan, a monthly document for the platform fees taken from your sales, and credit notes for refunds. Billing details sets the name, address and, if you have one, the company name and tax ID printed on them. Private individuals get documents with name and address only.")}
       className="qp-dash-enter"
       actions={
         data?.customer && (
           <Button variant="secondary" busy={opening} onClick={openDetails}>
-            {opening ? "Opening Stripe..." : "Billing details"}
+            {opening ? t("Opening Stripe...") : t("Billing details")}
           </Button>
         )
       }
@@ -128,7 +129,8 @@ export default function BillingHistory() {
       <div className="mt-6">
         {failed && !data ? (
           <ErrorState
-            title="Invoices could not be loaded"
+            title={t("Invoices could not be loaded")}
+            t={t}
             action={
               <Button
                 busy={retrying}
@@ -137,11 +139,11 @@ export default function BillingHistory() {
                   load();
                 }}
               >
-                {retrying ? "Checking" : "Try again"}
+                {retrying ? t("Checking") : t("Try again")}
               </Button>
             }
           >
-            Stripe did not answer just now. Your plan is not affected.
+            {t("Stripe did not answer just now. Your plan is not affected.")}
           </ErrorState>
         ) : !data ? (
           <div className="grid gap-2" aria-hidden="true">
@@ -149,49 +151,48 @@ export default function BillingHistory() {
             <Skeleton className="h-[74px] w-full rounded-xl" />
           </div>
         ) : invoices.length === 0 && creditNotes.length === 0 ? (
-          <EmptyState icon={DOCUMENT_ICON} title="No invoices yet">
-            Each plan payment gets an invoice here, and each month with platform fees gets a fee document, all with a PDF for your
-            records.
+          <EmptyState icon={DOCUMENT_ICON} title={t("No invoices yet")}>
+            {t("Each plan payment gets an invoice here, and each month with platform fees gets a fee document, all with a PDF for your records.")}
           </EmptyState>
         ) : (
           <div className="flex flex-col gap-5">
             {invoices.length > 0 && (
-              <ul className="grid gap-2" aria-label="Invoices">
+              <ul className="grid gap-2" aria-label={t("Invoices")}>
                 {invoices.map((invoice) => (
                   <DocumentRow
                     key={invoice.id}
-                    title={invoice.description || (invoice.kind === "platform_fees" ? "Platform fees" : "Invoice")}
+                    title={invoice.description || (invoice.kind === "platform_fees" ? t("Platform fees") : t("Invoice"))}
                     badge={
                       <>
-                        <Badge tone={TONE[invoice.status] ?? "neutral"}>{invoice.statusLabel}</Badge>
-                        {invoice.kind === "platform_fees" && <Badge tone="accent">Platform fees</Badge>}
+                        <Badge tone={TONE[invoice.status] ?? "neutral"}>{statusLabels(t)[invoice.status] ?? invoice.statusLabel}</Badge>
+                        {invoice.kind === "platform_fees" && <Badge tone="accent">{t("Platform fees")}</Badge>}
                       </>
                     }
-                    note={invoice.kind === "platform_fees" ? "Collected from your sales as they happened" : null}
+                    note={invoice.kind === "platform_fees" ? t("Collected from your sales as they happened") : null}
                     number={invoice.number}
                     created={invoice.created}
-                    amount={formatMoney(invoice.total, invoice.currency)}
+                    amount={t.money(invoice.total, invoice.currency)}
                     pdf={invoice.pdf}
                     url={invoice.url}
-                    name={`invoice ${invoice.number || invoice.id}`}
+                    name={t("invoice {number}", { number: invoice.number || invoice.id })}
                   />
                 ))}
               </ul>
             )}
             {creditNotes.length > 0 && (
               <div>
-                <p className={labelClass}>CREDIT NOTES</p>
-                <ul className="mt-3 grid gap-2" aria-label="Credit notes">
+                <p className={labelClass}>{t("CREDIT NOTES")}</p>
+                <ul className="mt-3 grid gap-2" aria-label={t("Credit notes")}>
                   {creditNotes.map((note) => (
                     <DocumentRow
                       key={note.id}
-                      title={note.invoice ? `Credit note for ${note.invoice}` : "Credit note"}
-                      badge={<Badge tone="accent">Refund</Badge>}
+                      title={note.invoice ? t("Credit note for {invoice}", { invoice: note.invoice }) : t("Credit note")}
+                      badge={<Badge tone="accent">{t("creditNote::Refund")}</Badge>}
                       number={note.number}
                       created={note.created}
-                      amount={`-${formatMoney(note.total, note.currency)}`}
+                      amount={`-${t.money(note.total, note.currency)}`}
                       pdf={note.pdf}
-                      name={`credit note ${note.number || note.id}`}
+                      name={t("credit note {number}", { number: note.number || note.id })}
                     />
                   ))}
                 </ul>
