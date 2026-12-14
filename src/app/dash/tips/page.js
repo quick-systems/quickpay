@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { getBaseUrl } from "@/lib/stripe";
-import { relativeTime, TREND_DAYS } from "@/lib/dash-stats";
+import { TREND_DAYS } from "@/lib/dash-stats";
+import { getT } from "@/lib/i18n-server";
 import { GOAL_SELECT, progressOf, sellableProducts } from "@/lib/goals";
 import { serialiseGoal } from "@/lib/goal-view";
 import { tipSettingsFor } from "@/lib/tips";
@@ -16,11 +17,14 @@ import TipProducts from "@/components/dash/tips/TipProducts";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Tips and goals" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Tips and goals") };
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-async function loadTips(userId) {
+async function loadTips(userId, t) {
   const now = Date.now();
   const [tips, recent, goals, settings, products] = await Promise.all([
     prisma.tip.findMany({
@@ -67,12 +71,12 @@ async function loadTips(userId) {
       message: tip.message,
       hidden: tip.hidden,
       flagged: isFlagged(tip.name) || isFlagged(tip.message),
-      when: relativeTime(tip.createdAt, now),
+      when: t.relative(tip.createdAt, now),
       at: tip.createdAt.toISOString(),
       amount: Number(tip.sale.amount),
       currency: tip.sale.currency,
       product: tip.sale.itemName,
-      place: tip.sale.source === "WEBSITE" ? (tip.sale.website ? websiteLabel(tip.sale.website) : "Website") : tip.sale.guild?.name || "Discord server",
+      place: tip.sale.source === "WEBSITE" ? (tip.sale.website ? websiteLabel(tip.sale.website) : t("Website")) : tip.sale.guild?.name || t("Discord server"),
       source: tip.sale.source,
       refunded: Boolean(tip.sale.refundedAt) || tip.sale.disputeOutcome === "lost",
       refundedAmount: tip.sale.refundedAmount ? Number(tip.sale.refundedAmount) : 0,
@@ -89,8 +93,9 @@ async function loadTips(userId) {
 
 export default async function TipsPage({ searchParams }) {
   const user = await requireUser();
+  const t = await getT();
   const { tab } = await searchParams;
-  const data = await loadTips(user.id);
+  const data = await loadTips(user.id, t);
   const origin = getBaseUrl();
 
   const tipProducts = [
@@ -102,34 +107,34 @@ export default async function TipsPage({ searchParams }) {
   const mainCurrency = tipProducts[0]?.currency ?? data.recent[0]?.currency ?? "EUR";
 
   const tabs = [
-    { key: "messages", label: "Messages", count: data.tips.length },
-    { key: "goals", label: "Goals", count: data.goals.length },
-    { key: "overlays", label: "Overlays" },
-    { key: "products", label: "Tip products", count: tipProducts.length },
+    { key: "messages", label: t("Messages"), count: data.tips.length },
+    { key: "goals", label: t("Goals"), count: data.goals.length },
+    { key: "overlays", label: t("Overlays") },
+    { key: "products", label: t("Tip products"), count: tipProducts.length },
   ];
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="TIPS"
-        title="Tips and goals"
-        description="Let supporters pay what they want with a name and a message, count it towards a goal and show it on stream."
+        eyebrow={t("TIPS")}
+        title={t("Tips and goals")}
+        description={t("Let supporters pay what they want with a name and a message, count it towards a goal and show it on stream.")}
       />
 
-      <StatGrid label="Tip numbers" columns={3}>
-        <StatCard label={`TIPS, ${TREND_DAYS} DAYS`}>
-          <MoneyLines lines={data.recent} empty={mainCurrency} />
+      <StatGrid label={t("Tip numbers")} columns={3}>
+        <StatCard t={t} label={t("TIPS, {days} DAYS", { days: TREND_DAYS })}>
+          <MoneyLines lines={data.recent} empty={mainCurrency} t={t} />
         </StatCard>
-        <StatCard label={`SUPPORTERS, ${TREND_DAYS} DAYS`} hint="Paid tips, refunds left out">
+        <StatCard t={t} label={t("SUPPORTERS, {days} DAYS", { days: TREND_DAYS })} hint={t("Paid tips, refunds left out")}>
           {supporters}
         </StatCard>
-        <StatCard label="ACTIVE GOALS" hint={data.goals.length ? `${data.goals.length} in total` : "None yet"}>
+        <StatCard t={t} label={t("ACTIVE GOALS")} hint={data.goals.length ? t("{count} in total", { count: data.goals.length }) : t("None yet")}>
           {activeGoals}
         </StatCard>
       </StatGrid>
 
       <Tabs
-        label="Tip sections"
+        label={t("Tip sections")}
         idPrefix="tips-tab"
         initial={typeof tab === "string" ? tab : "messages"}
         tabs={tabs}
@@ -144,7 +149,7 @@ export default async function TipsPage({ searchParams }) {
               currency={mainCurrency}
             />
           ),
-          products: <TipProducts products={tipProducts} />,
+          products: <TipProducts products={tipProducts} t={t} />,
         }}
       />
     </div>

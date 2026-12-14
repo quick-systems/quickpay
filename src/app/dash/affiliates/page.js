@@ -11,10 +11,14 @@ import AffiliatesPanel from "@/components/dash/AffiliatesPanel";
 import AffiliateView from "@/components/dash/AffiliateView";
 import { Notice } from "@/components/ui/controls";
 import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass } from "@/components/dash/ui";
+import { getT } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Affiliates" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Affiliates") };
+}
 
 const MONEY_FIELDS = { amountMinor: true, refundedMinor: true, reversed: true, commissionPercent: true, currency: true, paidMinor: true };
 
@@ -51,7 +55,7 @@ function referralRow(referral) {
     id: referral.id,
     createdAt: referral.createdAt.toISOString(),
     affiliate: referral.affiliate?.name ?? null,
-    product: referral.sale?.itemName ?? "Sale",
+    product: referral.sale?.itemName ?? null,
     source: referral.source,
     currency: referral.currency,
     sale: minorToMajor(Math.max(0, referral.amountMinor - referral.refundedMinor), referral.currency),
@@ -63,6 +67,7 @@ function referralRow(referral) {
 
 export default async function AffiliatesPage() {
   const user = await requireUser();
+  const t = await getT();
   await claimAffiliateInvites(user);
 
   const [affiliates, recent, payouts, memberships] = await Promise.all([
@@ -142,7 +147,7 @@ export default async function AffiliatesPage() {
     const places = destinations.get(membership.sellerId) ?? [];
     return {
       id: membership.id,
-      seller: membership.seller?.name || places[0]?.label || "A quickpay seller",
+      seller: membership.seller?.name || places[0]?.label || null,
       code: membership.code,
       commissionPercent: Number(membership.commissionPercent),
       active: membership.active,
@@ -166,17 +171,17 @@ export default async function AffiliatesPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="AFFILIATES"
-        title="Affiliates"
-        description="Partners who send you buyers through a link or a code. quickpay tracks their sales and commission after refunds. You pay them yourself and mark it here."
+        eyebrow={t("AFFILIATES")}
+        title={t("Affiliates")}
+        description={t("Partners who send you buyers through a link or a code. quickpay tracks their sales and commission after refunds. You pay them yourself and mark it here.")}
         actions={
           affiliates.length > 0 ? (
             <>
               <a href="/api/affiliates/export" download className={linkButtonClass}>
-                Export commissions
+                {t("Export commissions")}
               </a>
               <a href="/api/affiliates/export?type=payouts" download className={linkButtonClass}>
-                Export payouts
+                {t("Export payouts")}
               </a>
             </>
           ) : null
@@ -188,26 +193,26 @@ export default async function AffiliatesPage() {
       {!compact && (
         <Notice
           tone="accent"
-          title="quickpay tracks commission, you pay it"
+          title={t("quickpay tracks commission, you pay it")}
           action={
             <Link href="/docs#affiliates" className={linkButtonClass}>
-              How it works
+              {t("How it works")}
             </Link>
           }
         >
-          Payments go straight to your own Stripe account, so quickpay cannot move part of a sale to an affiliate. Pay them the way you agreed, then click &quot;Mark as paid&quot;.
+          {t("Payments go straight to your own Stripe account, so quickpay cannot move part of a sale to an affiliate. Pay them the way you agreed, then click \"Mark as paid\".")}
         </Notice>
       )}
 
       {affiliates.length > 0 && (
-        <StatGrid label="Affiliate numbers" columns={3}>
-          <StatCard label="OWED NOW" tone={owedNow.length ? "accent" : "default"} hint="Commission after refunds, minus what you marked as paid">
-            <MoneyLines lines={owedNow} />
+        <StatGrid label={t("Affiliate numbers")} columns={3}>
+          <StatCard t={t} label={t("OWED NOW")} tone={owedNow.length ? "accent" : "default"} hint={t("Commission after refunds, minus what you marked as paid")}>
+            <MoneyLines lines={owedNow} t={t} />
           </StatCard>
-          <StatCard label="COMMISSION, ALL TIME" hint="After refunds and lost disputes">
-            <MoneyLines lines={toLines(totals, "earnedMinor")} />
+          <StatCard t={t} label={t("COMMISSION, ALL TIME")} hint={t("After refunds and lost disputes")}>
+            <MoneyLines lines={toLines(totals, "earnedMinor")} t={t} />
           </StatCard>
-          <StatCard label="REFERRED SALES" hint={`${activeCount} active affiliate${activeCount === 1 ? "" : "s"}`}>
+          <StatCard t={t} label={t("REFERRED SALES")} hint={t.n(activeCount, "{count} active affiliate", "{count} active affiliates")}>
             {allReferrals.length}
           </StatCard>
         </StatGrid>

@@ -2,7 +2,9 @@
 
 import { Field, inputClass } from "@/components/ui/controls";
 import { segmentClass } from "@/components/ui/styles";
+import { useT } from "@/components/i18n/I18nProvider";
 import { MIN_CHARGE_MINOR, ZERO_DECIMAL, fromMinorUnits, toMinorUnits } from "@/lib/currencies";
+import { englishT, msg } from "@/lib/i18n";
 
 export const TIP_SLOTS = 4;
 const TIP_MAX = 100000;
@@ -29,43 +31,49 @@ export function tipPayload(form) {
   return { min: form.min.trim(), max: form.max.trim(), suggested: form.suggested.map((value) => value.trim()).filter(Boolean) };
 }
 
-export function tipFormErrors(form, currency) {
+export function tipFormErrors(form, currency, t = englishT) {
   const errors = {};
   const floor = fromMinorUnits(MIN_CHARGE_MINOR, currency);
-  const check = (raw, label) => {
+  const digits = decimals(currency);
+  const amount = (value) => t.number(value, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
+  const check = (raw, name) => {
+    const label = t(name);
     const value = readAmount(raw);
-    if (!String(raw ?? "").trim() || !Number.isFinite(value)) return `${label}: use a number like 5 or 4,99.`;
-    if (toMinorUnits(value, currency) < MIN_CHARGE_MINOR) return `${label}: at least ${amountText(floor, currency)} ${currency}.`;
-    if (decimals(currency) === 0 && !Number.isInteger(value)) return `${label}: use a whole number for ${currency}.`;
-    if (value > TIP_MAX) return `${label}: at most ${TIP_MAX}.`;
+    if (!String(raw ?? "").trim() || !Number.isFinite(value)) return t("{label}: use a number like 5 or 4,99.", { label });
+    if (toMinorUnits(value, currency) < MIN_CHARGE_MINOR) return t("{label}: at least {amount} {currency}.", { label, amount: amount(floor), currency });
+    if (digits === 0 && !Number.isInteger(value)) return t("{label}: use a whole number for {currency}.", { label, currency });
+    if (value > TIP_MAX) return t("{label}: at most {max}.", { label, max: TIP_MAX });
     return null;
   };
-  errors.min = check(form.min, "Minimum");
-  errors.max = check(form.max, "Maximum");
-  if (!errors.min && !errors.max && readAmount(form.min) > readAmount(form.max)) errors.max = "The maximum must be at least the minimum.";
+  errors.min = check(form.min, msg("Minimum"));
+  errors.max = check(form.max, msg("Maximum"));
+  if (!errors.min && !errors.max && readAmount(form.min) > readAmount(form.max)) errors.max = t("The maximum must be at least the minimum.");
   const low = readAmount(form.min);
   const high = readAmount(form.max);
   for (const raw of form.suggested) {
     if (!raw.trim()) continue;
-    const problem = check(raw, "Quick amounts");
+    const problem = check(raw, msg("Quick amounts"));
     if (problem) {
       errors.suggested = problem;
       break;
     }
     const value = readAmount(raw);
     if (Number.isFinite(low) && Number.isFinite(high) && (value < low || value > high)) {
-      errors.suggested = "Quick amounts must sit between the minimum and the maximum.";
+      errors.suggested = t("Quick amounts must sit between the minimum and the maximum.");
       break;
     }
   }
   return Object.fromEntries(Object.entries(errors).filter(([, value]) => value));
 }
 
-export function PricingSwitch({ value, onChange, label = "Pricing" }) {
-  const options = [
-    ["fixed", "Fixed price"],
-    ["tip", "Pay what you want"],
-  ];
+const PRICING_OPTIONS = [
+  ["fixed", msg("Fixed price")],
+  ["tip", msg("Pay what you want")],
+];
+
+export function PricingSwitch({ value, onChange, label }) {
+  const t = useT();
+  const options = PRICING_OPTIONS;
   const onKeyDown = (event, index) => {
     const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
     if (!step) return;
@@ -75,7 +83,7 @@ export function PricingSwitch({ value, onChange, label = "Pricing" }) {
     event.currentTarget.parentElement?.children[next]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
+    <div role="radiogroup" aria-label={label ?? t("Pricing")} className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
       {options.map(([key, text], index) => (
         <button
           key={key}
@@ -87,7 +95,7 @@ export function PricingSwitch({ value, onChange, label = "Pricing" }) {
           onKeyDown={(event) => onKeyDown(event, index)}
           className={segmentClass(value === key)}
         >
-          {text}
+          {t(text)}
         </button>
       ))}
     </div>
@@ -95,12 +103,13 @@ export function PricingSwitch({ value, onChange, label = "Pricing" }) {
 }
 
 export default function TipPricing({ form, currency, errors = {}, onChange, idPrefix }) {
+  const t = useT();
   const set = (patch) => onChange({ ...form, ...patch });
   const placeholder = ZERO_DECIMAL.has(currency) ? "500" : "5";
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3">
-        <Field id={`${idPrefix}-min`} label={`Minimum (${currency})`} error={errors.min}>
+        <Field id={`${idPrefix}-min`} label={t("Minimum ({currency})", { currency })} error={errors.min}>
           {({ id, invalid, describedBy }) => (
             <input
               id={id}
@@ -115,7 +124,7 @@ export default function TipPricing({ form, currency, errors = {}, onChange, idPr
             />
           )}
         </Field>
-        <Field id={`${idPrefix}-max`} label={`Maximum (${currency})`} error={errors.max}>
+        <Field id={`${idPrefix}-max`} label={t("Maximum ({currency})", { currency })} error={errors.max}>
           {({ id, invalid, describedBy }) => (
             <input
               id={id}
@@ -133,8 +142,8 @@ export default function TipPricing({ form, currency, errors = {}, onChange, idPr
       </div>
       <fieldset className="flex min-w-0 flex-col gap-1.5">
         <legend className="mb-1.5 flex w-full items-baseline justify-between gap-3 text-sm font-bold text-white">
-          <span>Quick amounts</span>
-          <span className="text-xs font-medium text-white/35">Optional</span>
+          <span>{t("Quick amounts")}</span>
+          <span className="text-xs font-medium text-white/35">{t("Optional")}</span>
         </legend>
         <div className="grid grid-cols-4 gap-2">
           {form.suggested.map((value, index) => (
@@ -143,7 +152,7 @@ export default function TipPricing({ form, currency, errors = {}, onChange, idPr
               value={value}
               inputMode="decimal"
               autoComplete="off"
-              aria-label={`Quick amount ${index + 1}`}
+              aria-label={t("Quick amount {number}", { number: index + 1 })}
               aria-invalid={Boolean(errors.suggested) || undefined}
               onChange={(event) => set({ suggested: form.suggested.map((entry, slot) => (slot === index ? event.target.value : entry)) })}
               className={`${inputClass} px-3 text-center tabular-nums`}
@@ -156,7 +165,7 @@ export default function TipPricing({ form, currency, errors = {}, onChange, idPr
           </p>
         ) : (
           <p className="text-xs font-medium text-white/45">
-            One-tap buttons in the checkout. Supporters can still type any amount in the range and add a name and a short public message.
+            {t("One-tap buttons in the checkout. Supporters can still type any amount in the range and add a name and a short public message.")}
           </p>
         )}
       </fieldset>

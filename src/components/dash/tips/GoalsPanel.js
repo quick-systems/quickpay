@@ -8,18 +8,20 @@ import { labelClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import OverlayPreview from "@/components/dash/tips/OverlayPreview";
-import { CURRENCY_CODES, ZERO_DECIMAL, formatMoney } from "@/lib/currencies";
+import { useT } from "@/components/i18n/I18nProvider";
+import { CURRENCY_CODES, ZERO_DECIMAL } from "@/lib/currencies";
+import { msg } from "@/lib/i18n";
 import { LOCALES } from "@/lib/locales";
 
 const TITLE_MAX = 80;
 
 function goalStatus(progress) {
-  if (progress.reached) return { tone: "success", label: "Reached" };
-  if (progress.ended) return { tone: "neutral", label: "Ended" };
-  return { tone: "accent", label: "Active" };
+  if (progress.reached) return { tone: "success", label: msg("goal::Reached") };
+  if (progress.ended) return { tone: "neutral", label: msg("goal::Ended") };
+  return { tone: "accent", label: msg("goal::Active") };
 }
 
-const dateLabel = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const DATE = { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" };
 
 function ProgressBar({ percent, reached }) {
   return (
@@ -47,12 +49,13 @@ function formFromGoal(goal) {
   };
 }
 
-function productLabel(product) {
-  if (product.tip) return "Pay what you want";
-  return formatMoney(product.price, product.currency);
+function productLabel(product, t) {
+  if (product.tip) return t("Pay what you want");
+  return t.money(product.price, product.currency);
 }
 
 function GoalModal({ goal, products, onClose, onSaved }) {
+  const t = useT();
   const { toast } = useToast();
   const all = [...products.buttons.map((p) => ({ ...p, kind: "buttonIds" })), ...products.guildProducts.map((p) => ({ ...p, kind: "guildProductIds" }))];
   const firstCurrency = all.find((p) => p.tip)?.currency ?? all[0]?.currency ?? "EUR";
@@ -78,8 +81,8 @@ function GoalModal({ goal, products, onClose, onSaved }) {
 
   const save = async () => {
     if (busy) return;
-    if (!form.title.trim()) return setError("Give the goal a title.");
-    if (!linked) return setError("Link at least one product, so its sales count towards the goal.");
+    if (!form.title.trim()) return setError(t("Give the goal a title."));
+    if (!linked) return setError(t("Link at least one product, so its sales count towards the goal."));
     setBusy(true);
     setError(null);
     try {
@@ -90,13 +93,13 @@ function GoalModal({ goal, products, onClose, onSaved }) {
       });
       const data = await response.json().catch(() => ({ error: true }));
       if (data.error) {
-        setError(data.message || "Could not save the goal. Try again.");
+        setError(t.api(data.message, "Could not save the goal. Try again."));
       } else {
-        toast(goal ? "Goal updated" : "Goal created", data.goal.title, { type: "success" });
+        toast(goal ? t("Goal updated") : t("Goal created"), data.goal.title, { type: "success" });
         onSaved(data.goal);
       }
     } catch {
-      setError("Could not reach quickpay. Check your connection and try again.");
+      setError(t("Could not reach quickpay. Check your connection and try again."));
     }
     setBusy(false);
   };
@@ -107,15 +110,15 @@ function GoalModal({ goal, products, onClose, onSaved }) {
       onClose={onClose}
       busy={busy}
       size="md"
-      title={goal ? "Edit goal" : "New goal"}
-      description="Paid sales of the linked products count towards the goal from the day you create it. Refunds are taken off again."
+      title={goal ? t("Edit goal") : t("New goal")}
+      description={t("Paid sales of the linked products count towards the goal from the day you create it. Refunds are taken off again.")}
       footer={
         <>
           <Button onClick={onClose} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" onClick={save} busy={busy}>
-            {goal ? "Save changes" : "Create goal"}
+            {goal ? t("Save changes") : t("Create goal")}
           </Button>
         </>
       }
@@ -128,14 +131,14 @@ function GoalModal({ goal, products, onClose, onSaved }) {
           save();
         }}
       >
-        <Field label="Title" counter={`${form.title.length}/${TITLE_MAX}`}>
+        <Field label={t("Title")} counter={`${form.title.length}/${TITLE_MAX}`}>
           {({ id }) => (
             <input
               id={id}
               data-autofocus
               value={form.title}
               maxLength={TITLE_MAX}
-              placeholder="New microphone"
+              placeholder={t("New microphone")}
               autoComplete="off"
               onChange={(event) => update({ title: event.target.value })}
               className={inputClass}
@@ -143,7 +146,7 @@ function GoalModal({ goal, products, onClose, onSaved }) {
           )}
         </Field>
         <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
-          <Field label="Target">
+          <Field label={t("Target")}>
             {({ id }) => (
               <input
                 id={id}
@@ -156,7 +159,7 @@ function GoalModal({ goal, products, onClose, onSaved }) {
               />
             )}
           </Field>
-          <Field label="Currency">
+          <Field label={t("Currency")}>
             {({ id }) => (
               <select
                 id={id}
@@ -173,7 +176,7 @@ function GoalModal({ goal, products, onClose, onSaved }) {
             )}
           </Field>
         </div>
-        <Field label="End date" optional hint="The goal stops counting after this day (UTC). Leave it empty to keep it open.">
+        <Field label={t("End date")} optional hint={t("The goal stops counting after this day (UTC). Leave it empty to keep it open.")}>
           {({ id, describedBy }) => (
             <input
               id={id}
@@ -188,19 +191,19 @@ function GoalModal({ goal, products, onClose, onSaved }) {
 
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-1 flex w-full items-baseline justify-between gap-3 text-sm font-bold text-white">
-            <span>Counts sales of</span>
-            <span className="font-mono text-[11px] font-medium tabular-nums text-white/35">{linked} linked</span>
+            <span>{t("Counts sales of")}</span>
+            <span className="font-mono text-[11px] font-medium tabular-nums text-white/35">{t("{count} linked", { count: linked })}</span>
           </legend>
           {matching.length === 0 ? (
             <p className="rounded-xl border border-dashed border-white/10 px-4 py-5 text-center text-sm font-medium text-white/45">
-              You sell nothing in {form.currency} yet. Pick another currency, or create a tip product first.
+              {t("You sell nothing in {currency} yet. Pick another currency, or create a tip product first.", { currency: form.currency })}
             </p>
           ) : (
             <div className="flex max-h-72 flex-col gap-3 overflow-y-auto pr-1 qp-scroll">
               {[...groups.values()].map((group) => (
                 <div key={`${group.kind}:${group.place}`} className="flex flex-col gap-1.5">
                   <p className={labelClass}>
-                    {group.kind === "buttonIds" ? "WEBSITE" : "DISCORD"} · {group.place.toUpperCase()}
+                    {group.kind === "buttonIds" ? t("WEBSITE") : "DISCORD"} · {group.place.toUpperCase()}
                   </p>
                   {group.items.map((product) => (
                     <label
@@ -211,7 +214,7 @@ function GoalModal({ goal, products, onClose, onSaved }) {
                     >
                       <input type="checkbox" checked={selected(product)} onChange={() => toggle(product)} className="h-4 w-4 shrink-0 accent-[#b66dff]" />
                       <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{product.name}</span>
-                      <span className={`shrink-0 text-xs font-bold tabular-nums ${product.tip ? "text-[#c99bff]" : "text-white/55"}`}>{productLabel(product)}</span>
+                      <span className={`shrink-0 text-xs font-bold tabular-nums ${product.tip ? "text-[#c99bff]" : "text-white/55"}`}>{productLabel(product, t)}</span>
                     </label>
                   ))}
                 </div>
@@ -231,14 +234,14 @@ function GoalModal({ goal, products, onClose, onSaved }) {
   );
 }
 
-function LinkRow({ label, value, hint, children }) {
+function LinkRow({ label, copyLabel, value, hint, children }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className={labelClass}>{label}</p>
         <div className="flex shrink-0 items-center gap-1">
           {children}
-          <CopyButton value={value} label={`Copy ${label.toLowerCase()}`} />
+          <CopyButton value={value} label={copyLabel} />
         </div>
       </div>
       <pre className="min-w-0 overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-white/10 bg-black/40 px-3 py-2.5 font-mono text-xs leading-relaxed text-white/65">
@@ -250,6 +253,7 @@ function LinkRow({ label, value, hint, children }) {
 }
 
 function GoalLinks({ goal, origin, onRegenerate, regenerating }) {
+  const t = useT();
   const [lang, setLang] = useState("en");
   const query = lang === "en" ? "" : `?lang=${lang}`;
   const overlay = `${origin}/overlay/goal/${goal.overlayToken}${query}`;
@@ -259,7 +263,7 @@ function GoalLinks({ goal, origin, onRegenerate, regenerating }) {
   return (
     <div className="qp-menu-in mt-4 flex min-w-0 flex-col gap-5 rounded-xl border border-white/10 bg-black/30 p-4">
       <div className="max-w-xs">
-        <Field label="Language on the bar">
+        <Field label={t("Language on the bar")}>
           {({ id }) => (
             <select id={id} value={lang} onChange={(event) => setLang(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}>
               {LOCALES.map((locale) => (
@@ -271,18 +275,29 @@ function GoalLinks({ goal, origin, onRegenerate, regenerating }) {
           )}
         </Field>
       </div>
-      <LinkRow label="WEBSITE GOAL BAR" value={snippet} hint="Paste it where the bar should appear. It updates about once a minute and only shows the title and the sums." />
-      <LinkRow label="OBS BROWSER SOURCE" value={overlay} hint="Secret link. Anyone with it can show this bar, so replace it if it leaks. Suggested size 1200 x 160.">
+      <LinkRow
+        label={t("WEBSITE GOAL BAR")}
+        copyLabel={t("Copy website goal bar")}
+        value={snippet}
+        hint={t("Paste it where the bar should appear. It updates about once a minute and only shows the title and the sums.")}
+      />
+      <LinkRow
+        label={t("OBS BROWSER SOURCE")}
+        copyLabel={t("Copy obs browser source")}
+        value={overlay}
+        hint={t("Secret link. Anyone with it can show this bar, so replace it if it leaks. Suggested size 1200 x 160.")}
+      >
         <Button size="sm" variant="ghost" busy={regenerating} onClick={onRegenerate}>
-          Replace link
+          {t("Replace link")}
         </Button>
       </LinkRow>
-      <OverlayPreview src={overlay} width={1200} height={160} title={`Preview of the ${goal.title} goal bar`} />
+      <OverlayPreview src={overlay} width={1200} height={160} title={t("Preview of the {title} goal bar", { title: goal.title })} />
     </div>
   );
 }
 
 function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, regenerating }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const status = goalStatus(goal.progress);
   const names = [...products.buttons, ...products.guildProducts].filter(
@@ -299,34 +314,38 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
               {goal.title}
             </span>
             <Badge tone={status.tone} dot>
-              {status.label}
+              {t(status.label)}
             </Badge>
           </p>
           <p className="mt-1 text-xs font-medium text-white/40">
-            {deadline ? `${ended ? "Ended" : "Ends"} ${dateLabel(deadline)}` : "No end date"}
+            {deadline
+              ? ended
+                ? t("Ended {date}", { date: t.date(deadline, DATE) })
+                : t("Ends {date}", { date: t.date(deadline, DATE) })
+              : t("No end date")}
             <span aria-hidden="true"> · </span>
-            {supporters} payment{supporters === 1 ? "" : "s"}
+            {t.n(supporters, "{count} payment", "{count} payments")}
             <span aria-hidden="true"> · </span>
-            since {dateLabel(goal.startsAt)}
+            {t("since {date}", { date: t.date(goal.startsAt, DATE) })}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <Button size="sm" variant={open ? "primary" : "secondary"} aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? "Hide" : "Embed and OBS"}
+            {open ? t("Hide") : t("Embed and OBS")}
           </Button>
-          <Button size="sm" onClick={() => onEdit(goal)} aria-label={`Edit ${goal.title}`}>
-            Edit
+          <Button size="sm" onClick={() => onEdit(goal)} aria-label={t("Edit {name}", { name: goal.title })}>
+            {t("Edit")}
           </Button>
-          <Button size="sm" variant="dangerGhost" onClick={() => onDelete(goal)} aria-label={`Delete ${goal.title}`}>
-            Delete
+          <Button size="sm" variant="dangerGhost" onClick={() => onDelete(goal)} aria-label={t("Delete {name}", { name: goal.title })}>
+            {t("Delete")}
           </Button>
         </div>
       </div>
 
       <div className="mt-5 flex flex-wrap items-end justify-between gap-2">
         <p className="text-2xl font-black tabular-nums text-white">
-          {formatMoney(raised, currency)}
-          <span className="ml-2 text-sm font-bold text-white/45">of {formatMoney(target, currency)}</span>
+          {t.money(raised, currency)}
+          <span className="ml-2 text-sm font-bold text-white/45">{t("of {amount}", { amount: t.money(target, currency) })}</span>
         </p>
         <p className="font-mono text-sm font-bold tabular-nums text-[#c99bff]">{Math.floor(percent)}%</p>
       </div>
@@ -349,6 +368,7 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
 }
 
 export default function GoalsPanel({ initialGoals, products, origin }) {
+  const t = useT();
   const { confirm } = usePopup();
   const { toast } = useToast();
   const [goals, setGoals] = useState(initialGoals);
@@ -363,14 +383,10 @@ export default function GoalsPanel({ initialGoals, products, origin }) {
 
   const remove = (goal) =>
     confirm({
-      title: "Delete this goal?",
-      description: (
-        <>
-          <b>{goal.title}</b> disappears from your website and its OBS link stops working. Sales are not touched. This cannot be undone.
-        </>
-      ),
-      confirmText: "Delete goal",
-      cancelText: "Keep it",
+      title: t("Delete this goal?"),
+      description: t("{goal} disappears from your website and its OBS link stops working. Sales are not touched. This cannot be undone.", { goal: <b>{goal.title}</b> }),
+      confirmText: t("Delete goal"),
+      cancelText: t("Keep it"),
       destructive: true,
       onConfirm: async () => {
         let data;
@@ -378,20 +394,20 @@ export default function GoalsPanel({ initialGoals, products, origin }) {
           const response = await fetch(`/api/goals/${encodeURIComponent(goal.id)}`, { method: "DELETE" });
           data = await response.json().catch(() => ({ error: true }));
         } catch {
-          throw new Error("Could not reach quickpay. Check your connection and try again.");
+          throw new Error(t("Could not reach quickpay. Check your connection and try again."));
         }
-        if (data.error) throw new Error(data.message || "Could not delete the goal. Try again.");
+        if (data.error) throw new Error(t.api(data.message, "Could not delete the goal. Try again."));
         setGoals((list) => list.filter((entry) => entry.id !== goal.id));
-        toast("Goal deleted", goal.title);
+        toast(t("Goal deleted"), goal.title);
       },
     });
 
   const regenerate = (goal) =>
     confirm({
-      title: "Replace the OBS link?",
-      description: "The current link stops working within a minute. Paste the new one into your browser source afterwards.",
-      confirmText: "Replace link",
-      cancelText: "Keep it",
+      title: t("Replace the OBS link?"),
+      description: t("The current link stops working within a minute. Paste the new one into your browser source afterwards."),
+      confirmText: t("Replace link"),
+      cancelText: t("Keep it"),
       onConfirm: async () => {
         setRegenerating(goal.id);
         try {
@@ -401,9 +417,9 @@ export default function GoalsPanel({ initialGoals, products, origin }) {
             body: JSON.stringify({ regenerate: true }),
           });
           const data = await response.json().catch(() => ({ error: true }));
-          if (data.error) throw new Error(data.message || "Could not replace the link. Try again.");
+          if (data.error) throw new Error(t.api(data.message, "Could not replace the link. Try again."));
           setGoals((list) => list.map((entry) => (entry.id === goal.id ? data.goal : entry)));
-          toast("Link replaced", "Copy the new link into OBS.", { type: "success" });
+          toast(t("Link replaced"), t("Copy the new link into OBS."), { type: "success" });
         } finally {
           setRegenerating(null);
         }
@@ -414,18 +430,18 @@ export default function GoalsPanel({ initialGoals, products, origin }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="max-w-xl text-sm font-medium text-white/50">
-          A goal adds up paid sales of the products you link, minus refunds. Show it as a bar on your website or on stream.
+          {t("A goal adds up paid sales of the products you link, minus refunds. Show it as a bar on your website or on stream.")}
         </p>
         {goals.length > 0 && (
           <Button variant="primary" onClick={() => setEditing("new")} disabled={!hasProducts}>
-            New goal
+            {t("New goal")}
           </Button>
         )}
       </div>
 
       {goals.length === 0 ? (
         <EmptyState
-          title="No goals yet"
+          title={t("No goals yet")}
           icon={
             <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
               <path d="M4 17V3.5M4 4h10l-2 3 2 3H4" strokeLinecap="round" strokeLinejoin="round" />
@@ -433,13 +449,13 @@ export default function GoalsPanel({ initialGoals, products, origin }) {
           }
           action={
             <Button variant="primary" onClick={() => setEditing("new")} disabled={!hasProducts}>
-              Create a goal
+              {t("Create a goal")}
             </Button>
           }
         >
           {hasProducts
-            ? "Set a target, link the products that should count and share the bar with your community."
-            : "Create a product to sell first, then link it to a goal."}
+            ? t("Set a target, link the products that should count and share the bar with your community.")
+            : t("Create a product to sell first, then link it to a goal.")}
         </EmptyState>
       ) : (
         <ul className="grid min-w-0 grid-cols-1 gap-3">

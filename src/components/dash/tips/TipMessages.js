@@ -7,15 +7,17 @@ import { Badge, Button, EmptyState } from "@/components/ui/controls";
 import { primaryLinkClass } from "@/components/dash/ui";
 import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { useToast } from "@/components/ToastContext";
-import { formatMoney } from "@/lib/currencies";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/i18n";
 
 const FILTERS = [
-  ["all", "All"],
-  ["shown", "Shown"],
-  ["hidden", "Hidden"],
+  ["all", msg("All")],
+  ["shown", msg("filter::Shown")],
+  ["hidden", msg("filter::Hidden")],
 ];
 
 function TipRow({ tip, busy, onToggle }) {
+  const t = useT();
   const quiet = tip.hidden || tip.refunded;
   return (
     <li className={`min-w-0 rounded-xl border bg-white/[0.03] p-4 transition-colors duration-200 ${tip.hidden ? "border-white/5" : "border-white/10"}`}>
@@ -23,22 +25,22 @@ function TipRow({ tip, busy, onToggle }) {
         <div className="min-w-0 flex-1 basis-56">
           <p className="flex min-w-0 flex-wrap items-center gap-2">
             <span className={`truncate font-bold ${tip.name ? "text-white" : "text-white/55"}`} title={tip.name ?? undefined}>
-              {tip.name || "Anonymous"}
+              {tip.name || t("Anonymous")}
             </span>
             <span className={`font-bold tabular-nums ${tip.refunded ? "text-white/40 line-through" : "text-[#c99bff]"}`}>
-              {formatMoney(tip.amount, tip.currency)}
+              {t.money(tip.amount, tip.currency)}
             </span>
-            {tip.hidden && <Badge>Hidden</Badge>}
-            {tip.refunded && <Badge tone="warning">Refunded</Badge>}
-            {!tip.refunded && tip.refundedAmount > 0 && <Badge tone="warning">Partly refunded</Badge>}
+            {tip.hidden && <Badge>{t("tip::Hidden")}</Badge>}
+            {tip.refunded && <Badge tone="warning">{t("tip::Refunded")}</Badge>}
+            {!tip.refunded && tip.refundedAmount > 0 && <Badge tone="warning">{t("Partly refunded")}</Badge>}
             {tip.flagged && (
-              <span title="Blocked words are replaced with asterisks on overlays, the goal bar and in Discord.">
-                <Badge tone="accent">Words masked</Badge>
+              <span title={t("Blocked words are replaced with asterisks on overlays, the goal bar and in Discord.")}>
+                <Badge tone="accent">{t("Words masked")}</Badge>
               </span>
             )}
           </p>
           <p className="mt-1 truncate text-xs font-medium text-white/40">
-            <time dateTime={tip.at} title={new Date(tip.at).toLocaleString("en-GB")}>
+            <time dateTime={tip.at} title={t.date(tip.at, { dateStyle: "short", timeStyle: "medium" })}>
               {tip.when}
             </time>
             <span aria-hidden="true"> · </span>
@@ -47,8 +49,14 @@ function TipRow({ tip, busy, onToggle }) {
             {tip.place}
           </p>
         </div>
-        <Button size="sm" variant={tip.hidden ? "secondary" : "ghost"} busy={busy} onClick={() => onToggle(tip)} aria-label={`${tip.hidden ? "Show" : "Hide"} the tip from ${tip.name || "Anonymous"}`}>
-          {tip.hidden ? "Show" : "Hide"}
+        <Button
+          size="sm"
+          variant={tip.hidden ? "secondary" : "ghost"}
+          busy={busy}
+          onClick={() => onToggle(tip)}
+          aria-label={tip.hidden ? t("Show the tip from {name}", { name: tip.name || t("Anonymous") }) : t("Hide the tip from {name}", { name: tip.name || t("Anonymous") })}
+        >
+          {tip.hidden ? t("Show") : t("Hide")}
         </Button>
       </div>
       {tip.message ? (
@@ -56,13 +64,14 @@ function TipRow({ tip, busy, onToggle }) {
           {tip.message}
         </p>
       ) : (
-        <p className="mt-2 text-xs font-medium text-white/30">No message</p>
+        <p className="mt-2 text-xs font-medium text-white/30">{t("No message")}</p>
       )}
     </li>
   );
 }
 
 export default function TipMessages({ initialTips, hasProducts }) {
+  const t = useT();
   const { toast } = useToast();
   const [tips, setTips] = useState(initialTips);
   const [filter, setFilter] = useState("all");
@@ -77,13 +86,15 @@ export default function TipMessages({ initialTips, hasProducts }) {
         body: JSON.stringify({ hidden: !tip.hidden }),
       });
       const data = await response.json().catch(() => ({ error: true }));
-      if (data.error) throw new Error(data.message || "Could not update the tip. Try again.");
+      if (data.error) throw new Error(t.api(data.message, "Could not update the tip. Try again."));
       setTips((list) => list.map((entry) => (entry.id === tip.id ? { ...entry, hidden: data.tip.hidden } : entry)));
-      toast(data.tip.hidden ? "Tip hidden" : "Tip shown", data.tip.hidden ? "Its name and message no longer appear on your alert overlay." : "It can appear on your overlays again.", {
-        type: "success",
-      });
+      toast(
+        data.tip.hidden ? t("Tip hidden") : t("Tip shown"),
+        data.tip.hidden ? t("Its name and message no longer appear on your alert overlay.") : t("It can appear on your overlays again."),
+        { type: "success" }
+      );
     } catch (error) {
-      toast("Could not update the tip", error.message, { type: "error" });
+      toast(t("Could not update the tip"), error.message, { type: "error" });
     }
     setBusy(null);
   };
@@ -91,7 +102,7 @@ export default function TipMessages({ initialTips, hasProducts }) {
   if (tips.length === 0) {
     return (
       <EmptyState
-        title="No tips yet"
+        title={t("No tips yet")}
         icon={
           <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M10 16.5s-6-3.6-6-8.2A3.3 3.3 0 0 1 10 6.4a3.3 3.3 0 0 1 6 1.9c0 4.6-6 8.2-6 8.2Z" strokeLinejoin="round" />
@@ -100,14 +111,14 @@ export default function TipMessages({ initialTips, hasProducts }) {
         action={
           !hasProducts && (
             <Link href="/dash/tips?tab=products" className={primaryLinkClass}>
-              Set up tips
+              {t("Set up tips")}
             </Link>
           )
         }
       >
         {hasProducts
-          ? "When someone tips, their name, amount and message show up here. You can hide any tip from your overlays."
-          : "Create a pay what you want product first. Supporters then choose the amount and can leave a short public message."}
+          ? t("When someone tips, their name, amount and message show up here. You can hide any tip from your overlays.")
+          : t("Create a pay what you want product first. Supporters then choose the amount and can leave a short public message.")}
       </EmptyState>
     );
   }
@@ -117,17 +128,19 @@ export default function TipMessages({ initialTips, hasProducts }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="radiogroup" aria-label="Show messages" className={segmentGroupClass}>
+        <div role="radiogroup" aria-label={t("Show messages")} className={segmentGroupClass}>
           {FILTERS.map(([key, label]) => (
             <button key={key} type="button" role="radio" aria-checked={filter === key} onClick={() => setFilter(key)} className={segmentClass(filter === key)}>
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
-        <p className="text-xs font-medium text-white/40">Latest {tips.length} tips. Hidden tips stay off your alert overlay. The amount still counts towards goals.</p>
+        <p className="text-xs font-medium text-white/40">
+          {t.n(tips.length, "Latest {count} tips. Hidden tips stay off your alert overlay. The amount still counts towards goals.", "Latest {count} tips. Hidden tips stay off your alert overlay. The amount still counts towards goals.")}
+        </p>
       </div>
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm font-medium text-white/45">Nothing here.</p>
+        <p className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm font-medium text-white/45">{t("Nothing here.")}</p>
       ) : (
         <ul className="grid min-w-0 grid-cols-1 gap-2">
           {shown.map((tip) => (
