@@ -25,6 +25,7 @@
 <p align="center">
   <a href="https://quickpay.kotelek.dev">Live site</a> &nbsp;&bull;&nbsp;
   <a href="https://quickpay.kotelek.dev/docs">Docs</a> &nbsp;&bull;&nbsp;
+  <a href="https://status.kotelek.dev">Status</a> &nbsp;&bull;&nbsp;
   <a href="https://discord.gg/HJJtYx3jJT">Discord</a>
 </p>
 
@@ -68,15 +69,19 @@ returning to a success page. A buyer closing the tab cannot lose an order.
 | **Discord shops** | Products that grant a role (permanent or for 1 to 3650 days), DM a message, hand out a unique code from a pool, or any mix. Per buyer limits, pause, duplicate. Buyers use `/buy` and `/purchases`. |
 | **Role subscriptions** | Monthly or yearly memberships for a Discord role, billed by Stripe on the seller's account with the plan fee as `application_fee_percent`. The role follows the subscription, with a grace period for failed renewals. Buyers manage them in the seller's Stripe customer portal through `/subscriptions` or their DM; sellers see subscribers, MRR, cancel and refund. |
 | **Website checkout** | One custom element plus one script tag renders an embedded Stripe checkout popup, with a published design per website. |
+| **Product pages** | Any checkout button can also be a public page at `/p/<address>`, shared as a link or QR code, so selling needs no website. Same checkout, discount codes and webhook. |
 | **Signed webhooks** | HMAC-SHA256 over `timestamp.body` on `payment.completed`, `payment.refunded`, `payment.disputed` and `payment.dispute_closed`, with a test sender and secret rotation in the dashboard. |
-| **Discount codes** | Percentage off with usage limits, for Discord. A use is held atomically when the checkout starts, so the last one cannot be double spent, and given back when the checkout expires unpaid or its delayed payment fails. |
+| **Discount codes** | On Discord (percentage off) and on websites and product pages (percentage or fixed amount), with usage limits. A use is held atomically when the checkout starts, so the last one cannot be double spent, and given back when the checkout expires unpaid or its delayed payment fails. |
+| **Affiliates** | Referral links (`?ref=CODE`) and codes on website buttons and product pages, with commission tracked after discounts and refunds. quickpay never pays affiliates: the seller pays them and records the payout. Affiliates who sign in see their own sales and what they are owed. |
+| **Tips and goals** | Pay what you want products on websites and in Discord with supporters' names and messages, fundraising goals that fill with paid sales, OBS overlays for tip alerts and goal bars, and tip announcements in a Discord channel. |
+| **Payment methods** | Whatever Stripe offers on the seller's account for the buyer's country and currency: cards, Apple Pay, Google Pay, Link, BLIK, Przelewy24, iDEAL, Bancontact, EPS and more. No PayPal (Stripe does not offer it on direct charges) and no paysafecard (Stripe does not process it). |
 | **Refunds and disputes** | One click refunds on the seller's connected account (the platform fee is returned when the payment carried one). Disputes hold undelivered goods; a lost dispute ends the order like a refund. |
-| **Receipts and invoices** | Stripe receipts from the seller's account, `receipt_url` and invoice links in website webhooks, optional Stripe invoices for buyers with VAT ID collection, credit notes on full and partial refunds, plan invoices and monthly platform fee documents with PDFs on the Account page. |
+| **Receipts and invoices** | Stripe receipts from the seller's account, Receipt and Invoice (PDF) buttons in the bot's DM, `receipt_url` and invoice links in website webhooks, optional Stripe invoices for buyers with VAT ID collection, credit notes on full and partial refunds, plan invoices and monthly platform fee documents with PDFs on the Account page. |
 | **Payout ownership** | Each server has one payout account. The Discord server owner claims it, the payout account can hand it over with explicit acceptance, and every change is logged. |
 | **Notifications** | Per event Discord channel messages for new sale, failed payment, checkout started, refund, disputes and payout changes. |
 | **Personalisation** | Bot design editor per server (presets, colors, style, images, 23 texts) and checkout popup editor per website, both with drafts, variants and live previews. |
-| **19 languages** | Per server and per website: the bot, payment pages and Stripe Checkout. The dashboard itself is English. |
-| **Plans** | Free (`AccountType` `BASIC`, 5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0%), shared with quickshop and paid in PLN, EUR or USD. |
+| **19 languages** | Per server and per website: the bot, payment pages and Stripe Checkout. The dashboard is in English and Polish. |
+| **Plans** | Free (`AccountType` `BASIC`, 5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0% and no quickshop shop limit), shared with quickshop and paid in PLN, EUR or USD. Admins can grant Pro or Network, and a seller's individual fee rate overrides the plan's. |
 | **13 currencies** | Including zero decimal JPY, handled correctly in Stripe's minor units. |
 | **Data export and deletion** | Sales as CSV, the whole quickpay and quickshop account as JSON, and self service account deletion with blockers. |
 
@@ -352,6 +357,12 @@ at once; cancelling stays in the billing portal, at the end of the period.
 A subscription's currency cannot change, so a seller who wants another currency
 cancels and subscribes again.
 
+An admin can grant Pro or Network on `/admin`, with an optional last day and a
+required note (`users.grantedPlan`, `grantedPlanUntil`, `grantedPlanNote`, see
+`src/lib/plan-grants.js`). A seller gets the higher of the subscription plan and
+an unexpired grant, fee included, in both apps. A per-account
+`feePercentOverride` still wins over the fee of either.
+
 ## Issuer of platform documents
 
 Plan invoices, platform fee documents and their credit notes are issued by the
@@ -439,6 +450,10 @@ otherwise. It never returns versions, settings or error details, and it is never
 cached. Point any external HTTP uptime monitor at it (for example every minute,
 alerting on anything but 200), and use the Vercel runtime logs for errors.
 
+The public status page at [status.kotelek.dev](https://status.kotelek.dev)
+([xKotelek/status](https://github.com/xKotelek/status)) checks quickpay, this
+endpoint and quickshop every five minutes.
+
 ## Checks
 
 ```bash
@@ -472,7 +487,7 @@ passing when changing them.
 | [**quickpay**](https://github.com/quick-systems/quickpay) | This repo. Payments for Discord servers and websites. |
 | [**quickpay-bot**](https://github.com/quick-systems/quickpay-bot) | The Discord bot. A thin client over this app's `/api/bot/*` routes, holding no Stripe keys and no database access. |
 | [**quickshop**](https://github.com/quick-systems/quickshop) | A ready made storefront for Minecraft servers, built on the same database and the same Stripe Connect plumbing. |
-| [**minecraft-plugin**](https://github.com/quick-systems/minecraft-plugin) | The Spigot plugin that delivers paid quickshop orders in game. |
+| [**minecraft-plugin**](https://github.com/quick-systems/minecraft-plugin) | The plugin for Spigot, Paper, Folia and Velocity that delivers paid quickshop orders in game. |
 | [**quickshop-themes**](https://github.com/quick-systems/quickshop-themes) | Community CSS themes for quickshop storefronts. |
 
 ## License

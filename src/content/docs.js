@@ -38,7 +38,7 @@ export const DOCS = [
           "For a website: a page where you can add HTML, and optionally a server that receives webhooks.",
         ],
       },
-      { type: "note", text: "The dashboard is in English. Everything buyers see (the bot, the payment pages and the Stripe checkout) can be in one of 19 languages, chosen per server and per website." },
+      { type: "note", text: "The dashboard is in English and Polish. Everything buyers see (the bot, the payment pages and the Stripe checkout) can be in one of 19 languages, chosen per server and per website." },
     ],
   },
   {
@@ -471,6 +471,7 @@ export const DOCS = [
           ["\"That is not a Discord webhook URL\"", "Copy the URL from Server Settings, Integrations, Webhooks, Copy Webhook URL. Only Discord's own `/api/webhooks/` URLs work."],
         ],
       },
+      { type: "note", text: "If nothing answers at all, the status page at https://status.kotelek.dev shows whether quickpay and its API are up." },
     ],
   },
   {
@@ -684,6 +685,7 @@ export const DOCS = [
           ["Signatures never match", "Verify the raw body, use the current secret (after \"Rotate\", update your server) and keep `sha256=` in the comparison."],
         ],
       },
+      { type: "note", text: "If nothing answers at all, the status page at https://status.kotelek.dev shows whether quickpay and its API are up." },
     ],
   },
   {
@@ -811,6 +813,7 @@ export const DOCS = [
       },
       { type: "p", text: "One plan covers quickpay and quickshop. In quickpay the plan changes the platform fee and nothing else; shops, sales history, themes and custom domains are quickshop features of the same plan, see the quickshop docs." },
       { type: "p", text: "Stripe charges its own processing fee on every payment, taken from your Stripe balance, since the payment is created on your account. Your current rate is YOUR FEE on \"Payouts\". An account can also have a custom rate, which is shown there as such and applies on every plan." },
+      { type: "p", text: "An admin can also grant Pro or Network to an account, with or without an end date. \"Account\" then shows the plan as granted and until when. You get the higher of the plan you pay for and the grant, its fee included, and when the grant ends the plan you pay for applies again." },
       { type: "h", text: "Upgrade, switch, cancel" },
       {
         type: "list",
