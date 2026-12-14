@@ -5,5 +5,5 @@ export const OWNER = {
     en: "Dmosin 77A, 95-061 Dmosin, Łódź Voivodeship, Poland",
   },
   email: "contact@kotelek.dev",
-  phone: "+48 663 103 944",
+  phone: "+48 692 137 420",
 };

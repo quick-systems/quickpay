@@ -56,9 +56,9 @@ test("the owner facts are stated and nothing pretends to be a company or claims 
     const text = strings(content.legalText(lang)).join("\n");
     assert.match(text, /Karolina Kotecka/);
     assert.match(text, /Dmosin 77A, 95-061 Dmosin/);
-    assert.match(text, /\+48 663 103 944/);
+    assert.match(text, /\+48 692 137 420/);
     assert.match(text, /contact@kotelek\.dev/);
-    assert.doesNotMatch(text, /Szparagowa|692 137 420|business@kotelek\.dev/);
+    assert.doesNotMatch(text, /Szparagowa|663 103 944|business@kotelek\.dev/);
     assert.doesNotMatch(text, /xKotelek/);
     assert.doesNotMatch(text, /NIP:\s*\d|REGON:\s*\d|KRS:\s*\d/);
     assert.doesNotMatch(text, /(sp\. z o\.o\.|S\.A\.|Ltd|LLC|GmbH|Inc\.)\s*\(?quick systems/i);
@@ -118,7 +118,7 @@ test("the identity and contact block comes from one shared constant in every doc
   for (const lang of content.LANGUAGES) {
     for (const id of ["privacy", "terms", "dpa"]) {
       const text = strings(content.legalDocument(id, lang)).join("\n");
-      assert.match(text, /Karolina Kotecka, [^\n]*Dmosin 77A, 95-061 Dmosin[^\n]*contact@kotelek\.dev[^\n]*\+48 663 103 944/, `${id}.${lang}`);
+      assert.match(text, /Karolina Kotecka, [^\n]*Dmosin 77A, 95-061 Dmosin[^\n]*contact@kotelek\.dev[^\n]*\+48 692 137 420/, `${id}.${lang}`);
     }
     const terms = strings(content.legalDocument("terms", lang)).join("\n");
     assert.match(terms, lang === "pl" ? /działalność nierejestrowaną/ : /unregistered activity/);
