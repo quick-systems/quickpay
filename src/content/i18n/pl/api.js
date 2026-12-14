@@ -337,6 +337,9 @@ const pl = {
   "{label} must be text": "Pole „{label}” musi być tekstem",
   "{label} must be a #rrggbb color": "Kolor „{label}” musi mieć format #rrggbb",
   "{label} has contrast {ratio}:1, below {min}:1": "{label}: kontrast {ratio}:1, poniżej {min}:1",
+
+  "Dispute lost: the code was already delivered and cannot be taken back.": "Spór przegrany: kod został już dostarczony i nie można go cofnąć.",
+  "Could not remove the role: {reason}": "Nie udało się odebrać roli: {reason}",
 };
 
 export default pl;
