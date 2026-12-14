@@ -204,7 +204,7 @@ export default function EmbedSetup({ places, origin, stripeReady, defaultCurrenc
           <DoneHeader title={t("Your snippet is ready")}>{t("Paste it where the button should appear. It works on any page of {site}.", { site: siteOrigin ?? "" })}</DoneHeader>
           <Section label={t("EMBED")}>
             <CopyRow label={t("EMBED SNIPPET")} value={snippet} copyLabel={t("Copy the snippet")} multiline />
-            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm font-medium text-white/60 marker:text-[#b66dff]">
+            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm font-medium text-white/60 marker:text-qp-accent">
               <li>{t("Plain HTML: paste it into the page where the button goes.")}</li>
               <li>{t("WordPress: add a Custom HTML block and paste it there.")}</li>
               <li>{t("Wix, Squarespace, Webflow and others: use their Embed or Code block.")}</li>

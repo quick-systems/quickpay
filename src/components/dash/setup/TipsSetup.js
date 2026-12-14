@@ -71,7 +71,7 @@ export function GoalFields({ goal, currency, onChange, onCurrency, errors = {} }
         <Field label={t("Currency")}>
           {({ id }) =>
             onCurrency ? (
-              <select id={id} value={currency} onChange={(event) => onCurrency(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}>
+              <select id={id} value={currency} onChange={(event) => onCurrency(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}>
                 {CURRENCY_CODES.map((code) => (
                   <option key={code} value={code}>
                     {code}
@@ -342,7 +342,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
                     setWebsiteId(event.target.value);
                     choosePlace("website", event.target.value);
                   }}
-                  className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}
+                  className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}
                 >
                   {sites.map((site) => (
                     <option key={site.id} value={site.id}>
@@ -363,7 +363,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
                     setGuildId(event.target.value);
                     choosePlace("discord", event.target.value);
                   }}
-                  className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}
+                  className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}
                 >
                   {guilds.map((guild) => (
                     <option key={guild.id} value={guild.id}>
@@ -386,7 +386,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
                         setShopId(event.target.value);
                         choosePlace("page", event.target.value);
                       }}
-                      className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}
+                      className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}
                     >
                       {shops.map((shop) => (
                         <option key={shop.id} value={shop.id}>
@@ -450,7 +450,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
             </Field>
             <Field label={t("Currency")}>
               {({ id }) => (
-                <select id={id} value={currency} onChange={(event) => setCurrency(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}>
+                <select id={id} value={currency} onChange={(event) => setCurrency(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}>
                   {CURRENCY_CODES.map((code) => (
                     <option key={code} value={code}>
                       {code}
@@ -502,9 +502,9 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
       errors: goalStepErrors,
       content: (show) => (
         <>
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+          <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-white">{t("Fundraising goal")}</p>
+              <p className="text-sm font-semibold text-white">{t("Fundraising goal")}</p>
               <p className="mt-0.5 text-xs font-medium text-white/45">{goalOn ? t("Paid tips count from today. Refunds are taken off again.") : t("No goal for now.")}</p>
             </div>
             <Switch on={goalOn} onChange={setGoalOn} label={t("Fundraising goal")} />
@@ -513,8 +513,8 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
             <>
               <GoalFields goal={goal} currency={currency} onChange={setGoal} errors={show ? goalStepErrors : {}} />
               {others.length > 0 && (
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-                  <input type="checkbox" checked={linkOthers} onChange={(event) => setLinkOthers(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#b66dff]" />
+                <label className="flex cursor-pointer items-start gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3">
+                  <input type="checkbox" checked={linkOthers} onChange={(event) => setLinkOthers(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-qp-accent" />
                   <span className="text-sm font-medium text-white/70">
                     {t.n(others.length, "Also count your other tip product in {currency}", "Also count your {count} other tip products in {currency}", { currency })}
                   </span>

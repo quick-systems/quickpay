@@ -17,8 +17,6 @@ const pl = {
   "Account menu for {name}": "Menu konta {name}",
   "Account menu": "Menu konta",
   "Sign out": "Wyloguj się",
-  "Close menu": "Zamknij menu",
-  "Open menu": "Otwórz menu",
   "Notifications": "Powiadomienia",
   "Dismiss": "Zamknij",
   "Close": "Zamknij",
@@ -92,6 +90,16 @@ const pl = {
   ". Review and accept the new version to keep selling without interruptions.":
     ". Przejrzyj i zaakceptuj nową wersję, aby sprzedawać bez przerw.",
   "Review and accept": "Przejrzyj i zaakceptuj",
+
+  "More": "Więcej",
+  "Create something new": "Utwórz coś nowego",
+  "Guided setup": "Konfiguracja krok po kroku",
+  "Checkout button": "Przycisk płatności",
+  "One snippet for your own site": "Jeden fragment kodu na Twoją stronę",
+  "A link and QR code, no website needed": "Link i kod QR, bez własnej strony",
+  "Tips and a goal": "Napiwki i zbiórka",
+  "Pay what you want, with stream alerts": "„Zapłać, ile chcesz” z alertami na streamie",
+  "A partner link and code": "Link i kod dla partnera",
 };
 
 export default pl;

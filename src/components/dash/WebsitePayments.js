@@ -38,13 +38,13 @@ export default function WebsitePayments({ state, feePercent, currencies, t = eng
     >
       <p className="mt-3 max-w-2xl text-sm font-medium text-white/55">{t(meta.text)}</p>
 
-      <dl className="mt-6 grid gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 sm:grid-cols-2">
-        <div className="bg-[#0d0d0f] px-4 py-3.5">
-          <dt className="font-mono text-[10px] tracking-[0.25em] text-white/45">{t("FEE PER SALE")}</dt>
-          <dd className="mt-1.5 text-sm font-bold text-white">{t("{percent} plus Stripe's processing fee", { percent: t.percent(feePercent) })}</dd>
+      <dl className="mt-6 grid gap-px overflow-hidden rounded-qp-control border border-qp-line bg-white/10 sm:grid-cols-2">
+        <div className="bg-qp-surface px-4 py-3.5">
+          <dt className="qp-label text-white/45">{t("FEE PER SALE")}</dt>
+          <dd className="mt-1.5 text-sm font-semibold text-white">{t("{percent} plus Stripe's processing fee", { percent: t.percent(feePercent) })}</dd>
         </div>
-        <div className="bg-[#0d0d0f] px-4 py-3.5">
-          <dt className="font-mono text-[10px] tracking-[0.25em] text-white/45">{t("CURRENCIES")}</dt>
+        <div className="bg-qp-surface px-4 py-3.5">
+          <dt className="qp-label text-white/45">{t("CURRENCIES")}</dt>
           <dd className="mt-1.5 flex flex-wrap gap-1.5">
             {currencies.length === 0 ? (
               <span className="text-sm font-medium text-white/45">{t("Set per button. None yet.")}</span>

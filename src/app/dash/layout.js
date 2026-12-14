@@ -19,18 +19,18 @@ export default async function DashLayout({ children }) {
       <div className="qp-dash flex min-h-screen flex-col">
         <a
           href="#dash-main"
-          className="sr-only z-[60] rounded-xl bg-[#611aa8] px-4 py-2.5 text-sm font-bold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+          className="sr-only z-[60] rounded-qp-small bg-qp-accent-strong px-4 py-2.5 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
         >
           {t("Skip to content")}
         </a>
         <DashHeader user={{ name: user.name, email: user.email, image: user.image }} />
-        <main id="dash-main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-6 sm:py-10">
+        <main id="dash-main" tabIndex={-1} className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-10 pt-6 outline-none sm:px-6 lg:px-8 lg:pt-8">
           {legal.length > 0 && <LegalReacceptBanner documents={legal} />}
           {children}
         </main>
-        <footer className="border-t border-white/10">
-          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-6">
-            <p className="font-mono text-xs tracking-[0.2em] text-white/30">QUICKPAY</p>
+        <footer className="border-t border-qp-line pb-24 md:pb-0">
+          <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+            <p className="text-xs font-medium text-white/35">quickpay</p>
             <LanguageSwitch value={lang} label={t("Language")} />
           </div>
         </footer>

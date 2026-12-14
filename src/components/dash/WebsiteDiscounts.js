@@ -173,7 +173,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
         )}
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold text-white">{t("Discount")}</span>
+          <span className="text-sm font-semibold text-white">{t("Discount")}</span>
           <div className={`${segmentGroupClass} self-start`} role="radiogroup" aria-label={t("Discount type")}>
             {[
               ["percent", t("Percent")],
@@ -199,7 +199,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
                     placeholder="20"
                     className={`${inputClass} pr-8 tabular-nums`}
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-white/30">%</span>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/30">%</span>
                 </div>
               )}
             </Field>
@@ -267,7 +267,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold text-white">{t("Works on")}</span>
+          <span className="text-sm font-semibold text-white">{t("Works on")}</span>
           <div className={`${segmentGroupClass} self-start`} role="radiogroup" aria-label={t("Products")}>
             {[
               ["all", t("Every product")],
@@ -287,16 +287,16 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
             ))}
           </div>
           {form.scope === "some" && (
-            <fieldset className="qp-dash-enter flex flex-col gap-1 rounded-xl border border-white/10 bg-white/[0.02] p-2">
+            <fieldset className="qp-dash-enter flex flex-col gap-1 rounded-qp-control border border-qp-line bg-white/[0.02] p-2">
               <legend className="sr-only">{t("Products this code works for")}</legend>
               {buttons.map((button) => {
                 const checked = form.productIds.includes(button.id);
                 return (
                   <label
                     key={button.id}
-                    className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-200 ${checked ? "bg-white/5 text-white" : "text-white/60 hover:text-white"}`}
+                    className={`flex cursor-pointer items-center gap-3 rounded-qp-small px-3 py-2 text-sm font-medium transition-colors duration-200 ${checked ? "bg-white/5 text-white" : "text-white/60 hover:text-white"}`}
                   >
-                    <input type="checkbox" checked={checked} onChange={() => toggleProduct(button.id)} className="h-4 w-4 shrink-0 accent-[#b66dff]" />
+                    <input type="checkbox" checked={checked} onChange={() => toggleProduct(button.id)} className="h-4 w-4 shrink-0 accent-qp-accent" />
                     <span className="min-w-0 flex-1 truncate">{button.name}</span>
                     <span className="shrink-0 tabular-nums text-white/45">{t.money(button.price, button.currency)}</span>
                   </label>
@@ -312,7 +312,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
         </div>
 
         {error && (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+          <p role="alert" className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             {error}
           </p>
         )}
@@ -339,7 +339,7 @@ function Usage({ code }) {
         aria-valuemax={code.maxUses}
         aria-valuenow={Math.min(code.usedCount, code.maxUses)}
       >
-        <span className={`block h-full rounded-full ${ratio >= 1 ? "bg-white/30" : ratio >= 0.8 ? "bg-amber-300" : "bg-[#b66dff]"}`} style={{ width: `${ratio * 100}%` }} />
+        <span className={`block h-full rounded-full ${ratio >= 1 ? "bg-white/30" : ratio >= 0.8 ? "bg-amber-300" : "bg-qp-accent"}`} style={{ width: `${ratio * 100}%` }} />
       </span>
     </span>
   );
@@ -467,14 +467,14 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
               return (
                 <li
                   key={code.id}
-                  className={`flex min-w-0 flex-col gap-3 rounded-xl border bg-white/[0.03] p-4 transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between ${
-                    muted ? "border-dashed border-white/10" : "border-white/10 hover:border-white/20"
+                  className={`flex min-w-0 flex-col gap-3 rounded-qp-control border bg-white/[0.03] p-4 transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between ${
+                    muted ? "border-dashed border-qp-line" : "border-qp-line hover:border-white/20"
                   }`}
                 >
                   <div className={`flex min-w-0 flex-1 flex-col gap-1.5 ${muted ? "opacity-60" : ""}`}>
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <span className="flex min-w-0 items-center gap-0.5">
-                        <span className="truncate font-mono text-sm font-bold text-white">{code.code}</span>
+                        <span className="truncate font-mono text-sm font-semibold text-white">{code.code}</span>
                         <CopyButton value={code.code} label={t("Copy {code}", { code: code.code })} />
                       </span>
                       <Badge tone="accent">{discountText(code, t)}</Badge>

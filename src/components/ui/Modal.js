@@ -123,7 +123,7 @@ export default function Modal({
 
   if (!mounted || !onClient) return null;
 
-  const accent = tone === "danger" ? "border-red-500/30" : "border-white/10";
+  const accent = tone === "danger" ? "border-red-500/30" : "border-qp-line";
 
   return createPortal(
     <div
@@ -141,7 +141,7 @@ export default function Modal({
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border bg-[#0d0d0f] shadow-2xl outline-none transition-all duration-200 ease-out sm:rounded-2xl ${accent} ${
+        className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-qp-panel border bg-qp-surface shadow-2xl outline-none transition-all duration-200 ease-out sm:rounded-qp-panel ${accent} ${
           WIDTHS[size] ?? WIDTHS.md
         } ${shown ? "translate-y-0 opacity-100 sm:scale-100" : "translate-y-6 opacity-0 sm:translate-y-2 sm:scale-[0.98]"}`}
       >
@@ -182,6 +182,6 @@ export default function Modal({
         )}
       </div>
     </div>,
-    document.body
+    document.querySelector(".qp-dash") ?? document.body
   );
 }

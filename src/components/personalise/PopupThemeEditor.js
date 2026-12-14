@@ -81,7 +81,7 @@ function PopupPreview({ theme, sample, device }) {
         title={t("Checkout popup preview")}
         src="/popup-preview"
         onLoad={() => setReady(false)}
-        className="h-[640px] rounded-xl border-0 bg-white transition-[width] duration-300 motion-reduce:transition-none"
+        className="h-[640px] rounded-qp-control border-0 bg-white transition-[width] duration-300 motion-reduce:transition-none"
         style={{ width, maxWidth: "100%" }}
       />
     </div>
@@ -177,7 +177,7 @@ function Editor({ websiteId, domain, sample, initial }) {
       <SavedBanner message={notice} />
       <ErrorBanner message={failure?.message} errors={failure?.errors} />
       {server.warnings?.length ? (
-        <p className="rounded-xl border border-amber-400/30 bg-amber-400/[0.06] px-4 py-2.5 text-xs font-medium text-amber-300">{t.api(server.warnings[0].message)}</p>
+        <p className="rounded-qp-control border border-amber-400/30 bg-amber-400/[0.06] px-4 py-2.5 text-xs font-medium text-amber-300">{t.api(server.warnings[0].message)}</p>
       ) : null}
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">

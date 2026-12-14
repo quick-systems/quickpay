@@ -81,7 +81,7 @@ export default function GoalSetup({ products, origin, onClose }) {
       errors: linkErrors,
       content: (show) =>
         matching.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-white/10 px-4 py-5 text-center text-sm font-medium text-white/45">
+          <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-5 text-center text-sm font-medium text-white/45">
             {t("You sell nothing in {currency} yet. Pick another currency, or create a tip product first.", { currency })}
           </p>
         ) : (
@@ -90,18 +90,18 @@ export default function GoalSetup({ products, origin, onClose }) {
             {matching.map((product) => (
               <label
                 key={product.id}
-                className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors duration-200 ${
-                  selected.includes(product.id) ? "border-[#b66dff]/50 bg-[#611aa8]/15" : "border-white/10 bg-white/[0.03] hover:border-white/20"
+                className={`flex cursor-pointer items-center gap-3 rounded-qp-control border px-3 py-2.5 transition-colors duration-200 ${
+                  selected.includes(product.id) ? "border-qp-accent/50 bg-qp-accent-strong/15" : "border-qp-line bg-white/[0.03] hover:border-white/20"
                 }`}
               >
-                <input type="checkbox" checked={selected.includes(product.id)} onChange={() => toggle(product.id)} className="h-4 w-4 shrink-0 accent-[#b66dff]" />
+                <input type="checkbox" checked={selected.includes(product.id)} onChange={() => toggle(product.id)} className="h-4 w-4 shrink-0 accent-qp-accent" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-white">{product.name}</span>
+                  <span className="block truncate text-sm font-semibold text-white">{product.name}</span>
                   <span className="block truncate text-xs font-medium text-white/40">
                     {product.kind === "buttonIds" ? t("Website") : "Discord"} · {product.place}
                   </span>
                 </span>
-                <span className={`shrink-0 text-xs font-bold tabular-nums ${product.tip ? "text-[#c99bff]" : "text-white/55"}`}>
+                <span className={`shrink-0 text-xs font-semibold tabular-nums ${product.tip ? "text-qp-accent-text" : "text-white/55"}`}>
                   {product.tip ? t("Pay what you want") : t.money(product.price, product.currency)}
                 </span>
               </label>

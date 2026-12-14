@@ -52,13 +52,13 @@ export default function EmbedPreview({ websiteId, buttonId }) {
           <Toggle label={t("Preview size")} value={device} options={CHOICES.device} onChange={setDevice} />
         </div>
       </div>
-      <div className="mt-3 flex justify-center overflow-hidden rounded-xl border border-white/10 bg-black/40 p-2">
+      <div className="mt-3 flex justify-center overflow-hidden rounded-qp-control border border-qp-line bg-black/40 p-2">
         <iframe
           key={src}
           title={t("Checkout button preview")}
           src={src}
           loading="lazy"
-          className="h-[460px] rounded-lg border-0 bg-white transition-[width] duration-300 motion-reduce:transition-none"
+          className="h-[460px] rounded-qp-small border-0 bg-white transition-[width] duration-300 motion-reduce:transition-none"
           style={{ width: device === "mobile" ? 390 : "100%", maxWidth: "100%" }}
         />
       </div>

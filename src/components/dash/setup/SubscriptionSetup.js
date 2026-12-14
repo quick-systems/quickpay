@@ -159,7 +159,7 @@ export default function SubscriptionSetup({ guild, roles, rolesSynced, defaultCu
             </Field>
             <Field label={t("Currency")}>
               {({ id }) => (
-                <select id={id} value={currency} onChange={(event) => setCurrency(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}>
+                <select id={id} value={currency} onChange={(event) => setCurrency(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}>
                   {CURRENCY_CODES.map((code) => (
                     <option key={code} value={code}>
                       {code}
@@ -169,9 +169,9 @@ export default function SubscriptionSetup({ guild, roles, rolesSynced, defaultCu
               )}
             </Field>
           </div>
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+          <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-white">{t("Yearly price")}</p>
+              <p className="text-sm font-semibold text-white">{t("Yearly price")}</p>
               <p className="mt-0.5 text-xs font-medium text-white/40">{t("Let members pay once a year instead, usually for less.")}</p>
             </div>
             <Switch on={yearlyOn} onChange={setYearlyOn} label={t("Yearly price")} />
@@ -193,7 +193,7 @@ export default function SubscriptionSetup({ guild, roles, rolesSynced, defaultCu
             </Field>
           )}
           <fieldset className="flex flex-col gap-1.5">
-            <legend className="mb-1.5 text-sm font-bold text-white">{t("Grace period in days")}</legend>
+            <legend className="mb-1.5 text-sm font-semibold text-white">{t("Grace period in days")}</legend>
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("Grace period in days")}>
               {GRACE.map((days) => (
                 <button key={days} type="button" role="radio" aria-checked={grace === days} onClick={() => setGrace(days)} className={chipClass(grace === days)}>

@@ -71,7 +71,7 @@ export default function ProductFields({ product, onChange, errors = {}, idPrefix
         )}
         <Field label={t("Currency")}>
           {({ id }) => (
-            <select id={id} value={product.currency} onChange={(event) => setCurrency(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}>
+            <select id={id} value={product.currency} onChange={(event) => setCurrency(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}>
               {CURRENCY_CODES.map((code) => (
                 <option key={code} value={code}>
                   {code}

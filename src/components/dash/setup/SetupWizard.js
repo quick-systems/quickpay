@@ -154,14 +154,14 @@ export default function SetupWizard({ title, intro, docs, steps, submitLabel, on
           >
             <div className="flex min-w-0 flex-col gap-5">
               <div>
-                <h3 ref={heading} tabIndex={-1} data-autofocus className="text-lg font-bold text-white outline-none">
+                <h3 ref={heading} tabIndex={-1} data-autofocus className="text-lg font-semibold text-white outline-none">
                   {step.title}
                 </h3>
                 {step.hint && <p className="mt-1 text-sm font-medium text-white/50">{step.hint}</p>}
               </div>
               {step.content(Boolean(shown[step.id]))}
               {error && (
-                <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+                <p role="alert" className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
                   {error}
                 </p>
               )}

@@ -21,21 +21,7 @@ import MigrationNotice from "@/components/dash/MigrationNotice";
 import CountUp from "@/components/CountUp";
 import { Badge, Notice } from "@/components/ui/controls";
 import { SALE_STATUS, attentionWhere, saleStatus } from "@/components/dash/sales/status";
-import {
-  Empty,
-  MoneyLines,
-  PageHeader,
-  Section,
-  DailyBars,
-  StatCard,
-  StatGrid,
-  TrendPill,
-  labelClass,
-  linkButtonClass,
-  panelClass,
-  primaryLinkClass,
-  textLinkClass,
-} from "@/components/dash/ui";
+import { DailyBars, Empty, MoneyLines, PageHeader, Section, TrendPill, buttonClass, labelClass, linkButtonClass, panelClass, textLinkClass } from "@/components/dash/ui";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -117,7 +103,7 @@ async function loadOverview(userId) {
   };
 }
 
-function RecentSales({ sales, now, t }) {
+function PaymentsTable({ sales, now, t }) {
   if (sales.length === 0) {
     return (
       <Empty
@@ -134,97 +120,156 @@ function RecentSales({ sales, now, t }) {
   }
 
   return (
-    <ul className={`${panelClass} divide-y divide-white/5 overflow-hidden`}>
-      {sales.map((sale) => {
-        const status = saleStatus(sale);
-        const meta = SALE_STATUS[status] ?? SALE_STATUS.paid;
-        const source = sale.source === "WEBSITE" ? websiteLabel(sale.website, t) || t("Website") : sale.guild?.name ?? t("Discord server");
-        return (
-          <li key={sale.id}>
-            <Link
-              href={`/dash/sales?q=${encodeURIComponent(sale.id)}`}
-              className="flex items-center justify-between gap-4 px-4 py-3.5 outline-none transition-colors duration-200 hover:bg-white/[0.03] focus-visible:bg-white/[0.04] sm:px-5"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-white">{sale.itemName}</p>
-                <p className="mt-0.5 truncate text-xs font-medium text-white/45">
-                  {source} <span aria-hidden="true">·</span>{" "}
+    <div className={`${panelClass} overflow-hidden`}>
+      <table className="w-full table-fixed text-sm">
+        <caption className="sr-only">{t("Latest payments")}</caption>
+        <thead className="hidden border-b border-qp-line sm:table-header-group">
+          <tr className="text-left">
+            <th scope="col" className="qp-label px-5 py-2.5">{t("Item")}</th>
+            <th scope="col" className="qp-label w-36 px-3 py-2.5">{t("Status")}</th>
+            <th scope="col" className="qp-label w-32 px-3 py-2.5">{t("When")}</th>
+            <th scope="col" className="qp-label w-32 px-5 py-2.5 text-right">{t("Amount")}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/[0.05]">
+          {sales.map((sale) => {
+            const status = saleStatus(sale);
+            const meta = SALE_STATUS[status] ?? SALE_STATUS.paid;
+            const source = sale.source === "WEBSITE" ? websiteLabel(sale.website, t) || t("Website") : sale.guild?.name ?? t("Discord server");
+            const href = `/dash/sales?q=${encodeURIComponent(sale.id)}`;
+            return (
+              <tr key={sale.id} className="group relative transition-colors duration-150 hover:bg-white/[0.025]">
+                <td className="px-4 py-3 sm:px-5">
+                  <Link href={href} className="block min-w-0 outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-qp-accent/50">
+                    <span className="block truncate font-medium text-white">{sale.itemName}</span>
+                    <span className="block truncate text-xs text-white/45">
+                      {source}
+                      <span className="sm:hidden">
+                        <span aria-hidden="true"> · </span>
+                        <time dateTime={sale.createdAt.toISOString()}>{t.relative(sale.createdAt, now)}</time>
+                      </span>
+                    </span>
+                  </Link>
+                </td>
+                <td className="hidden px-3 py-3 sm:table-cell">
+                  <Badge tone={meta.tone}>{t(meta.label)}</Badge>
+                </td>
+                <td className="hidden px-3 py-3 text-xs text-white/50 sm:table-cell">
                   <time dateTime={sale.createdAt.toISOString()}>{t.relative(sale.createdAt, now)}</time>
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className={`text-sm font-bold tabular-nums ${sale.refundedAt ? "text-white/40 line-through" : "text-white"}`}>
-                  {t.money(Number(sale.amount), sale.currency)}
-                </span>
-                <Badge tone={meta.tone}>{t(meta.label)}</Badge>
-              </div>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+                </td>
+                <td className="w-28 px-4 py-3 text-right sm:w-32 sm:px-5">
+                  <span className={`font-mono text-sm font-medium tabular-nums ${sale.refundedAt ? "text-white/40 line-through" : "text-white"}`}>
+                    {t.money(Number(sale.amount), sale.currency)}
+                  </span>
+                  <span className="mt-1 block sm:hidden">
+                    <Badge tone={meta.tone}>{t(meta.label)}</Badge>
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
-function RevenueChart({ primary, days, period, t }) {
+function MoneyPanel({ data, primary, days, period, allTime, totalSales, places, t }) {
   const best = days.reduce((top, day) => (day.amount > (top?.amount ?? 0) ? day : top), null);
   const others = period.slice(1).filter((line) => line.amount > 0 || line.previousAmount > 0);
+  const average = primary?.count > 0 ? primary.amount / primary.count : null;
+  const facts = [
+    { label: t("Payments"), value: <CountUp value={data.countNow} />, hint: t.n(data.countBefore, "{count} in the 30 days before", "{count} in the 30 days before") },
+    { label: t("Average sale"), value: average ? t.money(average, primary.currency) : "-" },
+    { label: t("All time"), value: <MoneyLines lines={allTime} t={t} />, hint: t.n(totalSales, "{count} payment kept", "{count} payments kept") },
+    {
+      label: t("Selling in"),
+      value: places.total,
+      hint: `${t.n(places.servers, "{count} server", "{count} servers")}, ${t.n(places.websites, "{count} website", "{count} websites")}`,
+    },
+  ];
 
   return (
-    <div className={`${panelClass} flex h-full flex-col gap-4 p-5 sm:p-6`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className={labelClass}>{t("REVENUE, LAST {days} DAYS", { days: TREND_DAYS })}</p>
-          <p className="mt-2 text-3xl font-black text-white">
-            {primary ? <CountUp value={primary.amount} currency={primary.currency} /> : t.money(0, "PLN")}
+    <section aria-labelledby="money-title" className={`qp-dash-enter ${panelClass} flex flex-col`}>
+      <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:p-6">
+        <div className="min-w-0">
+          <h2 id="money-title" className={labelClass}>
+            {t("Earned in the last {days} days", { days: TREND_DAYS })}
+          </h2>
+          <p className="mt-2 font-mono text-4xl font-medium tracking-tight text-white tabular-nums sm:text-5xl">
+            {primary ? <CountUp value={primary.amount} currency={primary.currency} /> : t.money(0, "EUR")}
           </p>
-          {primary && (
-            <div className="mt-2">
-              <TrendPill trend={primary.trend} t={t} />
-            </div>
-          )}
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+            {primary && <TrendPill trend={primary.trend} t={t} />}
+            {others.map((line) => (
+              <span key={line.currency} className="font-mono text-xs text-white/55 tabular-nums">
+                + {t.money(line.amount, line.currency)}
+              </span>
+            ))}
+          </div>
         </div>
         {best && (
           <div className="text-right">
-            <p className={labelClass}>{t("BEST DAY")}</p>
-            <p className="mt-2 text-sm font-bold tabular-nums text-white">{t.money(best.amount, primary.currency)}</p>
-            <p className="text-xs font-medium text-white/40">
-              {t.date(`${best.date}T00:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" })}
-            </p>
+            <p className={labelClass}>{t("Best day")}</p>
+            <p className="mt-1 font-mono text-sm font-medium text-white tabular-nums">{t.money(best.amount, primary.currency)}</p>
+            <p className="text-xs text-white/45">{t.date(`${best.date}T00:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" })}</p>
           </div>
         )}
       </div>
 
-      {days.some((day) => day.count > 0) ? (
-        <div className="mt-auto">
-          <DailyBars
-            days={days}
-            currency={primary.currency}
-            label={t("Daily revenue in {currency} over the last {days} days", { currency: primary.currency, days: TREND_DAYS })}
-            t={t}
-          />
-          <div className="mt-1 flex justify-between font-mono text-[10px] text-white/30">
-            <span>{t("{days} days ago", { days: TREND_DAYS })}</span>
-            <span>{t("Today")}</span>
-          </div>
-        </div>
-      ) : (
-        <p className="mt-auto rounded-xl border border-dashed border-white/10 px-4 py-6 text-center text-sm font-medium text-white/40">
-          {t("No sales in the last {days} days yet. The chart fills in as payments arrive.", { days: TREND_DAYS })}
-        </p>
-      )}
+      <div className="px-4 sm:px-6">
+        {days.some((day) => day.count > 0) ? (
+          <>
+            <DailyBars days={days} currency={primary.currency} label={t("Daily revenue in {currency} over the last {days} days", { currency: primary.currency, days: TREND_DAYS })} t={t} />
+            <div className="mt-1.5 flex justify-between text-[11px] text-white/35">
+              <span>{t("{days} days ago", { days: TREND_DAYS })}</span>
+              <span>{t("Today")}</span>
+            </div>
+          </>
+        ) : (
+          <p className="rounded-qp-control bg-white/[0.03] px-4 py-6 text-center text-sm text-white/45">
+            {t("No sales in the last {days} days yet. The chart fills in as payments arrive.", { days: TREND_DAYS })}
+          </p>
+        )}
+      </div>
 
-      {others.length > 0 && (
-        <ul className="flex flex-wrap gap-x-6 gap-y-2 border-t border-white/5 pt-4">
-          {others.map((line) => (
-            <li key={line.currency} className="text-sm">
-              <span className="font-bold tabular-nums text-white">{t.money(line.amount, line.currency)}</span>{" "}
-              <span className="text-xs font-medium text-white/40">{t("in {currency}", { currency: line.currency })}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      <dl className="mt-4 grid grid-cols-2 border-t border-qp-line sm:grid-cols-4">
+        {facts.map((fact, index) => (
+          <div key={fact.label} className={`min-w-0 px-4 py-3.5 sm:px-6 ${index % 2 ? "border-l border-qp-line" : ""} ${index > 1 ? "border-t border-qp-line sm:border-t-0" : ""} ${index === 2 ? "sm:border-l" : ""}`}>
+            <dt className={labelClass}>{fact.label}</dt>
+            <dd className="mt-1 break-words font-mono text-base font-medium text-white tabular-nums">{fact.value}</dd>
+            {fact.hint && <dd className="mt-0.5 text-xs text-white/40">{fact.hint}</dd>}
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function NextUp({ items, t }) {
+  if (items.length === 0) return null;
+  return (
+    <section aria-labelledby="next-title" className={`qp-dash-enter ${panelClass} overflow-hidden`}>
+      <h2 id="next-title" className="border-b border-qp-line px-4 py-3 text-sm font-semibold text-white sm:px-5">
+        {t("Next up")}
+      </h2>
+      <ul className="divide-y divide-white/[0.05]">
+        {items.map((item) => (
+          <li key={item.key} className="flex items-start gap-3 px-4 py-4 sm:px-5">
+            <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.tone === "warning" ? "bg-amber-300" : "bg-qp-accent"}`} />
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5">
+              <div>
+                <p className="text-sm font-medium text-white">{item.title}</p>
+                <p className="mt-0.5 text-xs text-white/50">{item.text}</p>
+              </div>
+              <Link href={item.href} className={buttonClass(item.tone === "warning" ? "primary" : "secondary", "sm")}>
+                {item.action}
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -246,6 +291,13 @@ export default async function DashOverview() {
       orderBy: { createdAt: "asc" },
       select: { pageSlug: true },
     }),
+  ]);
+  const [tipButtons, tipProducts, codes, affiliates, subscriptionProducts] = await Promise.all([
+    prisma.checkoutButton.count({ where: { website: { ownerId: user.id }, tipSettings: { not: null } } }),
+    prisma.guildProduct.count({ where: { guild: { ownerId: user.id }, tipSettings: { not: null } } }),
+    prisma.discountCode.count({ where: { OR: [{ website: { ownerId: user.id } }, { guild: { ownerId: user.id } }] } }),
+    prisma.affiliate.count({ where: { sellerId: user.id } }),
+    prisma.roleSubscriptionProduct.count({ where: { guild: { ownerId: user.id } } }),
   ]);
 
   websites.sort((a, b) => websiteLabel(a, t).localeCompare(websiteLabel(b, t)));
@@ -309,10 +361,61 @@ export default async function DashOverview() {
     },
   };
 
+  const liveGuilds = guilds.filter((guild) => guild.botAdded);
+  const places = { servers: withBot, websites: websites.length, total: withBot + websites.length };
+  const discountTarget = websites[0] ? `/dash/websites/${websites[0].id}` : liveGuild ? `/dash/guilds/${liveGuild.id}` : null;
+  const ideas = [
+    tipButtons + tipProducts === 0 && {
+      key: "tips",
+      title: t("Take tips with a goal bar"),
+      text: t("Pay what you want with stream alerts, set up in one go."),
+      href: setupHref("/dash/tips", "tips"),
+      action: t("Set up"),
+    },
+    liveGuild && subscriptionProducts === 0 && {
+      key: "subscription",
+      title: t("Sell a role subscription"),
+      text: t("Monthly income from members of {server}.", { server: liveGuild.name }),
+      href: setupHref(`/dash/guilds/${liveGuild.id}`, "subscription", { tab: "subscriptions" }),
+      action: t("Set up"),
+    },
+    !livePage && {
+      key: "page",
+      title: t("Publish a product page"),
+      text: t("A link and QR code you can share anywhere."),
+      href: setupHref("/dash/websites", "page"),
+      action: t("Set up"),
+    },
+    discountTarget && codes === 0 && {
+      key: "discount",
+      title: t("Run a launch discount"),
+      text: t("A code with a limit and a last day."),
+      href: setupHref(discountTarget, "discount", { tab: "discounts" }),
+      action: t("Set up"),
+    },
+    affiliates === 0 && totalSales > 0 && {
+      key: "affiliate",
+      title: t("Invite an affiliate"),
+      text: t("Partners bring buyers with a link and a code."),
+      href: setupHref("/dash/affiliates", "affiliate"),
+      action: t("Set up"),
+    },
+  ].filter(Boolean);
+  const nextUp = [
+    data.attentionCount > 0 && {
+      key: "attention",
+      tone: "warning",
+      title: t.n(data.attentionCount, "{count} Discord order needs attention", "{count} Discord orders need attention"),
+      text: single ? t("The bot could not deliver it yet. Retry, or add codes if a product ran out.") : t("The bot could not deliver them yet. Retry, or add codes if a product ran out."),
+      href: "/dash/sales?status=attention",
+      action: single ? t("Review it") : t("Review them"),
+    },
+    ...(checklist.complete ? ideas.slice(0, 3) : []),
+  ].filter(Boolean);
+
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("OVERVIEW")}
         title={firstName ? t("Welcome back, {name}", { name: firstName }) : t("Welcome back")}
         description={
           totalSales > 0
@@ -320,170 +423,110 @@ export default async function DashOverview() {
             : t("Set up payouts and a place to sell, and your numbers show up here.")
         }
         actions={
-          totalSales > 0 ? (
-            <Link href="/dash/sales" className={linkButtonClass}>
-              {t("All sales")}
+          <>
+            <Link href="/dash/payouts" className={linkButtonClass}>
+              {user.stripeAccountId ? t("Payouts") : t("Connect Stripe")}
             </Link>
-          ) : !user.stripeAccountId ? (
-            <Link href="/dash/payouts" className={primaryLinkClass}>
-              {t("Connect Stripe")}
-            </Link>
-          ) : null
+            {totalSales > 0 && (
+              <Link href="/dash/sales" className={linkButtonClass}>
+                {t("All sales")}
+              </Link>
+            )}
+          </>
         }
       />
 
       {isLegacyAccount(user) && <MigrationNotice />}
 
-      {data.attentionCount > 0 && (
-        <Notice
-          tone="warning"
-          title={t.n(data.attentionCount, "{count} Discord order needs attention", "{count} Discord orders need attention")}
-          action={
-            <Link href="/dash/sales?status=attention" className={linkButtonClass}>
-              {single ? t("Review it") : t("Review them")}
-            </Link>
-          }
-        >
-          {single
-            ? t("The bot could not deliver it yet. Retry, or add codes if a product ran out.")
-            : t("The bot could not deliver them yet. Retry, or add codes if a product ran out.")}
-        </Notice>
-      )}
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className={`flex min-w-0 flex-col gap-4 sm:gap-6 ${checklist.complete ? "" : "order-2 lg:order-none"}`}>
+          <MoneyPanel data={data} primary={data.primary} days={data.days} period={data.period} allTime={data.allTime} totalSales={totalSales} places={places} t={t} />
+          <Section
+            id="recent"
+            title={t("Latest payments")}
+            action={
+              data.recent.length > 0 && (
+                <Link href="/dash/sales" className={`text-sm ${textLinkClass}`}>
+                  {t("View all")}
+                </Link>
+              )
+            }
+          >
+            <PaymentsTable sales={data.recent} now={data.now} t={t} />
+          </Section>
+        </div>
 
-      <SetupChecklist checklist={checklist} items={checklistItems} />
-
-      <StatGrid label={t("Key numbers")}>
-        <StatCard label={t("SALES, {days} DAYS", { days: TREND_DAYS })} trend={trend(data.countNow, data.countBefore)} t={t}>
-          <CountUp value={data.countNow} />
-        </StatCard>
-        <StatCard label={t("EARNED, ALL TIME")} hint={t.n(totalSales, "{count} payment kept", "{count} payments kept")} t={t}>
-          <MoneyLines lines={data.allTime} t={t} />
-        </StatCard>
-        <StatCard label={t("LIVE SERVERS")} hint={t("{count} you can manage", { count: guilds.length })} t={t}>
-          <CountUp value={withBot} />
-        </StatCard>
-        <StatCard
-          label={t("NEEDS ATTENTION")}
-          tone={data.attentionCount > 0 ? "warning" : "default"}
-          hint={data.attentionCount > 0 ? t("Undelivered Discord orders") : t("Every order is on track")}
-          t={t}
-        >
-          {data.attentionCount}
-        </StatCard>
-      </StatGrid>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        <Section className="lg:col-span-3" id="revenue" title={t("Revenue")}>
-          <RevenueChart primary={data.primary} days={data.days} period={data.period} t={t} />
-        </Section>
-        <Section
-          className="lg:col-span-2"
-          id="recent"
-          title={t("Latest sales")}
-          action={
-            data.recent.length > 0 && (
-              <Link href="/dash/sales" className={`text-sm ${textLinkClass}`}>
-                {t("View all")}
+        <aside aria-label={t("Next actions")} className={`flex min-w-0 flex-col gap-4 sm:gap-6 ${checklist.complete ? "" : "order-1 lg:order-none"}`}>
+          <SetupChecklist checklist={checklist} items={checklistItems} compact />
+          <NextUp items={nextUp} t={t} />
+          <Section
+            id="servers"
+            title={t("Your servers")}
+            action={
+              guilds.length > 0 && (
+                <span className="text-xs text-white/45">{t("{live}/{total} with bot", { live: withBot, total: guilds.length })}</span>
+              )
+            }
+          >
+            {reauthorise ? (
+              <Notice tone="accent" title={t("Discord needs permission again")} action={<ReconnectButton />}>
+                {t("We could not read your server list. Signing in again restores it.")}
+              </Notice>
+            ) : guilds.length === 0 ? (
+              <Empty title={t("No servers to manage")}>{t("You need the Manage Server permission in a Discord server to sell there.")}</Empty>
+            ) : (
+              <GuildList guilds={guildsWithInvites} />
+            )}
+          </Section>
+          <Section
+            id="websites"
+            title={t("Your websites")}
+            action={
+              <Link href={setupHref("/dash/websites", "embed")} className={`text-sm ${textLinkClass}`}>
+                {t("Add website")}
               </Link>
-            )
-          }
-        >
-          <RecentSales sales={data.recent} now={data.now} t={t} />
-        </Section>
+            }
+          >
+            {websites.length === 0 ? (
+              <Empty title={t("No websites yet")}>{t("Add a domain, create a checkout button, then paste one snippet into your page.")}</Empty>
+            ) : (
+              <ul className={`${panelClass} divide-y divide-white/[0.05] overflow-hidden`}>
+                {websites.map((website) => {
+                  const live = website._count.buttons > 0;
+                  const sold = data.websiteSales.get(website.id) ?? 0;
+                  return (
+                    <li key={website.id}>
+                      <Link
+                        href={`/dash/websites/${website.id}`}
+                        className="flex items-center justify-between gap-3 px-4 py-3 outline-none transition-colors duration-150 hover:bg-white/[0.03] focus-visible:bg-white/[0.04]"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium text-white">{websiteLabel(website, t)}</span>
+                          <span className="block truncate text-xs text-white/45">
+                            {t.n(website._count.buttons, "{count} button", "{count} buttons")}
+                            <span aria-hidden="true"> · </span>
+                            {t.n(sold, "{count} sale", "{count} sales")}
+                          </span>
+                        </span>
+                        <Badge tone={live ? "success" : "neutral"} dot>
+                          {live ? t("website::Live") : t("Needs a button")}
+                        </Badge>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Section>
+        </aside>
       </div>
 
       <GuidedSetup
         t={t}
         complete={checklist.complete}
-        guilds={guilds.filter((guild) => guild.botAdded).map((guild) => ({ id: guild.id, label: guild.name }))}
+        guilds={liveGuilds.map((guild) => ({ id: guild.id, label: guild.name }))}
         websites={websites.map((website) => ({ id: website.id, label: websiteLabel(website, t) }))}
       />
-
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <Section
-          id="servers"
-          title={t("Your servers")}
-          description={t("Servers you can manage. Add the bot to start selling in one.")}
-          action={
-            guilds.length > 0 && (
-              <span className="font-mono text-xs text-white/40">
-                {t("{live}/{total} with bot", { live: withBot, total: guilds.length })}
-              </span>
-            )
-          }
-        >
-          {reauthorise ? (
-            <Notice tone="accent" title={t("Discord needs permission again")} action={<ReconnectButton />}>
-              {t("We could not read your server list. Signing in again restores it.")}
-            </Notice>
-          ) : guilds.length === 0 ? (
-            <Empty title={t("No servers to manage")}>
-              {t("You need the Manage Server permission in a Discord server to sell there.")}
-            </Empty>
-          ) : (
-            <GuildList guilds={guildsWithInvites} />
-          )}
-        </Section>
-
-        <Section
-          id="websites"
-          title={t("Your websites")}
-          description={t("Sell from your own site with embedded checkout buttons.")}
-          action={
-            <Link href="/dash/websites/new" className={linkButtonClass}>
-              {t("Add website")}
-            </Link>
-          }
-        >
-          {websites.length === 0 ? (
-            <Empty
-              title={t("No websites yet")}
-              action={
-                <Link href="/dash/websites/new" className={primaryLinkClass}>
-                  {t("Add your first website")}
-                </Link>
-              }
-            >
-              {t("Add a domain, create a checkout button, then paste one snippet into your page.")}
-            </Empty>
-          ) : (
-            <ul className="grid grid-cols-1 gap-2">
-              {websites.map((website) => {
-                const live = website._count.buttons > 0;
-                const sold = data.websiteSales.get(website.id) ?? 0;
-                return (
-                  <li key={website.id}>
-                    <Link
-                      href={`/dash/websites/${website.id}`}
-                      className={`${panelClass} flex items-center justify-between gap-4 p-4 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:border-[#b66dff]/60 focus-visible:ring-2 focus-visible:ring-[#b66dff]/40 sm:p-5`}
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-bold text-white" title={website.linkOnly ? websiteLabel(website, t) : website.domain}>
-                          {websiteLabel(website, t)}
-                        </p>
-                        <p className="mt-1 truncate text-xs font-medium text-white/45">
-                          {(website.name || website.linkOnly) && (
-                            <>
-                              {website.linkOnly ? t("Product pages") : website.domain}
-                              <span aria-hidden="true"> · </span>
-                            </>
-                          )}
-                          {t.n(website._count.buttons, "{count} button", "{count} buttons")}
-                          <span aria-hidden="true"> · </span>
-                          {t.n(sold, "{count} sale", "{count} sales")}
-                        </p>
-                      </div>
-                      <Badge tone={live ? "success" : "neutral"} dot>
-                        {live ? t("website::Live") : t("Needs a button")}
-                      </Badge>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Section>
-      </div>
     </div>
   );
 }

@@ -83,7 +83,7 @@ export function PricingSwitch({ value, onChange, label }) {
     event.currentTarget.parentElement?.children[next]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label ?? t("Pricing")} className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
+    <div role="radiogroup" aria-label={label ?? t("Pricing")} className="grid grid-cols-2 gap-1 rounded-qp-control border border-qp-line bg-white/5 p-1">
       {options.map(([key, text], index) => (
         <button
           key={key}
@@ -141,7 +141,7 @@ export default function TipPricing({ form, currency, errors = {}, onChange, idPr
         </Field>
       </div>
       <fieldset className="flex min-w-0 flex-col gap-1.5">
-        <legend className="mb-1.5 flex w-full items-baseline justify-between gap-3 text-sm font-bold text-white">
+        <legend className="mb-1.5 flex w-full items-baseline justify-between gap-3 text-sm font-semibold text-white">
           <span>{t("Quick amounts")}</span>
           <span className="text-xs font-medium text-white/35">{t("Optional")}</span>
         </legend>

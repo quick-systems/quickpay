@@ -87,18 +87,18 @@ export default async function PayoutsPage() {
 
       {withdrawals.length > 0 && (
         <Section id="earlier" title={t("Earlier payouts")} description={t("Requested before Stripe started paying you directly.")}>
-          <div className="rounded-2xl border border-white/10 bg-[#0d0d0f]">
+          <div className="rounded-qp-panel border border-qp-line bg-qp-surface">
             <table className="w-full border-separate border-spacing-0 text-left text-sm">
               <caption className="sr-only">{t("Earlier payouts")}</caption>
               <thead>
                 <tr>
-                  <th scope="col" className="border-b border-white/10 px-4 py-3 font-mono text-[10px] font-medium tracking-[0.2em] text-white/45 sm:px-5">
+                  <th scope="col" className="border-b border-qp-line px-4 py-3 qp-label text-white/45 sm:px-5">
                     {t("REQUESTED")}
                   </th>
-                  <th scope="col" className="border-b border-white/10 px-4 py-3 font-mono text-[10px] font-medium tracking-[0.2em] text-white/45 sm:px-5">
+                  <th scope="col" className="border-b border-qp-line px-4 py-3 qp-label text-white/45 sm:px-5">
                     {t("STATUS")}
                   </th>
-                  <th scope="col" className="border-b border-white/10 px-4 py-3 text-right font-mono text-[10px] font-medium tracking-[0.2em] text-white/45 sm:px-5">
+                  <th scope="col" className="border-b border-qp-line px-4 py-3 text-right qp-label text-white/45 sm:px-5">
                     {t("AMOUNT")}
                   </th>
                 </tr>
@@ -116,7 +116,7 @@ export default async function PayoutsPage() {
                       <td className={cell}>
                         <Badge tone={meta.tone}>{meta.label}</Badge>
                       </td>
-                      <td className={`${cell} text-right font-bold tabular-nums text-white`}>
+                      <td className={`${cell} text-right font-semibold tabular-nums text-white`}>
                         {t.number(withdrawal.amount, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}
                       </td>
                     </tr>

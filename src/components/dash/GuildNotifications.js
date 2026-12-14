@@ -146,12 +146,12 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
 
       <fieldset className={`mt-6 border-t border-white/5 pt-6 transition-opacity duration-200 ${enabled ? "" : "opacity-45"}`} disabled={!enabled}>
         <legend className="sr-only">{t("Notify me about")}</legend>
-        <p aria-hidden="true" className="font-mono text-[10px] tracking-[0.25em] text-white/45">{t("NOTIFY ME ABOUT")}</p>
-        <ul className="mt-4 divide-y divide-white/5 rounded-xl border border-white/10">
+        <p aria-hidden="true" className="qp-label text-white/45">{t("NOTIFY ME ABOUT")}</p>
+        <ul className="mt-4 divide-y divide-white/5 rounded-qp-control border border-qp-line">
           {EVENTS.map((event) => (
             <li key={event.key} className="flex items-center justify-between gap-4 px-4 py-3.5">
               <div className="min-w-0">
-                <p id={`event-${event.key}`} className="text-sm font-bold text-white">
+                <p id={`event-${event.key}`} className="text-sm font-semibold text-white">
                   {t(event.label)}
                 </p>
                 <p className="mt-0.5 text-xs font-medium text-white/45">{t(event.desc)}</p>

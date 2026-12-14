@@ -20,7 +20,7 @@ export default function OverlayPreview({ src, width, height, title }) {
   return (
     <div
       ref={box}
-      className="relative w-full overflow-hidden rounded-xl border border-white/10"
+      className="relative w-full overflow-hidden rounded-qp-control border border-qp-line"
       style={{
         aspectRatio: `${width} / ${height}`,
         background:

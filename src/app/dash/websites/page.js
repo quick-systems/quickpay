@@ -94,11 +94,11 @@ export default async function WebsitesPage() {
               <li key={website.id} className="qp-rise" style={{ "--i": Math.min(index, 6) }}>
                 <Link
                   href={`/dash/websites/${website.id}`}
-                  className={`${panelClass} group flex h-full flex-col gap-4 p-5 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:border-[#b66dff]/60 focus-visible:ring-2 focus-visible:ring-[#b66dff]/40`}
+                  className={`${panelClass} group flex h-full flex-col gap-4 p-5 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:border-qp-accent/60 focus-visible:ring-2 focus-visible:ring-qp-accent/40`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-bold text-white" title={websiteLabel(website, t)}>
+                      <p className="truncate font-semibold text-white" title={websiteLabel(website, t)}>
                         {websiteLabel(website, t)}
                       </p>
                       {website.linkOnly ? (
@@ -118,22 +118,22 @@ export default async function WebsitesPage() {
                   <dl className="grid grid-cols-3 gap-3 text-xs">
                     <div>
                       <dt className="font-medium text-white/45">{t("Buttons")}</dt>
-                      <dd className="mt-1 text-base font-bold tabular-nums text-white">{website._count.buttons}</dd>
+                      <dd className="mt-1 text-base font-semibold tabular-nums text-white">{website._count.buttons}</dd>
                     </div>
                     <div>
                       <dt className="font-medium text-white/45">{t("Sales")}</dt>
-                      <dd className="mt-1 text-base font-bold tabular-nums text-white">{sold}</dd>
+                      <dd className="mt-1 text-base font-semibold tabular-nums text-white">{sold}</dd>
                     </div>
                     <div>
                       <dt className="font-medium text-white/45">{t("Last sale")}</dt>
-                      <dd className="mt-1 truncate text-sm font-bold text-white/80">{last ? t.relative(last, now) : t("None yet")}</dd>
+                      <dd className="mt-1 truncate text-sm font-semibold text-white/80">{last ? t.relative(last, now) : t("None yet")}</dd>
                     </div>
                   </dl>
                   <div className="mt-auto flex items-center justify-between border-t border-white/5 pt-3 text-xs font-medium">
                     <span className={website.webhookUrl ? "text-white/55" : "text-white/40"}>
                       {website.webhookUrl ? t("Webhook on") : t("No webhook")}
                     </span>
-                    <span className="font-bold text-white/55 transition-colors duration-200 group-hover:text-white">
+                    <span className="font-semibold text-white/55 transition-colors duration-200 group-hover:text-white">
                       {t("Manage")}
                       <span aria-hidden="true" className="ml-1 inline-block transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none">
                         &rarr;

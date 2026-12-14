@@ -19,7 +19,6 @@ const pl = {
     "Bot nie zdołał go jeszcze dostarczyć. Ponów próbę albo dodaj kody, jeśli produkt się wyczerpał.",
   "The bot could not deliver them yet. Retry, or add codes if a product ran out.":
     "Bot nie zdołał ich jeszcze dostarczyć. Ponów próbę albo dodaj kody, jeśli produkt się wyczerpał.",
-  "Key numbers": "Najważniejsze liczby",
   "SALES, {days} DAYS": "SPRZEDAŻ, {days} DNI",
   "EARNED, ALL TIME": "ZAROBIONE OGÓŁEM",
   "{count} payment kept": {
@@ -28,22 +27,13 @@ const pl = {
     many: "{count} płatności bez zwrotu",
     other: "{count} płatności bez zwrotu",
   },
-  "LIVE SERVERS": "AKTYWNE SERWERY",
-  "{count} you can manage": "Możesz zarządzać: {count}",
   "NEEDS ATTENTION": "WYMAGA UWAGI",
-  "Undelivered Discord orders": "Niedostarczone zamówienia z Discorda",
-  "Every order is on track": "Wszystkie zamówienia są w porządku",
-  "Revenue": "Przychód",
-  "REVENUE, LAST {days} DAYS": "PRZYCHÓD, OSTATNIE {days} DNI",
   "REVENUE, {days} DAYS": "PRZYCHÓD, {days} DNI",
-  "BEST DAY": "NAJLEPSZY DZIEŃ",
   "Daily revenue in {currency} over the last {days} days": "Dzienny przychód w {currency} z ostatnich {days} dni",
   "{days} days ago": "{days} dni temu",
   "Today": "Dziś",
   "No sales in the last {days} days yet. The chart fills in as payments arrive.":
     "Brak sprzedaży w ostatnich {days} dniach. Wykres wypełni się, gdy pojawią się płatności.",
-  "in {currency}": "w {currency}",
-  "Latest sales": "Najnowsza sprzedaż",
   "View all": "Zobacz wszystko",
   "No sales yet": "Brak sprzedaży",
   "Your latest payments appear here the moment Stripe confirms them.":
@@ -76,8 +66,6 @@ const pl = {
   "Add a button": "Dodaj przycisk",
 
   "Your servers": "Twoje serwery",
-  "Servers you can manage. Add the bot to start selling in one.":
-    "Serwery, którymi możesz zarządzać. Dodaj bota, aby zacząć sprzedawać na wybranym serwerze.",
   "{live}/{total} with bot": "{live}/{total} z botem",
   "Discord needs permission again": "Discord ponownie potrzebuje zgody",
   "We could not read your server list. Signing in again restores it.":
@@ -120,7 +108,6 @@ const pl = {
   "Register a domain, create checkout buttons and paste one snippet into your page.":
     "Zarejestruj domenę, utwórz przyciski płatności i wklej jeden fragment kodu na swoją stronę.",
   "Your websites": "Twoje strony",
-  "Sell from your own site with embedded checkout buttons.": "Sprzedawaj na własnej stronie dzięki osadzonym przyciskom płatności.",
   "Add website": "Dodaj stronę",
   "No websites yet": "Nie masz jeszcze stron",
   "Add your first website": "Dodaj pierwszą stronę",
@@ -346,6 +333,31 @@ const pl = {
   "Add one on the website page.": "Dodaj go później w panelu strony.",
   "Publish the page": "Opublikuj stronę",
   "Get the snippet": "Pobierz kod",
+
+  "Latest payments": "Ostatnie płatności",
+  "Status": "Status",
+  "When": "Kiedy",
+  "Amount": "Kwota",
+  "{count} in the 30 days before": { one: "{count} w poprzednich 30 dniach", few: "{count} w poprzednich 30 dniach", many: "{count} w poprzednich 30 dniach", other: "{count} w poprzednich 30 dniach" },
+  "Average sale": "Średnia sprzedaż",
+  "All time": "Od początku",
+  "Selling in": "Sprzedajesz w",
+  "{count} server": { one: "{count} serwer", few: "{count} serwery", many: "{count} serwerów", other: "{count} serwera" },
+  "{count} website": { one: "{count} strona", few: "{count} strony", many: "{count} stron", other: "{count} strony" },
+  "Earned in the last {days} days": "Zarobione w ostatnich {days} dniach",
+  "Best day": "Najlepszy dzień",
+  "Next up": "Do zrobienia",
+  "Next actions": "Następne kroki",
+  "Take tips with a goal bar": "Zbieraj napiwki z paskiem zbiórki",
+  "Pay what you want with stream alerts, set up in one go.": "„Zapłać, ile chcesz” z alertami na streamie, skonfigurowane za jednym razem.",
+  "Sell a role subscription": "Sprzedawaj subskrypcję roli",
+  "Monthly income from members of {server}.": "Comiesięczny przychód od członków {server}.",
+  "Publish a product page": "Opublikuj stronę produktu",
+  "A link and QR code you can share anywhere.": "Link i kod QR, które udostępnisz wszędzie.",
+  "Run a launch discount": "Zrób rabat na start",
+  "A code with a limit and a last day.": "Kod z limitem i ostatnim dniem.",
+  "Partners bring buyers with a link and a code.": "Partnerzy przyprowadzają kupujących przez link i kod.",
+  "Choose where": "Wybierz miejsce",
 };
 
 export default pl;

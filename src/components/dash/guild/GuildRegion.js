@@ -53,11 +53,11 @@ export default function GuildRegion({ guildId, locale: initialLocale, currency: 
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-w-0 flex-col gap-6">
           <div>
-            <p className="mb-3 text-sm font-bold text-white">{t("Language")}</p>
+            <p className="mb-3 text-sm font-semibold text-white">{t("Language")}</p>
             <LanguageGrid value={locale} onChange={setLocale} disabled={busy} />
           </div>
           <div>
-            <p className="text-sm font-bold text-white">{t("Default currency")}</p>
+            <p className="text-sm font-semibold text-white">{t("Default currency")}</p>
             <p className="mb-3 mt-1 text-xs font-medium text-white/45">{t("New products start in this currency. Each product can still use its own.")}</p>
             <CurrencyGrid value={currency} onChange={setCurrency} disabled={busy} />
           </div>

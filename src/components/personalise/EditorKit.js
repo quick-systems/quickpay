@@ -96,13 +96,13 @@ export function EditorToolbar({ editor, status, busy, onSave, onPublish, onReset
   const t = useT();
   const label = busy === "publish" ? t("Publishing...") : busy === "save" ? t("Saving draft...") : editor.dirty ? t("Unsaved changes") : t(status);
   return (
-    <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0d0d0f]/95 px-4 py-3 backdrop-blur">
+    <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-qp-panel border border-qp-line bg-qp-surface/95 px-4 py-3 backdrop-blur">
       <div className="flex min-w-0 items-center gap-3">
         <span
           className={`h-2 w-2 shrink-0 rounded-full ${editor.dirty ? "bg-amber-400" : status === "Published" ? "bg-emerald-400" : "bg-white/30"}`}
           aria-hidden="true"
         />
-        <p className="truncate text-sm font-bold text-white" role="status" aria-live="polite">
+        <p className="truncate text-sm font-semibold text-white" role="status" aria-live="polite">
           {label}
         </p>
         {publishedAt ? <span className="hidden text-xs font-medium text-white/40 sm:inline">{t("Live since {date}", { date: t.date(publishedAt, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) })}</span> : null}
@@ -134,7 +134,7 @@ export function EditorSection({ title, description, children, defaultOpen = true
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
   return (
-    <section className="border-b border-white/10 last:border-b-0">
+    <section className="border-b border-qp-line last:border-b-0">
       <h3>
         <button
           type="button"
@@ -144,7 +144,7 @@ export function EditorSection({ title, description, children, defaultOpen = true
           className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left outline-none transition-colors duration-150 hover:bg-white/[0.03] focus-visible:bg-white/[0.05]"
         >
           <span>
-            <span className="block text-sm font-bold text-white">{title}</span>
+            <span className="block text-sm font-semibold text-white">{title}</span>
             {description ? <span className="mt-0.5 block text-xs font-medium text-white/40">{description}</span> : null}
           </span>
           <span className={`text-xs text-white/40 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} aria-hidden="true">
@@ -168,7 +168,7 @@ function ResetField({ onReset, label, visible }) {
       onClick={onReset}
       aria-label={t("Reset {label}", { label })}
       title={t("Reset to default")}
-      className="cursor-pointer rounded-md px-1.5 text-xs text-white/35 outline-none transition-colors duration-150 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60"
+      className="cursor-pointer rounded-md px-1.5 text-xs text-white/35 outline-none transition-colors duration-150 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/60"
     >
       ↺
     </button>
@@ -181,7 +181,7 @@ export function Choice({ label, value, options, onChange, defaultValue, hint }) 
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span id={id} className="text-xs font-bold text-white/60">
+        <span id={id} className="text-xs font-semibold text-white/60">
           {label}
         </span>
         <ResetField label={label} visible={defaultValue !== undefined && value !== defaultValue} onReset={() => onChange(defaultValue)} />
@@ -217,7 +217,7 @@ export function TextSetting({ label, value, onChange, maxLength, placeholder, de
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-bold text-white/60">
+        <label htmlFor={id} className="text-xs font-semibold text-white/60">
           {label}
         </label>
         <span className="flex items-center gap-1">
@@ -237,7 +237,7 @@ export function TextSetting({ label, value, onChange, maxLength, placeholder, de
         rows={multiline ? 3 : undefined}
         aria-invalid={Boolean(error)}
         onChange={(event) => onChange(event.target.value)}
-        className={`w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 hover:border-white/20 focus:border-[#b66dff]/60 focus:ring-2 focus:ring-[#b66dff]/20 aria-[invalid=true]:border-red-500/60 ${multiline ? "resize-y" : ""}`}
+        className={`w-full rounded-qp-control border border-qp-line bg-white/5 px-3 py-2 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 hover:border-white/20 focus:border-qp-accent/60 focus:ring-2 focus:ring-qp-accent/20 aria-[invalid=true]:border-red-500/60 ${multiline ? "resize-y" : ""}`}
       />
       {error ? (
         <p role="alert" className="mt-1.5 text-[11px] font-medium text-red-400">
@@ -255,7 +255,7 @@ export function SliderSetting({ label, value, min, max, step = 1, unit = "px", o
   return (
     <div>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-bold text-white/60">
+        <label htmlFor={id} className="text-xs font-semibold text-white/60">
           {label}
         </label>
         <span className="flex items-center gap-1">
@@ -283,8 +283,8 @@ export function PresetGallery({ presets, activeId, onApply, swatches }) {
             type="button"
             onClick={() => onApply(preset)}
             aria-pressed={active}
-            className={`group flex cursor-pointer flex-col gap-2 rounded-xl border p-3 text-left outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 ${
-              active ? "border-[#b66dff]/70 bg-[#b66dff]/[0.08]" : "border-white/10 bg-white/[0.02] hover:border-white/25"
+            className={`group flex cursor-pointer flex-col gap-2 rounded-qp-control border p-3 text-left outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${
+              active ? "border-qp-accent/70 bg-qp-accent/[0.08]" : "border-qp-line bg-white/[0.02] hover:border-white/25"
             }`}
           >
             <span className="flex h-6 overflow-hidden rounded-md ring-1 ring-white/10" aria-hidden="true">
@@ -292,7 +292,7 @@ export function PresetGallery({ presets, activeId, onApply, swatches }) {
                 <span key={`${color}-${index}`} className="flex-1" style={{ background: color }} />
               ))}
             </span>
-            <span className="text-sm font-bold text-white">{preset.name}</span>
+            <span className="text-sm font-semibold text-white">{preset.name}</span>
             <span className="text-[11px] font-medium leading-snug text-white/40">{t(preset.description)}</span>
           </button>
         );
@@ -313,7 +313,7 @@ export function VariantsPanel({ variants, onSave, onApply, onDelete, busy, max }
           onChange={(event) => setName(event.target.value)}
           placeholder={t("Variant name")}
           aria-label={t("Variant name")}
-          className="w-full min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-[#b66dff]/60"
+          className="w-full min-w-0 rounded-qp-control border border-qp-line bg-white/5 px-3 py-2 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-qp-accent/60"
         />
         <Button
           size="sm"
@@ -329,7 +329,7 @@ export function VariantsPanel({ variants, onSave, onApply, onDelete, busy, max }
       {variants.length ? (
         <ul className="flex flex-col gap-1.5">
           {variants.map((variant) => (
-            <li key={variant.id} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 px-3 py-2">
+            <li key={variant.id} className="flex items-center justify-between gap-2 rounded-qp-control border border-qp-line px-3 py-2">
               <span className="min-w-0 truncate text-sm font-semibold text-white">{variant.name}</span>
               <span className="flex shrink-0 gap-1">
                 <Button size="sm" variant="ghost" onClick={() => onApply(variant)}>
@@ -377,7 +377,7 @@ export function DeviceToggle({ device, onChange }) {
 export function SavedBanner({ message }) {
   if (!message) return null;
   return (
-    <p role="status" className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/[0.07] px-4 py-2.5 text-sm font-semibold text-emerald-300 [animation:qs-picker-in_160ms_ease-out] motion-reduce:[animation:none]">
+    <p role="status" className="flex items-center gap-2 rounded-qp-control border border-emerald-400/30 bg-emerald-400/[0.07] px-4 py-2.5 text-sm font-semibold text-emerald-300 [animation:qs-picker-in_160ms_ease-out] motion-reduce:[animation:none]">
       <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
         <path d="m4 8.5 2.5 2.5L12 5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -390,7 +390,7 @@ export function ErrorBanner({ message, errors = [] }) {
   const t = useT();
   if (!message) return null;
   return (
-    <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-300">
+    <div role="alert" className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-300">
       <p className="font-semibold">{message}</p>
       {errors.length > 1 ? (
         <ul className="mt-1 list-disc pl-5 text-xs">

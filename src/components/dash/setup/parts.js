@@ -5,8 +5,8 @@ import { SuccessMark } from "@/components/dash/ui";
 import { choiceClass, focusRing, labelClass } from "@/components/ui/styles";
 
 export function chipClass(active) {
-  return `inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border px-3 py-2 text-xs font-bold tabular-nums transition-colors duration-200 ${focusRing} ${
-    active ? "border-[#b66dff]/60 bg-[#611aa8]/25 text-white" : "border-white/10 bg-white/5 text-white/60 hover:border-[#b66dff]/30 hover:text-white"
+  return `inline-flex shrink-0 cursor-pointer items-center justify-center rounded-qp-small border px-3 py-2 text-xs font-semibold tabular-nums transition-colors duration-200 ${focusRing} ${
+    active ? "border-qp-accent/60 bg-qp-accent-strong/25 text-white" : "border-qp-line bg-white/5 text-white/60 hover:border-qp-accent/30 hover:text-white"
   }`;
 }
 
@@ -42,7 +42,7 @@ export function ChoiceCards({ label, value, options, onChange, columns = 1 }) {
             onClick={() => onChange(option.value)}
             className={`${choiceClass(active)} flex-col items-start gap-1 px-4 py-3`}
           >
-            <span className="text-sm font-bold">{option.title}</span>
+            <span className="text-sm font-semibold">{option.title}</span>
             {option.text && <span className="text-xs font-medium text-white/50">{option.text}</span>}
           </button>
         );
@@ -59,7 +59,7 @@ export function CopyRow({ label, value, copyLabel, hint, multiline = false }) {
         <CopyButton value={value} label={copyLabel} />
       </div>
       <pre
-        className={`min-w-0 overflow-x-auto rounded-lg border border-white/10 bg-black/40 px-3 py-2.5 font-mono text-xs leading-relaxed text-white/70 ${
+        className={`min-w-0 overflow-x-auto rounded-qp-small border border-qp-line bg-black/40 px-3 py-2.5 font-mono text-xs leading-relaxed text-white/70 ${
           multiline ? "whitespace-pre-wrap break-words" : "whitespace-pre-wrap break-all"
         }`}
       >
@@ -75,7 +75,7 @@ export function DoneHeader({ title, children }) {
     <div className="flex items-start gap-4">
       <SuccessMark className="h-11 w-11" />
       <div className="min-w-0">
-        <p className="text-lg font-bold text-white">{title}</p>
+        <p className="text-lg font-semibold text-white">{title}</p>
         {children && <p className="mt-1 text-sm font-medium text-white/50">{children}</p>}
       </div>
     </div>
@@ -86,7 +86,7 @@ export function PreviewFrame({ label, children, note }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 lg:sticky lg:top-0">
       <p className={labelClass}>{label}</p>
-      <div className="min-w-0 overflow-hidden rounded-xl border border-white/10 bg-black/40 p-4">{children}</div>
+      <div className="min-w-0 overflow-hidden rounded-qp-control border border-qp-line bg-black/40 p-4">{children}</div>
       {note && <p className="text-xs font-medium text-white/40">{note}</p>}
     </div>
   );
@@ -94,7 +94,7 @@ export function PreviewFrame({ label, children, note }) {
 
 export function Section({ label, children }) {
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-4">
+    <section className="flex min-w-0 flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.02] p-4">
       <p className={labelClass}>{label}</p>
       {children}
     </section>

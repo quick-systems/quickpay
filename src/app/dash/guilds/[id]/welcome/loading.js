@@ -6,7 +6,7 @@ export default function Loading() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
       <LoadingStatus label={msg("Loading server setup")} />
       <div className="flex items-center gap-4" aria-hidden="true">
-        <Skeleton className="h-14 w-14 rounded-2xl" />
+        <Skeleton className="h-14 w-14 rounded-qp-panel" />
         <div className="min-w-0 flex-1">
           <Skeleton className="h-2.5 w-20" />
           <Skeleton className="mt-2 h-7 w-64 max-w-full" />

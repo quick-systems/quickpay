@@ -103,7 +103,7 @@ function EditModal({ code, onClose, onSaved }) {
                 inputMode="numeric"
                 className={`${inputClass} pr-8`}
               />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-white/30">%</span>
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/30">%</span>
             </div>
           )}
         </Field>
@@ -121,7 +121,7 @@ function EditModal({ code, onClose, onSaved }) {
           )}
         </Field>
         {error && (
-          <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300" role="alert">
+          <p className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300" role="alert">
             {error}
           </p>
         )}
@@ -155,7 +155,7 @@ function Usage({ code }) {
         aria-valuenow={Math.min(code.usedCount, code.maxUses)}
       >
         <div
-          className={`h-full rounded-full ${ratio >= 1 ? "bg-white/30" : ratio >= 0.8 ? "bg-amber-300" : "bg-[#b66dff]"}`}
+          className={`h-full rounded-full ${ratio >= 1 ? "bg-white/30" : ratio >= 0.8 ? "bg-amber-300" : "bg-qp-accent"}`}
           style={{ width: `${ratio * 100}%` }}
         />
       </div>
@@ -268,14 +268,14 @@ export default function DiscountsPanel({ initialCodes }) {
             return (
               <li
                 key={code.id}
-                className={`flex flex-col gap-3 rounded-2xl border bg-[#0d0d0f] p-4 transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
-                  muted ? "border-dashed border-white/10" : "border-white/10 hover:border-white/20"
+                className={`flex flex-col gap-3 rounded-qp-panel border bg-qp-surface p-4 transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
+                  muted ? "border-dashed border-qp-line" : "border-qp-line hover:border-white/20"
                 }`}
               >
                 <div className={`flex min-w-0 flex-1 flex-col gap-1.5 ${muted ? "opacity-60" : ""}`}>
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="flex min-w-0 items-center gap-0.5">
-                      <span className="truncate font-mono text-sm font-bold text-white">{code.code}</span>
+                      <span className="truncate font-mono text-sm font-semibold text-white">{code.code}</span>
                       <CopyButton value={code.code} label={t("Copy {code}", { code: code.code })} />
                     </span>
                     <Badge tone="accent">-{code.percentOff}%</Badge>

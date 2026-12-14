@@ -109,7 +109,7 @@ export default function ProductPageSetup({ places, ownerName, origin, stripeRead
                     if (next && !created.buttonId) setProduct((current) => ({ ...blankProduct(next.currency, current.name), pricing: current.pricing }));
                     if (!created.buttonId) setCreated({});
                   }}
-                  className={`${inputClass} cursor-pointer [&>option]:bg-[#0d0d0f]`}
+                  className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}
                 >
                   {shops.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -166,8 +166,8 @@ export default function ProductPageSetup({ places, ownerName, origin, stripeRead
           <Field label={t("Address")} error={show ? pageErrors.slug : null} counter={`${address.length}/${SLUG_MAX}`}>
             {({ id, invalid, describedBy }) => (
               <div
-                className={`flex min-w-0 items-center overflow-hidden rounded-xl border bg-white/5 transition-colors duration-200 focus-within:border-[#b66dff]/60 ${
-                  invalid ? "border-red-500/50" : "border-white/10 hover:border-white/20"
+                className={`flex min-w-0 items-center overflow-hidden rounded-qp-control border bg-white/5 transition-colors duration-200 focus-within:border-qp-accent/60 ${
+                  invalid ? "border-red-500/50" : "border-qp-line hover:border-white/20"
                 }`}
               >
                 <span className="hidden shrink-0 pl-4 font-mono text-xs text-white/35 sm:block">{origin.replace(/^https?:\/\//, "")}/p/</span>

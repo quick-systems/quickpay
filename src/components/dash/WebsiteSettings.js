@@ -168,13 +168,13 @@ export default function WebsiteSettings({ websiteId, initialDomain, initialRedir
         </Field>
 
         {moving && !errors.domain && (
-          <p className="qp-dash-enter rounded-xl border border-amber-400/30 bg-amber-400/[0.06] px-4 py-3 text-sm font-medium text-amber-300">
+          <p className="qp-dash-enter rounded-qp-control border border-amber-400/30 bg-amber-400/[0.06] px-4 py-3 text-sm font-medium text-amber-300">
             {t("Checkouts will only send buyers back to {origin} from now on. If the fallback return page lives on the old address, change or clear it too.", { origin })}
           </p>
         )}
 
         {serverError && (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+          <p role="alert" className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             {serverError}
           </p>
         )}

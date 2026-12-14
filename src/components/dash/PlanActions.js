@@ -48,11 +48,11 @@ export function CancelPlanButton() {
 function PlanOption({ card, currency, action, included = null }) {
   const t = useT();
   return (
-    <div className="flex min-w-0 flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4">
+    <div className="flex min-w-0 flex-col rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-bold text-white">{card.name}</p>
+        <p className="text-sm font-semibold text-white">{card.name}</p>
         {currency && (
-          <p className="text-sm font-bold tabular-nums text-[#c99bff]">
+          <p className="text-sm font-semibold tabular-nums text-qp-accent-text">
             {formatPlanAmount(card.prices[currency], currency)}
             <span className="font-medium text-white/40"> {t("a month")}</span>
           </p>
@@ -63,7 +63,7 @@ function PlanOption({ card, currency, action, included = null }) {
         {card.quickshop}
         {card.prioritySupport ? `. ${t("Priority support")}` : ""}.
       </p>
-      {included && <p className="mt-3 text-xs font-bold text-[#c99bff]">{included}</p>}
+      {included && <p className="mt-3 text-xs font-semibold text-qp-accent-text">{included}</p>}
       <div className="mt-auto pt-4">{action}</div>
     </div>
   );
@@ -124,7 +124,7 @@ export default function PlanActions({ plan, subscribed = plan, grant = null, gra
     return (
       <div className="mt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-bold text-white">{covered ? t("Subscribe") : t("Upgrade")}</p>
+          <p className="text-sm font-semibold text-white">{covered ? t("Subscribe") : t("Upgrade")}</p>
           <PlanCurrencySwitch value={chosen} onChange={setChosen} label={t("Pay in")} />
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">

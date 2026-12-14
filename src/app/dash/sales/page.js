@@ -188,7 +188,7 @@ function Problem({ sale, t }) {
     return (
       <p className="mt-1.5 break-words text-xs font-medium text-red-300">
         {t("Answer it in your Stripe Dashboard before the deadline.")}{" "}
-        <Link href="/docs#seller-disputes" className="rounded font-bold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
+        <Link href="/docs#seller-disputes" className="rounded font-semibold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
           {t("How to answer a dispute")}
         </Link>
       </p>
@@ -206,7 +206,7 @@ function Problem({ sale, t }) {
           {" "}
           <Link
             href={`/dash/guilds/${sale.guildId}`}
-            className="rounded font-bold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white"
+            className="rounded font-semibold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white"
           >
             {t("Add codes")}
           </Link>
@@ -218,7 +218,7 @@ function Problem({ sale, t }) {
 
 function Amount({ sale }) {
   return (
-    <span className={`font-bold tabular-nums ${sale.refunded ? "text-white/40 line-through" : "text-white"}`}>
+    <span className={`font-semibold tabular-nums ${sale.refunded ? "text-white/40 line-through" : "text-white"}`}>
       {sale.amountLabel}
     </span>
   );
@@ -242,13 +242,13 @@ function SaleCard({ sale, t }) {
 
   return (
     <li
-      className={`rounded-2xl border bg-[#0d0d0f] p-4 transition-colors duration-200 ${
-        sale.attention ? "border-amber-300/25" : "border-white/10"
+      className={`rounded-qp-panel border bg-qp-surface p-4 transition-colors duration-200 ${
+        sale.attention ? "border-amber-300/25" : "border-qp-line"
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className={`min-w-0 flex-1 ${sale.refunded ? "opacity-60" : ""}`}>
-          <p className="truncate font-bold text-white">{sale.itemName}</p>
+          <p className="truncate font-semibold text-white">{sale.itemName}</p>
           <p className="mt-0.5 truncate text-xs font-medium text-white/50">
             {sale.source} <span aria-hidden="true">·</span>{" "}
             <time dateTime={sale.iso} title={sale.exact}>
@@ -275,11 +275,11 @@ function SaleCard({ sale, t }) {
   );
 }
 
-const TH = "sticky top-0 z-10 border-b border-white/10 bg-[#0d0d0f]/95 px-4 py-3 font-mono text-[10px] font-medium tracking-[0.2em] text-white/45 backdrop-blur";
+const TH = "sticky top-0 z-10 border-b border-qp-line bg-qp-surface/95 px-4 py-3 qp-label text-white/45 backdrop-blur";
 
 function SalesTable({ rows, t }) {
   return (
-    <div className="hidden rounded-2xl border border-white/10 bg-[#0d0d0f] md:block">
+    <div className="hidden rounded-qp-panel border border-qp-line bg-qp-surface md:block">
       <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm">
         <caption className="sr-only">{t("Sales")}</caption>
         <colgroup>
@@ -291,7 +291,7 @@ function SalesTable({ rows, t }) {
         </colgroup>
         <thead>
           <tr>
-            <th scope="col" className={`${TH} rounded-tl-2xl`}>
+            <th scope="col" className={`${TH} rounded-tl-qp-panel`}>
               {t("ITEM")}
             </th>
             <th scope="col" className={TH}>
@@ -303,7 +303,7 @@ function SalesTable({ rows, t }) {
             <th scope="col" className={TH}>
               {t("STATUS")}
             </th>
-            <th scope="col" className={`${TH} rounded-tr-2xl text-right`}>
+            <th scope="col" className={`${TH} rounded-tr-qp-panel text-right`}>
               {t("AMOUNT")}
             </th>
           </tr>
@@ -320,7 +320,7 @@ function SalesTable({ rows, t }) {
               >
                 <td className={`${cell} ${sale.attention ? "shadow-[inset_2px_0_0_rgba(252,211,77,0.6)]" : ""}`}>
                   <div className={sale.refunded ? "opacity-60" : ""}>
-                    <p className="truncate font-bold text-white" title={sale.itemName}>
+                    <p className="truncate font-semibold text-white" title={sale.itemName}>
                       {sale.itemName}
                     </p>
                     <p className="mt-0.5 truncate text-xs font-medium text-white/50" title={sale.source}>
@@ -359,7 +359,7 @@ function SalesTable({ rows, t }) {
 }
 
 function PageLink({ href, label, children }) {
-  const base = "rounded-xl border px-4 py-2 text-sm font-bold transition-colors duration-200";
+  const base = "rounded-qp-control border px-4 py-2 text-sm font-semibold transition-colors duration-200";
   if (!href) {
     return (
       <span aria-disabled="true" className={`${base} cursor-not-allowed border-white/5 text-white/25`}>
@@ -371,7 +371,7 @@ function PageLink({ href, label, children }) {
     <Link
       href={href}
       aria-label={label}
-      className={`${base} border-white/10 bg-white/5 text-white/80 outline-none hover:border-[#b66dff]/40 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/50`}
+      className={`${base} border-qp-line bg-white/5 text-white/80 outline-none hover:border-qp-accent/40 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50`}
     >
       {children}
     </Link>

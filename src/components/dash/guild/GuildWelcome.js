@@ -88,7 +88,7 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
   };
 
   const heading = (text, tone = "text-white") => (
-    <h2 ref={headingRef} tabIndex={-1} className={`text-xl font-black outline-none ${tone}`}>
+    <h2 ref={headingRef} tabIndex={-1} className={`text-xl font-semibold outline-none ${tone}`}>
       {text}
     </h2>
   );
@@ -104,8 +104,8 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
       <div className="qp-dash-enter flex items-center gap-4">
         <GuildAvatar name={guild.name} icon={guild.icon} size="lg" />
         <div className="min-w-0">
-          <p className="font-mono text-xs tracking-[0.3em] text-[#b66dff]">{t("BOT ADDED")}</p>
-          <h1 className="mt-2 break-words text-2xl font-black text-white sm:text-3xl">{t("Set up {name}", { name: guild.name })}</h1>
+          <p className="font-mono text-xs tracking-[0.3em] text-qp-accent">{t("BOT ADDED")}</p>
+          <h1 className="mt-2 break-words text-2xl font-semibold text-white sm:text-3xl">{t("Set up {name}", { name: guild.name })}</h1>
           <p className="mt-2 text-sm font-medium text-white/50">{t("A few choices and your server is ready to sell. Everything can be changed later in Settings.")}</p>
         </div>
       </div>
@@ -158,11 +158,11 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
               <>
                 <SuccessMark />
                 <div className="mt-5">{heading(t("Your server is set up"))}</div>
-                <dl className="mt-6 divide-y divide-white/5 rounded-xl border border-white/10">
+                <dl className="mt-6 divide-y divide-white/5 rounded-qp-control border border-qp-line">
                   {summary.map(([key, term, value], index) => (
                     <div key={key} style={{ "--i": index + 1 }} className="qp-rise flex items-center justify-between gap-4 px-4 py-3">
-                      <dt className="font-mono text-[10px] tracking-[0.25em] text-white/45">{term.toUpperCase()}</dt>
-                      <dd className="flex min-w-0 items-center gap-2 text-sm font-bold text-white">
+                      <dt className="qp-label text-white/45">{term.toUpperCase()}</dt>
+                      <dd className="flex min-w-0 items-center gap-2 text-sm font-semibold text-white">
                         {key !== "payments" || sellerState === "ready" ? (
                           <CheckIcon className="h-3 w-3 shrink-0 text-emerald-300" />
                         ) : (
@@ -179,7 +179,7 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
               </>
             )}
             {error && (
-              <p role="alert" className="qp-dash-enter mt-5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+              <p role="alert" className="qp-dash-enter mt-5 rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
                 {error}
               </p>
             )}
@@ -190,7 +190,7 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
           </div>
         </div>
 
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0d0d0f]/85 p-3 shadow-2xl shadow-black/50 backdrop-blur-md">
+        <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-qp-panel border border-qp-line bg-qp-surface/85 p-3 shadow-2xl shadow-black/50 backdrop-blur-md">
           {step > 1 && current.id !== "done" ? (
             <Button onClick={() => go(step - 1)} disabled={saving}>
               {t("Back")}
