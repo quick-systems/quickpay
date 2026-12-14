@@ -12,6 +12,7 @@ import { useToast } from "@/components/ToastContext";
 import { roleHex } from "@/components/dash/guild/RolePicker";
 import SubscriptionEditor from "@/components/dash/guild/SubscriptionEditor";
 import { useT } from "@/components/i18n/I18nProvider";
+import { useSetup } from "@/components/dash/setup/useSetup";
 import { msg } from "@/lib/i18n";
 
 const STATE = {
@@ -267,7 +268,7 @@ export default function SubscriptionsPanel({ guildId, guildName, data, roles, ro
     </>
   ) : null;
 
-  const newProduct = () => setEditing({ currency: defaultCurrency, graceDays: 3 });
+  const { start: newProduct } = useSetup("subscription");
 
   return (
     <div className="flex flex-col gap-6">

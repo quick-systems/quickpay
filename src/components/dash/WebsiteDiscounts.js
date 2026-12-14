@@ -13,6 +13,7 @@ import { CURRENCY_CODES, ZERO_DECIMAL } from "@/lib/currencies";
 import { CODE_PATTERN, codeState } from "@/lib/discounts";
 import { englishT, msg } from "@/lib/i18n";
 import { useT } from "@/components/i18n/I18nProvider";
+import { useSetup } from "@/components/dash/setup/useSetup";
 
 const READABLE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -358,7 +359,7 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
   const [source, setSource] = useState(initialCodes);
   const [codes, setCodes] = useState(initialCodes ?? []);
   const [editing, setEditing] = useState(null);
-  const [creating, setCreating] = useState(false);
+  const setup = useSetup("discount");
   const [toggling, setToggling] = useState(() => new Set());
   const [now] = useState(() => Date.now());
 
@@ -425,7 +426,6 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
     if (wasEditing) replace(code);
     else setCodes((list) => [code, ...list]);
     setEditing(null);
-    setCreating(false);
     toast(wasEditing ? t("Code updated") : t("Code created"), t("{code} gives {discount} off.", { code: code.code, discount: discountText(code, t).slice(1) }), { type: "success" });
     router.refresh();
   };
@@ -437,7 +437,7 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
       title={t("Codes buyers can enter")}
       description={t("The checkout popup shows a code field once this website has a code that is on. Codes work on the embedded buttons and on product pages.")}
       actions={
-        <Button variant="primary" onClick={() => setCreating(true)}>
+        <Button variant="primary" onClick={setup.start}>
           {t("New code")}
         </Button>
       }
@@ -447,7 +447,7 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
           <Empty
             title={t("No discount codes yet")}
             action={
-              <Button variant="primary" onClick={() => setCreating(true)}>
+              <Button variant="primary" onClick={setup.start}>
                 {t("Create a code")}
               </Button>
             }
@@ -516,17 +516,14 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
         </p>
       )}
 
-      {(creating || editing) && (
+      {editing && (
         <CodeModal
-          key={editing?.id ?? "new"}
+          key={editing.id}
           websiteId={websiteId}
           buttons={buttons}
-          code={editing ? codes.find((item) => item.id === editing.id) ?? editing : null}
+          code={codes.find((item) => item.id === editing.id) ?? editing}
           defaultCurrency={defaultCurrency}
-          onClose={() => {
-            setCreating(false);
-            setEditing(null);
-          }}
+          onClose={() => setEditing(null)}
           onSaved={saved}
         />
       )}

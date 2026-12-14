@@ -52,7 +52,7 @@ export const DOCS = [
         type: "table",
         head: ["Page", "What it is for"],
         rows: [
-          ["Overview", "A setup checklist (\"Connect Stripe\", \"Add a place to sell\", \"List something to sell\", \"Make your first sale\"), key numbers, undelivered Discord orders, latest sales, \"Your servers\" and \"Your websites\"."],
+          ["Overview", "A setup checklist (\"Connect Stripe\", \"Add a Discord server or a website\", \"Create your first product\", \"Share your link\") that ticks off from your real progress and can be hidden with \"Hide\", key numbers, undelivered Discord orders, latest sales, \"Set up a feature\" with a guided setup for each feature, \"Your servers\" and \"Your websites\"."],
           ["Sales", "Every payment your Stripe account received from servers and websites, with filters, search, refunds and the CSV export."],
           ["Websites", "Your registered websites and product page shops, their checkout buttons, product pages, discount codes, popup design, language and webhook."],
           ["Affiliates", "Partners who send you buyers, their links and codes, the commission they earned after refunds, and the payouts you recorded. If a seller added you as an affiliate, your own sales and commission are here too."],
@@ -234,7 +234,7 @@ export const DOCS = [
     summary: "Monthly or yearly memberships that keep a role while members pay.",
     blocks: [
       { type: "p", text: "A subscription sells a role for a price per month, with an optional price per year. Members subscribe with `/buy`, pay in Stripe Checkout, and Stripe charges them again every period on your own Stripe account. The bot adds the role when the first payment clears, keeps it while they pay and removes it when the subscription ends." },
-      { type: "p", text: "Open the server's \"Subscriptions\" tab and click \"New subscription\" (or \"Create a subscription\")." },
+      { type: "p", text: "Open the server's \"Subscriptions\" tab and click \"New subscription\" (or \"Create a subscription\"). A short guided setup asks for the role, then the name and prices, shows roughly how `/buy` will list it and ends with an announcement you can paste into your server. \"Description\" and \"On sale\" can be changed later with \"Edit\"." },
       {
         type: "table",
         head: ["Field", "Rules", "Notes"],
@@ -296,12 +296,12 @@ export const DOCS = [
     title: "Discount codes",
     summary: "Percentage codes buyers enter in /buy.",
     blocks: [
-      { type: "p", text: "Open \"Discounts\" and fill NEW CODE:" },
+      { type: "p", text: "Open \"Discounts\" and click \"New code\". The guided setup asks for:" },
       {
         type: "table",
         head: ["Field", "Rules"],
         rows: [
-          ["Code", "2 to 32 characters: letters, numbers, `-` or `_`. Saved in capitals, unique per server. \"Generate\" makes a random one."],
+          ["Code", "2 to 32 characters: letters, numbers, `-` or `_`. Saved in capitals, unique per server. \"New random code\" makes a random one."],
           ["Percent off", "A whole number from 1 to 100."],
           ["Max uses", "Empty means no limit. When editing, it cannot go below the uses so far."],
         ],
@@ -513,6 +513,7 @@ export const DOCS = [
     blocks: [
       { type: "p", text: "Each button is one thing you sell. In the \"Buttons\" tab of the website page, fill \"Item\" (\"What are you selling?\", up to 120 characters), \"Price\" and \"Currency\" (it starts in the currency your buttons use most), and click \"Add button\". The price follows the same rules as Discord products: at least 2.00 (200 for JPY), at most 100000, whole numbers for JPY, and a comma works as the decimal mark." },
       { type: "p", text: "Click \"Embed\", then \"Copy\", and paste the snippet into your page where the button should appear:" },
+      { type: "note", text: "Prefer a guided version? \"Add a checkout button\" under \"Websites\" (or \"Guided embed setup\" on a website page) walks through the website, the button and the snippet, with tips for WordPress, Wix, Squarespace and Webflow and a live preview of the real button." },
       { type: "code", text: "<quickpay-checkout-button\n  website-id=\"web_...\"\n  checkout-button-id=\"btn_...\"\n></quickpay-checkout-button>\n<script src=\"https://quickpay.kotelek.dev/quickpay.v1.js\"></script>" },
       {
         type: "list",
@@ -544,7 +545,7 @@ export const DOCS = [
         type: "table",
         head: ["Field", "Rules"],
         rows: [
-          ["Code", "2 to 32 characters: letters, numbers, `-` or `_`. Saved in capitals, unique per website. \"Generate\" makes a random one. It cannot be renamed later."],
+          ["Code", "2 to 32 characters: letters, numbers, `-` or `_`. Saved in capitals, unique per website. \"New random code\" makes a random one. It cannot be renamed later."],
           ["Discount", "\"Percent\" (a whole number from 1 to 100) or \"Fixed amount\" in one currency, for example 5.00 EUR. A fixed amount only works on products priced in that currency."],
           ["Max uses", "Empty means no limit. When editing, it cannot go below the uses so far."],
           ["Last day", "Optional. The code works until the end of that day in your time zone, then shows as \"Ended\"."],
@@ -571,7 +572,7 @@ export const DOCS = [
     title: "Product pages",
     summary: "A public page with a link and a QR code, no website needed.",
     blocks: [
-      { type: "p", text: "Any checkout button can also be a product page at `quickpay.kotelek.dev/p/<address>`, with its name, description, image, price and the same checkout. On the \"Buttons\" tab of a website page, click \"Page\" next to a button." },
+      { type: "p", text: "Any checkout button can also be a product page at `quickpay.kotelek.dev/p/<address>`, with its name, description, image, price and the same checkout. On the \"Buttons\" tab of a website page, click \"Page\" next to a button. To start from scratch, click \"Create a product page\" under \"Websites\": a guided setup picks or creates the shop, the product and the address, shows a preview and publishes the page with its link and QR code in one go." },
       {
         type: "table",
         head: ["Setting", "What it does"],
@@ -698,7 +699,8 @@ export const DOCS = [
       {
         type: "steps",
         items: [
-          "On a website: open it under \"Websites\", choose \"Pay what you want\" above the button form, name the button (for example \"Support the stream\"), set \"Minimum\", \"Maximum\" and the quick amounts, and click \"Add tip button\". Embed it with the usual snippet.",
+          "Under \"Tips\", click \"Set up tips\". Pick where supporters tip: your website, your Discord server, or a tip page with its own link and QR code. Set \"Minimum\", \"Maximum\" and the quick amounts while a preview shows the checkout, add an optional goal, and the last step gives you the link, snippet or `/buy` announcement plus the OBS links with a live preview.",
+          "By hand on a website: open it under \"Websites\", choose \"Pay what you want\" above the button form, name the button (for example \"Support the stream\"), set the amounts and click \"Add tip button\". Embed it with the usual snippet.",
           "In Discord: create or edit a product and switch \"Pricing\" to \"Pay what you want\". A thank-you role or message is optional for tips.",
           "Open \"Tips\" in the dashboard to see every tip with its name, amount, message and where it came from.",
         ],
@@ -732,7 +734,7 @@ export const DOCS = [
     title: "Fundraising goals",
     summary: "A target that fills up with paid sales.",
     blocks: [
-      { type: "p", text: "A goal has a title, a target and a currency, and optionally an end date. Under \"Tips\", \"Goals\", click \"New goal\" and tick the products whose sales count: tip products, regular checkout buttons and Discord products, as long as they are priced in the goal's currency." },
+      { type: "p", text: "A goal has a title, a target and a currency, and optionally an end date. Under \"Tips\", \"Goals\", click \"New goal\" and tick the products whose sales count: tip products, regular checkout buttons and Discord products, as long as they are priced in the goal's currency. The last step of the setup gives you the OBS link and the website snippet, with a live preview of the bar." },
       {
         type: "list",
         items: [
@@ -952,7 +954,7 @@ export const DOCS = [
     title: "Affiliates and referrals",
     summary: "Track partners' sales and commission; you pay them yourself.",
     blocks: [
-      { type: "p", text: "Open \"Affiliates\" and click \"New affiliate\". Give them a \"Name\", a \"Code\" (2 to 32 letters, numbers, `-` or `_`, unique among your affiliates, made from the name unless you type one), a \"Commission\" in percent (above 0 and up to 100, two decimals at most) and, optionally, \"Their quickpay email\"." },
+      { type: "p", text: "Open \"Affiliates\" and click \"New affiliate\". A guided setup asks who they are, then the deal, and ends with their links and a message you can send them. Give them a \"Name\", a \"Code\" (2 to 32 letters, numbers, `-` or `_`, unique among your affiliates, made from the name unless you type one), a \"Commission\" in percent (above 0 and up to 100, two decimals at most) and, optionally, \"Their quickpay email\"." },
       { type: "h", text: "How a sale is attributed" },
       {
         type: "list",

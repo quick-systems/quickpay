@@ -18,6 +18,7 @@ import { productPageUrl } from "@/lib/product-pages";
 import TipPricing, { PricingSwitch, tipFormErrors, tipFormFrom, tipPayload } from "@/components/dash/TipPricing";
 import { tipAmountText } from "@/lib/tip-input";
 import { useT } from "@/components/i18n/I18nProvider";
+import { useSetup } from "@/components/dash/setup/useSetup";
 
 export function buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing = "fixed", tip = null }) {
   const tipErrors = pricing === "tip" && tip ? tipFormErrors(tip, currency) : {};
@@ -266,6 +267,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
   const [expanded, setExpanded] = useState(null);
   const [editing, setEditing] = useState(null);
   const [paging, setPaging] = useState(null);
+  const guided = useSetup(linkOnly ? "page" : "embed");
 
   const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing, tip });
 
@@ -344,6 +346,11 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
         linkOnly
           ? t("Each product is one item at a fixed price, or pay what you want, sold on its own page. Share the link or the QR code anywhere.")
           : t("Each button is one item at a fixed price, or a tip jar where supporters pay what they want. Paste its snippet wherever it should appear on your site, or publish it as a product page with its own link.")
+      }
+      actions={
+        <Button variant="secondary" onClick={guided.start}>
+          {linkOnly ? t("Create a product page") : t("Guided embed setup")}
+        </Button>
       }
     >
       <form onSubmit={create} noValidate className="mt-6 flex flex-col gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">

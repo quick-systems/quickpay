@@ -1,0 +1,92 @@
+import Link from "next/link";
+
+import { ChecklistRestore } from "@/components/dash/SetupChecklist";
+import { buttonClass, panelClass } from "@/components/ui/styles";
+import { setupHref } from "@/lib/setup-links";
+import { englishT } from "@/lib/i18n";
+
+const ICONS = {
+  tips: "M10 16.5s-6-3.6-6-8.2A3.3 3.3 0 0 1 10 6.4a3.3 3.3 0 0 1 6 1.9c0 4.6-6 8.2-6 8.2Z",
+  subscription: "M4 10a6 6 0 0 1 10.2-4.3M16 10a6 6 0 0 1-10.2 4.3M14 3v3h-3M6 17v-3h3",
+  page: "M5 3h7l3 3v11H5V3Zm7 0v3h3M8 10h4M8 13h4",
+  discount: "M4 10V4h6l6 6-6 6-6-6Zm3.5-3.5h.01",
+  affiliate: "M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6 2a2.5 2.5 0 1 0 0-5M2 17c0-2.8 2.2-5 5-5s5 2.2 5 5M14 12c2.2 0 4 1.8 4 4",
+  embed: "M7 6 3 10l4 4M13 6l4 4-4 4",
+};
+
+function Card({ icon, title, text, links, empty }) {
+  return (
+    <li className={`${panelClass} flex min-w-0 flex-col gap-3 p-5`}>
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-[#b66dff]" aria-hidden="true">
+          <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d={ICONS[icon]} />
+          </svg>
+        </span>
+        <h3 className="min-w-0 text-sm font-bold text-white">{title}</h3>
+      </div>
+      <p className="text-xs font-medium text-white/50">{text}</p>
+      <div className="mt-auto flex flex-wrap gap-2">
+        {links.length === 0 ? (
+          <p className="text-xs font-medium text-white/35">{empty}</p>
+        ) : (
+          links.map((link) => (
+            <Link key={link.href} href={link.href} className={`${buttonClass("secondary", "sm")} max-w-full`}>
+              <span className="truncate">{link.label}</span>
+            </Link>
+          ))
+        )}
+      </div>
+    </li>
+  );
+}
+
+// Every feature with its guided setup, one click away. Discord and discount setups need a place, so they list them.
+export default function GuidedSetup({ guilds, websites, complete, t = englishT }) {
+  const start = t("Set up");
+  const perPlace = (items, href) =>
+    items.length === 1 ? [{ href: href(items[0]), label: start }] : items.slice(0, 4).map((item) => ({ href: href(item), label: item.label }));
+
+  const cards = [
+    { icon: "tips", title: t("Tips and goals"), text: t("Pay what you want with a name and a message, a goal bar and stream alerts."), links: [{ href: setupHref("/dash/tips", "tips"), label: start }] },
+    {
+      icon: "subscription",
+      title: t("Role subscriptions"),
+      text: t("Members pay monthly or yearly and keep a Discord role while they do."),
+      links: perPlace(guilds, (guild) => setupHref(`/dash/guilds/${guild.id}`, "subscription", { tab: "subscriptions" })),
+      empty: t("Add the bot to a server first."),
+    },
+    { icon: "page", title: t("Product pages"), text: t("A page with its own link and QR code. Sell without a website."), links: [{ href: setupHref("/dash/websites", "page"), label: start }] },
+    {
+      icon: "discount",
+      title: t("Discount codes"),
+      text: t("Percent or fixed amount off, with optional limits and a last day."),
+      links: perPlace(
+        [...websites.map((website) => ({ ...website, kind: "website" })), ...guilds.map((guild) => ({ ...guild, kind: "guild" }))],
+        (place) => setupHref(place.kind === "website" ? `/dash/websites/${place.id}` : `/dash/guilds/${place.id}`, "discount", { tab: "discounts" })
+      ),
+      empty: t("Add a website or a server first."),
+    },
+    { icon: "affiliate", title: t("Affiliates"), text: t("Partners get a link and a code, and you see what you owe them."), links: [{ href: setupHref("/dash/affiliates", "affiliate"), label: start }] },
+    { icon: "embed", title: t("Website checkout"), text: t("A checkout button on your own site, with one snippet to paste."), links: [{ href: setupHref("/dash/websites", "embed"), label: start }] },
+  ];
+
+  return (
+    <section aria-labelledby="guided-title" className="qp-dash-enter flex min-w-0 flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="guided-title" className="text-lg font-bold text-white">
+            {t("Set up a feature")}
+          </h2>
+          <p className="mt-1 text-sm font-medium text-white/45">{t("Each one is a short guided setup with a preview, and you can finish it in one go.")}</p>
+        </div>
+        <ChecklistRestore complete={complete} />
+      </div>
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {cards.map((card) => (
+          <Card key={card.icon} {...card} />
+        ))}
+      </ul>
+    </section>
+  );
+}

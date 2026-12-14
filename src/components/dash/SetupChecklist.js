@@ -1,8 +1,14 @@
+"use client";
+
 import Link from "next/link";
 
 import { CheckIcon } from "@/components/dash/ui";
-import { buttonClass, labelClass, panelClass } from "@/components/ui/styles";
-import { englishT } from "@/lib/i18n";
+import { Button, CopyButton } from "@/components/ui/controls";
+import { buttonClass, labelClass, panelClass, textLinkClass } from "@/components/ui/styles";
+import { useDismissibleNotice } from "@/lib/browser-state";
+import { useT } from "@/components/i18n/I18nProvider";
+
+export const CHECKLIST_NOTICE = "setup";
 
 function StepMark({ index, done, next }) {
   if (done) {
@@ -24,11 +30,32 @@ function StepMark({ index, done, next }) {
   );
 }
 
-export default function SetupChecklist({ checklist, items, t = englishT }) {
+function ShareLine({ share }) {
+  const t = useT();
+  if (!share) return null;
+  if (share.url) {
+    return (
+      <div className="mt-2 flex min-w-0 max-w-md items-center gap-1 rounded-lg border border-white/10 bg-white/5 py-1 pl-3 pr-1">
+        <span className="min-w-0 flex-1 truncate font-mono text-xs text-white/75" title={share.url}>
+          {share.url}
+        </span>
+        <CopyButton value={share.url} label={t("Copy the page link")} />
+      </div>
+    );
+  }
+  return <p className="mt-1 text-xs font-medium text-white/60">{share.text}</p>;
+}
+
+// First run checklist on the overview. Progress comes from real data; hiding it is remembered in this browser.
+export default function SetupChecklist({ checklist, items }) {
+  const t = useT();
+  const [visible, dismiss] = useDismissibleNotice(CHECKLIST_NOTICE, true, true);
+  if (!visible || checklist.complete) return null;
   const left = checklist.total - checklist.done;
+
   return (
     <section aria-labelledby="setup-title" className={`qp-dash-enter ${panelClass} overflow-hidden`}>
-      <div className="flex flex-wrap items-end justify-between gap-4 px-5 pb-5 pt-5 sm:px-6 sm:pt-6">
+      <div className="flex flex-wrap items-start justify-between gap-4 px-5 pb-5 pt-5 sm:px-6 sm:pt-6">
         <div className="min-w-0">
           <p className={labelClass}>{t("GET READY TO SELL")}</p>
           <h2 id="setup-title" className="mt-2 text-lg font-bold text-white">
@@ -51,6 +78,10 @@ export default function SetupChecklist({ checklist, items, t = englishT }) {
           >
             <div className="qp-grow h-full origin-left rounded-full bg-[#b66dff]" style={{ transform: `scaleX(${checklist.done / checklist.total})` }} />
           </div>
+          <Button variant="ghost" size="sm" onClick={dismiss}>
+            {t("Hide")}
+            <span className="sr-only"> {t("the setup checklist")}</span>
+          </Button>
         </div>
       </div>
       <ol className="divide-y divide-white/5 border-t border-white/5">
@@ -71,16 +102,18 @@ export default function SetupChecklist({ checklist, items, t = englishT }) {
                     <span className="sr-only">{step.done ? ` ${t("(done)")}` : ` ${t("(to do)")}`}</span>
                   </p>
                   {!step.done && <p className="mt-0.5 text-xs font-medium text-white/45">{item.hint}</p>}
+                  {!step.done && <ShareLine share={item.share} />}
+                  {!step.done && item.docs && (
+                    <a href={item.docs.href} target="_blank" rel="noopener noreferrer" className={`mt-1 inline-block text-xs ${textLinkClass}`}>
+                      {item.docs.label}
+                    </a>
+                  )}
                 </div>
               </div>
               {!step.done && item.actions?.length > 0 && (
                 <div className="flex shrink-0 flex-wrap gap-2 pl-10 sm:pl-0">
                   {item.actions.map((action, actionIndex) => (
-                    <Link
-                      key={action.href}
-                      href={action.href}
-                      className={buttonClass(next && actionIndex === 0 ? "primary" : "secondary", "sm")}
-                    >
+                    <Link key={action.href} href={action.href} className={buttonClass(next && actionIndex === 0 ? "primary" : "secondary", "sm")}>
                       {action.label}
                     </Link>
                   ))}
@@ -91,5 +124,16 @@ export default function SetupChecklist({ checklist, items, t = englishT }) {
         })}
       </ol>
     </section>
+  );
+}
+
+export function ChecklistRestore({ complete }) {
+  const t = useT();
+  const [visible, , restore] = useDismissibleNotice(CHECKLIST_NOTICE, true, true);
+  if (visible || complete) return null;
+  return (
+    <button type="button" onClick={restore} className={`text-sm ${textLinkClass}`}>
+      {t("Show the setup checklist")}
+    </button>
   );
 }

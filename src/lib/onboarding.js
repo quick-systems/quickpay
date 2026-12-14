@@ -56,12 +56,12 @@ export function stepForApiError(message) {
   return "review";
 }
 
-export function sellerChecklist({ stripeReady = false, stripeConnected = false, places = 0, listings = 0, sales = 0 }) {
+export function sellerChecklist({ stripeReady = false, stripeConnected = false, places = 0, products = 0, sales = 0 }) {
   const steps = [
     { id: "stripe", done: Boolean(stripeReady), started: Boolean(stripeConnected) },
     { id: "place", done: places > 0, started: false },
-    { id: "listing", done: listings > 0, started: false },
-    { id: "sale", done: sales > 0, started: false },
+    { id: "product", done: products > 0, started: false },
+    { id: "share", done: sales > 0, started: products > 0 },
   ];
   const done = steps.filter((step) => step.done).length;
   const next = steps.findIndex((step) => !step.done);

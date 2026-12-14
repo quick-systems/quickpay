@@ -116,7 +116,6 @@ const pl = {
   "Create a goal": "Utwórz zbiórkę",
   "Set a target, link the products that should count and share the bar with your community.":
     "Ustaw cel, połącz produkty, które mają się liczyć, i udostępnij pasek swojej społeczności.",
-  "Create a product to sell first, then link it to a goal.": "Najpierw utwórz produkt na sprzedaż, a potem połącz go ze zbiórką.",
 
   "Violet": "Fioletowy",
   "Mint": "Miętowy",
@@ -178,13 +177,10 @@ const pl = {
   "On your website": "Na Twojej stronie",
   "Open a website, choose Pay what you want above the button form and paste the snippet. The popup asks for the amount, a name and a message.":
     "Otwórz stronę, wybierz „Zapłać, ile chcesz” nad formularzem przycisku i wklej fragment kodu. Okno płatności zapyta o kwotę, imię i wiadomość.",
-  "Go to websites": "Przejdź do stron",
   "In your Discord server": "Na Twoim serwerze Discord",
   "Create a product and switch its pricing to Pay what you want. Members pick it in /buy and type the amount, a name and a message.":
     "Utwórz produkt i przełącz cenę na „Zapłać, ile chcesz”. Członkowie wybiorą go w /buy i wpiszą kwotę, imię i wiadomość.",
-  "Go to servers": "Przejdź do serwerów",
   "No tip products yet": "Nie ma jeszcze produktów na napiwki",
-  "Add a tip button": "Dodaj przycisk napiwku",
   "Once you create one, it is listed here with its range.": "Gdy go utworzysz, pojawi się tutaj razem z zakresem kwot.",
   "paused": "wstrzymany",
   "{min} to {max} {currency}": "od {min} do {max} {currency}",

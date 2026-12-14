@@ -12,6 +12,8 @@ import { normaliseOrigin } from "@/lib/origin";
 import { tipSettingsOf } from "@/lib/tip-input";
 import { currencySummary, dominantCurrency, websiteLabel } from "@/lib/website-settings";
 import { getT } from "@/lib/i18n-server";
+import { setupPlaces } from "@/lib/setup-places";
+import WebsiteSetupHost from "@/components/dash/setup/WebsiteSetupHost";
 import WebsiteButtons from "@/components/dash/WebsiteButtons";
 import WebsiteDiscounts from "@/components/dash/WebsiteDiscounts";
 import LinkOnlySettings from "@/components/dash/LinkOnlySettings";
@@ -96,9 +98,10 @@ export default async function WebsitePage({ params, searchParams }) {
 
   if (!website) redirect("/dash/websites");
 
-  const [[allTime, current, previous], canSell] = await Promise.all([
+  const [[allTime, current, previous], canSell, places] = await Promise.all([
     loadWebsiteSales(user.id, website.id),
     chargesEnabled(user.stripeAccountId),
+    setupPlaces(user.id, t),
   ]);
 
   const period = comparePeriods(current, previous);
@@ -172,6 +175,15 @@ export default async function WebsitePage({ params, searchParams }) {
             )}
           </>
         }
+      />
+
+      <WebsiteSetupHost
+        places={places}
+        ownerName={user.name ?? ""}
+        origin={getBaseUrl()}
+        stripeReady={canSell}
+        defaultCurrency={mainCurrency}
+        website={{ id: website.id, label: websiteLabel(website, t), linkOnly }}
       />
 
       {!canSell && (

@@ -9,6 +9,7 @@ import { productPageUrl } from "@/lib/product-pages";
 import { websiteLabel } from "@/lib/website-name";
 import AffiliatesPanel from "@/components/dash/AffiliatesPanel";
 import AffiliateView from "@/components/dash/AffiliateView";
+import AffiliateSetupHost from "@/components/dash/setup/AffiliateSetupHost";
 import { Notice } from "@/components/ui/controls";
 import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass } from "@/components/dash/ui";
 import { getT } from "@/lib/i18n-server";
@@ -217,6 +218,8 @@ export default async function AffiliatesPage() {
           </StatCard>
         </StatGrid>
       )}
+
+      <AffiliateSetupHost places={ownPlaces} cookieDays={user.affiliateCookieDays ?? 30} />
 
       <AffiliatesPanel
         affiliates={rows}

@@ -67,14 +67,19 @@ test("the seller checklist points at the first unfinished step", () => {
   assert.equal(fresh.done, 0);
   assert.equal(fresh.next, 0);
   assert.equal(fresh.complete, false);
+  assert.deepEqual(plain(fresh.steps.map((step) => step.id)), ["stripe", "place", "product", "share"]);
 
-  const half = onboarding.sellerChecklist({ stripeReady: false, stripeConnected: true, places: 1, listings: 2 });
-  assert.deepEqual(plain(half.steps.map((step) => [step.id, step.done])), [["stripe", false], ["place", true], ["listing", true], ["sale", false]]);
+  const half = onboarding.sellerChecklist({ stripeReady: false, stripeConnected: true, places: 1, products: 2 });
+  assert.deepEqual(plain(half.steps.map((step) => [step.id, step.done])), [["stripe", false], ["place", true], ["product", true], ["share", false]]);
   assert.equal(half.steps[0].started, true);
+  assert.equal(half.steps[3].started, true, "something to share once a product exists");
   assert.equal(half.next, 0);
   assert.equal(half.done, 2);
 
-  const all = onboarding.sellerChecklist({ stripeReady: true, places: 1, listings: 1, sales: 3 });
+  const shared = onboarding.sellerChecklist({ stripeReady: true, places: 1, products: 1 });
+  assert.equal(shared.next, 3, "sharing is done only when a real sale comes in");
+
+  const all = onboarding.sellerChecklist({ stripeReady: true, places: 1, products: 1, sales: 3 });
   assert.equal(all.complete, true);
   assert.equal(all.next, -1);
   assert.equal(all.done, all.total);

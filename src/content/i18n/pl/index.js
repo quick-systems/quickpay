@@ -10,9 +10,10 @@ import account from "./account.js";
 import affiliates from "./affiliates.js";
 import tips from "./tips.js";
 import editors from "./editors.js";
+import setup from "./setup.js";
 import api from "./api.js";
 
-export const PL_AREAS = { common, home, overview, websites, guild, guildProducts, subscriptions, sales, account, affiliates, tips, editors };
+export const PL_AREAS = { common, home, overview, websites, guild, guildProducts, subscriptions, sales, account, affiliates, tips, editors, setup };
 
 export const PL_MESSAGES = Object.freeze(Object.assign({}, ...Object.values(PL_AREAS)));
 

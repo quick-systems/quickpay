@@ -14,6 +14,9 @@ import { comparePeriods, dailyTotals, moneyByCurrency, periodWindows, totalCount
 import GuildList from "@/components/dash/GuildList";
 import ReconnectButton from "@/components/dash/ReconnectButton";
 import SetupChecklist from "@/components/dash/SetupChecklist";
+import GuidedSetup from "@/components/dash/GuidedSetup";
+import { setupHref } from "@/lib/setup-links";
+import { productPageUrl } from "@/lib/product-pages";
 import MigrationNotice from "@/components/dash/MigrationNotice";
 import CountUp from "@/components/CountUp";
 import { Badge, Notice } from "@/components/ui/controls";
@@ -229,7 +232,7 @@ export default async function DashOverview() {
   const user = await requireUser();
   const t = await getT();
 
-  const [{ guilds, reauthorise }, websites, data, stripeReady] = await Promise.all([
+  const [{ guilds, reauthorise }, websites, data, stripeReady, livePage] = await Promise.all([
     getGuildsWithBotState(user.id),
     prisma.website.findMany({
       where: { ownerId: user.id },
@@ -238,6 +241,11 @@ export default async function DashOverview() {
     }),
     loadOverview(user.id),
     chargesEnabled(user.stripeAccountId),
+    prisma.checkoutButton.findFirst({
+      where: { pageEnabled: true, pageSlug: { not: null }, website: { ownerId: user.id } },
+      orderBy: { createdAt: "asc" },
+      select: { pageSlug: true },
+    }),
   ]);
 
   websites.sort((a, b) => websiteLabel(a, t).localeCompare(websiteLabel(b, t)));
@@ -255,39 +263,49 @@ export default async function DashOverview() {
     stripeReady,
     stripeConnected: Boolean(user.stripeAccountId),
     places: withBot + websites.length,
-    listings: productCount + buttonCount,
+    products: productCount + buttonCount,
     sales: totalSales,
   });
-  const listingActions = [
-    liveGuild && { href: `/dash/guilds/${liveGuild.id}`, label: t("Add a product") },
-    websites[0] && { href: `/dash/websites/${websites[0].id}`, label: t("Add a button") },
-  ].filter(Boolean);
+  const snippetSite = websites.find((website) => !website.linkOnly && website._count.buttons > 0);
+  const share = livePage
+    ? { url: productPageUrl(getBaseUrl(), livePage.pageSlug) }
+    : liveGuild && productCount > 0
+      ? { text: t("Tell members in {server} to type /buy.", { server: liveGuild.name }) }
+      : null;
   const checklistItems = {
     stripe: {
       title: user.stripeAccountId ? t("Finish Stripe setup") : t("Connect Stripe"),
       hint: t("Buyers pay into your own Stripe account, and Stripe pays out to your bank."),
-      actions: [
-        { href: "/dash/payouts", label: user.stripeAccountId ? t("Finish setup") : t("Connect Stripe") },
-        { href: "/docs#seller-account", label: t("Seller guide") },
-      ],
+      actions: [{ href: "/dash/payouts", label: user.stripeAccountId ? t("Finish setup") : t("Connect Stripe") }],
+      docs: { href: "/docs#connect-stripe", label: t("How connecting Stripe works") },
     },
     place: {
-      title: t("Add a place to sell"),
-      hint: t("Add the bot to a Discord server, or register your website."),
+      title: t("Add a Discord server or a website"),
+      hint: t("Add the bot to a server you manage, add your website, or start with a product page that needs neither."),
       actions: [
-        guilds.length > 0 && { href: "#servers-title", label: t("Pick a server") },
-        { href: "/dash/websites/new", label: t("Add a website") },
+        guilds.length > 0 && { href: "#servers-title", label: t("Add the bot") },
+        { href: setupHref("/dash/websites", "embed"), label: t("Add a website") },
+        { href: setupHref("/dash/websites", "page"), label: t("Product page") },
       ].filter(Boolean),
     },
-    listing: {
-      title: t("List something to sell"),
-      hint: t("Create a product in your server, or a checkout button for your website."),
-      actions: listingActions,
+    product: {
+      title: t("Create your first product"),
+      hint: t("A product in your server, a checkout button, a product page or a tip jar."),
+      actions: [
+        liveGuild && { href: `/dash/guilds/${liveGuild.id}?tab=products`, label: t("Discord product") },
+        { href: setupHref("/dash/websites", "page"), label: t("Product page") },
+        websites.some((website) => !website.linkOnly) && { href: setupHref("/dash/websites", "embed"), label: t("Website button") },
+        { href: setupHref("/dash/tips", "tips"), label: t("Tips") },
+      ].filter(Boolean),
     },
-    sale: {
-      title: t("Make your first sale"),
-      hint: t("Share /buy in your server, or paste a button snippet into your page."),
-      actions: [],
+    share: {
+      title: t("Share your link"),
+      hint: t("Post it where your buyers are. Your first sale ticks this off."),
+      share,
+      actions: [
+        !livePage && snippetSite && { href: setupHref(`/dash/websites/${snippetSite.id}`, "embed"), label: t("Copy the snippet") },
+        !livePage && productCount + buttonCount > 0 && { href: setupHref("/dash/websites", "page"), label: t("Publish a page") },
+      ].filter(Boolean),
     },
   };
 
@@ -332,7 +350,7 @@ export default async function DashOverview() {
         </Notice>
       )}
 
-      {!checklist.complete && <SetupChecklist checklist={checklist} items={checklistItems} t={t} />}
+      <SetupChecklist checklist={checklist} items={checklistItems} />
 
       <StatGrid label={t("Key numbers")}>
         <StatCard label={t("SALES, {days} DAYS", { days: TREND_DAYS })} trend={trend(data.countNow, data.countBefore)} t={t}>
@@ -373,6 +391,13 @@ export default async function DashOverview() {
           <RecentSales sales={data.recent} now={data.now} t={t} />
         </Section>
       </div>
+
+      <GuidedSetup
+        t={t}
+        complete={checklist.complete}
+        guilds={guilds.filter((guild) => guild.botAdded).map((guild) => ({ id: guild.id, label: guild.name }))}
+        websites={websites.map((website) => ({ id: website.id, label: websiteLabel(website, t) }))}
+      />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <Section

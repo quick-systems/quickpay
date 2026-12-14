@@ -8,6 +8,7 @@ import { labelClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import OverlayPreview from "@/components/dash/tips/OverlayPreview";
+import { useSetup } from "@/components/dash/setup/useSetup";
 import { useT } from "@/components/i18n/I18nProvider";
 import { CURRENCY_CODES, ZERO_DECIMAL } from "@/lib/currencies";
 import { msg } from "@/lib/i18n";
@@ -372,9 +373,16 @@ export default function GoalsPanel({ initialGoals, products, origin }) {
   const { confirm } = usePopup();
   const { toast } = useToast();
   const [goals, setGoals] = useState(initialGoals);
+  const [source, setSource] = useState(initialGoals);
+  if (initialGoals !== source) {
+    setSource(initialGoals);
+    setGoals(initialGoals);
+  }
   const [editing, setEditing] = useState(null);
   const [regenerating, setRegenerating] = useState(null);
   const hasProducts = products.buttons.length + products.guildProducts.length > 0;
+  const goalSetup = useSetup("goal");
+  const tipsSetup = useSetup("tips");
 
   const saved = (goal) => {
     setGoals((list) => (list.some((entry) => entry.id === goal.id) ? list.map((entry) => (entry.id === goal.id ? goal : entry)) : [goal, ...list]));
@@ -433,7 +441,7 @@ export default function GoalsPanel({ initialGoals, products, origin }) {
           {t("A goal adds up paid sales of the products you link, minus refunds. Show it as a bar on your website or on stream.")}
         </p>
         {goals.length > 0 && (
-          <Button variant="primary" onClick={() => setEditing("new")} disabled={!hasProducts}>
+          <Button variant="primary" onClick={goalSetup.start}>
             {t("New goal")}
           </Button>
         )}
@@ -448,14 +456,20 @@ export default function GoalsPanel({ initialGoals, products, origin }) {
             </svg>
           }
           action={
-            <Button variant="primary" onClick={() => setEditing("new")} disabled={!hasProducts}>
-              {t("Create a goal")}
-            </Button>
+            hasProducts ? (
+              <Button variant="primary" onClick={goalSetup.start}>
+                {t("Create a goal")}
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={tipsSetup.start}>
+                {t("Set up tips")}
+              </Button>
+            )
           }
         >
           {hasProducts
             ? t("Set a target, link the products that should count and share the bar with your community.")
-            : t("Create a product to sell first, then link it to a goal.")}
+            : t("Set up a tip product first. The setup can create a goal for it right away.")}
         </EmptyState>
       ) : (
         <ul className="grid min-w-0 grid-cols-1 gap-3">
@@ -474,9 +488,7 @@ export default function GoalsPanel({ initialGoals, products, origin }) {
         </ul>
       )}
 
-      {editing && (
-        <GoalModal key={editing === "new" ? "new" : editing.id} goal={editing === "new" ? null : editing} products={products} onClose={() => setEditing(null)} onSaved={saved} />
-      )}
+      {editing && <GoalModal key={editing.id} goal={editing} products={products} onClose={() => setEditing(null)} onSaved={saved} />}
     </div>
   );
 }

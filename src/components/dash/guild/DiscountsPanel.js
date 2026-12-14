@@ -8,23 +8,7 @@ import { Badge, Button, CopyButton, EmptyState, Field, Switch, inputClass } from
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import { useT } from "@/components/i18n/I18nProvider";
-
-const CODE_PATTERN = /^[A-Z0-9_-]{2,32}$/;
-const READABLE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
-function randomCode(length = 8) {
-  const bytes = new Uint32Array(length);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (value) => READABLE[value % READABLE.length]).join("");
-}
-
-function codeError(code, t) {
-  if (!code) return t("Enter a code");
-  if (code.length < 2) return t("At least 2 characters");
-  if (code.length > 32) return t("At most 32 characters");
-  if (!CODE_PATTERN.test(code)) return t("Use letters, numbers, - or _ only");
-  return null;
-}
+import { useSetup } from "@/components/dash/setup/useSetup";
 
 function percentError(value, t) {
   if (value === "") return t("Enter a discount");
@@ -42,137 +26,6 @@ function maxUsesError(value, t, usedCount = 0) {
 }
 
 const isUsedUp = (code) => code.maxUses !== null && code.maxUses !== undefined && code.usedCount >= code.maxUses;
-
-function CreateForm({ guildId, onCreated }) {
-  const t = useT();
-  const { toast } = useToast();
-  const [code, setCode] = useState("");
-  const [percentOff, setPercentOff] = useState("");
-  const [maxUses, setMaxUses] = useState("");
-  const [touched, setTouched] = useState({});
-  const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  const errors = {
-    code: codeError(code, t),
-    percentOff: percentError(percentOff, t),
-    maxUses: maxUsesError(maxUses, t),
-  };
-  const show = (field) => ((submitted || touched[field]) && errors[field]) || null;
-  const blur = (field) => () => setTouched((prev) => ({ ...prev, [field]: true }));
-
-  const submit = async (event) => {
-    event.preventDefault();
-    setSubmitted(true);
-    setError(null);
-    if (busy || errors.code || errors.percentOff || errors.maxUses) return;
-    setBusy(true);
-    try {
-      const response = await fetch(`/api/guilds/${guildId}/codes`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, percentOff: Number(percentOff), maxUses: maxUses === "" ? null : Number(maxUses) }),
-      });
-      const body = await response.json().catch(() => ({ error: true }));
-      if (body.error || !body.code) {
-        setError(t.api(body.message, "Could not create the code."));
-      } else {
-        onCreated(body.code);
-        setCode("");
-        setPercentOff("");
-        setMaxUses("");
-        setTouched({});
-        setSubmitted(false);
-        toast(t("Code created"), t("{code} gives {percent}% off.", { code: body.code.code, percent: body.code.percentOff }), { type: "success" });
-      }
-    } catch {
-      setError(t("Could not reach the server. Check your connection."));
-    }
-    setBusy(false);
-  };
-
-  return (
-    <form onSubmit={submit} noValidate className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
-      <p className="font-mono text-[10px] tracking-[0.25em] text-white/45">{t("NEW CODE")}</p>
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_7rem_9rem_auto] sm:items-start">
-        <Field label={t("Code")} error={show("code")}>
-          {({ id, invalid }) => (
-            <div className="flex gap-2">
-              <input
-                id={id}
-                value={code}
-                onChange={(event) => setCode(event.target.value.toUpperCase().replace(/\s/g, ""))}
-                onBlur={blur("code")}
-                aria-invalid={invalid}
-                maxLength={32}
-                placeholder="SUMMER20"
-                autoComplete="off"
-                spellCheck={false}
-                className={`${inputClass} min-w-0 font-mono uppercase`}
-              />
-              <Button
-                size="sm"
-                variant="ghost"
-                className="shrink-0 self-center"
-                onClick={() => {
-                  setCode(randomCode());
-                  setTouched((prev) => ({ ...prev, code: true }));
-                }}
-              >
-                {t("Generate")}
-              </Button>
-            </div>
-          )}
-        </Field>
-        <Field label={t("discount::Percent off")} error={show("percentOff")}>
-          {({ id, invalid }) => (
-            <div className="relative">
-              <input
-                id={id}
-                value={percentOff}
-                onChange={(event) => setPercentOff(event.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
-                onBlur={blur("percentOff")}
-                aria-invalid={invalid}
-                inputMode="numeric"
-                placeholder="20"
-                className={`${inputClass} pr-8`}
-              />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-white/30">%</span>
-            </div>
-          )}
-        </Field>
-        <Field label={t("discount::Max uses")} optional error={show("maxUses")}>
-          {({ id, invalid }) => (
-            <input
-              id={id}
-              value={maxUses}
-              onChange={(event) => setMaxUses(event.target.value.replace(/[^0-9]/g, "").slice(0, 7))}
-              onBlur={blur("maxUses")}
-              aria-invalid={invalid}
-              inputMode="numeric"
-              placeholder={t("Unlimited")}
-              className={inputClass}
-            />
-          )}
-        </Field>
-        <div className="flex flex-col gap-1.5">
-          <span className="hidden text-sm font-bold sm:block" aria-hidden="true">
-            &nbsp;
-          </span>
-          <Button type="submit" variant="primary" busy={busy}>
-            {t("Add")}
-          </Button>
-        </div>
-      </div>
-      {error && (
-        <p className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300" role="alert">
-          {error}
-        </p>
-      )}
-    </form>
-  );
-}
 
 function EditModal({ code, onClose, onSaved }) {
   const t = useT();
@@ -310,11 +163,12 @@ function Usage({ code }) {
   );
 }
 
-export default function DiscountsPanel({ guildId, initialCodes }) {
+export default function DiscountsPanel({ initialCodes }) {
   const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
   const { toast } = useToast();
+  const setup = useSetup("discount");
 
   const [source, setSource] = useState(initialCodes);
   const [codes, setCodes] = useState(initialCodes ?? []);
@@ -384,20 +238,28 @@ export default function DiscountsPanel({ guildId, initialCodes }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <CreateForm
-        guildId={guildId}
-        onCreated={(created) => {
-          setCodes((prev) => [created, ...prev.filter((c) => c.id !== created.id)]);
-          router.refresh();
-        }}
-      />
-
-      <p className="text-xs font-medium text-white/40">
-        {t("Buyers use {command} in Discord.", { command: <span className="font-mono text-white/70">/buy code:SUMMER20</span> })}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-medium text-white/50">
+          {t("Buyers use {command} in Discord.", { command: <span className="font-mono text-white/70">/buy code:SUMMER20</span> })}
+        </p>
+        {codes.length > 0 && (
+          <Button variant="primary" onClick={setup.start}>
+            {t("New code")}
+          </Button>
+        )}
+      </div>
 
       {codes.length === 0 ? (
-        <EmptyState title={t("No discount codes yet")}>{t("Create a code above and share it with your members.")}</EmptyState>
+        <EmptyState
+          title={t("No discount codes yet")}
+          action={
+            <Button variant="primary" onClick={setup.start}>
+              {t("Create a code")}
+            </Button>
+          }
+        >
+          {t("Pick a percent off and an optional limit, then share the code with your members.")}
+        </EmptyState>
       ) : (
         <ul className="grid grid-cols-1 gap-2">
           {codes.map((code) => {

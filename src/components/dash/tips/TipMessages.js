@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { Badge, Button, EmptyState } from "@/components/ui/controls";
-import { primaryLinkClass } from "@/components/dash/ui";
+import { useSetup } from "@/components/dash/setup/useSetup";
 import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { useToast } from "@/components/ToastContext";
 import { useT } from "@/components/i18n/I18nProvider";
@@ -76,6 +75,7 @@ export default function TipMessages({ initialTips, hasProducts }) {
   const [tips, setTips] = useState(initialTips);
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState(null);
+  const setup = useSetup("tips");
 
   const toggle = async (tip) => {
     setBusy(tip.id);
@@ -110,9 +110,9 @@ export default function TipMessages({ initialTips, hasProducts }) {
         }
         action={
           !hasProducts && (
-            <Link href="/dash/tips?tab=products" className={primaryLinkClass}>
+            <Button variant="primary" onClick={setup.start}>
               {t("Set up tips")}
-            </Link>
+            </Button>
           )
         }
       >

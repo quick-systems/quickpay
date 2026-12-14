@@ -153,9 +153,7 @@ const pl = {
   "Payouts you recorded": "Zapisane wypłaty",
   "Affiliate": "Partner",
   "Affiliate updated": "Zaktualizowano partnera",
-  "Affiliate added": "Dodano partnera",
   "{name} is saved.": "Zapisano: {name}.",
-  "Share {code} or one of their links.": "Udostępnij kod {code} albo jeden z linków partnera.",
   "Payout recorded": "Zapisano wypłatę",
   "{amount} marked as paid to {name}.": "Oznaczono {amount} jako wypłacone dla {name}.",
 };

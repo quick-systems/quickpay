@@ -11,6 +11,7 @@ import { labelClass, tableHeadClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import { useT } from "@/components/i18n/I18nProvider";
+import { useSetup } from "@/components/dash/setup/useSetup";
 import { msg } from "@/lib/i18n";
 import { AFFILIATE_CODE_PATTERN, AFFILIATE_NAME_MAX, COOKIE_DAYS_MAX, COOKIE_DAYS_MIN, PAYOUT_NOTE_MAX, minorToMajor } from "@/lib/affiliates";
 
@@ -438,7 +439,7 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
   const { confirm } = usePopup();
   const { toast } = useToast();
   const [editing, setEditing] = useState(null);
-  const [creating, setCreating] = useState(false);
+  const setup = useSetup("affiliate");
   const [paying, setPaying] = useState(null);
   const [open, setOpen] = useState(null);
   const [toggling, setToggling] = useState(() => new Set());
@@ -506,7 +507,7 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
             : t("Sales on your website buttons and product pages can earn a partner commission. Discord sales do not count.")
         }
         action={
-          <Button variant="primary" onClick={() => setCreating(true)}>
+          <Button variant="primary" onClick={setup.start}>
             {t("New affiliate")}
           </Button>
         }
@@ -515,7 +516,7 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
           <Empty
             title={t("No affiliates yet")}
             action={
-              <Button variant="primary" onClick={() => setCreating(true)}>
+              <Button variant="primary" onClick={setup.start}>
                 {t("Add your first affiliate")}
               </Button>
             }
@@ -626,23 +627,14 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
 
       {!compact && <WindowSetting initial={cookieDays} />}
 
-      {(creating || editing) && (
+      {editing && (
         <AffiliateModal
-          key={editing?.id ?? "new"}
+          key={editing.id}
           affiliate={editing}
-          onClose={() => {
-            setCreating(false);
+          onClose={() => setEditing(null)}
+          onSaved={(saved) => {
             setEditing(null);
-          }}
-          onSaved={(saved, wasEditing) => {
-            setCreating(false);
-            setEditing(null);
-            toast(
-              wasEditing ? t("Affiliate updated") : t("Affiliate added"),
-              wasEditing ? t("{name} is saved.", { name: saved.name }) : t("Share {code} or one of their links.", { code: saved.code }),
-              { type: "success" }
-            );
-            if (!wasEditing) setOpen(saved.id);
+            toast(t("Affiliate updated"), t("{name} is saved.", { name: saved.name }), { type: "success" });
             router.refresh();
           }}
         />

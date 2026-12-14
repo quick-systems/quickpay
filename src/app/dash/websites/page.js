@@ -5,8 +5,13 @@ import { requireUser } from "@/lib/session";
 import { keptSales } from "@/lib/sales";
 import { websiteLabel } from "@/lib/website-name";
 import { getT } from "@/lib/i18n-server";
+import { getBaseUrl } from "@/lib/stripe";
+import { chargesEnabled } from "@/lib/guilds";
+import { setupPlaces } from "@/lib/setup-places";
+import WebsiteSetupHost from "@/components/dash/setup/WebsiteSetupHost";
+import SetupStart from "@/components/dash/setup/SetupStart";
 import { Badge } from "@/components/ui/controls";
-import { Empty, PageHeader, panelClass, primaryLinkClass } from "@/components/dash/ui";
+import { Empty, PageHeader, panelClass } from "@/components/dash/ui";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -35,7 +40,8 @@ async function loadWebsites(userId) {
 export default async function WebsitesPage() {
   const user = await requireUser();
   const t = await getT();
-  const { websites, byWebsite, now } = await loadWebsites(user.id);
+  const [{ websites, byWebsite, now }, places, stripeReady] = await Promise.all([loadWebsites(user.id), setupPlaces(user.id, t), chargesEnabled(user.stripeAccountId)]);
+  const defaultCurrency = places.websites.find((website) => website.buttons.length)?.currency ?? places.guilds[0]?.currency ?? "EUR";
 
   return (
     <div className="flex flex-col gap-6">
@@ -45,12 +51,17 @@ export default async function WebsitesPage() {
         description={t("Register a domain, create checkout buttons and paste one snippet into your page.")}
         actions={
           websites.length > 0 && (
-            <Link href="/dash/websites/new" className={primaryLinkClass}>
-              {t("Add website")}
-            </Link>
+            <>
+              <SetupStart flow="page" variant="secondary">
+                {t("Create a product page")}
+              </SetupStart>
+              <SetupStart flow="embed">{t("Add a checkout button")}</SetupStart>
+            </>
           )
         }
       />
+
+      <WebsiteSetupHost places={places} ownerName={user.name ?? ""} origin={getBaseUrl()} stripeReady={stripeReady} defaultCurrency={defaultCurrency} />
 
       {websites.length === 0 ? (
         <Empty
@@ -62,12 +73,15 @@ export default async function WebsitesPage() {
             </svg>
           }
           action={
-            <Link href="/dash/websites/new" className={primaryLinkClass}>
-              {t("Add your first website")}
-            </Link>
+            <>
+              <SetupStart flow="embed">{t("Add your first website")}</SetupStart>
+              <SetupStart flow="page" variant="secondary">
+                {t("Create a product page")}
+              </SetupStart>
+            </>
           }
         >
-          {t("Add a domain, create a checkout button, then paste one snippet into your page.")}
+          {t("Add a domain and a checkout button, then paste one snippet into your page. No website? A product page has its own link and QR code.")}
         </Empty>
       ) : (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">

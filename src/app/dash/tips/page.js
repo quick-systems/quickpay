@@ -8,12 +8,16 @@ import { serialiseGoal } from "@/lib/goal-view";
 import { tipSettingsFor } from "@/lib/tips";
 import { isFlagged } from "@/lib/tip-text";
 import { websiteLabel } from "@/lib/website-name";
+import { chargesEnabled } from "@/lib/guilds";
+import { setupPlaces } from "@/lib/setup-places";
 import Tabs from "@/components/dash/Tabs";
 import { MoneyLines, PageHeader, StatCard, StatGrid } from "@/components/dash/ui";
 import TipMessages from "@/components/dash/tips/TipMessages";
 import GoalsPanel from "@/components/dash/tips/GoalsPanel";
 import OverlayPanel from "@/components/dash/tips/OverlayPanel";
 import TipProducts from "@/components/dash/tips/TipProducts";
+import TipsSetupHost from "@/components/dash/tips/TipsSetupHost";
+import SetupStart from "@/components/dash/setup/SetupStart";
 
 export const dynamic = "force-dynamic";
 
@@ -95,7 +99,7 @@ export default async function TipsPage({ searchParams }) {
   const user = await requireUser();
   const t = await getT();
   const { tab } = await searchParams;
-  const data = await loadTips(user.id, t);
+  const [data, places, stripeReady] = await Promise.all([loadTips(user.id, t), setupPlaces(user.id, t), chargesEnabled(user.stripeAccountId)]);
   const origin = getBaseUrl();
 
   const tipProducts = [
@@ -119,6 +123,17 @@ export default async function TipsPage({ searchParams }) {
         eyebrow={t("TIPS")}
         title={t("Tips and goals")}
         description={t("Let supporters pay what they want with a name and a message, count it towards a goal and show it on stream.")}
+        actions={<SetupStart flow="tips">{tipProducts.length ? t("Add a tip product") : t("Set up tips")}</SetupStart>}
+      />
+
+      <TipsSetupHost
+        places={places}
+        products={data.products}
+        ownerName={user.name ?? ""}
+        alertToken={data.alertToken}
+        origin={origin}
+        stripeReady={stripeReady}
+        defaultCurrency={mainCurrency}
       />
 
       <StatGrid label={t("Tip numbers")} columns={3}>

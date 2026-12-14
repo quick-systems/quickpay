@@ -6,11 +6,9 @@ import Link from "next/link";
 import { buttonClass, surfaceClass, textLinkClass } from "@/components/ui/styles";
 import { useT } from "@/components/i18n/I18nProvider";
 
-const KEY = "qp-migration-notice-dismissed";
-
 export default function MigrationNotice() {
   const t = useT();
-  const [show, dismiss] = useDismissibleNotice(KEY, true);
+  const [show, dismiss] = useDismissibleNotice("migration", true);
 
   if (!show) return null;
 

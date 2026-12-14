@@ -71,17 +71,7 @@ const pl = {
   "Buyers pay into your own Stripe account, and Stripe pays out to your bank.":
     "Kupujący płacą na Twoje konto Stripe, a Stripe wypłaca pieniądze na Twoje konto bankowe.",
   "Finish setup": "Dokończ konfigurację",
-  "Seller guide": "Poradnik sprzedawcy",
-  "Add a place to sell": "Dodaj miejsce sprzedaży",
-  "Add the bot to a Discord server, or register your website.": "Dodaj bota do serwera Discord albo zarejestruj swoją stronę.",
-  "Pick a server": "Wybierz serwer",
   "Add a website": "Dodaj stronę",
-  "List something to sell": "Wystaw coś na sprzedaż",
-  "Create a product in your server, or a checkout button for your website.":
-    "Utwórz produkt na serwerze albo przycisk płatności dla swojej strony.",
-  "Make your first sale": "Zrealizuj pierwszą sprzedaż",
-  "Share /buy in your server, or paste a button snippet into your page.":
-    "Pokaż członkom serwera komendę /buy albo wklej kod przycisku na swoją stronę.",
   "Add a product": "Dodaj produkt",
   "Add a button": "Dodaj przycisk",
 

@@ -7,25 +7,53 @@ function subscribeStorage(callback) {
   return () => window.removeEventListener("storage", callback);
 }
 
-export function useDismissibleNotice(key, showWhenBlocked = false) {
+// The cookie policy lists one key for closed dashboard notices, so every notice is a word in it.
+// "1" is what the migration notice stored before there were others.
+export const NOTICES_KEY = "qp-migration-notice-dismissed";
+
+export function closedNotices(raw) {
+  if (!raw) return [];
+  if (raw === "1") return ["migration"];
+  return String(raw).split(" ").filter(Boolean);
+}
+
+export function useDismissibleNotice(id, showWhenBlocked = false, serverVisible = false) {
   const [dismissed, setDismissed] = useState(false);
   const getSnapshot = useCallback(() => {
     try {
-      return !window.localStorage.getItem(key);
+      return !closedNotices(window.localStorage.getItem(NOTICES_KEY)).includes(id);
     } catch {
       return showWhenBlocked;
     }
-  }, [key, showWhenBlocked]);
-  const visible = useSyncExternalStore(subscribeStorage, getSnapshot, () => false);
-  const dismiss = () => {
+  }, [id, showWhenBlocked]);
+  const visible = useSyncExternalStore(subscribeStorage, getSnapshot, () => serverVisible);
+  const write = (list) => {
     try {
-      window.localStorage.setItem(key, "1");
+      window.localStorage.setItem(NOTICES_KEY, list.join(" "));
     } catch {
-      // Dismiss for this visit even when browser storage is unavailable.
+      // Remembered for this visit only when browser storage is unavailable.
     }
+  };
+  const dismiss = () => {
+    let list = [];
+    try {
+      list = closedNotices(window.localStorage.getItem(NOTICES_KEY));
+    } catch {
+      list = [];
+    }
+    if (!list.includes(id)) write([...list, id]);
     setDismissed(true);
   };
-  return [visible && !dismissed, dismiss];
+  const restore = () => {
+    try {
+      write(closedNotices(window.localStorage.getItem(NOTICES_KEY)).filter((item) => item !== id));
+      window.dispatchEvent(new StorageEvent("storage", { key: NOTICES_KEY }));
+    } catch {
+      // Nothing stored, nothing to restore.
+    }
+    setDismissed(false);
+  };
+  return [visible && !dismissed, dismiss, restore];
 }
 
 const motionQuery = "(prefers-reduced-motion: reduce)";

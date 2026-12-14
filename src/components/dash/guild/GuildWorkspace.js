@@ -18,6 +18,9 @@ import GuildRegion from "@/components/dash/guild/GuildRegion";
 import BotThemeEditor from "@/components/personalise/BotThemeEditor";
 import { GuildAvatar } from "@/components/dash/GuildCard";
 import CountUp from "@/components/CountUp";
+import SubscriptionSetup from "@/components/dash/setup/SubscriptionSetup";
+import DiscountSetup from "@/components/dash/setup/DiscountSetup";
+import { useSetup } from "@/components/dash/setup/useSetup";
 
 const TABS = [
   { key: "products", label: msg("Products") },
@@ -126,6 +129,12 @@ function PaymentBanner({ payments, onOpenSettings }) {
 export default function GuildWorkspace({ initialTab, guild, payments, revenue, products, roles, orders, codes, notifications, subscriptions = { products: [], subscribers: [], mrr: [] }, region = { locale: "en", currency: "PLN" } }) {
   const t = useT();
   const [tab, select] = useTabState(TABS, initialTab);
+  const subscriptionSetup = useSetup("subscription");
+  const discountSetup = useSetup("discount");
+  const finishSetup = (setup, key) => (finished) => {
+    setup.close();
+    if (finished) select(key);
+  };
 
   const attention = orders.filter((o) => ATTENTION.has(o.status)).length;
   const onSale = products.filter((p) => p.active).length;
@@ -193,7 +202,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
             <SubscriptionsPanel guildId={guild.id} guildName={guild.name} data={subscriptions} roles={roles} rolesSynced={guild.rolesSynced} defaultCurrency={region.currency} />
           )}
           {tab === "orders" && <OrdersPanel orders={orders} />}
-          {tab === "discounts" && <DiscountsPanel guildId={guild.id} initialCodes={codes} />}
+          {tab === "discounts" && <DiscountsPanel initialCodes={codes} />}
           {tab === "design" && <BotThemeEditor guildId={guild.id} />}
           {tab === "settings" && (
             <div className="flex flex-col gap-6">
@@ -209,6 +218,20 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
           )}
         </TabPanel>
       </div>
+
+      {subscriptionSetup.open && (
+        <SubscriptionSetup
+          guild={guild}
+          roles={roles}
+          rolesSynced={guild.rolesSynced}
+          defaultCurrency={region.currency}
+          paymentsReady={payments.state === "ready"}
+          onClose={finishSetup(subscriptionSetup, "subscriptions")}
+        />
+      )}
+      {discountSetup.open && !subscriptionSetup.open && (
+        <DiscountSetup place={{ kind: "discord", id: guild.id, name: guild.name, currency: region.currency }} onClose={finishSetup(discountSetup, "discounts")} />
+      )}
     </div>
   );
 }
