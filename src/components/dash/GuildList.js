@@ -4,8 +4,10 @@ import { useMemo, useState } from "react";
 
 import GuildCard from "@/components/dash/GuildCard";
 import { inputClass, textLinkClass } from "@/components/ui/styles";
+import { useT } from "@/components/i18n/I18nProvider";
 
 export default function GuildList({ guilds }) {
+  const t = useT();
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
@@ -22,15 +24,15 @@ export default function GuildList({ guilds }) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search servers"
-            aria-label="Search servers"
+            placeholder={t("Search servers")}
+            aria-label={t("Search servers")}
             className={`${inputClass} pr-10`}
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              aria-label="Clear search"
+              aria-label={t("Clear search")}
               className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-white/40 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60"
             >
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5" aria-hidden="true">
@@ -43,16 +45,16 @@ export default function GuildList({ guilds }) {
 
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/10 px-6 py-10 text-center">
-          <p className="break-words text-sm font-medium text-white/50">No servers match &quot;{query}&quot;.</p>
+          <p className="break-words text-sm font-medium text-white/50">{t("No servers match \"{query}\".", { query })}</p>
           <button type="button" onClick={() => setQuery("")} className={`mt-3 cursor-pointer text-sm ${textLinkClass}`}>
-            Clear search
+            {t("Clear search")}
           </button>
         </div>
       ) : (
         <ul className="qp-scroll grid grid-cols-1 max-h-[26rem] gap-2 overflow-y-auto pr-1">
           {filtered.map((guild) => (
             <li key={guild.id}>
-              <GuildCard guild={guild} inviteUrl={guild.inviteUrl} />
+              <GuildCard guild={guild} inviteUrl={guild.inviteUrl} t={t} />
             </li>
           ))}
         </ul>
@@ -60,7 +62,7 @@ export default function GuildList({ guilds }) {
 
       {query && filtered.length > 0 && (
         <p className="mt-3 font-mono text-xs text-white/40" aria-live="polite">
-          {filtered.length} of {guilds.length}
+          {t("{shown} of {total}", { shown: filtered.length, total: guilds.length })}
         </p>
       )}
     </div>

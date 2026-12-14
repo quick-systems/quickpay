@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { CheckIcon } from "@/components/dash/ui";
 import { buttonClass, labelClass, panelClass } from "@/components/ui/styles";
+import { englishT } from "@/lib/i18n";
 
 function StepMark({ index, done, next }) {
   if (done) {
@@ -23,15 +24,17 @@ function StepMark({ index, done, next }) {
   );
 }
 
-export default function SetupChecklist({ checklist, items }) {
+export default function SetupChecklist({ checklist, items, t = englishT }) {
   const left = checklist.total - checklist.done;
   return (
     <section aria-labelledby="setup-title" className={`qp-dash-enter ${panelClass} overflow-hidden`}>
       <div className="flex flex-wrap items-end justify-between gap-4 px-5 pb-5 pt-5 sm:px-6 sm:pt-6">
         <div className="min-w-0">
-          <p className={labelClass}>GET READY TO SELL</p>
+          <p className={labelClass}>{t("GET READY TO SELL")}</p>
           <h2 id="setup-title" className="mt-2 text-lg font-bold text-white">
-            {checklist.done === 0 ? `${checklist.total} steps to your first sale` : `${left} step${left === 1 ? "" : "s"} left`}
+            {checklist.done === 0
+              ? t.n(checklist.total, "{count} step to your first sale", "{count} steps to your first sale")
+              : t.n(left, "{count} step left", "{count} steps left")}
           </h2>
         </div>
         <div className="flex items-center gap-3">
@@ -41,7 +44,7 @@ export default function SetupChecklist({ checklist, items }) {
           <div
             className="h-1.5 w-28 overflow-hidden rounded-full bg-white/10"
             role="progressbar"
-            aria-label="Setup progress"
+            aria-label={t("Setup progress")}
             aria-valuemin={0}
             aria-valuemax={checklist.total}
             aria-valuenow={checklist.done}
@@ -65,7 +68,7 @@ export default function SetupChecklist({ checklist, items }) {
                 <div className="min-w-0 pt-0.5">
                   <p className={`text-sm font-bold ${step.done ? "text-white/45" : "text-white"}`}>
                     {item.title}
-                    <span className="sr-only">{step.done ? " (done)" : " (to do)"}</span>
+                    <span className="sr-only">{step.done ? ` ${t("(done)")}` : ` ${t("(to do)")}`}</span>
                   </p>
                   {!step.done && <p className="mt-0.5 text-xs font-medium text-white/45">{item.hint}</p>}
                 </div>

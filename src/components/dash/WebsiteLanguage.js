@@ -9,8 +9,20 @@ import { choiceClass } from "@/components/ui/styles";
 import { Panel } from "@/components/dash/ui";
 import { LOCALES, localeInfo } from "@/lib/locales";
 import { payText } from "@/lib/pay-i18n";
+import { useT } from "@/components/i18n/I18nProvider";
+
+function languageName(locale, lang) {
+  const info = localeInfo(locale);
+  if (lang !== "pl") return info.english;
+  try {
+    return new Intl.DisplayNames(["pl"], { type: "language" }).of(info.html) ?? info.english;
+  } catch {
+    return info.english;
+  }
+}
 
 export default function WebsiteLanguage({ websiteId, initialLocale }) {
+  const t = useT();
   const router = useRouter();
   const { toast } = useToast();
   const [saved, setSaved] = useState(initialLocale);
@@ -28,14 +40,14 @@ export default function WebsiteLanguage({ websiteId, initialLocale }) {
         body: JSON.stringify({ locale }),
       });
       const data = await res.json().catch(() => ({ error: true }));
-      if (data.error) toast("Could not save the language", data.message || "Try again in a moment.", { type: "error" });
+      if (data.error) toast(t("Could not save the language"), t.api(data.message, "Try again in a moment."), { type: "error" });
       else {
         setSaved(locale);
-        toast("Language saved", `The checkout now speaks ${localeInfo(locale).english}.`, { type: "success" });
+        toast(t("Language saved"), t("The checkout now speaks {language}.", { language: languageName(locale, t.lang) }), { type: "success" });
         router.refresh();
       }
     } catch {
-      toast("Could not save the language", "Check your connection and try again.", { type: "error" });
+      toast(t("Could not save the language"), t("Check your connection and try again."), { type: "error" });
     }
     setSaving(false);
   };
@@ -43,11 +55,11 @@ export default function WebsiteLanguage({ websiteId, initialLocale }) {
   return (
     <Panel
       id="website-language"
-      label="CHECKOUT LANGUAGE"
-      title="What buyers read"
-      description="The buy button, the popup and the Stripe checkout use this language. A label you wrote on a button stays as written."
+      label={t("CHECKOUT LANGUAGE")}
+      title={t("What buyers read")}
+      description={t("The buy button, the popup and the Stripe checkout use this language. A label you wrote on a button stays as written.")}
     >
-      <div role="radiogroup" aria-label="Checkout language" className="mt-6 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3">
+      <div role="radiogroup" aria-label={t("Checkout language")} className="mt-6 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3">
         {LOCALES.map((option) => {
           const active = option.code === locale;
           return (
@@ -77,11 +89,11 @@ export default function WebsiteLanguage({ websiteId, initialLocale }) {
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-white/5 pt-5">
         <Button variant="primary" busy={saving} disabled={!dirty} onClick={save}>
-          {saving ? "Saving" : "Save language"}
+          {saving ? t("Saving") : t("Save language")}
         </Button>
         {dirty && !saving && (
           <Button variant="ghost" onClick={() => setLocale(saved)}>
-            Undo
+            {t("Undo")}
           </Button>
         )}
       </div>

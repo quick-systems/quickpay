@@ -1,4 +1,361 @@
 const pl = {
+  "OVERVIEW": "PRZEGLĄD",
+  "Welcome back, {name}": "Witaj ponownie, {name}",
+  "Welcome back": "Witaj ponownie",
+  "Your numbers for the last {days} days, compared with the {days} days before.":
+    "Twoje wyniki z ostatnich {days} dni w porównaniu z {days} dniami wcześniej.",
+  "Set up payouts and a place to sell, and your numbers show up here.":
+    "Skonfiguruj wypłaty i miejsce sprzedaży, a Twoje wyniki pojawią się tutaj.",
+  "All sales": "Cała sprzedaż",
+  "{count} Discord order needs attention": {
+    one: "{count} zamówienie z Discorda wymaga uwagi",
+    few: "{count} zamówienia z Discorda wymagają uwagi",
+    many: "{count} zamówień z Discorda wymaga uwagi",
+    other: "{count} zamówienia z Discorda wymaga uwagi",
+  },
+  "Review it": "Sprawdź je",
+  "Review them": "Sprawdź je",
+  "The bot could not deliver it yet. Retry, or add codes if a product ran out.":
+    "Bot nie zdołał go jeszcze dostarczyć. Ponów próbę albo dodaj kody, jeśli produkt się wyczerpał.",
+  "The bot could not deliver them yet. Retry, or add codes if a product ran out.":
+    "Bot nie zdołał ich jeszcze dostarczyć. Ponów próbę albo dodaj kody, jeśli produkt się wyczerpał.",
+  "Key numbers": "Najważniejsze liczby",
+  "SALES, {days} DAYS": "SPRZEDAŻ, {days} DNI",
+  "EARNED, ALL TIME": "ZAROBIONE, ŁĄCZNIE",
+  "{count} payment kept": {
+    one: "{count} płatność bez zwrotu",
+    few: "{count} płatności bez zwrotu",
+    many: "{count} płatności bez zwrotu",
+    other: "{count} płatności bez zwrotu",
+  },
+  "LIVE SERVERS": "AKTYWNE SERWERY",
+  "{count} you can manage": "Możesz zarządzać: {count}",
+  "NEEDS ATTENTION": "WYMAGA UWAGI",
+  "Undelivered Discord orders": "Niedostarczone zamówienia z Discorda",
+  "Every order is on track": "Wszystkie zamówienia są w porządku",
+  "Revenue": "Przychód",
+  "REVENUE, LAST {days} DAYS": "PRZYCHÓD, OSTATNIE {days} DNI",
+  "REVENUE, {days} DAYS": "PRZYCHÓD, {days} DNI",
+  "BEST DAY": "NAJLEPSZY DZIEŃ",
+  "Daily revenue in {currency} over the last {days} days": "Dzienny przychód w {currency} z ostatnich {days} dni",
+  "{days} days ago": "{days} dni temu",
+  "Today": "Dziś",
+  "No sales in the last {days} days yet. The chart fills in as payments arrive.":
+    "Brak sprzedaży w ostatnich {days} dniach. Wykres wypełni się, gdy pojawią się płatności.",
+  "in {currency}": "w {currency}",
+  "Latest sales": "Najnowsza sprzedaż",
+  "View all": "Zobacz wszystko",
+  "No sales yet": "Brak sprzedaży",
+  "Your latest payments appear here the moment Stripe confirms them.":
+    "Najnowsze płatności pojawią się tutaj, gdy tylko Stripe je potwierdzi.",
+  "Website": "Strona",
+  "Discord server": "Serwer Discord",
+
+  "GET READY TO SELL": "PRZYGOTUJ SIĘ DO SPRZEDAŻY",
+  "{count} step to your first sale": {
+    one: "{count} krok do pierwszej sprzedaży",
+    few: "{count} kroki do pierwszej sprzedaży",
+    many: "{count} kroków do pierwszej sprzedaży",
+    other: "{count} kroku do pierwszej sprzedaży",
+  },
+  "{count} step left": {
+    one: "Został {count} krok",
+    few: "Zostały {count} kroki",
+    many: "Zostało {count} kroków",
+    other: "Zostało {count} kroku",
+  },
+  "Setup progress": "Postęp konfiguracji",
+  "(to do)": "(do zrobienia)",
+  "Finish Stripe setup": "Dokończ konfigurację Stripe",
+  "Connect Stripe": "Połącz Stripe",
+  "Buyers pay into your own Stripe account, and Stripe pays out to your bank.":
+    "Kupujący płacą na Twoje konto Stripe, a Stripe wypłaca pieniądze na Twoje konto bankowe.",
+  "Finish setup": "Dokończ konfigurację",
+  "Seller guide": "Poradnik sprzedawcy",
+  "Add a place to sell": "Dodaj miejsce sprzedaży",
+  "Add the bot to a Discord server, or register your website.": "Dodaj bota do serwera Discord albo zarejestruj swoją stronę.",
+  "Pick a server": "Wybierz serwer",
+  "Add a website": "Dodaj stronę",
+  "List something to sell": "Wystaw coś na sprzedaż",
+  "Create a product in your server, or a checkout button for your website.":
+    "Utwórz produkt na serwerze albo przycisk płatności dla swojej strony.",
+  "Make your first sale": "Zrealizuj pierwszą sprzedaż",
+  "Share /buy in your server, or paste a button snippet into your page.":
+    "Pokaż członkom serwera komendę /buy albo wklej kod przycisku na swoją stronę.",
+  "Add a product": "Dodaj produkt",
+  "Add a button": "Dodaj przycisk",
+
+  "Your servers": "Twoje serwery",
+  "Servers you can manage. Add the bot to start selling in one.":
+    "Serwery, którymi możesz zarządzać. Dodaj bota, aby zacząć sprzedawać na wybranym serwerze.",
+  "{live}/{total} with bot": "{live}/{total} z botem",
+  "Discord needs permission again": "Discord ponownie potrzebuje zgody",
+  "We could not read your server list. Signing in again restores it.":
+    "Nie udało się odczytać listy Twoich serwerów. Ponowne zalogowanie ją przywróci.",
+  "Reconnect Discord": "Połącz ponownie z Discordem",
+  "No servers to manage": "Brak serwerów do zarządzania",
+  "You need the Manage Server permission in a Discord server to sell there.":
+    "Aby sprzedawać na serwerze Discord, potrzebujesz na nim uprawnienia Zarządzanie serwerem.",
+  "Search servers": "Szukaj serwerów",
+  "Clear search": "Wyczyść wyszukiwanie",
+  "No servers match \"{query}\".": "Żaden serwer nie pasuje do „{query}”.",
+  "{shown} of {total}": "{shown} z {total}",
+  "Bot not added yet": "Bot nie został jeszcze dodany",
+  "Bot added, setup not finished": "Bot dodany, konfiguracja niedokończona",
+  "{count} product": { one: "{count} produkt", few: "{count} produkty", many: "{count} produktów", other: "{count} produktu" },
+  "Set up {name}": "Skonfiguruj {name}",
+  "Set up": "Konfiguruj",
+  "Manage {name}": "Zarządzaj serwerem {name}",
+  "Manage": "Zarządzaj",
+  "Add the bot to {name}": "Dodaj bota do serwera {name}",
+  "Add bot": "Dodaj bota",
+
+  "WELCOME BACK": "WITAJ PONOWNIE",
+  "Your products and checkout buttons need adding again": "Produkty i przyciski płatności trzeba dodać ponownie",
+  "quickpay now runs on Stripe Connect. Payments are created on your own Stripe account and pay out to your bank directly, and quickpay no longer stores your Stripe keys at all.":
+    "quickpay działa teraz na Stripe Connect. Płatności powstają na Twoim własnym koncie Stripe i trafiają bezpośrednio na Twoje konto bankowe, a quickpay w ogóle nie przechowuje już Twoich kluczy Stripe.",
+  "That change could not carry your old records over. Your server products and website checkout buttons lived in your Stripe account rather than here, so they have to be created once more. Your account, servers, websites and sales history are all intact.":
+    "Przy tej zmianie nie dało się przenieść starych danych. Produkty z serwerów i przyciski płatności ze stron były zapisane na Twoim koncie Stripe, a nie tutaj, więc trzeba je utworzyć jeszcze raz. Twoje konto, serwery, strony i historia sprzedaży są nienaruszone.",
+  "Connect Stripe on {payouts}. This replaces pasting an API key, and takes a couple of minutes.":
+    "Połącz Stripe w zakładce {payouts}. Zastępuje to wklejanie klucza API i zajmuje kilka minut.",
+  "Add your products again on each server's page.": "Dodaj ponownie produkty na stronie każdego serwera.",
+  "Recreate your checkout buttons under {websites}, then paste the new snippet into your page.":
+    "Utwórz ponownie przyciski płatności w zakładce {websites}, a potem wklej nowy fragment kodu na swoją stronę.",
+  "Your old products still exist in your Stripe dashboard if you need to check a price before entering it.":
+    "Stare produkty nadal są w panelu Stripe, jeśli chcesz sprawdzić cenę przed jej wpisaniem.",
+  "Got it": "Rozumiem",
+
+  "WEBSITES": "STRONY",
+  "Sell from your own site": "Sprzedawaj na własnej stronie",
+  "Register a domain, create checkout buttons and paste one snippet into your page.":
+    "Zarejestruj domenę, utwórz przyciski płatności i wklej jeden fragment kodu na swoją stronę.",
+  "Your websites": "Twoje strony",
+  "Sell from your own site with embedded checkout buttons.": "Sprzedawaj na własnej stronie dzięki osadzonym przyciskom płatności.",
+  "Add website": "Dodaj stronę",
+  "No websites yet": "Nie masz jeszcze stron",
+  "Add your first website": "Dodaj pierwszą stronę",
+  "Add a domain, create a checkout button, then paste one snippet into your page.":
+    "Dodaj domenę, utwórz przycisk płatności i wklej jeden fragment kodu na swoją stronę.",
+  "Product pages": "Strony produktów",
+  "Product pages only": "Tylko strony produktów",
+  "website::Live": "Aktywna",
+  "Needs a button": "Brak przycisku",
+  "Needs a product": "Brak produktu",
+  "No page published": "Brak opublikowanej strony",
+  "Payments off": "Płatności wyłączone",
+  "{count} button": { one: "{count} przycisk", few: "{count} przyciski", many: "{count} przycisków", other: "{count} przycisku" },
+  "{count} checkout button": {
+    one: "{count} przycisk płatności",
+    few: "{count} przyciski płatności",
+    many: "{count} przycisków płatności",
+    other: "{count} przycisku płatności",
+  },
+  "{count} page live": {
+    one: "{count} strona opublikowana",
+    few: "{count} strony opublikowane",
+    many: "{count} stron opublikowanych",
+    other: "{count} strony opublikowanej",
+  },
+  "Buttons": "Przyciski",
+  "Last sale": "Ostatnia sprzedaż",
+  "None yet": "Jeszcze brak",
+  "Webhook on": "Webhook włączony",
+  "No webhook": "Bez webhooka",
+  "Discounts": "Rabaty",
+  "Settings": "Ustawienia",
+  "Stripe needs attention": "Stripe wymaga uwagi",
+  "Webhook": "Webhook",
+  "Page and popup design": "Wygląd strony i okna",
+  "Popup design": "Wygląd okna płatności",
+  "Website sales": "Sprzedaż ze strony",
+  "Finish Stripe setup before you embed": "Dokończ konfigurację Stripe przed osadzeniem",
+  "Connect Stripe before you embed": "Połącz Stripe przed osadzeniem",
+  "Buttons show as unavailable until Stripe accepts payments for your account.":
+    "Przyciski są niedostępne, dopóki Stripe nie zacznie przyjmować płatności na Twoje konto.",
+  "Website numbers": "Wyniki strony",
+  "Website sections": "Sekcje strony",
+
+  "PAYMENTS": "PŁATNOŚCI",
+  "Stripe and currencies": "Stripe i waluty",
+  "Taking payments": "Przyjmuje płatności",
+  "Setup unfinished": "Konfiguracja niedokończona",
+  "Not connected": "Niepołączone",
+  "Stripe accepts card payments for your account. Every button on this site can sell.":
+    "Stripe przyjmuje płatności kartą na Twoje konto. Każdy przycisk na tej stronie może sprzedawać.",
+  "Stripe still needs a few details. Until then the buttons show as unavailable to buyers.":
+    "Stripe potrzebuje jeszcze kilku informacji. Do tego czasu przyciski są dla kupujących niedostępne.",
+  "Connect a Stripe account so buyers can pay. The buttons show as unavailable until you do.":
+    "Połącz konto Stripe, aby kupujący mogli płacić. Do tego czasu przyciski są niedostępne.",
+  "FEE PER SALE": "PROWIZJA OD SPRZEDAŻY",
+  "{percent} plus Stripe's processing fee": "{percent} plus opłata Stripe za obsługę płatności",
+  "CURRENCIES": "WALUTY",
+  "Set per button. None yet.": "Ustawiana dla każdego przycisku. Jeszcze żadnej.",
+  "Each button charges in its own currency. New buttons start in the one you use most.":
+    "Każdy przycisk pobiera opłatę we własnej walucie. Nowe przyciski dostają tę, której używasz najczęściej.",
+  "Payout settings": "Ustawienia wypłat",
+
+  "GENERAL": "OGÓLNE",
+  "Name, address and return page": "Nazwa, adres i strona powrotu",
+  "How the site is labelled, where you sell from, and where buyers go after paying when the checkout does not say.":
+    "Jak strona jest podpisana, skąd sprzedajesz i dokąd wracają kupujący po zapłacie, gdy płatność tego nie określa.",
+  "Shown in your dashboard and sales. Empty uses {fallback}.":
+    "Widoczna w panelu i sprzedaży. Jeśli zostawisz puste, użyjemy: {fallback}.",
+  "the address": "adres strony",
+  "My shop": "Mój sklep",
+  "Website address": "Adres strony",
+  "Saved as {origin}. Only the origin counts, so the path is dropped.":
+    "Zapisany jako {origin}. Liczy się tylko domena, więc ścieżka zostanie pominięta.",
+  "Include the port for local testing, for example http://localhost:3000. Buyers are only ever sent back to this origin.":
+    "Do testów lokalnych podaj port, na przykład http://localhost:3000. Kupujący wracają zawsze tylko pod ten adres.",
+  "Fallback return page": "Zapasowa strona powrotu",
+  "The snippet sends buyers back to the page they bought on. This page is used when a checkout arrives without one, for example from your own server. Empty means {fallback}.":
+    "Fragment kodu odsyła kupujących na stronę, na której kupili. Ta strona jest używana, gdy płatność przychodzi bez niej, na przykład z Twojego serwera. Puste pole oznacza {fallback}.",
+  "your home page": "Twoją stronę główną",
+  "Checkouts will only send buyers back to {origin} from now on. If the fallback return page lives on the old address, change or clear it too.":
+    "Od teraz płatności będą odsyłać kupujących tylko na {origin}. Jeśli zapasowa strona powrotu jest pod starym adresem, zmień ją albo wyczyść.",
+  "Could not save the website. Try again.": "Nie udało się zapisać strony. Spróbuj ponownie.",
+  "Website saved": "Zapisano stronę",
+  "The website address is now {domain}.": "Nowy adres strony: {domain}.",
+  "Your changes are saved.": "Zmiany zostały zapisane.",
+  "Saving": "Zapisywanie",
+  "Undo": "Cofnij",
+
+  "Shop name": "Nazwa sklepu",
+  "This shop sells through product pages only, so it has no website address. Buyers come back to the product page after paying.":
+    "Ten sklep sprzedaje tylko przez strony produktów, więc nie ma adresu strony. Po zapłacie kupujący wracają na stronę produktu.",
+  "Shown in your dashboard and sales. On the pages, the shop name from the page design wins.":
+    "Widoczna w panelu i sprzedaży. Na stronach pierwszeństwo ma nazwa sklepu z wyglądu strony.",
+  "Give your shop a name": "Nadaj sklepowi nazwę",
+  "Could not save the name. Try again.": "Nie udało się zapisać nazwy. Spróbuj ponownie.",
+  "Saved": "Zapisano",
+  "Your shop name is updated.": "Nazwa sklepu została zmieniona.",
+  "Save name": "Zapisz nazwę",
+
+  "CHECKOUT LANGUAGE": "JĘZYK PŁATNOŚCI",
+  "What buyers read": "Co czytają kupujący",
+  "The buy button, the popup and the Stripe checkout use this language. A label you wrote on a button stays as written.":
+    "W tym języku działają przycisk zakupu, okno płatności i Stripe Checkout. Etykieta wpisana przez Ciebie na przycisku zostaje bez zmian.",
+  "Checkout language": "Język płatności",
+  "Save language": "Zapisz język",
+  "Could not save the language": "Nie udało się zapisać języka",
+  "Language saved": "Zapisano język",
+  "The checkout now speaks {language}.": "Język płatności: {language}.",
+  "Try again in a moment.": "Spróbuj ponownie za chwilę.",
+
+  "DANGER ZONE": "STREFA ZAGROŻENIA",
+  "Delete website": "Usuń stronę",
+  "Delete this website?": "Usunąć tę stronę?",
+  "{name} and its {count} checkout button stop working wherever they are embedded.": {
+    one: "Strona {name} i jej {count} przycisk płatności przestaną działać wszędzie, gdzie są osadzone.",
+    few: "Strona {name} i jej {count} przyciski płatności przestaną działać wszędzie, gdzie są osadzone.",
+    many: "Strona {name} i jej {count} przycisków płatności przestaną działać wszędzie, gdzie są osadzone.",
+    other: "Strona {name} i jej {count} przycisku płatności przestaną działać wszędzie, gdzie są osadzone.",
+  },
+  "{name} is removed from quickpay.": "Strona {name} zostanie usunięta z quickpay.",
+  "Checkouts still open on the site are closed first. Sales stay in your history. This cannot be undone.":
+    "Płatności otwarte jeszcze na stronie zostaną najpierw zamknięte. Sprzedaż zostanie w Twojej historii. Tego nie można cofnąć.",
+  "Could not delete the website. Try again.": "Nie udało się usunąć strony. Spróbuj ponownie.",
+  "Website deleted": "Strona usunięta",
+  "{name} can no longer take payments.": "Strona {name} nie przyjmuje już płatności.",
+  "Removes {name}, its checkout buttons, popup design and webhook. Sales stay in your history.":
+    "Usuwa stronę {name} wraz z jej przyciskami płatności, wyglądem okna płatności i webhookiem. Sprzedaż zostaje w Twojej historii.",
+
+  "LIVE PREVIEW": "PODGLĄD NA ŻYWO",
+  "Light page": "Jasna strona",
+  "Dark page": "Ciemna strona",
+  "Desktop": "Komputer",
+  "Mobile": "Telefon",
+  "Page background": "Tło strony",
+  "Preview size": "Rozmiar podglądu",
+  "Checkout button preview": "Podgląd przycisku płatności",
+  "This runs the same script as your snippet, on a sample page. Clicking the button opens the real popup in test mode, so no payment can be made.":
+    "Działa tu ten sam skrypt co w Twoim fragmencie kodu, na przykładowej stronie. Przycisk otwiera prawdziwe okno płatności w trybie testowym, więc nie da się nic zapłacić.",
+
+  "Sell on your website or by link": "Sprzedawaj na stronie lub przez link",
+  "Three short steps. No website? Sell through product pages with their own link and QR code.":
+    "Trzy krótkie kroki. Nie masz strony? Sprzedawaj przez strony produktów z własnym linkiem i kodem QR.",
+  "Website setup steps": "Kroki konfiguracji strony",
+  "Address": "Adres",
+  "First button": "Pierwszy przycisk",
+  "Review": "Podsumowanie",
+  "Where do you sell?": "Gdzie sprzedajesz?",
+  "Where you sell": "Gdzie sprzedajesz",
+  "On my website": "Na mojej stronie",
+  "Embed checkout buttons in your own pages.": "Osadź przyciski płatności na własnych stronach.",
+  "No website yet": "Nie mam jeszcze strony",
+  "Product pages on quickpay with a link and QR code.": "Strony produktów w quickpay z linkiem i kodem QR.",
+  "Every product gets a public page at a quickpay link, with the same Stripe checkout. Share it in Discord, on social media or as a QR code. After paying, buyers stay on the page.":
+    "Każdy produkt dostaje publiczną stronę pod linkiem quickpay z tym samym Stripe Checkout. Udostępnij ją na Discordzie, w mediach społecznościowych albo jako kod QR. Po zapłacie kupujący zostają na stronie.",
+  "The address of the site the buttons go on. After paying, buyers come back to the page they bought on, and only ever to this address.":
+    "Adres strony, na której umieścisz przyciski. Po zapłacie kupujący wracają na stronę, na której kupili, i zawsze tylko pod ten adres.",
+  "Saved as {origin}. Paths are dropped, only the origin counts.":
+    "Zapisany jako {origin}. Ścieżki są pomijane, liczy się tylko domena.",
+  "For local testing use something like http://localhost:3000.": "Do testów lokalnych użyj na przykład http://localhost:3000.",
+  "How the shop shows up in your dashboard and sales.": "Tak sklep będzie widoczny w panelu i sprzedaży.",
+  "How the site shows up in your dashboard and sales. Empty uses {fallback}.":
+    "Tak strona będzie widoczna w panelu i sprzedaży. Jeśli zostawisz puste, użyjemy: {fallback}.",
+  "What is the first thing you sell?": "Co sprzedajesz najpierw?",
+  "One product is one item at one price. You publish its page next.":
+    "Jeden produkt to jedna rzecz w jednej cenie. W kolejnym kroku opublikujesz jego stronę.",
+  "One button is one item at one price. You get a snippet for it next.":
+    "Jeden przycisk to jedna rzecz w jednej cenie. W kolejnym kroku dostaniesz jego fragment kodu.",
+  "Item": "Produkt",
+  "VIP rank": "Ranga VIP",
+  "Price": "Cena",
+  "Ready to add your website?": "Wszystko gotowe?",
+  "Check the details. Each one can be changed later.": "Sprawdź szczegóły. Każdy z nich możesz później zmienić.",
+  "Skipped, add one later": "Pominięto, dodasz go później",
+  "Skip for now": "Na razie pomiń",
+  "Adding your website": "Dodawanie strony",
+  "Continue": "Dalej",
+  "Accept the seller terms to add a website.": "Zaakceptuj warunki dla sprzedawców, aby dodać stronę.",
+  "Could not add the website. Try again.": "Nie udało się dodać strony. Spróbuj ponownie.",
+  "The button was not created: {reason}": "Nie utworzono przycisku: {reason}",
+  "try again on the website page.": "spróbuj ponownie w panelu strony.",
+  "The button was not created because the connection dropped. Add it on the website page.":
+    "Nie utworzono przycisku, bo zerwało się połączenie. Dodaj go w panelu strony.",
+  "{name} was added.": "Dodano: {name}.",
+
+  "Stripe ready": "Stripe gotowy",
+  "Buyers can pay as soon as the snippet is on your page.": "Kupujący mogą płacić, gdy tylko fragment kodu znajdzie się na Twojej stronie.",
+  "Stripe unfinished": "Stripe niedokończony",
+  "Finish the Stripe setup and the buttons start taking payments.": "Dokończ konfigurację Stripe, a przyciski zaczną przyjmować płatności.",
+  "Stripe not connected": "Stripe niepołączony",
+  "Connect Stripe so the buttons can take payments. You can do it right after this.":
+    "Połącz Stripe, aby przyciski mogły przyjmować płatności. Możesz to zrobić zaraz potem.",
+  "Connect Stripe so the buttons can take payments.": "Połącz Stripe, aby przyciski mogły przyjmować płatności.",
+  "HOW A SALE WORKS": "JAK PRZEBIEGA SPRZEDAŻ",
+  "How a sale works": "Jak przebiega sprzedaż",
+  "A buyer opens your product page": "Kupujący otwiera stronę produktu",
+  "A buyer clicks your button": "Kupujący klika Twój przycisk",
+  "Your product, with its own link and QR code": "Twój produkt z własnym linkiem i kodem QR",
+  "Your checkout button": "Twój przycisk płatności",
+  "on a link you share anywhere": "pod linkiem, który udostępnisz gdziekolwiek",
+  "on {place}": "na {place}",
+  "on your website": "na Twojej stronie",
+  "They pay in a Stripe checkout": "Płaci przez Stripe Checkout",
+  "The money goes to your own Stripe account": "Pieniądze trafiają na Twoje konto Stripe",
+  "They see a thank you on the page": "Widzi podziękowanie na stronie",
+  "They come back to your page": "Wraca na Twoją stronę",
+  "Stripe emails the receipt": "Stripe wysyła e-mailem potwierdzenie płatności",
+  "Nothing goes live until you publish a product page.": "Nic nie będzie widoczne, dopóki nie opublikujesz strony produktu.",
+  "Nothing goes live until you paste the snippet into your page.":
+    "Nic nie będzie widoczne, dopóki nie wkleisz fragmentu kodu na swoją stronę.",
+  "{name} is set up": "Gotowe: {name}",
+  "Publish your product page, then share its link or QR code.": "Opublikuj stronę produktu, a potem udostępnij jej link lub kod QR.",
+  "Add a product, then publish its page and share the link.": "Dodaj produkt, potem opublikuj jego stronę i udostępnij link.",
+  "Copy the snippet for your button and paste it where it should appear.":
+    "Skopiuj fragment kodu przycisku i wklej go tam, gdzie ma się pojawić.",
+  "Create a checkout button, then paste its snippet into your page.":
+    "Utwórz przycisk płatności, a potem wklej jego fragment kodu na swoją stronę.",
+  "Shop added": "Sklep dodany",
+  "Website added": "Strona dodana",
+  "{name}, product pages only": "{name}, tylko strony produktów",
+  "First button ready": "Pierwszy przycisk gotowy",
+  "No button yet": "Jeszcze bez przycisku",
+  "Add one on the website page.": "Dodaj go później w panelu strony.",
+  "Publish the page": "Opublikuj stronę",
+  "Get the snippet": "Pobierz kod",
 };
 
 export default pl;

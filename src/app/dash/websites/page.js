@@ -3,12 +3,15 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { keptSales } from "@/lib/sales";
-import { relativeTime } from "@/lib/dash-stats";
 import { websiteLabel } from "@/lib/website-name";
+import { getT } from "@/lib/i18n-server";
 import { Badge } from "@/components/ui/controls";
 import { Empty, PageHeader, panelClass, primaryLinkClass } from "@/components/dash/ui";
 
-export const metadata = { title: "Websites" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Websites") };
+}
 
 async function loadWebsites(userId) {
   const [websites, sales] = await Promise.all([
@@ -31,18 +34,19 @@ async function loadWebsites(userId) {
 
 export default async function WebsitesPage() {
   const user = await requireUser();
+  const t = await getT();
   const { websites, byWebsite, now } = await loadWebsites(user.id);
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="WEBSITES"
-        title="Sell from your own site"
-        description="Register a domain, create checkout buttons and paste one snippet into your page."
+        eyebrow={t("WEBSITES")}
+        title={t("Sell from your own site")}
+        description={t("Register a domain, create checkout buttons and paste one snippet into your page.")}
         actions={
           websites.length > 0 && (
             <Link href="/dash/websites/new" className={primaryLinkClass}>
-              Add website
+              {t("Add website")}
             </Link>
           )
         }
@@ -50,7 +54,7 @@ export default async function WebsitesPage() {
 
       {websites.length === 0 ? (
         <Empty
-          title="No websites yet"
+          title={t("No websites yet")}
           icon={
             <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
               <circle cx="10" cy="10" r="7" />
@@ -59,11 +63,11 @@ export default async function WebsitesPage() {
           }
           action={
             <Link href="/dash/websites/new" className={primaryLinkClass}>
-              Add your first website
+              {t("Add your first website")}
             </Link>
           }
         >
-          Add a domain, create a checkout button, then paste one snippet into your page.
+          {t("Add a domain, create a checkout button, then paste one snippet into your page.")}
         </Empty>
       ) : (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -80,11 +84,11 @@ export default async function WebsitesPage() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-bold text-white" title={websiteLabel(website)}>
-                        {websiteLabel(website)}
+                      <p className="truncate font-bold text-white" title={websiteLabel(website, t)}>
+                        {websiteLabel(website, t)}
                       </p>
                       {website.linkOnly ? (
-                        <p className="mt-0.5 truncate text-[11px] font-medium text-white/40">Product pages only</p>
+                        <p className="mt-0.5 truncate text-[11px] font-medium text-white/40">{t("Product pages only")}</p>
                       ) : (
                         website.name && (
                           <p className="mt-0.5 truncate font-mono text-[11px] text-white/40" title={website.domain}>
@@ -94,29 +98,29 @@ export default async function WebsitesPage() {
                       )}
                     </div>
                     <Badge tone={live ? "success" : "neutral"} dot>
-                      {live ? "Live" : "Needs a button"}
+                      {live ? t("website::Live") : t("Needs a button")}
                     </Badge>
                   </div>
                   <dl className="grid grid-cols-3 gap-3 text-xs">
                     <div>
-                      <dt className="font-medium text-white/45">Buttons</dt>
+                      <dt className="font-medium text-white/45">{t("Buttons")}</dt>
                       <dd className="mt-1 text-base font-bold tabular-nums text-white">{website._count.buttons}</dd>
                     </div>
                     <div>
-                      <dt className="font-medium text-white/45">Sales</dt>
+                      <dt className="font-medium text-white/45">{t("Sales")}</dt>
                       <dd className="mt-1 text-base font-bold tabular-nums text-white">{sold}</dd>
                     </div>
                     <div>
-                      <dt className="font-medium text-white/45">Last sale</dt>
-                      <dd className="mt-1 truncate text-sm font-bold text-white/80">{last ? relativeTime(last, now) : "None yet"}</dd>
+                      <dt className="font-medium text-white/45">{t("Last sale")}</dt>
+                      <dd className="mt-1 truncate text-sm font-bold text-white/80">{last ? t.relative(last, now) : t("None yet")}</dd>
                     </div>
                   </dl>
                   <div className="mt-auto flex items-center justify-between border-t border-white/5 pt-3 text-xs font-medium">
                     <span className={website.webhookUrl ? "text-white/55" : "text-white/40"}>
-                      {website.webhookUrl ? "Webhook on" : "No webhook"}
+                      {website.webhookUrl ? t("Webhook on") : t("No webhook")}
                     </span>
                     <span className="font-bold text-white/55 transition-colors duration-200 group-hover:text-white">
-                      Manage
+                      {t("Manage")}
                       <span aria-hidden="true" className="ml-1 inline-block transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none">
                         &rarr;
                       </span>

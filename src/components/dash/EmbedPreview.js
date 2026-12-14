@@ -3,19 +3,22 @@
 import { useState } from "react";
 
 import { labelClass, segmentClass, segmentGroupClass } from "@/components/ui/styles";
+import { msg } from "@/lib/i18n";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const CHOICES = {
   bg: [
-    ["light", "Light page"],
-    ["dark", "Dark page"],
+    ["light", msg("Light page")],
+    ["dark", msg("Dark page")],
   ],
   device: [
-    ["desktop", "Desktop"],
-    ["mobile", "Mobile"],
+    ["desktop", msg("Desktop")],
+    ["mobile", msg("Mobile")],
   ],
 };
 
 function Toggle({ label, value, options, onChange }) {
+  const t = useT();
   return (
     <div role="radiogroup" aria-label={label} className={segmentGroupClass}>
       {options.map(([key, name]) => (
@@ -27,7 +30,7 @@ function Toggle({ label, value, options, onChange }) {
           onClick={() => onChange(key)}
           className={segmentClass(value === key)}
         >
-          {name}
+          {t(name)}
         </button>
       ))}
     </div>
@@ -35,6 +38,7 @@ function Toggle({ label, value, options, onChange }) {
 }
 
 export default function EmbedPreview({ websiteId, buttonId }) {
+  const t = useT();
   const [bg, setBg] = useState("light");
   const [device, setDevice] = useState("desktop");
   const src = `/embed-preview?${new URLSearchParams({ website: websiteId, button: buttonId, ...(bg === "dark" ? { bg } : {}) })}`;
@@ -42,16 +46,16 @@ export default function EmbedPreview({ websiteId, buttonId }) {
   return (
     <div className="mt-4 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={labelClass}>LIVE PREVIEW</p>
+        <p className={labelClass}>{t("LIVE PREVIEW")}</p>
         <div className="flex flex-wrap gap-2">
-          <Toggle label="Page background" value={bg} options={CHOICES.bg} onChange={setBg} />
-          <Toggle label="Preview size" value={device} options={CHOICES.device} onChange={setDevice} />
+          <Toggle label={t("Page background")} value={bg} options={CHOICES.bg} onChange={setBg} />
+          <Toggle label={t("Preview size")} value={device} options={CHOICES.device} onChange={setDevice} />
         </div>
       </div>
       <div className="mt-3 flex justify-center overflow-hidden rounded-xl border border-white/10 bg-black/40 p-2">
         <iframe
           key={src}
-          title="Checkout button preview"
+          title={t("Checkout button preview")}
           src={src}
           loading="lazy"
           className="h-[460px] rounded-lg border-0 bg-white transition-[width] duration-300 motion-reduce:transition-none"
@@ -59,7 +63,7 @@ export default function EmbedPreview({ websiteId, buttonId }) {
         />
       </div>
       <p className="mt-2 text-xs font-medium text-white/40">
-        This runs the same script as your snippet, on a sample page. Clicking the button opens the real popup in test mode, so no payment can be made.
+        {t("This runs the same script as your snippet, on a sample page. Clicking the button opens the real popup in test mode, so no payment can be made.")}
       </p>
     </div>
   );

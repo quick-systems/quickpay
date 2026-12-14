@@ -1,3 +1,5 @@
+import { englishT } from "@/lib/i18n";
+
 export const WEBSITE_NAME_MAX = 60;
 
 export function websiteName(value) {
@@ -12,8 +14,8 @@ export function websiteName(value) {
 
 export const isLinkOnlyDomain = (domain) => typeof domain === "string" && /^https:\/\/pages-[a-z0-9]+\.invalid$/.test(domain);
 
-export function websiteLabel(website) {
+export function websiteLabel(website, t = englishT) {
   const name = typeof website?.name === "string" ? website.name.trim() : "";
-  if (!name && isLinkOnlyDomain(website?.domain)) return "Product pages";
+  if (!name && isLinkOnlyDomain(website?.domain)) return t("Product pages");
   return name || website?.domain || "";
 }

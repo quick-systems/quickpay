@@ -8,10 +8,10 @@ import { chargesEnabled } from "@/lib/guilds";
 import { keptSales } from "@/lib/sales";
 import { feePercentForUser } from "@/lib/fees";
 import { comparePeriods, moneyByCurrency, periodWindows, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
-import { formatMoney } from "@/lib/currencies";
 import { normaliseOrigin } from "@/lib/origin";
 import { tipSettingsOf } from "@/lib/tip-input";
 import { currencySummary, dominantCurrency, websiteLabel } from "@/lib/website-settings";
+import { getT } from "@/lib/i18n-server";
 import WebsiteButtons from "@/components/dash/WebsiteButtons";
 import WebsiteDiscounts from "@/components/dash/WebsiteDiscounts";
 import LinkOnlySettings from "@/components/dash/LinkOnlySettings";
@@ -26,7 +26,10 @@ import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, primaryLin
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Website" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Website") };
+}
 
 async function loadWebsiteSales(userId, websiteId) {
   const { previousStart, start } = periodWindows(Date.now(), TREND_DAYS);
@@ -42,6 +45,7 @@ async function loadWebsiteSales(userId, websiteId) {
 
 export default async function WebsitePage({ params, searchParams }) {
   const user = await requireUser();
+  const t = await getT();
   const { id } = await params;
   const { tab } = await searchParams;
 
@@ -118,52 +122,52 @@ export default async function WebsitePage({ params, searchParams }) {
   const stripeState = canSell ? "ready" : user.stripeAccountId ? "incomplete" : "disconnected";
   const siteOrigin = normaliseOrigin(website.domain) ?? website.domain;
   const status = !canSell
-    ? { tone: "warning", label: "Payments off" }
+    ? { tone: "warning", label: t("Payments off") }
     : linkOnly
       ? livePages > 0
-        ? { tone: "success", label: "Live" }
-        : { tone: "neutral", label: buttons.length > 0 ? "No page published" : "Needs a product" }
+        ? { tone: "success", label: t("website::Live") }
+        : { tone: "neutral", label: buttons.length > 0 ? t("No page published") : t("Needs a product") }
       : buttons.length > 0
-        ? { tone: "success", label: "Live" }
-        : { tone: "neutral", label: "Needs a button" };
+        ? { tone: "success", label: t("website::Live") }
+        : { tone: "neutral", label: t("Needs a button") };
 
   const tabs = [
-    { key: "buttons", label: linkOnly ? "Products" : "Buttons", count: buttons.length },
-    { key: "discounts", label: "Discounts", count: codes.length },
-    { key: "settings", label: "Settings", alert: canSell ? null : "Stripe needs attention" },
-    { key: "webhook", label: "Webhook" },
+    { key: "buttons", label: linkOnly ? t("Products") : t("Buttons"), count: buttons.length },
+    { key: "discounts", label: t("Discounts"), count: codes.length },
+    { key: "settings", label: t("Settings"), alert: canSell ? null : t("Stripe needs attention") },
+    { key: "webhook", label: t("Webhook") },
   ];
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        back={{ href: "/dash/websites", label: "WEBSITES" }}
-        title={<span className="break-all">{websiteLabel(website)}</span>}
+        back={{ href: "/dash/websites", label: t("WEBSITES") }}
+        title={<span className="break-all">{websiteLabel(website, t)}</span>}
         description={
           <span className="flex flex-wrap items-center gap-2">
             <Badge tone={status.tone} dot>
               {status.label}
             </Badge>
             {linkOnly ? (
-              <span className="text-xs font-bold text-white/55">Product pages only</span>
+              <span className="text-xs font-bold text-white/55">{t("Product pages only")}</span>
             ) : (
               website.name && <span className="break-all font-mono text-xs text-white/55">{website.domain}</span>
             )}
             <span>
-              {linkOnly ? `${buttons.length} product${buttons.length === 1 ? "" : "s"}` : `${buttons.length} checkout button${buttons.length === 1 ? "" : "s"}`}
-              {livePages > 0 && !linkOnly ? `, ${livePages} page${livePages === 1 ? "" : "s"} live` : ""}
-              {sold > 0 ? `, ${sold} sale${sold === 1 ? "" : "s"}` : ""}
+              {linkOnly ? t.n(buttons.length, "{count} product", "{count} products") : t.n(buttons.length, "{count} checkout button", "{count} checkout buttons")}
+              {livePages > 0 && !linkOnly ? `, ${t.n(livePages, "{count} page live", "{count} pages live")}` : ""}
+              {sold > 0 ? `, ${t.n(sold, "{count} sale", "{count} sales")}` : ""}
             </span>
           </span>
         }
         actions={
           <>
             <Link href={`/dash/websites/${website.id}/popup`} className={linkButtonClass}>
-              {linkOnly ? "Page and popup design" : "Popup design"}
+              {linkOnly ? t("Page and popup design") : t("Popup design")}
             </Link>
             {sold > 0 && (
               <Link href="/dash/sales?source=website" className={linkButtonClass}>
-                Website sales
+                {t("Website sales")}
               </Link>
             )}
           </>
@@ -173,31 +177,31 @@ export default async function WebsitePage({ params, searchParams }) {
       {!canSell && (
         <Notice
           tone="warning"
-          title={user.stripeAccountId ? "Finish Stripe setup before you embed" : "Connect Stripe before you embed"}
+          title={user.stripeAccountId ? t("Finish Stripe setup before you embed") : t("Connect Stripe before you embed")}
           action={
             <Link href="/dash/payouts" className={primaryLinkClass}>
-              {user.stripeAccountId ? "Finish setup" : "Connect Stripe"}
+              {user.stripeAccountId ? t("Finish setup") : t("Connect Stripe")}
             </Link>
           }
         >
-          Buttons show as unavailable until Stripe accepts payments for your account.
+          {t("Buttons show as unavailable until Stripe accepts payments for your account.")}
         </Notice>
       )}
 
-      <StatGrid label="Website numbers" columns={3}>
-        <StatCard label={`REVENUE, ${TREND_DAYS} DAYS`} trend={primary?.trend}>
-          {formatMoney(primary?.amount ?? 0, primary?.currency ?? mainCurrency)}
+      <StatGrid label={t("Website numbers")} columns={3}>
+        <StatCard label={t("REVENUE, {days} DAYS", { days: TREND_DAYS })} trend={primary?.trend} t={t}>
+          {t.money(primary?.amount ?? 0, primary?.currency ?? mainCurrency)}
         </StatCard>
-        <StatCard label={`SALES, ${TREND_DAYS} DAYS`} trend={trend(totalCount(moneyByCurrency(current)), totalCount(moneyByCurrency(previous)))}>
+        <StatCard label={t("SALES, {days} DAYS", { days: TREND_DAYS })} trend={trend(totalCount(moneyByCurrency(current)), totalCount(moneyByCurrency(previous)))} t={t}>
           {totalCount(moneyByCurrency(current))}
         </StatCard>
-        <StatCard label="EARNED, ALL TIME" hint={`${sold} payment${sold === 1 ? "" : "s"} kept`}>
-          <MoneyLines lines={earned} empty={mainCurrency} />
+        <StatCard label={t("EARNED, ALL TIME")} hint={t.n(sold, "{count} payment kept", "{count} payments kept")} t={t}>
+          <MoneyLines lines={earned} empty={mainCurrency} t={t} />
         </StatCard>
       </StatGrid>
 
       <Tabs
-        label="Website sections"
+        label={t("Website sections")}
         idPrefix="website-tab"
         initial={typeof tab === "string" ? tab : "buttons"}
         tabs={tabs}
@@ -226,9 +230,9 @@ export default async function WebsitePage({ params, searchParams }) {
                   initialName={website.name}
                 />
               )}
-              <WebsitePayments state={stripeState} feePercent={feePercentForUser(user)} currencies={currencies} />
+              <WebsitePayments state={stripeState} feePercent={feePercentForUser(user)} currencies={currencies} t={t} />
               <WebsiteLanguage websiteId={website.id} initialLocale={website.locale ?? "en"} />
-              <DeleteWebsite websiteId={website.id} domain={linkOnly ? websiteLabel(website) : website.domain} label={websiteLabel(website)} buttonCount={buttons.length} />
+              <DeleteWebsite websiteId={website.id} domain={linkOnly ? websiteLabel(website, t) : website.domain} label={websiteLabel(website, t)} buttonCount={buttons.length} />
             </div>
           ),
           webhook: <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={website.webhookSecret || ""} />,

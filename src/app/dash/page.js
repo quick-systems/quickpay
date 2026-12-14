@@ -6,11 +6,11 @@ import { getGuildsWithBotState, botInviteUrl } from "@/lib/discord";
 import { getBaseUrl } from "@/lib/stripe";
 import { chargesEnabled } from "@/lib/guilds";
 import { sellerChecklist } from "@/lib/onboarding";
-import { formatMoney } from "@/lib/currencies";
 import { websiteLabel } from "@/lib/website-name";
+import { getT } from "@/lib/i18n-server";
 import { isLegacyAccount } from "@/lib/fees";
 import { keptSales } from "@/lib/sales";
-import { comparePeriods, dailyTotals, moneyByCurrency, periodWindows, relativeTime, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
+import { comparePeriods, dailyTotals, moneyByCurrency, periodWindows, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
 import GuildList from "@/components/dash/GuildList";
 import ReconnectButton from "@/components/dash/ReconnectButton";
 import SetupChecklist from "@/components/dash/SetupChecklist";
@@ -35,7 +35,10 @@ import {
 } from "@/components/dash/ui";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Dashboard" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Dashboard") };
+}
 
 const SERIES_CAP = 5000;
 
@@ -111,18 +114,18 @@ async function loadOverview(userId) {
   };
 }
 
-function RecentSales({ sales, now }) {
+function RecentSales({ sales, now, t }) {
   if (sales.length === 0) {
     return (
       <Empty
-        title="No sales yet"
+        title={t("No sales yet")}
         icon={
           <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M3 5h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5L3 5Zm4 0V4a3 3 0 0 1 6 0v1" strokeLinejoin="round" />
           </svg>
         }
       >
-        Your latest payments appear here the moment Stripe confirms them.
+        {t("Your latest payments appear here the moment Stripe confirms them.")}
       </Empty>
     );
   }
@@ -132,7 +135,7 @@ function RecentSales({ sales, now }) {
       {sales.map((sale) => {
         const status = saleStatus(sale);
         const meta = SALE_STATUS[status] ?? SALE_STATUS.paid;
-        const source = sale.source === "WEBSITE" ? websiteLabel(sale.website) || "Website" : sale.guild?.name ?? "Discord server";
+        const source = sale.source === "WEBSITE" ? websiteLabel(sale.website, t) || t("Website") : sale.guild?.name ?? t("Discord server");
         return (
           <li key={sale.id}>
             <Link
@@ -143,14 +146,14 @@ function RecentSales({ sales, now }) {
                 <p className="truncate text-sm font-bold text-white">{sale.itemName}</p>
                 <p className="mt-0.5 truncate text-xs font-medium text-white/45">
                   {source} <span aria-hidden="true">·</span>{" "}
-                  <time dateTime={sale.createdAt.toISOString()}>{relativeTime(sale.createdAt, now)}</time>
+                  <time dateTime={sale.createdAt.toISOString()}>{t.relative(sale.createdAt, now)}</time>
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className={`text-sm font-bold tabular-nums ${sale.refundedAt ? "text-white/40 line-through" : "text-white"}`}>
-                  {formatMoney(Number(sale.amount), sale.currency)}
+                  {t.money(Number(sale.amount), sale.currency)}
                 </span>
-                <Badge tone={meta.tone}>{meta.label}</Badge>
+                <Badge tone={meta.tone}>{t(meta.label)}</Badge>
               </div>
             </Link>
           </li>
@@ -160,7 +163,7 @@ function RecentSales({ sales, now }) {
   );
 }
 
-function RevenueChart({ primary, days, period }) {
+function RevenueChart({ primary, days, period, t }) {
   const best = days.reduce((top, day) => (day.amount > (top?.amount ?? 0) ? day : top), null);
   const others = period.slice(1).filter((line) => line.amount > 0 || line.previousAmount > 0);
 
@@ -168,22 +171,22 @@ function RevenueChart({ primary, days, period }) {
     <div className={`${panelClass} flex h-full flex-col gap-4 p-5 sm:p-6`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className={labelClass}>REVENUE, LAST {TREND_DAYS} DAYS</p>
+          <p className={labelClass}>{t("REVENUE, LAST {days} DAYS", { days: TREND_DAYS })}</p>
           <p className="mt-2 text-3xl font-black text-white">
-            {primary ? <CountUp value={primary.amount} currency={primary.currency} /> : formatMoney(0, "PLN")}
+            {primary ? <CountUp value={primary.amount} currency={primary.currency} /> : t.money(0, "PLN")}
           </p>
           {primary && (
             <div className="mt-2">
-              <TrendPill trend={primary.trend} />
+              <TrendPill trend={primary.trend} t={t} />
             </div>
           )}
         </div>
         {best && (
           <div className="text-right">
-            <p className={labelClass}>BEST DAY</p>
-            <p className="mt-2 text-sm font-bold tabular-nums text-white">{formatMoney(best.amount, primary.currency)}</p>
+            <p className={labelClass}>{t("BEST DAY")}</p>
+            <p className="mt-2 text-sm font-bold tabular-nums text-white">{t.money(best.amount, primary.currency)}</p>
             <p className="text-xs font-medium text-white/40">
-              {new Date(`${best.date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}
+              {t.date(`${best.date}T00:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" })}
             </p>
           </div>
         )}
@@ -191,15 +194,20 @@ function RevenueChart({ primary, days, period }) {
 
       {days.some((day) => day.count > 0) ? (
         <div className="mt-auto">
-          <DailyBars days={days} currency={primary.currency} label={`Daily revenue in ${primary.currency} over the last ${TREND_DAYS} days`} />
+          <DailyBars
+            days={days}
+            currency={primary.currency}
+            label={t("Daily revenue in {currency} over the last {days} days", { currency: primary.currency, days: TREND_DAYS })}
+            t={t}
+          />
           <div className="mt-1 flex justify-between font-mono text-[10px] text-white/30">
-            <span>{TREND_DAYS} days ago</span>
-            <span>Today</span>
+            <span>{t("{days} days ago", { days: TREND_DAYS })}</span>
+            <span>{t("Today")}</span>
           </div>
         </div>
       ) : (
         <p className="mt-auto rounded-xl border border-dashed border-white/10 px-4 py-6 text-center text-sm font-medium text-white/40">
-          No sales in the last {TREND_DAYS} days yet. The chart fills in as payments arrive.
+          {t("No sales in the last {days} days yet. The chart fills in as payments arrive.", { days: TREND_DAYS })}
         </p>
       )}
 
@@ -207,8 +215,8 @@ function RevenueChart({ primary, days, period }) {
         <ul className="flex flex-wrap gap-x-6 gap-y-2 border-t border-white/5 pt-4">
           {others.map((line) => (
             <li key={line.currency} className="text-sm">
-              <span className="font-bold tabular-nums text-white">{formatMoney(line.amount, line.currency)}</span>{" "}
-              <span className="text-xs font-medium text-white/40">in {line.currency}</span>
+              <span className="font-bold tabular-nums text-white">{t.money(line.amount, line.currency)}</span>{" "}
+              <span className="text-xs font-medium text-white/40">{t("in {currency}", { currency: line.currency })}</span>
             </li>
           ))}
         </ul>
@@ -219,6 +227,7 @@ function RevenueChart({ primary, days, period }) {
 
 export default async function DashOverview() {
   const user = await requireUser();
+  const t = await getT();
 
   const [{ guilds, reauthorise }, websites, data, stripeReady] = await Promise.all([
     getGuildsWithBotState(user.id),
@@ -231,7 +240,7 @@ export default async function DashOverview() {
     chargesEnabled(user.stripeAccountId),
   ]);
 
-  websites.sort((a, b) => websiteLabel(a).localeCompare(websiteLabel(b)));
+  websites.sort((a, b) => websiteLabel(a, t).localeCompare(websiteLabel(b, t)));
   const withBot = guilds.filter((guild) => guild.botAdded).length;
   const returnUrl = `${getBaseUrl()}/dash/guilds/added`;
   const guildsWithInvites = guilds.map((guild) => ({ ...guild, inviteUrl: botInviteUrl(guild.id, returnUrl) }));
@@ -250,34 +259,34 @@ export default async function DashOverview() {
     sales: totalSales,
   });
   const listingActions = [
-    liveGuild && { href: `/dash/guilds/${liveGuild.id}`, label: "Add a product" },
-    websites[0] && { href: `/dash/websites/${websites[0].id}`, label: "Add a button" },
+    liveGuild && { href: `/dash/guilds/${liveGuild.id}`, label: t("Add a product") },
+    websites[0] && { href: `/dash/websites/${websites[0].id}`, label: t("Add a button") },
   ].filter(Boolean);
   const checklistItems = {
     stripe: {
-      title: user.stripeAccountId ? "Finish Stripe setup" : "Connect Stripe",
-      hint: "Buyers pay into your own Stripe account, and Stripe pays out to your bank.",
+      title: user.stripeAccountId ? t("Finish Stripe setup") : t("Connect Stripe"),
+      hint: t("Buyers pay into your own Stripe account, and Stripe pays out to your bank."),
       actions: [
-        { href: "/dash/payouts", label: user.stripeAccountId ? "Finish setup" : "Connect Stripe" },
-        { href: "/docs#seller-account", label: "Seller guide" },
+        { href: "/dash/payouts", label: user.stripeAccountId ? t("Finish setup") : t("Connect Stripe") },
+        { href: "/docs#seller-account", label: t("Seller guide") },
       ],
     },
     place: {
-      title: "Add a place to sell",
-      hint: "Add the bot to a Discord server, or register your website.",
+      title: t("Add a place to sell"),
+      hint: t("Add the bot to a Discord server, or register your website."),
       actions: [
-        guilds.length > 0 && { href: "#servers-title", label: "Pick a server" },
-        { href: "/dash/websites/new", label: "Add a website" },
+        guilds.length > 0 && { href: "#servers-title", label: t("Pick a server") },
+        { href: "/dash/websites/new", label: t("Add a website") },
       ].filter(Boolean),
     },
     listing: {
-      title: "List something to sell",
-      hint: "Create a product in your server, or a checkout button for your website.",
+      title: t("List something to sell"),
+      hint: t("Create a product in your server, or a checkout button for your website."),
       actions: listingActions,
     },
     sale: {
-      title: "Make your first sale",
-      hint: "Share /buy in your server, or paste a button snippet into your page.",
+      title: t("Make your first sale"),
+      hint: t("Share /buy in your server, or paste a button snippet into your page."),
       actions: [],
     },
   };
@@ -285,21 +294,21 @@ export default async function DashOverview() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="OVERVIEW"
-        title={firstName ? `Welcome back, ${firstName}` : "Welcome back"}
+        eyebrow={t("OVERVIEW")}
+        title={firstName ? t("Welcome back, {name}", { name: firstName }) : t("Welcome back")}
         description={
           totalSales > 0
-            ? `Your numbers for the last ${TREND_DAYS} days, compared with the ${TREND_DAYS} days before.`
-            : "Set up payouts and a place to sell, and your numbers show up here."
+            ? t("Your numbers for the last {days} days, compared with the {days} days before.", { days: TREND_DAYS })
+            : t("Set up payouts and a place to sell, and your numbers show up here.")
         }
         actions={
           totalSales > 0 ? (
             <Link href="/dash/sales" className={linkButtonClass}>
-              All sales
+              {t("All sales")}
             </Link>
           ) : !user.stripeAccountId ? (
             <Link href="/dash/payouts" className={primaryLinkClass}>
-              Connect Stripe
+              {t("Connect Stripe")}
             </Link>
           ) : null
         }
@@ -310,78 +319,81 @@ export default async function DashOverview() {
       {data.attentionCount > 0 && (
         <Notice
           tone="warning"
-          title={`${data.attentionCount} Discord order${single ? " needs" : "s need"} attention`}
+          title={t.n(data.attentionCount, "{count} Discord order needs attention", "{count} Discord orders need attention")}
           action={
             <Link href="/dash/sales?status=attention" className={linkButtonClass}>
-              Review {single ? "it" : "them"}
+              {single ? t("Review it") : t("Review them")}
             </Link>
           }
         >
-          The bot could not deliver {single ? "it" : "them"} yet. Retry, or add codes if a product ran out.
+          {single
+            ? t("The bot could not deliver it yet. Retry, or add codes if a product ran out.")
+            : t("The bot could not deliver them yet. Retry, or add codes if a product ran out.")}
         </Notice>
       )}
 
-      {!checklist.complete && <SetupChecklist checklist={checklist} items={checklistItems} />}
+      {!checklist.complete && <SetupChecklist checklist={checklist} items={checklistItems} t={t} />}
 
-      <StatGrid label="Key numbers">
-        <StatCard label={`SALES, ${TREND_DAYS} DAYS`} trend={trend(data.countNow, data.countBefore)}>
+      <StatGrid label={t("Key numbers")}>
+        <StatCard label={t("SALES, {days} DAYS", { days: TREND_DAYS })} trend={trend(data.countNow, data.countBefore)} t={t}>
           <CountUp value={data.countNow} />
         </StatCard>
-        <StatCard label="EARNED, ALL TIME" hint={`${totalSales} payment${totalSales === 1 ? "" : "s"} kept`}>
-          <MoneyLines lines={data.allTime} />
+        <StatCard label={t("EARNED, ALL TIME")} hint={t.n(totalSales, "{count} payment kept", "{count} payments kept")} t={t}>
+          <MoneyLines lines={data.allTime} t={t} />
         </StatCard>
-        <StatCard label="LIVE SERVERS" hint={`${guilds.length} you can manage`}>
+        <StatCard label={t("LIVE SERVERS")} hint={t("{count} you can manage", { count: guilds.length })} t={t}>
           <CountUp value={withBot} />
         </StatCard>
         <StatCard
-          label="NEEDS ATTENTION"
+          label={t("NEEDS ATTENTION")}
           tone={data.attentionCount > 0 ? "warning" : "default"}
-          hint={data.attentionCount > 0 ? "Undelivered Discord orders" : "Every order is on track"}
+          hint={data.attentionCount > 0 ? t("Undelivered Discord orders") : t("Every order is on track")}
+          t={t}
         >
           {data.attentionCount}
         </StatCard>
       </StatGrid>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        <Section className="lg:col-span-3" id="revenue" title="Revenue">
-          <RevenueChart primary={data.primary} days={data.days} period={data.period} />
+        <Section className="lg:col-span-3" id="revenue" title={t("Revenue")}>
+          <RevenueChart primary={data.primary} days={data.days} period={data.period} t={t} />
         </Section>
         <Section
           className="lg:col-span-2"
           id="recent"
-          title="Latest sales"
+          title={t("Latest sales")}
           action={
             data.recent.length > 0 && (
               <Link href="/dash/sales" className={`text-sm ${textLinkClass}`}>
-                View all
+                {t("View all")}
               </Link>
             )
           }
         >
-          <RecentSales sales={data.recent} now={data.now} />
+          <RecentSales sales={data.recent} now={data.now} t={t} />
         </Section>
       </div>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <Section
           id="servers"
-          title="Your servers"
-          description="Servers you can manage. Add the bot to start selling in one."
+          title={t("Your servers")}
+          description={t("Servers you can manage. Add the bot to start selling in one.")}
           action={
             guilds.length > 0 && (
               <span className="font-mono text-xs text-white/40">
-                {withBot}/{guilds.length} with bot
+                {t("{live}/{total} with bot", { live: withBot, total: guilds.length })}
               </span>
             )
           }
         >
           {reauthorise ? (
-            <Notice tone="accent" title="Discord needs permission again" action={<ReconnectButton />}>
-              We could not read your server list. Signing in again restores it.
+            <Notice tone="accent" title={t("Discord needs permission again")} action={<ReconnectButton />}>
+              {t("We could not read your server list. Signing in again restores it.")}
             </Notice>
           ) : guilds.length === 0 ? (
-            <Empty title="No servers to manage">
-              You need the Manage Server permission in a Discord server to sell there.
+            <Empty title={t("No servers to manage")}>
+              {t("You need the Manage Server permission in a Discord server to sell there.")}
             </Empty>
           ) : (
             <GuildList guilds={guildsWithInvites} />
@@ -390,24 +402,24 @@ export default async function DashOverview() {
 
         <Section
           id="websites"
-          title="Your websites"
-          description="Sell from your own site with embedded checkout buttons."
+          title={t("Your websites")}
+          description={t("Sell from your own site with embedded checkout buttons.")}
           action={
             <Link href="/dash/websites/new" className={linkButtonClass}>
-              Add website
+              {t("Add website")}
             </Link>
           }
         >
           {websites.length === 0 ? (
             <Empty
-              title="No websites yet"
+              title={t("No websites yet")}
               action={
                 <Link href="/dash/websites/new" className={primaryLinkClass}>
-                  Add your first website
+                  {t("Add your first website")}
                 </Link>
               }
             >
-              Add a domain, create a checkout button, then paste one snippet into your page.
+              {t("Add a domain, create a checkout button, then paste one snippet into your page.")}
             </Empty>
           ) : (
             <ul className="grid grid-cols-1 gap-2">
@@ -421,23 +433,23 @@ export default async function DashOverview() {
                       className={`${panelClass} flex items-center justify-between gap-4 p-4 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:border-[#b66dff]/60 focus-visible:ring-2 focus-visible:ring-[#b66dff]/40 sm:p-5`}
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-bold text-white" title={website.linkOnly ? websiteLabel(website) : website.domain}>
-                          {websiteLabel(website)}
+                        <p className="truncate font-bold text-white" title={website.linkOnly ? websiteLabel(website, t) : website.domain}>
+                          {websiteLabel(website, t)}
                         </p>
                         <p className="mt-1 truncate text-xs font-medium text-white/45">
                           {(website.name || website.linkOnly) && (
                             <>
-                              {website.linkOnly ? "Product pages" : website.domain}
+                              {website.linkOnly ? t("Product pages") : website.domain}
                               <span aria-hidden="true"> · </span>
                             </>
                           )}
-                          {website._count.buttons} button{website._count.buttons === 1 ? "" : "s"}
+                          {t.n(website._count.buttons, "{count} button", "{count} buttons")}
                           <span aria-hidden="true"> · </span>
-                          {sold} sale{sold === 1 ? "" : "s"}
+                          {t.n(sold, "{count} sale", "{count} sales")}
                         </p>
                       </div>
                       <Badge tone={live ? "success" : "neutral"} dot>
-                        {live ? "Live" : "Needs a button"}
+                        {live ? t("website::Live") : t("Needs a button")}
                       </Badge>
                     </Link>
                   </li>

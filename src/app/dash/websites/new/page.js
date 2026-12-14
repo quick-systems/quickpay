@@ -2,10 +2,14 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { chargesEnabled } from "@/lib/guilds";
 import NewWebsiteFlow from "@/components/dash/NewWebsiteFlow";
+import { getT } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Add a website" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Add a website") };
+}
 
 export default async function NewWebsitePage() {
   const user = await requireUser();

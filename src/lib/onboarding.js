@@ -1,17 +1,18 @@
 import { buttonName, buttonPrice } from "@/lib/button-input";
 import { websiteFormErrors, websiteName } from "@/lib/website-settings";
+import { msg } from "@/lib/i18n";
 
 export const NEW_WEBSITE_STEPS = [
-  { id: "address", label: "Address" },
-  { id: "button", label: "First button" },
-  { id: "review", label: "Review" },
+  { id: "address", label: msg("Address") },
+  { id: "button", label: msg("First button") },
+  { id: "review", label: msg("Review") },
 ];
 
 export function newWebsiteErrors(stepId, draft) {
   if (stepId === "address" && draft.linkOnly) {
     const name = websiteName(draft.name);
     if (name.error) return { name: name.error };
-    return name.value ? {} : { name: "Give your shop a name" };
+    return name.value ? {} : { name: msg("Give your shop a name") };
   }
 
   if (stepId === "address") {

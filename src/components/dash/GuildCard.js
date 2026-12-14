@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { initials } from "@/lib/dash-stats";
 import { buttonClass, surfaceClass } from "@/components/ui/styles";
+import { englishT } from "@/lib/i18n";
 
 export function GuildAvatar({ name, icon, size = "md" }) {
   const box = size === "lg" ? "h-14 w-14 rounded-2xl text-base" : "h-11 w-11 rounded-full text-sm";
@@ -21,7 +22,7 @@ export function GuildAvatar({ name, icon, size = "md" }) {
   );
 }
 
-export default function GuildCard({ guild, inviteUrl }) {
+export default function GuildCard({ guild, inviteUrl, t = englishT }) {
   return (
     <div className={`flex items-center gap-4 rounded-2xl border border-white/10 ${surfaceClass} p-4 transition-colors duration-200 hover:border-white/20`}>
       <GuildAvatar name={guild.name} icon={guild.icon} />
@@ -30,36 +31,36 @@ export default function GuildCard({ guild, inviteUrl }) {
         <p className="truncate font-bold text-white">{guild.name}</p>
         <p className="mt-1 text-xs font-medium text-white/45">
           {!guild.botAdded
-            ? "Bot not added yet"
+            ? t("Bot not added yet")
             : !guild.setupCompleted && guild.productCount === 0
-              ? "Bot added, setup not finished"
-              : `${guild.productCount} product${guild.productCount === 1 ? "" : "s"}`}
+              ? t("Bot added, setup not finished")
+              : t.n(guild.productCount, "{count} product", "{count} products")}
         </p>
       </div>
 
       {guild.botAdded && !guild.setupCompleted && guild.productCount === 0 ? (
         <Link
           href={`/dash/guilds/${guild.id}/welcome`}
-          aria-label={`Set up ${guild.name}`}
+          aria-label={t("Set up {name}", { name: guild.name })}
           className={`${buttonClass("primary", "sm")} shrink-0`}
         >
-          Set up
+          {t("Set up")}
         </Link>
       ) : guild.botAdded ? (
         <Link
           href={`/dash/guilds/${guild.id}`}
-          aria-label={`Manage ${guild.name}`}
+          aria-label={t("Manage {name}", { name: guild.name })}
           className={`${buttonClass("secondary", "sm")} shrink-0`}
         >
-          Manage
+          {t("Manage")}
         </Link>
       ) : (
         <a
           href={inviteUrl}
-          aria-label={`Add the bot to ${guild.name}`}
+          aria-label={t("Add the bot to {name}", { name: guild.name })}
           className={`${buttonClass("primary", "sm")} shrink-0`}
         >
-          Add bot
+          {t("Add bot")}
         </a>
       )}
     </div>
