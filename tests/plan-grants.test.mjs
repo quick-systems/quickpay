@@ -32,7 +32,8 @@ test("the effective plan is the higher of the subscription and an unexpired gran
   assert.equal(status("PRO", "NETWORK").plan, "NETWORK");
   assert.equal(status("BASIC", "PRO").plan, "PRO");
   assert.deepEqual(status("NETWORK", "PRO"), { plan: "NETWORK", subscribed: "NETWORK", grant: { plan: "PRO", until: null }, granted: false });
-  assert.equal(status("PRO", "PRO").granted, false, "a grant equal to the subscription does not count as the source");
+  assert.equal(status("PRO", "PRO").granted, true, "a grant equal to the subscription covers it, so the page shows the grant");
+  assert.equal(status("PRO", "PRO").plan, "PRO");
   assert.equal(status("BASIC", "BASIC").plan, "BASIC");
 
   assert.equal(plans.effectivePlan({ accountType: "BASIC", grantedPlan: "NETWORK" }), "NETWORK");
@@ -60,7 +61,7 @@ test("a grant ends at its last moment, and a broken end date never counts", () =
 });
 
 test("fees follow the effective plan and a seller's own rate still wins over a grant", () => {
-  const until = new Date(NOW.getTime() + 86_400_000);
+  const until = new Date(Date.now() + 86_400_000);
   assert.equal(plans.feePercentForUser({ accountType: "BASIC", grantedPlan: "NETWORK" }), 0);
   assert.equal(plans.feePercentForUser({ accountType: "BASIC", grantedPlan: "PRO", grantedPlanUntil: until }), 1.5);
   assert.equal(plans.feePercentForUser({ accountType: "PRO", grantedPlan: "NETWORK", grantedPlanUntil: "2020-01-01T00:00:00Z" }), 1.5);

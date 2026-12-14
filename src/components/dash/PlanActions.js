@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { legalFetch } from "@/lib/legal-client";
-import { formatPlanAmount, grantCovers, planFromKey } from "@/lib/plans";
+import { formatPlanAmount, grantCovers, planFromKey, planOffer } from "@/lib/plans";
+import { currentPath, useStripeRedirect } from "@/lib/stripe-redirect";
 import { useToast } from "@/components/ToastContext";
 import { Button } from "@/components/ui/controls";
 import PlanCurrencySwitch, { usePlanCurrency } from "@/components/PlanCurrencySwitch";
@@ -10,7 +10,42 @@ import { useT } from "@/components/i18n/I18nProvider";
 
 const feeText = (percent, t) => (percent === 0 ? t("no platform fee") : t("the {percent} fee", { percent: t.percent(percent) }));
 
-function PlanOption({ card, currency, action, included = false }) {
+/** The account page's Stripe buttons: busy clears after a failure and after coming back from Stripe. */
+export function usePlanStripe() {
+  const t = useT();
+  const { toast } = useToast();
+  return useStripeRedirect((result, key) => {
+    const text = result.timedOut
+      ? t("Stripe did not answer in time. Try again in a moment.")
+      : result.message
+        ? t.api(result.message, "Try again in a moment.")
+        : t("Check your connection and try again.");
+    const title =
+      key === "portal" || key === "details"
+        ? t("Could not open billing")
+        : key === "cancel"
+          ? t("Could not open the cancellation")
+          : key === "stripe"
+            ? t("Could not open Stripe")
+            : key.startsWith("change")
+              ? t("Could not change plan")
+              : t("Could not start checkout");
+    toast(title, text, { type: "error" });
+  });
+}
+
+/** Opens Stripe's own page to end a subscription that a grant already covers. */
+export function CancelPlanButton() {
+  const t = useT();
+  const { busy, open } = usePlanStripe();
+  return (
+    <Button size="sm" variant="secondary" busy={busy === "cancel"} onClick={() => open("cancel", "/api/subscription/cancel", { return_to: currentPath() })} className="shrink-0">
+      {busy === "cancel" ? t("Opening Stripe...") : t("Cancel subscription")}
+    </Button>
+  );
+}
+
+function PlanOption({ card, currency, action, included = null }) {
   const t = useT();
   return (
     <div className="flex min-w-0 flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4">
@@ -28,63 +63,51 @@ function PlanOption({ card, currency, action, included = false }) {
         {card.quickshop}
         {card.prioritySupport ? `. ${t("Priority support")}` : ""}.
       </p>
-      {included && <p className="mt-3 text-xs font-bold text-[#c99bff]">{t("Included in your grant")}</p>}
+      {included && <p className="mt-3 text-xs font-bold text-[#c99bff]">{included}</p>}
       <div className="mt-auto pt-4">{action}</div>
     </div>
   );
 }
 
-export default function PlanActions({ plan, subscribed = plan, grant = null, currency, cards, feeOverride = false }) {
+export default function PlanActions({ plan, subscribed = plan, grant = null, granted = false, currency, cards, feeOverride = false }) {
   const t = useT();
   const { toast } = useToast();
-  const [busy, setBusy] = useState(null);
+  const { busy, open } = usePlanStripe();
   const [chosen, setChosen] = usePlanCurrency();
   const [browsing, setBrowsing] = useState(false);
   const paid = subscribed !== "BASIC";
+  const status = { plan, subscribed, grant, granted };
+  const until = grant?.until ? t.date(grant.until, { dateStyle: "long", timeZone: "UTC" }) : null;
+  const includedNote = (card) => (grantCovers(grant, card.id) ? (until ? t("Included in your grant until {date}", { date: until }) : t("Included in your grant")) : null);
 
   useEffect(() => {
     const url = new URL(window.location.href);
     const checkout = planFromKey(url.searchParams.get("checkout"));
     const switched = planFromKey(url.searchParams.get("switched"));
+    const canceled = url.searchParams.get("canceled") === "1";
     const target = cards.find((card) => card.id === (switched || checkout));
-    if (!target) return;
-    const fee = feeOverride ? t("your custom rate") : feeText(target.feePercent, t);
-    if (switched) {
+    if (!target && !canceled) return;
+    const fee = target ? (feeOverride ? t("your custom rate") : feeText(target.feePercent, t)) : null;
+    if (switched && target) {
       toast(t("Switched to {plan}", { plan: target.name }), t("New sales use {fee} once Stripe confirms the change.", { fee }), { type: "success" });
-    } else {
+    } else if (target) {
       toast(t("Welcome to {plan}", { plan: target.name }), t("Your plan starts as soon as Stripe confirms the payment. New sales then use {fee}.", { fee }), { type: "success" });
+    } else {
+      toast(t("Subscription canceled"), t("It ends with the period you already paid for and is not billed again."), { type: "success" });
     }
     url.searchParams.delete("checkout");
     url.searchParams.delete("switched");
+    url.searchParams.delete("canceled");
     window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
   }, [toast, cards, feeOverride, t]);
 
-  const go = async (key, endpoint, body, failMsg) => {
-    if (busy) return;
-    setBusy(key);
-    try {
-      const returnTo = `${window.location.pathname}${window.location.search}`;
-      const res = await legalFetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...body, return_to: returnTo }),
-      });
-      const data = await res.json();
-      if (data.url) {
-        window.location.assign(data.url);
-        return;
-      }
-      toast(failMsg, t.api(data.message, "Try again in a moment."), { type: "error" });
-    } catch {
-      toast(failMsg, t("Check your connection and try again."), { type: "error" });
-    }
-    setBusy(null);
-  };
-
-  const openPortal = () => go("portal", "/api/subscription/portal", {}, t("Could not open billing"));
+  const go = (key, endpoint, body) => open(key, endpoint, { ...body, return_to: currentPath() });
 
   if (!paid) {
-    const options = cards.filter((card) => card.id !== "BASIC");
+    const options = cards.filter((card) => planOffer(status, card.id) === "checkout");
+    if (options.length === 0) {
+      return <p className="mt-6 text-sm font-medium text-white/55">{t("Your grant gives you every paid plan with no end date, so there is nothing to buy.")}</p>;
+    }
     const covered = options.every((card) => grantCovers(grant, card.id));
     if (covered && !browsing) {
       return (
@@ -106,7 +129,7 @@ export default function PlanActions({ plan, subscribed = plan, grant = null, cur
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {options.map((card) => {
-            const included = grantCovers(grant, card.id);
+            const included = includedNote(card);
             return (
               <PlanOption
                 key={card.id}
@@ -119,9 +142,7 @@ export default function PlanActions({ plan, subscribed = plan, grant = null, cur
                     busy={busy === card.key}
                     disabled={Boolean(busy) && busy !== card.key}
                     className="w-full"
-                    onClick={() =>
-                      go(card.key, "/api/subscription/checkout", { plan: card.key, currency: chosen }, t("Could not start checkout"))
-                    }
+                    onClick={() => go(card.key, "/api/subscription/checkout", { plan: card.key, currency: chosen })}
                   >
                     {busy === card.key
                       ? t("Opening Stripe...")
@@ -142,35 +163,44 @@ export default function PlanActions({ plan, subscribed = plan, grant = null, cur
     );
   }
 
-  const other = cards.find((card) => card.id !== "BASIC" && card.id !== subscribed);
-  const otherIncluded = Boolean(other) && grantCovers(grant, other.id);
+  const switches = cards.filter((card) => planOffer(status, card.id) === "change");
 
   return (
     <div className="mt-6 flex flex-col gap-4">
-      {other && (
-        <PlanOption
-          card={other}
-          currency={currency}
-          included={otherIncluded}
-          action={
-            <Button
-              variant={other.id === "NETWORK" && !otherIncluded ? "primary" : "secondary"}
-              busy={busy === other.key}
-              disabled={Boolean(busy) && busy !== other.key}
-              onClick={() => go(other.key, "/api/subscription/change", { plan: other.key }, t("Could not change plan"))}
-            >
-              {busy === other.key ? t("Opening Stripe...") : t("Switch to {plan}", { plan: other.name })}
-            </Button>
-          }
-        />
-      )}
+      {switches.map((card) => {
+        const included = includedNote(card);
+        return (
+          <PlanOption
+            key={card.id}
+            card={card}
+            currency={currency}
+            included={included}
+            action={
+              <Button
+                variant={card.id === "NETWORK" && !included ? "primary" : "secondary"}
+                busy={busy === `change:${card.key}`}
+                disabled={Boolean(busy) && busy !== `change:${card.key}`}
+                onClick={() => go(`change:${card.key}`, "/api/subscription/change", { plan: card.key })}
+              >
+                {busy === `change:${card.key}`
+                  ? t("Opening Stripe...")
+                  : included
+                    ? t("Switch subscription to {plan}", { plan: card.name })
+                    : t("Switch to {plan}", { plan: card.name })}
+              </Button>
+            }
+          />
+        );
+      })}
       <div className="flex flex-wrap items-center gap-3">
-        <Button busy={busy === "portal"} disabled={Boolean(busy) && busy !== "portal"} onClick={openPortal}>
+        <Button busy={busy === "portal"} disabled={Boolean(busy) && busy !== "portal"} onClick={() => go("portal", "/api/subscription/portal", {})}>
           {busy === "portal" ? t("Opening Stripe...") : t("Manage plan")}
         </Button>
         <p className="min-w-0 flex-1 basis-56 text-xs font-medium text-white/40">
           {currency ? `${t("Billed monthly in {currency}.", { currency })} ` : ""}
-          {t("Stripe shows the prorated amount before you switch. Cancel or change the payment method with Manage plan.")}
+          {switches.length
+            ? t("Stripe shows the prorated amount before you switch. Cancel or change the payment method with Manage plan.")
+            : t("Cancel or change the payment method with Manage plan.")}
         </p>
       </div>
     </div>

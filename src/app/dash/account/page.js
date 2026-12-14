@@ -1,9 +1,9 @@
 import { requireUser } from "@/lib/session";
 import DeleteAccount from "@/components/dash/DeleteAccount";
 import AccountActions from "@/components/dash/AccountActions";
-import PlanActions from "@/components/dash/PlanActions";
+import PlanActions, { CancelPlanButton } from "@/components/dash/PlanActions";
 import BillingHistory from "@/components/dash/BillingHistory";
-import { feePercentForUser, grantJson, planCatalog, planStatus } from "@/lib/plans";
+import { feePercentForUser, grantJson, planCatalog, planStatus, redundantSubscription } from "@/lib/plans";
 import { subscriptionSummary } from "@/lib/plan-billing";
 import { grantNoticeText, planCards, planLabelText } from "@/lib/plan-view";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
@@ -32,19 +32,23 @@ export default async function AccountPage() {
   const feePercent = feePercentForUser(user);
   const custom = user.feePercentOverride != null;
 
+  const redundant = redundantSubscription(status);
   let planNotice = null;
   let currency = null;
+  let cancelAt = null;
   if (subscribed !== "BASIC" && user.stripeSubscriptionId && isStripeConfigured()) {
     const summary = await subscriptionSummary(getStripe(), user).catch(() => null);
     currency = summary?.currency ?? null;
-    if (summary?.cancelAt) {
-      const vars = { plan: plans[subscribed].name, date: t.date(summary.cancelAt, { dateStyle: "long", timeZone: "UTC" }) };
+    cancelAt = summary?.cancelAt ?? null;
+    if (cancelAt && !redundant) {
+      const vars = { plan: plans[subscribed].name, date: t.date(cancelAt, { dateStyle: "long", timeZone: "UTC" }) };
       planNotice = granted
         ? t("Your {plan} subscription is set to cancel. It stays active until {date}.", vars)
         : t("Your {plan} plan is set to cancel. It stays active until {date}.", vars);
     }
   }
-  const grantLine = grantNoticeText(status, t);
+  const grantLine = grantNoticeText({ ...status, cancelAt }, t);
+  const cancelOffer = redundant && !cancelAt;
 
   const fee = t.percent(feePercent);
   const feeLine = custom
@@ -77,9 +81,15 @@ export default async function AccountPage() {
         className="qp-dash-enter"
       >
         <p className="mt-2 text-sm font-medium text-white/55">{feeLine}</p>
-        {grantLine && (
-          <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-medium text-white/70">{grantLine}</p>
-        )}
+        {grantLine &&
+          (cancelOffer ? (
+            <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#b66dff]/30 bg-[#611aa8]/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="min-w-0 text-sm font-medium text-[#e2c9ff]">{grantLine}</p>
+              <CancelPlanButton />
+            </div>
+          ) : (
+            <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-medium text-white/70">{grantLine}</p>
+          ))}
         {planNotice && (
           <p className="mt-4 rounded-xl border border-[#b66dff]/30 bg-[#611aa8]/10 px-4 py-3 text-sm font-medium text-[#e2c9ff]">
             {planNotice}
@@ -89,6 +99,7 @@ export default async function AccountPage() {
           plan={plan}
           subscribed={subscribed}
           grant={grantJson(grant)}
+          granted={granted}
           currency={currency}
           cards={planCards(plans, t)}
           feeOverride={custom}

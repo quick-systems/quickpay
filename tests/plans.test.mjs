@@ -102,6 +102,10 @@ function priceStripe(existing = []) {
     },
     billingPortal: {
       configurations: {
+        retrieve: async (id) => {
+          log.push(["portal.retrieve", id]);
+          return { id, active: true };
+        },
         list: async () => ({ data: [] }),
         create: async (params, options) => {
           log.push(["portal.create", params, options]);

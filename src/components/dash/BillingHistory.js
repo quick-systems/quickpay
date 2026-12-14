@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { legalFetch } from "@/lib/legal-client";
-import { useToast } from "@/components/ToastContext";
+import { currentPath } from "@/lib/stripe-redirect";
+import { usePlanStripe } from "@/components/dash/PlanActions";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, Button, EmptyState } from "@/components/ui/controls";
 import { buttonClass, labelClass } from "@/components/ui/styles";
@@ -63,11 +63,10 @@ function DocumentRow({ title, badge, note, number, created, amount, pdf, url, na
 
 export default function BillingHistory() {
   const t = useT();
-  const { toast } = useToast();
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [retrying, setRetrying] = useState(false);
-  const [opening, setOpening] = useState(false);
+  const { busy, open } = usePlanStripe();
 
   const load = useCallback(
     () =>
@@ -87,27 +86,6 @@ export default function BillingHistory() {
     load();
   }, [load]);
 
-  const openDetails = async () => {
-    if (opening) return;
-    setOpening(true);
-    try {
-      const response = await legalFetch("/api/subscription/portal", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ return_to: `${window.location.pathname}${window.location.search}` }),
-      });
-      const body = await response.json();
-      if (body.url) {
-        window.location.href = body.url;
-        return;
-      }
-      toast(t("Could not open billing"), t.api(body.message, "Try again in a moment."), { type: "error" });
-    } catch {
-      toast(t("Could not open billing"), t("Check your connection and try again."), { type: "error" });
-    }
-    setOpening(false);
-  };
-
   const invoices = data?.invoices ?? [];
   const creditNotes = data?.creditNotes ?? [];
 
@@ -120,8 +98,8 @@ export default function BillingHistory() {
       className="qp-dash-enter"
       actions={
         data?.customer && (
-          <Button variant="secondary" busy={opening} onClick={openDetails}>
-            {opening ? t("Opening Stripe...") : t("Billing details")}
+          <Button variant="secondary" busy={Boolean(busy)} onClick={() => open("details", "/api/subscription/portal", { return_to: currentPath() })}>
+            {busy ? t("Opening Stripe...") : t("Billing details")}
           </Button>
         )
       }

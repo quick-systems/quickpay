@@ -96,11 +96,14 @@ export function activeGrant(user, now = new Date()) {
   return until.getTime() > new Date(now).getTime() ? { plan, until } : null;
 }
 
-/** The plan a seller has now: the higher of the subscription plan and an unexpired grant. */
+/**
+ * The plan a seller has now: the higher of the subscription plan and an unexpired grant. granted says the
+ * grant covers it, which is also true when the subscription is the same plan.
+ */
 export function planStatus(user, now = new Date()) {
   const subscribed = planId(user?.accountType);
   const grant = activeGrant(user, now);
-  const granted = Boolean(grant) && PLAN_RANK[grant.plan] > PLAN_RANK[subscribed];
+  const granted = Boolean(grant) && PLAN_RANK[grant.plan] >= PLAN_RANK[subscribed];
   return { plan: granted ? grant.plan : subscribed, subscribed, grant, granted };
 }
 
@@ -116,6 +119,27 @@ export function planOf(value) {
 
 /** Whether a grant already gives everything in this plan, so there is nothing to buy. */
 export const grantCovers = (grant, plan) => Boolean(grant) && PLAN_RANK[planId(grant.plan)] >= PLAN_RANK[planOf(plan)];
+
+/** Whether a grant with no end date gives this plan for good, so paying for it never helps. */
+export const grantCoversForGood = (grant, plan) => Boolean(grant) && grant.until == null && grantCovers(grant, plan);
+
+/** A paid subscription that a grant with no end date already covers, so it only costs money. Takes planStatus(). */
+export const redundantSubscription = ({ subscribed, grant }) => planId(subscribed) !== "BASIC" && grantCoversForGood(grant, subscribed);
+
+/**
+ * What the plan page offers for one plan. "current" and "included" (a grant with no end date gives it for
+ * good) offer nothing, "subscribed" is the plan that applies again when a grant ends, and "checkout",
+ * "change" or "cancel" is the Stripe step that gets there, also for a plan a grant gives until a day.
+ * Takes planStatus().
+ */
+export function planOffer({ plan, subscribed, grant }, target) {
+  const id = planId(target);
+  const paying = planId(subscribed) !== "BASIC";
+  if (grantCoversForGood(grant, id)) return id === planId(plan) ? "current" : "included";
+  if (id === planId(subscribed)) return id === planId(plan) ? "current" : "subscribed";
+  if (id === "BASIC") return "cancel";
+  return paying ? "change" : "checkout";
+}
 
 /** Prisma filter for users whose subscription or unexpired grant is one of these plans. */
 export function planWhere(plans, now = new Date()) {
@@ -181,18 +205,36 @@ export function grantLabel(grant, vars = PLAN_ENV) {
   return grant.until ? `${name}, granted until ${formatPlanDate(grant.until)}` : `${name}, granted`;
 }
 
-/** "Network", or "Network, granted" when a grant is what gives the seller the plan. */
-export const planLabel = ({ plan, granted }, vars = PLAN_ENV) => (granted ? `${planName(plan, vars)}, granted` : planName(plan, vars));
+/** "Network", or "Network, granted, no end date" (or "until" a day) when a grant covers the plan. */
+export function planLabel({ plan, granted, grant }, vars = PLAN_ENV) {
+  const name = planName(plan, vars);
+  if (!granted) return name;
+  if (!grant) return `${name}, granted`;
+  return grant.until ? `${name}, granted until ${formatPlanDate(grant.until)}` : `${name}, granted, no end date`;
+}
 
-/** One line for the account pages about a grant, or null without one. Takes planStatus(), or the same fields from the API. */
-export function grantNotice({ subscribed, grant, granted }, vars = PLAN_ENV) {
+/**
+ * One notice for the account pages about a grant, or null without one. Takes planStatus(), or the same
+ * fields from the API, and cancelAt when the subscription is already set to end.
+ */
+export function grantNotice({ subscribed, grant, granted, cancelAt = null }, vars = PLAN_ENV) {
   if (!grant) return null;
   const catalog = planCatalog(vars);
   const name = catalog[planId(grant.plan)].name;
   const until = grant.until ? ` until ${formatPlanDate(grant.until)}` : "";
   if (!granted) return `${name} is also granted to your account${until}, so you keep it if the subscription ends.`;
-  const paying = planId(subscribed) === "BASIC" ? "" : ` You also pay for ${catalog[planId(subscribed)].name}, which applies again when the grant ends.`;
-  return `${name} is granted to your account${until || " with no end date"}.${paying}`;
+  const base = `${name} is granted to your account${until || " with no end date"}.`;
+  const paid = planId(subscribed);
+  if (paid === "BASIC") return base;
+  const sub = catalog[paid].name;
+  if (redundantSubscription({ subscribed, grant })) {
+    return cancelAt
+      ? `${base} Your ${sub} subscription ends on ${formatPlanDate(cancelAt)} and is not billed again.`
+      : `${base} Your ${sub} subscription is still billed every month, although the grant already covers it. Cancel it to stop paying.`;
+  }
+  return paid === planId(grant.plan)
+    ? `${base} Your ${sub} subscription keeps it after the grant ends.`
+    : `${base} You also pay for ${sub}, which applies again when the grant ends.`;
 }
 
 /** A grant for the browser, with its last moment as an ISO string. */

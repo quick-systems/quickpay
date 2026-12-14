@@ -64,6 +64,11 @@ const pl = {
   "Could not start checkout": "Nie udało się rozpocząć płatności",
   "Could not open the plan change": "Nie udało się otworzyć zmiany planu",
   "Could not open the billing portal": "Nie udało się otworzyć portalu rozliczeń",
+  "There is no subscription to cancel": "Nie masz subskrypcji do anulowania",
+  "This subscription has already ended": "Ta subskrypcja już się zakończyła",
+  "This subscription is already set to end": "Ta subskrypcja ma już ustawione zakończenie",
+  "Could not open the cancellation on Stripe": "Nie udało się otworzyć anulowania w Stripe",
+  "{plan} is already included in your grant, with no end date": "Plan {plan} masz już bezterminowo w ramach przyznanego planu",
   "Could not load your invoices": "Nie udało się wczytać faktur",
   "No subscription to manage": "Brak subskrypcji do zarządzania",
 

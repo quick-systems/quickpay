@@ -343,11 +343,21 @@ test("subscription events never touch a granted plan, and the grant still applie
   }
 });
 
-test("a seller on a granted plan can still subscribe", async () => {
-  const world = memoryPrisma({ user: [user({ grantedPlan: "NETWORK", grantedPlanUntil: null, grantedPlanNote: "owner" })] });
-  const { stripe, log } = fakeStripe();
-  const route = await checkoutRoute(world, stripe);
-  const response = await route.POST(new Request("https://quickpay.test/api/subscription/checkout", { method: "POST", body: JSON.stringify({ plan: "network" }) }));
+test("a seller on a granted plan can subscribe to keep it after the grant, but never pays for what a grant with no end date gives", async () => {
+  const post = (route, plan) => route.POST(new Request("https://quickpay.test/api/subscription/checkout", { method: "POST", body: JSON.stringify({ plan }) }));
+  const until = new Date(Date.now() + 30 * 86_400_000);
+  const timed = memoryPrisma({ user: [user({ grantedPlan: "NETWORK", grantedPlanUntil: until, grantedPlanNote: "trial" })] });
+  const first = fakeStripe();
+  const response = await post(await checkoutRoute(timed, first.stripe), "network");
   assert.equal(response.status, 200);
-  assert.equal(calls(log, "checkout.sessions.create").length, 1);
+  assert.equal(calls(first.log, "checkout.sessions.create").length, 1);
+
+  const forever = memoryPrisma({ user: [user({ grantedPlan: "PRO", grantedPlanUntil: null, grantedPlanNote: "owner" })] });
+  const second = fakeStripe();
+  const route = await checkoutRoute(forever, second.stripe);
+  const covered = await post(route, "pro");
+  assert.equal(covered.status, 409);
+  assert.match((await covered.json()).message, /Pro is already included in your grant/);
+  assert.equal(calls(second.log, "checkout.sessions.create").length, 0);
+  assert.equal((await post(route, "network")).status, 200);
 });

@@ -80,7 +80,7 @@ export async function planPriceId(stripe, plan, currency, vars) {
   return priceId;
 }
 
-let portalConfig = null;
+const portalConfigs = new Map();
 
 function shortHash(text) {
   let a = 0x811c9dc5;
@@ -92,47 +92,65 @@ function shortHash(text) {
   return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
 }
 
-/** The billing portal setup: cancel at period end, billing details, invoices, and switching between Pro and Network. */
-export async function portalConfigId(stripe, { headline = "quickpay and quickshop plans", env = globalThis.process?.env ?? {}, vars } = {}) {
-  if (env.STRIPE_PORTAL_CONFIG_ID) return env.STRIPE_PORTAL_CONFIG_ID;
-  if (portalConfig) return portalConfig;
+async function pinnedConfig(stripe, id) {
+  try {
+    const config = await stripe.billingPortal.configurations.retrieve(id);
+    if (config?.active) return config.id;
+    console.error(`STRIPE_PORTAL_CONFIG_ID ${id} is not active, using the managed portal setup`);
+  } catch (error) {
+    console.error(`STRIPE_PORTAL_CONFIG_ID ${id} could not be read, using the managed portal setup:`, error?.code ?? error?.message ?? error);
+  }
+  return null;
+}
 
+async function managedConfig(stripe, headline, vars) {
   const products = [];
   for (const plan of PAID_PLANS) {
     const prices = [];
     for (const currency of PLAN_CURRENCIES) prices.push(await planPriceId(stripe, plan, currency, vars));
     products.push({ product: PLAN_PRODUCTS[plan].id, prices });
   }
-  const version = shortHash(JSON.stringify({ headline, products }));
+  const params = {
+    business_profile: { headline },
+    features: {
+      customer_update: { enabled: true, allowed_updates: ["name", "email", "address", "tax_id"] },
+      invoice_history: { enabled: true },
+      payment_method_update: { enabled: true },
+      subscription_cancel: { enabled: true, mode: "at_period_end" },
+      subscription_update: {
+        enabled: true,
+        default_allowed_updates: ["price"],
+        proration_behavior: "always_invoice",
+        products,
+      },
+    },
+  };
+  const version = shortHash(JSON.stringify(params));
 
   const existing = await stripe.billingPortal.configurations.list({ active: true, is_default: false, limit: 100 });
   const found = (existing?.data ?? []).find((config) => config?.metadata?.quicksystems_portal === version);
-  if (found) {
-    portalConfig = found.id;
-    return portalConfig;
-  }
+  if (found) return found.id;
 
   const config = await stripe.billingPortal.configurations.create(
-    {
-      business_profile: { headline },
-      metadata: { quicksystems_portal: version },
-      features: {
-        customer_update: { enabled: true, allowed_updates: ["name", "email", "address", "tax_id"] },
-        invoice_history: { enabled: true },
-        payment_method_update: { enabled: true },
-        subscription_cancel: { enabled: true, mode: "at_period_end" },
-        subscription_update: {
-          enabled: true,
-          default_allowed_updates: ["price"],
-          proration_behavior: "always_invoice",
-          products,
-        },
-      },
-    },
+    { ...params, metadata: { quicksystems_portal: version } },
     { idempotencyKey: `plan-portal:${version}` }
   );
-  portalConfig = config.id;
-  return portalConfig;
+  return config.id;
+}
+
+/**
+ * The billing portal setup: cancel at period end, billing details, invoices, and switching between Pro and
+ * Network. STRIPE_PORTAL_CONFIG_ID pins one when it is active; otherwise the matching setup is reused or created.
+ */
+export async function portalConfigId(stripe, { headline = "quickpay and quickshop plans", env = globalThis.process?.env ?? {}, vars } = {}) {
+  const pinned = String(env.STRIPE_PORTAL_CONFIG_ID ?? "").trim();
+  const key = JSON.stringify([pinned, headline, vars ?? null]);
+  if (!portalConfigs.has(key)) {
+    const pending = (async () => (pinned && (await pinnedConfig(stripe, pinned))) || managedConfig(stripe, headline, vars))();
+    portalConfigs.set(key, pending);
+    pending.catch(() => portalConfigs.delete(key));
+  }
+  return portalConfigs.get(key);
 }
 
 export async function liveSubscriptions(stripe, customer) {
@@ -174,6 +192,21 @@ export async function planChangeUrl(stripe, { customer, subscription, plan, retu
     flow_data: {
       type: "subscription_update_confirm",
       subscription_update_confirm: { subscription: subscription.id, items: [{ id: items[0].id, price, quantity: 1 }] },
+      after_completion: { type: "redirect", redirect: { return_url: doneUrl } },
+    },
+  });
+  return session.url;
+}
+
+/** A Stripe page that asks the seller to confirm ending the subscription at the end of the paid period. */
+export async function cancelPlanUrl(stripe, { customer, subscription, returnUrl, doneUrl, configuration }) {
+  const session = await stripe.billingPortal.sessions.create({
+    customer,
+    configuration,
+    return_url: returnUrl,
+    flow_data: {
+      type: "subscription_cancel",
+      subscription_cancel: { subscription: subscription.id },
       after_completion: { type: "redirect", redirect: { return_url: doneUrl } },
     },
   });

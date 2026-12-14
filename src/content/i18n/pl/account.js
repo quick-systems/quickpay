@@ -170,6 +170,21 @@ const pl = {
   "{plan} is granted to your account until {date}.": "Plan {plan} jest przyznany Twojemu kontu do {date}.",
   "{plan} is granted to your account with no end date.": "Plan {plan} jest przyznany Twojemu kontu bezterminowo.",
   "You also pay for {plan}, which applies again when the grant ends.": "Płacisz też za plan {plan}, który znów zacznie obowiązywać po wygaśnięciu przyznania.",
+  "{plan}, granted, no end date": "{plan}, przyznany bezterminowo",
+  "Your {plan} subscription keeps it after the grant ends.": "Subskrypcja planu {plan} zachowa go po wygaśnięciu przyznania.",
+  "Your {plan} subscription is still billed every month, although the grant already covers it. Cancel it to stop paying.":
+    "Subskrypcja planu {plan} jest nadal opłacana co miesiąc, choć przyznany plan już ją obejmuje. Anuluj ją, aby przestać płacić.",
+  "Your {plan} subscription ends on {date} and is not billed again.": "Subskrypcja planu {plan} kończy się {date} i nie będzie już opłacana.",
+  "Cancel subscription": "Anuluj subskrypcję",
+  "Could not open the cancellation": "Nie udało się otworzyć anulowania",
+  "Stripe did not answer in time. Try again in a moment.": "Stripe nie odpowiedział na czas. Spróbuj ponownie za chwilę.",
+  "Subscription canceled": "Subskrypcja anulowana",
+  "It ends with the period you already paid for and is not billed again.": "Kończy się wraz z opłaconym okresem i nie będzie już opłacana.",
+  "Your grant gives you every paid plan with no end date, so there is nothing to buy.":
+    "Przyznany plan bezterminowo obejmuje wszystkie płatne plany, więc nie musisz nic kupować.",
+  "Included in your grant until {date}": "W ramach przyznanego planu do {date}",
+  "Switch subscription to {plan}": "Zmień subskrypcję na {plan}",
+  "Cancel or change the payment method with Manage plan.": "Plan anulujesz lub zmienisz metodę płatności przyciskiem Zarządzaj planem.",
 
   "BILLING": "ROZLICZENIA",
   "Invoices": "Rachunki",

@@ -1,5 +1,5 @@
 import { englishT } from "@/lib/i18n";
-import { planCatalog, planName, planOf } from "@/lib/plans";
+import { planCatalog, planName, planOf, redundantSubscription } from "@/lib/plans";
 
 export const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
 
@@ -37,11 +37,17 @@ export function grantLabelText(grant, t = englishT) {
   return grant.until ? t("{plan}, granted until {date}", { plan, date: planDate(grant.until, t) }) : t("{plan}, granted", { plan });
 }
 
-/** "Network", or "Network, granted" when a grant is what gives the seller the plan. */
-export const planLabelText = ({ plan, granted }, t = englishT) => (granted ? t("{plan}, granted", { plan: planName(plan) }) : planName(plan));
+/** "Network", or "Network, granted, no end date" (or "until" a day) when a grant covers the plan. */
+export function planLabelText({ plan, granted, grant }, t = englishT) {
+  if (!granted) return planName(plan);
+  if (!grant) return t("{plan}, granted", { plan: planName(plan) });
+  return grant.until
+    ? t("{plan}, granted until {date}", { plan: planName(plan), date: planDate(grant.until, t) })
+    : t("{plan}, granted, no end date", { plan: planName(plan) });
+}
 
-/** One line for the account page about a grant, or null without one. Takes planStatus(). */
-export function grantNoticeText({ subscribed, grant, granted }, t = englishT) {
+/** One notice for the account page about a grant, or null without one. Takes planStatus() and cancelAt when the subscription is set to end. */
+export function grantNoticeText({ subscribed, grant, granted, cancelAt = null }, t = englishT) {
   if (!grant) return null;
   const plan = planName(grant.plan);
   const date = grant.until ? planDate(grant.until, t) : null;
@@ -53,6 +59,15 @@ export function grantNoticeText({ subscribed, grant, granted }, t = englishT) {
   const base = date
     ? t("{plan} is granted to your account until {date}.", { plan, date })
     : t("{plan} is granted to your account with no end date.", { plan });
-  if (planOf(subscribed) === "BASIC") return base;
-  return `${base} ${t("You also pay for {plan}, which applies again when the grant ends.", { plan: planName(subscribed) })}`;
+  const paid = planOf(subscribed);
+  if (paid === "BASIC") return base;
+  const sub = planName(paid);
+  if (redundantSubscription({ subscribed, grant })) {
+    return cancelAt
+      ? `${base} ${t("Your {plan} subscription ends on {date} and is not billed again.", { plan: sub, date: planDate(cancelAt, t) })}`
+      : `${base} ${t("Your {plan} subscription is still billed every month, although the grant already covers it. Cancel it to stop paying.", { plan: sub })}`;
+  }
+  return paid === planOf(grant.plan)
+    ? `${base} ${t("Your {plan} subscription keeps it after the grant ends.", { plan: sub })}`
+    : `${base} ${t("You also pay for {plan}, which applies again when the grant ends.", { plan: sub })}`;
 }

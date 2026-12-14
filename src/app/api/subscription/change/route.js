@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { ACTIVE_SUBSCRIPTION, planChangeUrl, planOfSubscription, portalConfigId } from "@/lib/plan-billing";
-import { isPaidPlan, planFromKey, planKey } from "@/lib/plans";
+import { PLAN_FIELDS, grantCoversForGood, isPaidPlan, planFromKey, planKey, planName, planStatus } from "@/lib/plans";
 import { ensureIssuerFooter } from "@/lib/issuer";
 import { returnUrlFor } from "@/lib/origin";
 import { legalGate, PRO_DOCUMENTS } from "@/lib/legal";
@@ -20,11 +20,12 @@ export async function POST(request) {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, accountType: true, stripeCustomerId: true, stripeSubscriptionId: true, deletedAt: true, deletionRequestedAt: true },
+    select: { id: true, ...PLAN_FIELDS, stripeCustomerId: true, stripeSubscriptionId: true, deletedAt: true, deletionRequestedAt: true },
   });
   if (!user) return fail("Not signed in", 401);
   if (user.deletedAt || user.deletionRequestedAt) return fail("This account is being deleted", 409);
   if (!isPaidPlan(user.accountType) || !user.stripeSubscriptionId || !user.stripeCustomerId) return fail("Start a plan first", 409);
+  if (grantCoversForGood(planStatus(user).grant, plan)) return fail(`${planName(plan)} is already included in your grant, with no end date`, 409);
   const gate = await legalGate(user.id, PRO_DOCUMENTS);
   if (gate) return gate;
 

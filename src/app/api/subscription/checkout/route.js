@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { liveSubscriptions, planCheckoutParams, planPriceId } from "@/lib/plan-billing";
-import { isPaidPlan, planCurrency, planFromKey, planKey } from "@/lib/plans";
+import { PLAN_FIELDS, grantCoversForGood, isPaidPlan, planCurrency, planFromKey, planKey, planName, planStatus } from "@/lib/plans";
 import { ensureIssuerFooter } from "@/lib/issuer";
 import { returnUrlFor } from "@/lib/origin";
 import { legalGate, PRO_DOCUMENTS } from "@/lib/legal";
@@ -47,11 +47,12 @@ export async function POST(request) {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, email: true, accountType: true, stripeCustomerId: true, deletedAt: true, deletionRequestedAt: true },
+    select: { id: true, email: true, ...PLAN_FIELDS, stripeCustomerId: true, deletedAt: true, deletionRequestedAt: true },
   });
   if (!user) return fail("Not signed in", 401);
   if (user.deletedAt || user.deletionRequestedAt) return fail("This account is being deleted", 409);
   if (isPaidPlan(user.accountType)) return fail(ALREADY_SUBSCRIBED, 409);
+  if (grantCoversForGood(planStatus(user).grant, plan)) return fail(`${planName(plan)} is already included in your grant, with no end date`, 409);
   const gate = await legalGate(user.id, PRO_DOCUMENTS);
   if (gate) return gate;
 
