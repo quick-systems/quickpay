@@ -1,4 +1,5 @@
 import { contrast, readableOn, strictHex } from "@/lib/color";
+import { msg } from "@/lib/i18n";
 
 export const CHECKOUT_THEME_VERSION = 1;
 export const MAX_VARIANTS = 6;
@@ -20,19 +21,19 @@ export const CHECKOUT_COLOR_KEYS = Object.freeze([
 ]);
 
 export const CHECKOUT_COLOR_LABELS = Object.freeze({
-  primary: "Primary",
-  accent: "Accent",
-  background: "Popup background",
-  surface: "Surfaces and cards",
-  text: "Main text",
-  muted: "Secondary text",
-  button: "Buttons",
-  border: "Borders",
-  hover: "Hover",
-  success: "Success",
-  error: "Error",
-  warning: "Warning",
-  info: "Info",
+  primary: msg("Primary"),
+  accent: msg("Accent"),
+  background: msg("Popup background"),
+  surface: msg("Surfaces and cards"),
+  text: msg("Main text"),
+  muted: msg("Secondary text"),
+  button: msg("Buttons"),
+  border: msg("Borders"),
+  hover: msg("Hover"),
+  success: msg("Success"),
+  error: msg("Error"),
+  warning: msg("Warning"),
+  info: msg("Info"),
 });
 
 export const CHECKOUT_OPTIONS = Object.freeze({
@@ -73,7 +74,7 @@ export const CHECKOUT_PRESETS = Object.freeze([
   {
     id: "quickpay-night",
     name: "Quickpay Night",
-    description: "The original look: deep violet glass with a bright accent.",
+    description: msg("The original look: deep violet glass with a bright accent."),
     theme: base(
       { primary: "#611aa8", accent: "#b66dff", background: "#0d0a12", surface: "#17121f", text: "#ffffff", muted: "#a59bb3", button: "#611aa8", border: "#2a2233", hover: "#7a2bcc", success: "#2dd4a7", error: "#ed4245", warning: "#f5b041", info: "#5eb1ff" },
       {},
@@ -84,7 +85,7 @@ export const CHECKOUT_PRESETS = Object.freeze([
   {
     id: "paper",
     name: "Paper",
-    description: "Warm off white, serif type, square edges and a calm centred header.",
+    description: msg("Warm off white, serif type, square edges and a calm centred header."),
     theme: base(
       { primary: "#1f1b16", accent: "#b4532a", background: "#fbf7f0", surface: "#f2ebdf", text: "#1f1b16", muted: "#6b6155", button: "#1f1b16", border: "#ded4c4", hover: "#3a3229", success: "#2f7d4f", error: "#b3261e", warning: "#9a6700", info: "#2b5ea7" },
       { radius: 4, buttonRadius: 2, shadow: "soft", spacing: "roomy", buttonShape: "square", fieldShape: "rectangular", font: "lora" },
@@ -95,7 +96,7 @@ export const CHECKOUT_PRESETS = Object.freeze([
   {
     id: "terminal",
     name: "Terminal",
-    description: "Black console, monospace text, hard edges and a green prompt.",
+    description: msg("Black console, monospace text, hard edges and a green prompt."),
     theme: base(
       { primary: "#39ff88", accent: "#39ff88", background: "#050806", surface: "#0b120d", text: "#d6ffe4", muted: "#6fae86", button: "#39ff88", border: "#1f3b2a", hover: "#7dffb0", success: "#39ff88", error: "#ff5c5c", warning: "#ffd23f", info: "#5ccfff" },
       { radius: 0, buttonRadius: 0, shadow: "none", borderWidth: 2, spacing: "compact", buttonShape: "square", buttonVariant: "outline", fieldShape: "rectangular", font: "ubuntu_mono" },
@@ -106,7 +107,7 @@ export const CHECKOUT_PRESETS = Object.freeze([
   {
     id: "candy",
     name: "Candy",
-    description: "Playful pink and lemon, pill buttons and generous spacing.",
+    description: msg("Playful pink and lemon, pill buttons and generous spacing."),
     theme: base(
       { primary: "#ff4fa3", accent: "#ffd23f", background: "#fff4fa", surface: "#ffe3f1", text: "#3a0d24", muted: "#8c4a6b", button: "#ff4fa3", border: "#ffc2df", hover: "#e8368c", success: "#18a26f", error: "#d7263d", warning: "#c98a00", info: "#3d6bff" },
       { radius: 28, buttonRadius: 999, shadow: "strong", borderWidth: 0, spacing: "roomy", width: "narrow", buttonShape: "pill", buttonVariant: "solid", fieldShape: "pill", font: "nunito" },
@@ -117,7 +118,7 @@ export const CHECKOUT_PRESETS = Object.freeze([
   {
     id: "slate",
     name: "Slate",
-    description: "Clean navy and steel for stores that want a quiet, trusted checkout.",
+    description: msg("Clean navy and steel for stores that want a quiet, trusted checkout."),
     theme: base(
       { primary: "#1d4ed8", accent: "#38bdf8", background: "#0f172a", surface: "#1e293b", text: "#f1f5f9", muted: "#94a3b8", button: "#2563eb", border: "#334155", hover: "#1d4ed8", success: "#22c55e", error: "#ef4444", warning: "#f59e0b", info: "#38bdf8" },
       { radius: 12, buttonRadius: 8, shadow: "soft", spacing: "normal", width: "wide", buttonShape: "rounded", buttonVariant: "solid", fieldShape: "rounded", font: "inter" },
@@ -225,9 +226,9 @@ export function storedCheckoutTheme(value) {
 export function checkoutWarnings(theme) {
   const warnings = [];
   const pairs = [
-    ["text", "background", "Main text on the popup background", 4.5],
-    ["muted", "background", "Secondary text on the popup background", 3],
-    ["text", "surface", "Main text on cards", 4.5],
+    ["text", "background", msg("Main text on the popup background"), 4.5],
+    ["muted", "background", msg("Secondary text on the popup background"), 3],
+    ["text", "surface", msg("Main text on cards"), 4.5],
   ];
   for (const [fg, bg, label, min] of pairs) {
     const ratio = contrast(theme.colors[fg], theme.colors[bg]);

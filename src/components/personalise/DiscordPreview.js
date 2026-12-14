@@ -2,9 +2,11 @@
 
 import { Fragment } from "react";
 
+import { useT } from "@/components/i18n/I18nProvider";
+
 const hex = (value) => `#${Number(value).toString(16).padStart(6, "0")}`;
 
-function inline(text, keyPrefix) {
+function inline(text, keyPrefix, t) {
   const parts = [];
   const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|<t:\d{1,12}:[a-zA-Z]>)/g;
   let last = 0;
@@ -20,7 +22,7 @@ function inline(text, keyPrefix) {
       const seconds = Number(token.slice(3, token.indexOf(":", 3)));
       parts.push(
         <span key={key} className="rounded bg-white/[0.06] px-1">
-          {new Date(seconds * 1000).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+          {t.date(seconds * 1000, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
         </span>
       );
     } else {
@@ -38,6 +40,7 @@ function inline(text, keyPrefix) {
 }
 
 function Markdown({ text }) {
+  const t = useT();
   const lines = String(text).split("\n");
   const out = [];
   let code = null;
@@ -59,11 +62,11 @@ function Markdown({ text }) {
       return;
     }
     const key = `line-${index}`;
-    if (line.startsWith("## ")) out.push(<p key={key} className="text-[20px] font-bold leading-tight text-white">{inline(line.slice(3), key)}</p>);
-    else if (line.startsWith("### ")) out.push(<p key={key} className="text-[16px] font-bold leading-snug text-white">{inline(line.slice(4), key)}</p>);
-    else if (line.startsWith("-# ")) out.push(<p key={key} className="text-[12px] leading-snug text-[#949ba4]">{inline(line.slice(3), key)}</p>);
+    if (line.startsWith("## ")) out.push(<p key={key} className="text-[20px] font-bold leading-tight text-white">{inline(line.slice(3), key, t)}</p>);
+    else if (line.startsWith("### ")) out.push(<p key={key} className="text-[16px] font-bold leading-snug text-white">{inline(line.slice(4), key, t)}</p>);
+    else if (line.startsWith("-# ")) out.push(<p key={key} className="text-[12px] leading-snug text-[#949ba4]">{inline(line.slice(3), key, t)}</p>);
     else if (line.trim() === "") out.push(<div key={key} className="h-2" />);
-    else out.push(<p key={key} className="leading-[1.375rem]">{inline(line, key)}</p>);
+    else out.push(<p key={key} className="leading-[1.375rem]">{inline(line, key, t)}</p>);
   });
   return <div className="flex flex-col gap-0.5 break-words text-[15px] text-[#dbdee1]">{out}</div>;
 }
@@ -85,6 +88,7 @@ function LinkButton({ label, emoji }) {
 }
 
 export function DiscordMessage({ rendered, ephemeral = true, botName = "quickpay" }) {
+  const t = useT();
   return (
     <div className="flex gap-4 px-4 py-2 font-[system-ui,sans-serif] hover:bg-black/[0.06]">
       <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#611aa8] text-sm font-black text-white" aria-hidden="true">
@@ -94,7 +98,7 @@ export function DiscordMessage({ rendered, ephemeral = true, botName = "quickpay
         <p className="flex items-center gap-1.5 text-[15px]">
           <span className="font-medium text-white">{botName}</span>
           <span className="rounded-[3px] bg-[#5865f2] px-1 text-[10px] font-semibold leading-4 text-white">APP</span>
-          <span className="text-xs text-[#949ba4]">Today at 21:30</span>
+          <span className="text-xs text-[#949ba4]">{t("Today at {time}", { time: "21:30" })}</span>
         </p>
         <div className="mt-1 max-w-[520px] overflow-hidden rounded-lg border border-[#3f4147] bg-[#2b2d31] p-4" style={{ borderLeft: `4px solid ${hex(rendered.color)}` }}>
           <div className="flex flex-col gap-2">
@@ -103,13 +107,13 @@ export function DiscordMessage({ rendered, ephemeral = true, botName = "quickpay
                 {block.type === "text" ? <Markdown text={block.text} /> : null}
                 {block.type === "divider" ? <hr className="my-1 border-[#3f4147]" /> : null}
                 {block.type === "gap" ? <div className="h-1" /> : null}
-                {block.type === "banner" ? <Picture url={block.url} label="Banner image" className="h-40 w-full rounded-lg" /> : null}
+                {block.type === "banner" ? <Picture url={block.url} label={t("Banner image")} className="h-40 w-full rounded-lg" /> : null}
                 {block.type === "section" ? (
                   <div className="flex items-start gap-3">
                     <div className="min-w-0 flex-1">
                       <Markdown text={block.text} />
                     </div>
-                    <Picture url={block.thumbnail} label="Thumbnail" className="h-[84px] w-[84px] shrink-0 rounded-lg" />
+                    <Picture url={block.thumbnail} label={t("Thumbnail")} className="h-[84px] w-[84px] shrink-0 rounded-lg" />
                   </div>
                 ) : null}
                 {block.type === "link" ? (
@@ -136,7 +140,7 @@ export function DiscordMessage({ rendered, ephemeral = true, botName = "quickpay
               <path d="M1.5 10s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z" />
               <circle cx="10" cy="10" r="2.5" />
             </svg>
-            Only you can see this
+            {t("Only you can see this")}
           </p>
         ) : null}
       </div>

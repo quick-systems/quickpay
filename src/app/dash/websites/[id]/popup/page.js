@@ -4,13 +4,18 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import PopupThemeEditor from "@/components/personalise/PopupThemeEditor";
 import { PageHeader } from "@/components/dash/ui";
+import { getT } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Checkout popup design" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Checkout popup design") };
+}
 
 export default async function PopupDesignPage({ params }) {
   const user = await requireUser();
+  const t = await getT();
   const { id } = await params;
   const website = await prisma.website.findFirst({
     where: { id, ownerId: user.id },
@@ -24,8 +29,8 @@ export default async function PopupDesignPage({ params }) {
     <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `/dash/websites/${website.id}`, label: website.domain.toUpperCase() }}
-        title="Checkout popup design"
-        description="Change how the payment popup looks on your site. The amount, currency and recipient always come from quickpay and Stripe."
+        title={t("Checkout popup design")}
+        description={t("Change how the payment popup looks on your site. The amount, currency and recipient always come from quickpay and Stripe.")}
       />
       <PopupThemeEditor websiteId={website.id} domain={website.domain} sample={sample} />
     </div>

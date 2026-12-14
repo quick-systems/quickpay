@@ -5,6 +5,8 @@ import { useCallback, useEffect, useId, useReducer, useState } from "react";
 import { Button, Spinner } from "@/components/ui/controls";
 import { panelClass, segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { createHistory, editHistory, getPath, isDirty, markSaved, redoHistory, replaceHistory, undoHistory } from "@/lib/editor-history";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/i18n";
 
 function reducer(state, action) {
   if (action.type === "edit") return editHistory(state, action.path, action.value);
@@ -69,9 +71,17 @@ export async function postJson(url, body) {
   if (!res.ok || data.error) {
     const error = new Error(typeof data.message === "string" ? data.message : `Request failed (${res.status})`);
     error.errors = Array.isArray(data.errors) ? data.errors : [];
+    error.status = res.status;
+    error.fromServer = typeof data.message === "string";
     throw error;
   }
   return data;
+}
+
+export function useFailureText() {
+  const t = useT();
+  return (error) =>
+    error?.fromServer ? t.api(error.message) : error?.status ? t("Request failed ({status})", { status: error.status }) : error?.message;
 }
 
 function HistoryIcon({ redo = false }) {
@@ -83,7 +93,8 @@ function HistoryIcon({ redo = false }) {
 }
 
 export function EditorToolbar({ editor, status, busy, onSave, onPublish, onReset, publishedAt }) {
-  const label = busy === "publish" ? "Publishing..." : busy === "save" ? "Saving draft..." : editor.dirty ? "Unsaved changes" : status;
+  const t = useT();
+  const label = busy === "publish" ? t("Publishing...") : busy === "save" ? t("Saving draft...") : editor.dirty ? t("Unsaved changes") : t(status);
   return (
     <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0d0d0f]/95 px-4 py-3 backdrop-blur">
       <div className="flex min-w-0 items-center gap-3">
@@ -94,25 +105,25 @@ export function EditorToolbar({ editor, status, busy, onSave, onPublish, onReset
         <p className="truncate text-sm font-bold text-white" role="status" aria-live="polite">
           {label}
         </p>
-        {publishedAt ? <span className="hidden text-xs font-medium text-white/40 sm:inline">Live since {new Date(publishedAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span> : null}
+        {publishedAt ? <span className="hidden text-xs font-medium text-white/40 sm:inline">{t("Live since {date}", { date: t.date(publishedAt, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) })}</span> : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="ghost" onClick={editor.undo} disabled={!editor.canUndo || Boolean(busy)} aria-label="Undo" title="Undo (Ctrl+Z)">
+        <Button size="sm" variant="ghost" onClick={editor.undo} disabled={!editor.canUndo || Boolean(busy)} aria-label={t("Undo")} title={t("Undo (Ctrl+Z)")}>
           <HistoryIcon />
-          Undo
+          {t("Undo")}
         </Button>
-        <Button size="sm" variant="ghost" onClick={editor.redo} disabled={!editor.canRedo || Boolean(busy)} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+        <Button size="sm" variant="ghost" onClick={editor.redo} disabled={!editor.canRedo || Boolean(busy)} aria-label={t("Redo")} title={t("Redo (Ctrl+Shift+Z)")}>
           <HistoryIcon redo />
-          Redo
+          {t("Redo")}
         </Button>
         <Button size="sm" variant="dangerGhost" onClick={onReset} disabled={Boolean(busy)}>
-          Reset all
+          {t("Reset all")}
         </Button>
         <Button size="sm" onClick={onSave} busy={busy === "save"} disabled={Boolean(busy) || !editor.dirty}>
-          Save draft
+          {t("Save draft")}
         </Button>
         <Button size="sm" variant="primary" onClick={onPublish} busy={busy === "publish"} disabled={Boolean(busy)}>
-          Publish
+          {t("Publish")}
         </Button>
       </div>
     </div>
@@ -149,13 +160,14 @@ export function EditorSection({ title, description, children, defaultOpen = true
 }
 
 function ResetField({ onReset, label, visible }) {
+  const t = useT();
   if (!visible) return null;
   return (
     <button
       type="button"
       onClick={onReset}
-      aria-label={`Reset ${label}`}
-      title="Reset to default"
+      aria-label={t("Reset {label}", { label })}
+      title={t("Reset to default")}
       className="cursor-pointer rounded-md px-1.5 text-xs text-white/35 outline-none transition-colors duration-150 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60"
     >
       ↺
@@ -164,6 +176,7 @@ function ResetField({ onReset, label, visible }) {
 }
 
 export function Choice({ label, value, options, onChange, defaultValue, hint }) {
+  const t = useT();
   const id = useId();
   return (
     <div>
@@ -177,6 +190,8 @@ export function Choice({ label, value, options, onChange, defaultValue, hint }) 
         {options.map((option) => {
           const item = typeof option === "object" ? option : { value: option, label: String(option) };
           const active = item.value === value;
+          const text = item.label.replace(/_/g, " ");
+          const raw = t.lang !== "pl" || item.label === String(item.value);
           return (
             <button
               key={String(item.value)}
@@ -184,9 +199,9 @@ export function Choice({ label, value, options, onChange, defaultValue, hint }) 
               role="radio"
               aria-checked={active}
               onClick={() => onChange(item.value)}
-              className={`${segmentClass(active)} min-w-0 flex-1 capitalize`}
+              className={`${segmentClass(active)} min-w-0 flex-1${raw ? " capitalize" : ""}`}
             >
-              {item.label.replace(/_/g, " ")}
+              {raw ? text : text.charAt(0).toUpperCase() + text.slice(1)}
             </button>
           );
         })}
@@ -257,6 +272,7 @@ export function SliderSetting({ label, value, min, max, step = 1, unit = "px", o
 }
 
 export function PresetGallery({ presets, activeId, onApply, swatches }) {
+  const t = useT();
   return (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {presets.map((preset) => {
@@ -277,7 +293,7 @@ export function PresetGallery({ presets, activeId, onApply, swatches }) {
               ))}
             </span>
             <span className="text-sm font-bold text-white">{preset.name}</span>
-            <span className="text-[11px] font-medium leading-snug text-white/40">{preset.description}</span>
+            <span className="text-[11px] font-medium leading-snug text-white/40">{t(preset.description)}</span>
           </button>
         );
       })}
@@ -286,6 +302,7 @@ export function PresetGallery({ presets, activeId, onApply, swatches }) {
 }
 
 export function VariantsPanel({ variants, onSave, onApply, onDelete, busy, max }) {
+  const t = useT();
   const [name, setName] = useState("");
   return (
     <div className="flex flex-col gap-3">
@@ -294,8 +311,8 @@ export function VariantsPanel({ variants, onSave, onApply, onDelete, busy, max }
           value={name}
           maxLength={40}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Variant name"
-          aria-label="Variant name"
+          placeholder={t("Variant name")}
+          aria-label={t("Variant name")}
           className="w-full min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-[#b66dff]/60"
         />
         <Button
@@ -306,7 +323,7 @@ export function VariantsPanel({ variants, onSave, onApply, onDelete, busy, max }
             if (await onSave(name.trim())) setName("");
           }}
         >
-          Save variant
+          {t("Save variant")}
         </Button>
       </div>
       {variants.length ? (
@@ -316,29 +333,32 @@ export function VariantsPanel({ variants, onSave, onApply, onDelete, busy, max }
               <span className="min-w-0 truncate text-sm font-semibold text-white">{variant.name}</span>
               <span className="flex shrink-0 gap-1">
                 <Button size="sm" variant="ghost" onClick={() => onApply(variant)}>
-                  Apply
+                  {t("Apply")}
                 </Button>
                 <Button size="sm" variant="dangerGhost" disabled={Boolean(busy)} onClick={() => onDelete(variant)}>
-                  Delete
+                  {t("Delete")}
                 </Button>
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-xs font-medium text-white/35">Save the current look as a variant to come back to it later. Up to {max} variants.</p>
+        <p className="text-xs font-medium text-white/35">{t("Save the current look as a variant to come back to it later. Up to {max} variants.", { max })}</p>
       )}
     </div>
   );
 }
 
+const DEVICES = [
+  ["desktop", msg("Desktop")],
+  ["mobile", msg("Mobile")],
+];
+
 export function DeviceToggle({ device, onChange }) {
+  const t = useT();
   return (
-    <div role="radiogroup" aria-label="Preview size" className={segmentGroupClass}>
-      {[
-        ["desktop", "Desktop"],
-        ["mobile", "Mobile"],
-      ].map(([value, label]) => (
+    <div role="radiogroup" aria-label={t("Preview size")} className={segmentGroupClass}>
+      {DEVICES.map(([value, label]) => (
         <button
           key={value}
           type="button"
@@ -347,7 +367,7 @@ export function DeviceToggle({ device, onChange }) {
           onClick={() => onChange(value)}
           className={segmentClass(device === value)}
         >
-          {label}
+          {t(label)}
         </button>
       ))}
     </div>
@@ -367,6 +387,7 @@ export function SavedBanner({ message }) {
 }
 
 export function ErrorBanner({ message, errors = [] }) {
+  const t = useT();
   if (!message) return null;
   return (
     <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-300">
@@ -374,7 +395,7 @@ export function ErrorBanner({ message, errors = [] }) {
       {errors.length > 1 ? (
         <ul className="mt-1 list-disc pl-5 text-xs">
           {errors.slice(0, 6).map((item) => (
-            <li key={`${item.path}-${item.message}`}>{item.message}</li>
+            <li key={`${item.path}-${item.message}`}>{t.api(item.message)}</li>
           ))}
         </ul>
       ) : null}
@@ -383,9 +404,10 @@ export function ErrorBanner({ message, errors = [] }) {
 }
 
 export function LoadingPanel() {
+  const t = useT();
   return (
     <div className={`flex items-center justify-center gap-2 ${panelClass} p-10 text-sm font-medium text-white/45`} aria-busy="true">
-      <Spinner /> Loading editor...
+      <Spinner /> {t("Loading editor...")}
     </div>
   );
 }
