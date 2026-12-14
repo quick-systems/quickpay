@@ -1,4 +1,342 @@
 const pl = {
+  "Not signed in": "Sesja wygasła. Zaloguj się ponownie.",
+  "Body must be JSON": "Treść żądania musi być w formacie JSON",
+  "Request body is too large": "Żądanie jest zbyt duże",
+  "Cross-site request blocked": "Zablokowano żądanie z innej witryny",
+  "Not found": "Nie znaleziono",
+  "Nothing to update": "Nie ma nic do zmiany",
+  "Unknown action": "Nieznana akcja",
+  "This account is being deleted": "To konto jest w trakcie usuwania",
+  "Payments are not configured": "Płatności nie są skonfigurowane",
+  "Too many requests": "Zbyt wiele prób",
+  "Too many requests. Try again later.": "Zbyt wiele prób. Spróbuj ponownie później.",
+  "active must be true or false": "Pole active musi mieć wartość true albo false",
+  "enabled must be true or false": "Pole enabled musi mieć wartość true albo false",
+
+  "Unknown affiliate": "Nie znaleziono partnera",
+  "Unknown button": "Nie znaleziono przycisku",
+  "Unknown code": "Nie znaleziono kodu",
+  "Unknown goal": "Nie znaleziono zbiórki",
+  "Unknown product": "Nie znaleziono produktu",
+  "Unknown sale": "Nie znaleziono sprzedaży",
+  "Unknown server": "Nie znaleziono serwera",
+  "Unknown subscription": "Nie znaleziono subskrypcji",
+  "Unknown tip": "Nie znaleziono napiwku",
+  "Unknown variant": "Nie znaleziono wariantu",
+  "Unknown website": "Nie znaleziono strony",
+  "Unsupported currency": "Nieobsługiwana waluta",
+  "Unsupported language": "Nieobsługiwany język",
+  "Pick a supported currency": "Wybierz obsługiwaną walutę",
+
+  "Accept the current terms to continue.": "Zaakceptuj aktualne warunki, aby kontynuować.",
+  "Could not check the accepted terms. Try again.": "Nie udało się sprawdzić zaakceptowanych warunków. Spróbuj ponownie.",
+  "A newer version of these documents is available. Read it and accept again.":
+    "Jest nowsza wersja tych dokumentów. Przeczytaj ją i zaakceptuj ponownie.",
+  "Choose the documents to accept.": "Wybierz dokumenty do zaakceptowania.",
+  "Unknown document.": "Nieznany dokument.",
+  "Unknown document version.": "Nieznana wersja dokumentu.",
+  "Each document can be accepted once.": "Każdy dokument można zaakceptować tylko raz.",
+
+  "Sign in again with Discord to confirm it is you, then delete within 10 minutes.":
+    "Zaloguj się ponownie przez Discord, aby potwierdzić tożsamość, a potem usuń konto w ciągu 10 minut.",
+  "Resolve the items below before deleting your account.": "Zanim usuniesz konto, rozwiąż poniższe sprawy.",
+  "Type {phrase} to confirm": "Wpisz {phrase}, aby potwierdzić",
+  "Your account could not be deleted. Nothing was removed, please try again.":
+    "Nie udało się usunąć konta. Nic nie zostało usunięte, spróbuj ponownie.",
+
+  "Connect Stripe first": "Najpierw połącz Stripe",
+  "No Stripe account connected": "Brak połączonego konta Stripe",
+  "No connected Stripe account": "Brak połączonego konta Stripe",
+  "Could not read your Stripe account": "Nie udało się odczytać Twojego konta Stripe",
+  "Could not start Stripe onboarding": "Nie udało się rozpocząć konfiguracji Stripe",
+  "Stripe did not answer just now": "Stripe nie odpowiedział",
+  "Stripe did not save the setting. Try again in a moment.": "Stripe nie zapisał ustawienia. Spróbuj ponownie za chwilę.",
+
+  "Choose Pro or Network": "Wybierz Pro albo Network",
+  "Choose PLN, EUR or USD": "Wybierz PLN, EUR albo USD",
+  "Start a plan first": "Najpierw wykup plan",
+  "You are already on {plan}": "Masz już plan {plan}",
+  "You already have a plan. Switch or cancel it from your account page.": "Masz już plan. Zmień go lub anuluj na stronie konta.",
+  "Your plan is not active right now. Check your billing details first.":
+    "Twój plan nie jest teraz aktywny. Najpierw sprawdź dane rozliczeniowe.",
+  "Your plan is set to cancel. Renew it in billing before switching.":
+    "Twój plan zostanie anulowany. Wznów go w rozliczeniach, zanim go zmienisz.",
+  "Could not start checkout": "Nie udało się rozpocząć płatności",
+  "Could not open the plan change": "Nie udało się otworzyć zmiany planu",
+  "Could not open the billing portal": "Nie udało się otworzyć portalu rozliczeń",
+  "Could not load your invoices": "Nie udało się wczytać faktur",
+  "No subscription to manage": "Brak subskrypcji do zarządzania",
+
+  "Unknown heading size": "Nieznany rozmiar nagłówków",
+  "Unknown separator style": "Nieznany styl separatorów",
+  "Timestamp must be on or off": "Znacznik czasu musi być włączony albo wyłączony",
+  "Use one standard emoji or leave it empty": "Użyj jednego standardowego emoji albo zostaw puste",
+  "Images must be https links up to 512 characters": "Obrazy muszą być linkami https o długości do 512 znaków",
+  "Border width must be 0, 1 or 2": "Grubość obramowania musi wynosić 0, 1 lub 2",
+  "Use a whole number from 0 to {max}": "Użyj liczby całkowitej od 0 do {max}",
+  "Must be text": "To pole musi być tekstem",
+  "Keep it under {max} characters": "Wpisz mniej niż {max} znaków",
+  "The logo must be an https image link": "Logo musi być linkiem https do obrazu",
+  "There is nothing to publish yet. Save a draft first.": "Nie ma jeszcze czego opublikować. Najpierw zapisz wersję roboczą.",
+  "Give the variant a name": "Nadaj wariantowi nazwę",
+  "You can keep up to {max} variants. Delete one first.": "Możesz zapisać najwyżej {max} wariantów. Najpierw usuń jeden.",
+  "Unknown {key} option": "Nieznana opcja {key}",
+  "Main text on the popup background": "Główny tekst na tle okna",
+  "Secondary text on the popup background": "Tekst pomocniczy na tle okna",
+  "Main text on cards": "Główny tekst na kartach",
+
+  "Give the product a name": "Nadaj produktowi nazwę",
+  "Choose what the buyer gets: a role, a message, a unique code, or a mix":
+    "Wybierz, co dostaje kupujący: rolę, wiadomość, unikalny kod albo kilka z nich",
+  "That is not a valid role": "To nie jest prawidłowa rola",
+  "quickpay has not seen this server's roles yet. Make sure the bot is in the server and online, then try again in a minute.":
+    "quickpay nie zna jeszcze ról tego serwera. Upewnij się, że bot jest na serwerze i działa, a potem spróbuj ponownie za minutę.",
+  "That role no longer exists in the server.": "Ta rola już nie istnieje na serwerze.",
+  "@everyone cannot be sold.": "Roli @everyone nie można sprzedawać.",
+  "This role is managed by an integration or bot and cannot be assigned.": "Tą rolą zarządza integracja lub bot, więc nie można jej nadać.",
+  "This role has staff permissions ({permissions}), so it cannot be sold.":
+    "Ta rola ma uprawnienia administracyjne ({permissions}), więc nie można jej sprzedawać.",
+  "This role has staff permissions in some channels ({permissions}), so it cannot be sold.":
+    "Ta rola ma uprawnienia administracyjne na niektórych kanałach ({permissions}), więc nie można jej sprzedawać.",
+  "The bot's role sits below this one, so it cannot hand it out. Drag the quickpay role above it in Server Settings, Roles.":
+    "Rola bota jest niżej niż ta rola, więc bot nie może jej nadać. Przeciągnij rolę quickpay nad nią w Ustawieniach serwera, w sekcji Role.",
+  "Someone is paying for this product right now. Pause it instead, or try again in half an hour.":
+    "Ktoś właśnie płaci za ten produkt. Zamiast tego go wstrzymaj albo spróbuj ponownie za pół godziny.",
+  "{count} paid order is waiting for a code from this product. Add codes or refund it before deleting it.":
+    "Opłacone zamówienia czekające na kod z tego produktu: {count}. Dodaj kody albo zwróć płatności, zanim usuniesz produkt.",
+  "{count} paid orders are waiting for a code from this product. Add codes or refund them before deleting it.":
+    "Opłacone zamówienia czekające na kod z tego produktu: {count}. Dodaj kody albo zwróć płatności, zanim usuniesz produkt.",
+  "Paste at least one code": "Wklej co najmniej jeden kod",
+  "Codes can be at most {max} characters": "Kody mogą mieć najwyżej {max} znaków",
+  "Add at most {max} codes at a time": "Dodaj najwyżej {max} kodów naraz",
+  "This code was already sold and is kept with the order": "Ten kod został już sprzedany i jest zapisany przy zamówieniu",
+  "Someone is checking out with this code right now. Try again in a few minutes.":
+    "Ktoś właśnie płaci z użyciem tego kodu. Spróbuj ponownie za kilka minut.",
+
+  "Give the subscription a name": "Nadaj subskrypcji nazwę",
+  "Pick the role subscribers get": "Wybierz rolę, którą dostają subskrybenci",
+  "Grace period must be a whole number of days between 0 and {max}": "Okres karencji musi być całkowitą liczbą dni od 0 do {max}",
+  "Someone is subscribing right now. Pause it instead, or try again in a minute.":
+    "Ktoś właśnie wykupuje subskrypcję. Zamiast tego ją wstrzymaj albo spróbuj ponownie za minutę.",
+  "{count} member still pays for this subscription. Pause it to stop new subscribers, or cancel them first.":
+    "Liczba członków, którzy nadal płacą za tę subskrypcję: {count}. Wstrzymaj ją, aby nie przyjmować nowych subskrybentów, albo najpierw anuluj ich subskrypcje.",
+  "{count} members still pay for this subscription. Pause it to stop new subscribers, or cancel them first.":
+    "Liczba członków, którzy nadal płacą za tę subskrypcję: {count}. Wstrzymaj ją, aby nie przyjmować nowych subskrybentów, albo najpierw anuluj ich subskrypcje.",
+  "This subscription has already ended.": "Ta subskrypcja już się zakończyła.",
+  "This subscription pays a Stripe account that is no longer connected to you":
+    "Ta subskrypcja wpływa na konto Stripe, które nie jest już połączone z Twoim kontem",
+  "Stripe could not change the subscription. Try again in a moment.": "Stripe nie mógł zmienić subskrypcji. Spróbuj ponownie za chwilę.",
+
+  "Code must be 2-32 letters, numbers, - or _": "Kod musi mieć od 2 do 32 znaków: litery, cyfry, - lub _",
+  "That code already exists": "Taki kod już istnieje",
+  "That code already exists on this website": "Taki kod już istnieje na tej stronie",
+  "A website can have at most {max} codes": "Strona może mieć najwyżej {max} kodów",
+  "Discount must be between 1 and 100 percent": "Rabat musi wynosić od 1 do 100 procent",
+  "Discount must be a whole number from 1 to 100 percent": "Rabat musi być liczbą całkowitą od 1 do 100 procent",
+  "Max uses must be a positive number": "Limit użyć musi być liczbą dodatnią",
+  "Max uses must be a whole number above 0": "Limit użyć musi być liczbą całkowitą większą od 0",
+  "This code was already used {count} times": "Kod został już użyty (liczba użyć: {count})",
+  "Choose percent or a fixed amount": "Wybierz procent albo stałą kwotę",
+  "Choose the currency of the amount": "Wybierz walutę kwoty",
+  "Enter the amount to take off": "Wpisz kwotę rabatu",
+  "Amounts in {currency} must be whole numbers": "Kwoty w {currency} muszą być liczbami całkowitymi",
+  "The amount can be at most {max}": "Kwota może wynosić najwyżej {max}",
+  "Enter a valid end date": "Wpisz poprawną datę końcową",
+  "The end date must be in the future": "Data końcowa musi być w przyszłości",
+  "Choose the products this code works for": "Wybierz produkty, na które działa ten kod",
+  "One of the chosen products is not on this website": "Jeden z wybranych produktów nie należy do tej strony",
+
+  "Give the affiliate a name": "Nadaj partnerowi nazwę",
+  "Commission must be above 0 and at most 100 percent, with up to 2 decimals":
+    "Prowizja musi być większa od 0 i wynosić najwyżej 100 procent, z najwyżej 2 miejscami po przecinku",
+  "Enter a valid email, or leave it empty": "Wpisz poprawny adres e-mail albo zostaw to pole puste",
+  "That is your own email. Use the affiliate's email, or leave it empty":
+    "To Twój własny adres e-mail. Podaj adres partnera albo zostaw to pole puste",
+  "Another affiliate already uses that code": "Inny partner używa już tego kodu",
+  "You can have at most {max} affiliates": "Możesz mieć najwyżej {max} partnerów",
+  "This affiliate has sales or payouts on record. Turn them off instead, so the history stays.":
+    "Ten partner ma zapisane sprzedaże lub wypłaty. Zamiast tego go wyłącz, aby zachować historię.",
+  "The window must be {min} to {max} days": "Okres polecenia musi wynosić od {min} do {max} dni",
+  "The note can be at most {max} characters": "Notatka może mieć najwyżej {max} znaków",
+  "Nothing is owed in this currency right now": "W tej walucie nie ma teraz żadnej należności",
+
+  "Tip settings are not valid": "Ustawienia napiwku są nieprawidłowe",
+  "The minimum cannot be above the maximum": "Minimalna kwota nie może być wyższa niż maksymalna",
+  "Pick at most {max} suggested amounts": "Limit sugerowanych kwot to {max}",
+  "Suggested amounts must be between {min} and {max} {currency}": "Sugerowane kwoty muszą mieścić się między {min} a {max} {currency}",
+  "This product has a fixed price": "Ten produkt ma stałą cenę",
+  "Say whether the message is hidden": "Określ, czy wiadomość ma być ukryta",
+  "Too many test alerts. Wait a minute and try again.": "Zbyt wiele testowych alertów. Odczekaj minutę i spróbuj ponownie.",
+
+  "Give the goal a title": "Nadaj zbiórce tytuł",
+  "The title can be at most {max} characters": "Tytuł może mieć najwyżej {max} znaków",
+  "Set a target above zero": "Ustaw cel większy od zera",
+  "The target in {currency} must be a whole number": "Cel zbiórki w {currency} musi być liczbą całkowitą",
+  "The target can be at most {max}": "Cel zbiórki może wynosić najwyżej {max}",
+  "Pick a valid end date": "Wybierz poprawną datę zakończenia",
+  "The end date has already passed": "Data zakończenia już minęła",
+  "The end date can be at most three years away": "Data zakończenia może przypadać najwyżej trzy lata od dziś",
+  "Products must be a list": "Produkty muszą być listą",
+  "One of the {label} is not yours or no longer exists": "Jedna z pozycji ({label}) nie należy do Ciebie albo już nie istnieje",
+  "checkout buttons": "przyciski płatności",
+  "Discord products": "produkty Discord",
+  "Every linked product must be priced in {currency}": "Każdy powiązany produkt musi mieć cenę w {currency}",
+  "Link at least one product to the goal": "Powiąż ze zbiórką co najmniej jeden produkt",
+  "Link at most {max} products": "Powiąż najwyżej {max} produktów",
+  "You can have at most {max} goals. Delete one you no longer need.":
+    "Możesz mieć najwyżej {max} zbiórek. Usuń jedną, której już nie potrzebujesz.",
+
+  "Give your shop a name": "Nadaj sklepowi nazwę",
+  "Give the button a name": "Nadaj przyciskowi nazwę",
+  "The name must be text": "Nazwa musi być tekstem",
+  "The name cannot contain control characters": "Nazwa nie może zawierać znaków sterujących",
+  "The name can be at most {max} characters": "Nazwa może mieć najwyżej {max} znaków",
+  "The return address must be a full URL on {origin}": "Adres powrotu musi być pełnym adresem URL na {origin}",
+  "Enter a valid website URL, for example https://shop.example.com": "Wpisz poprawny adres strony, na przykład https://shop.example.com",
+  "This website is already registered": "Ta strona jest już zarejestrowana",
+  "You have already added this website": "Ta strona jest już dodana do Twojego konta",
+  "Someone is paying on this website right now. Try again in a few minutes.":
+    "Ktoś właśnie płaci na tej stronie. Spróbuj ponownie za kilka minut.",
+  "This website still has an active subscription. Cancel it before deleting the website.":
+    "Ta strona ma nadal aktywną subskrypcję. Anuluj ją przed usunięciem strony.",
+  "Could not check this website's open checkouts on Stripe. Try again in a moment.":
+    "Nie udało się sprawdzić otwartych płatności tej strony w Stripe. Spróbuj ponownie za chwilę.",
+  "Use 3-48 lowercase letters, numbers and single dashes, starting and ending with a letter or number":
+    "Użyj od 3 do 48 małych liter, cyfr i pojedynczych myślników, zaczynając i kończąc literą lub cyfrą",
+  "That address is reserved. Pick another one": "Ten adres jest zarezerwowany. Wybierz inny",
+  "That address is taken. Pick another one": "Ten adres jest zajęty. Wybierz inny",
+  "The description must be text": "Opis musi być tekstem",
+  "The description can be at most {max} characters": "Opis może mieć najwyżej {max} znaków",
+  "Enter an https image link": "Wpisz link https do obrazu",
+  "The image link can be at most {max} characters": "Link do obrazu może mieć najwyżej {max} znaków",
+  "Choose the page address first": "Najpierw wybierz adres strony",
+
+  "Enter a valid https webhook URL": "Wpisz poprawny adres webhooka https",
+  "Add a webhook URL first": "Najpierw dodaj adres webhooka",
+  "Webhook URLs must use https. Save an https URL and try again.": "Adres webhooka musi używać https. Zapisz adres https i spróbuj ponownie.",
+  "That host is not allowed - point the webhook at a public URL.": "Ten host jest niedozwolony - skieruj webhook na publiczny adres.",
+  "Your endpoint responded with {status}": "Twój serwer odpowiedział kodem {status}",
+  "Could not reach your endpoint ({reason})": "Nie udało się połączyć z Twoim serwerem ({reason})",
+
+  "That is not a Discord webhook URL": "To nie jest adres webhooka Discord",
+  "Add a Discord webhook URL and save it first.": "Najpierw dodaj i zapisz adres webhooka Discord.",
+  "Too many test messages. Wait a few minutes and try again.": "Zbyt wiele wiadomości testowych. Odczekaj kilka minut i spróbuj ponownie.",
+  "Too many test messages. Wait a minute and try again.": "Zbyt wiele wiadomości testowych. Odczekaj minutę i spróbuj ponownie.",
+  "Discord rejected the webhook. Check the URL.": "Discord odrzucił webhook. Sprawdź adres.",
+  "Could not reach Discord. Try again.": "Nie udało się połączyć z Discordem. Spróbuj ponownie.",
+
+  "Only the account that receives this server's payments can do that.": "Może to zrobić tylko konto, które otrzymuje płatności z tego serwera.",
+  "Connect Stripe and finish setup on the Payouts page first.": "Najpierw połącz Stripe i dokończ konfigurację na stronie Wypłaty.",
+  "Payments for this server changed just now. Reload and try again.": "Płatności tego serwera właśnie się zmieniły. Odśwież stronę i spróbuj ponownie.",
+  "There is no handover waiting for you.": "Nie czeka na Ciebie żadne przekazanie wypłat.",
+  "That quickpay account is being deleted, so it cannot receive payouts.": "To konto quickpay jest w trakcie usuwania, więc nie może otrzymywać wypłat.",
+  "You are changing payout handovers too quickly. Wait a while and try again.":
+    "Zbyt często zmieniasz przekazania wypłat. Odczekaj chwilę i spróbuj ponownie.",
+  "Discord did not confirm your server access just now. Wait a few seconds and try again.":
+    "Discord nie potwierdził teraz Twojego dostępu do serwera. Odczekaj kilka sekund i spróbuj ponownie.",
+  "Only the Discord server owner can choose who receives payments.": "Tylko właściciel serwera Discord może wybrać, kto otrzymuje płatności.",
+  "Another account receives this server's payments. Confirm to move them to you.":
+    "Płatności z tego serwera trafiają na inne konto. Potwierdź, aby przenieść je do Ciebie.",
+  "Enter the Discord user ID of the person to hand payouts to.": "Wpisz identyfikator użytkownika Discord osoby, której chcesz przekazać wypłaty.",
+  "That person has not signed in to quickpay yet. Ask them to sign in first.":
+    "Ta osoba nie ma jeszcze konta quickpay. Poproś ją, aby najpierw się zalogowała.",
+  "Payouts already go to you.": "Wypłaty już trafiają do Ciebie.",
+  "Only the account that receives payments and the Discord server owner can see this.":
+    "Widzi to tylko konto, które otrzymuje płatności, i właściciel serwera Discord.",
+  "{count} role subscription in this server keeps renewing on the current Stripe account after the handover, because Stripe cannot move subscriptions between accounts. Confirm to continue.":
+    "Subskrypcje ról na tym serwerze (liczba: {count}) po przekazaniu nadal będą odnawiane na obecnym koncie Stripe, bo Stripe nie przenosi subskrypcji między kontami. Potwierdź, aby kontynuować.",
+  "{count} role subscriptions in this server keep renewing on the current Stripe account after the handover, because Stripe cannot move subscriptions between accounts. Confirm to continue.":
+    "Subskrypcje ról na tym serwerze (liczba: {count}) po przekazaniu nadal będą odnawiane na obecnym koncie Stripe, bo Stripe nie przenosi subskrypcji między kontami. Potwierdź, aby kontynuować.",
+
+  "This sale has already been refunded": "Ta sprzedaż została już zwrócona",
+  "This sale has no payment to refund": "Ta sprzedaż nie ma płatności do zwrotu",
+  "This payment is disputed in Stripe, so it cannot be refunded until the dispute closes. No money was returned.":
+    "Ta płatność jest objęta sporem w Stripe, więc nie można jej zwrócić, dopóki spór się nie zakończy. Pieniądze nie zostały zwrócone.",
+  "Your Stripe balance is too low to cover this refund. Add funds in Stripe and try again. No money was returned.":
+    "Saldo Twojego konta Stripe nie wystarcza na ten zwrot. Doładuj saldo w Stripe i spróbuj ponownie. Pieniądze nie zostały zwrócone.",
+  "Stripe refused the refund because this payment carries no platform fee. No money was returned. Try again in a moment.":
+    "Stripe odrzucił zwrot, bo ta płatność nie ma prowizji platformy. Pieniądze nie zostały zwrócone. Spróbuj ponownie za chwilę.",
+  "Stripe did not answer. No money was returned. Try again in a moment.":
+    "Stripe nie odpowiedział. Pieniądze nie zostały zwrócone. Spróbuj ponownie za chwilę.",
+  "Stripe could not process the refund. No money was returned.": "Stripe nie mógł przetworzyć zwrotu. Pieniądze nie zostały zwrócone.",
+  "Refunded sales are not delivered": "Zwrócone zamówienia nie są dostarczane",
+  "The buyer won a dispute over this order, so it is not delivered.":
+    "Spór o to zamówienie rozstrzygnięto na korzyść kupującego, więc nie jest ono dostarczane.",
+  "This payment is disputed. The order is held until the dispute closes.":
+    "Ta płatność jest objęta sporem. Zamówienie czeka na zakończenie sporu.",
+  "This sale has no Discord buyer to deliver to": "Ta sprzedaż nie ma kupującego na Discordzie, któremu można ją dostarczyć",
+  "You are sending orders again too quickly. Wait a few minutes and try again.":
+    "Zbyt często ponawiasz wysyłkę zamówień. Odczekaj kilka minut i spróbuj ponownie.",
+  "This order is being updated right now. Reload and try again.": "To zamówienie jest właśnie aktualizowane. Odśwież stronę i spróbuj ponownie.",
+  "This order changed just now. Reload and try again.": "To zamówienie właśnie się zmieniło. Odśwież stronę i spróbuj ponownie.",
+  "The role from this order has ended, so there is nothing left to send again.":
+    "Rola z tego zamówienia już wygasła, więc nie ma czego wysłać ponownie.",
+  "Add codes to this product first. Paid orders waiting for a code are delivered automatically once you do.":
+    "Najpierw dodaj kody do tego produktu. Opłacone zamówienia czekające na kod zostaną wtedy dostarczone automatycznie.",
+  "Add codes to this product first, then send this order again.": "Najpierw dodaj kody do tego produktu, a potem wyślij to zamówienie ponownie.",
+
+  "Role duration": "Czas trwania roli",
+  "Limit per buyer": "Limit na kupującego",
+  "Price": "Cena",
+  "Monthly price": "Cena miesięczna",
+  "Yearly price": "Cena roczna",
+  "The minimum": "Minimalna kwota",
+  "The maximum": "Maksymalna kwota",
+  "A suggested amount": "Sugerowana kwota",
+
+  "Primary": "Podstawowy",
+  "Shop panel": "Panel sklepu",
+  "Checkout panel": "Panel płatności",
+  "Purchases panel": "Panel zakupów",
+  "Success and delivery": "Sukces i dostarczenie",
+  "Errors": "Błędy",
+  "Warnings": "Ostrzeżenia",
+  "Info and help": "Informacje i pomoc",
+  "Accent": "Akcent",
+  "Popup background": "Tło okna",
+  "Surfaces and cards": "Powierzchnie i karty",
+  "Main text": "Główny tekst",
+  "Secondary text": "Tekst pomocniczy",
+  "Buttons": "Przyciski",
+  "Borders": "Obramowania",
+  "Hover": "Po najechaniu",
+  "Success": "Sukces",
+  "Error": "Błąd",
+  "Warning": "Ostrzeżenie",
+  "Info": "Informacja",
+
+  "Shop title": "Tytuł sklepu",
+  "Shop intro": "Wstęp sklepu",
+  "Discount code notice": "Informacja o kodzie rabatowym",
+  "Product menu placeholder": "Podpowiedź w menu produktów",
+  "Sold out text": "Tekst przy wyprzedaniu",
+  "No products title": "Tytuł przy braku produktów",
+  "No products text": "Tekst przy braku produktów",
+  "Shop closed title": "Tytuł zamkniętego sklepu",
+  "Checkout title": "Tytuł płatności",
+  "Checkout text": "Tekst płatności",
+  "Pay button label": "Etykieta przycisku płatności",
+  "Checkout footnote": "Przypis płatności",
+  "Payment complete title": "Tytuł po płatności",
+  "Payment complete text": "Tekst po płatności",
+  "Delivery DM title": "Tytuł wiadomości z dostawą",
+  "Delivery DM text": "Tekst wiadomości z dostawą",
+  "Delivery DM footnote": "Przypis wiadomości z dostawą",
+  "Purchases title": "Tytuł zakupów",
+  "No purchases text": "Tekst przy braku zakupów",
+  "Error title": "Tytuł błędu",
+  "Expired link title": "Tytuł wygasłego linku",
+  "Canceled checkout title": "Tytuł anulowanej płatności",
+  "Footer on every panel": "Stopka każdego panelu",
+
+  "{label} must be a whole number between {min} and {max}": "{label} musi być liczbą całkowitą od {min} do {max}",
+  "{label} must be at least {amount} {currency}": "{label} musi wynosić co najmniej {amount} {currency}",
+  "{label} in {currency} must be a whole number": "{label} w {currency} musi być liczbą całkowitą",
+  "{label} can be at most {max}": "{label} może wynosić najwyżej {max}",
+  "{label} can be at most {max} characters": "Pole „{label}” może mieć najwyżej {max} znaków",
+  "{label} must be text": "Pole „{label}” musi być tekstem",
+  "{label} must be a #rrggbb color": "Kolor „{label}” musi mieć format #rrggbb",
+  "{label} has contrast {ratio}:1, below {min}:1": "{label}: kontrast {ratio}:1, poniżej {min}:1",
 };
 
 export default pl;
