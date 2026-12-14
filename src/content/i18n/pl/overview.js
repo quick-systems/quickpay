@@ -21,7 +21,7 @@ const pl = {
     "Bot nie zdołał ich jeszcze dostarczyć. Ponów próbę albo dodaj kody, jeśli produkt się wyczerpał.",
   "Key numbers": "Najważniejsze liczby",
   "SALES, {days} DAYS": "SPRZEDAŻ, {days} DNI",
-  "EARNED, ALL TIME": "ZAROBIONE, ŁĄCZNIE",
+  "EARNED, ALL TIME": "ZAROBIONE OGÓŁEM",
   "{count} payment kept": {
     one: "{count} płatność bez zwrotu",
     few: "{count} płatności bez zwrotu",
