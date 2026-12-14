@@ -9,8 +9,10 @@ import { Empty, Panel } from "@/components/dash/ui";
 import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
-import { CURRENCY_CODES, ZERO_DECIMAL, formatMoney } from "@/lib/currencies";
+import { CURRENCY_CODES, ZERO_DECIMAL } from "@/lib/currencies";
 import { CODE_PATTERN, codeState } from "@/lib/discounts";
+import { englishT, msg } from "@/lib/i18n";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const READABLE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -31,37 +33,38 @@ function dateInputValue(value) {
 // The code works through the whole chosen day in the seller's own time zone.
 const endOfDay = (text) => (text ? new Date(`${text}T23:59:59`).toISOString() : null);
 
-const shortDate = (value) => new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const shortDate = (t, value) => t.date(value, { day: "numeric", month: "short", year: "numeric" });
 
-export function discountText(code) {
-  return code.kind === "amount" ? `-${formatMoney(code.amountOff, code.currency)}` : `-${code.percentOff}%`;
+export function discountText(code, t = englishT) {
+  return code.kind === "amount" ? `-${t.money(code.amountOff, code.currency)}` : `-${code.percentOff}%`;
 }
 
-function formErrors(form, { editing, usedCount = 0 }) {
+function formErrors(t, form, { editing, usedCount = 0 }) {
   const errors = {};
   if (!editing) {
-    if (!form.code) errors.code = "Enter a code";
-    else if (!CODE_PATTERN.test(form.code)) errors.code = "2 to 32 letters, numbers, - or _";
+    if (!form.code) errors.code = t("Enter a code");
+    else if (!CODE_PATTERN.test(form.code)) errors.code = t("2 to 32 letters, numbers, - or _");
   }
   if (form.kind === "percent") {
     const percent = Number(form.percentOff);
-    if (form.percentOff === "" || !Number.isInteger(percent) || percent < 1 || percent > 100) errors.value = "Whole number from 1 to 100";
+    if (form.percentOff === "" || !Number.isInteger(percent) || percent < 1 || percent > 100) errors.value = t("Whole number from 1 to 100");
   } else {
     const amount = Number(String(form.amountOff).replace(",", "."));
-    if (form.amountOff === "" || !Number.isFinite(amount) || amount <= 0) errors.value = "Enter the amount to take off";
-    else if (ZERO_DECIMAL.has(form.currency) && !Number.isInteger(amount)) errors.value = `Whole ${form.currency} only`;
+    if (form.amountOff === "" || !Number.isFinite(amount) || amount <= 0) errors.value = t("Enter the amount to take off");
+    else if (ZERO_DECIMAL.has(form.currency) && !Number.isInteger(amount)) errors.value = t("Whole {currency} only", { currency: form.currency });
   }
   if (form.maxUses !== "") {
     const uses = Number(form.maxUses);
-    if (!Number.isInteger(uses) || uses < 1) errors.maxUses = "Whole number above 0, or leave empty";
-    else if (uses < usedCount) errors.maxUses = `Already used ${usedCount} times`;
+    if (!Number.isInteger(uses) || uses < 1) errors.maxUses = t("Whole number above 0, or leave empty");
+    else if (uses < usedCount) errors.maxUses = t.n(usedCount, "Already used {count} time", "Already used {count} times");
   }
-  if (form.expires && !editing && new Date(`${form.expires}T23:59:59`) <= new Date()) errors.expires = "Pick a day from today on";
-  if (form.scope === "some" && form.productIds.length === 0) errors.products = "Pick at least one product";
+  if (form.expires && !editing && new Date(`${form.expires}T23:59:59`) <= new Date()) errors.expires = t("Pick a day from today on");
+  if (form.scope === "some" && form.productIds.length === 0) errors.products = t("Pick at least one product");
   return errors;
 }
 
 function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved }) {
+  const t = useT();
   const editing = Boolean(code);
   const [form, setForm] = useState(() => ({
     code: code?.code ?? "",
@@ -77,7 +80,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const errors = formErrors(form, { editing, usedCount: code?.usedCount ?? 0 });
+  const errors = formErrors(t, form, { editing, usedCount: code?.usedCount ?? 0 });
   const show = (key) => (submitted ? errors[key] ?? null : null);
   const set = (patch) => {
     setForm((value) => ({ ...value, ...patch }));
@@ -105,13 +108,13 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
       });
       const body = await response.json().catch(() => ({ error: true }));
       if (body.error || !body.code) {
-        setError(body.message || "Could not save the code. Try again.");
+        setError(t.api(body.message, "Could not save the code. Try again."));
       } else {
         onSaved(body.code, editing);
         return;
       }
     } catch {
-      setError("Could not reach quickpay. Check your connection and try again.");
+      setError(t("Could not reach quickpay. Check your connection and try again."));
     }
     setBusy(false);
   };
@@ -125,26 +128,26 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
       onClose={onClose}
       busy={busy}
       size="md"
-      title={editing ? `Edit ${code.code}` : "New discount code"}
+      title={editing ? t("Edit {name}", { name: code.code }) : t("New discount code")}
       description={
         editing
-          ? `Used ${code.usedCount} ${code.usedCount === 1 ? "time" : "times"}. Checkouts already open keep the price they started with.`
-          : "Buyers type it in the checkout popup, on your site and on product pages."
+          ? t.n(code.usedCount, "Used {count} time. Checkouts already open keep the price they started with.", "Used {count} times. Checkouts already open keep the price they started with.")
+          : t("Buyers type it in the checkout popup, on your site and on product pages.")
       }
       footer={
         <>
           <Button onClick={onClose} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" onClick={save} busy={busy} disabled={submitted && Object.keys(errors).length > 0}>
-            {editing ? "Save changes" : "Create code"}
+            {editing ? t("Save changes") : t("Create code")}
           </Button>
         </>
       }
     >
       <form onSubmit={save} noValidate className="flex flex-col gap-5">
         {!editing && (
-          <Field label="Code" error={show("code")} hint="Saved in capitals. Buyers can type it in any case.">
+          <Field label={t("Code")} error={show("code")} hint={t("Saved in capitals. Buyers can type it in any case.")}>
             {({ id, invalid, describedBy }) => (
               <div className="flex gap-2">
                 <input
@@ -161,7 +164,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
                   className={`${inputClass} min-w-0 font-mono uppercase`}
                 />
                 <Button size="sm" variant="ghost" className="shrink-0 self-center" onClick={() => set({ code: randomCode() })}>
-                  Generate
+                  {t("Generate")}
                 </Button>
               </div>
             )}
@@ -169,11 +172,11 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
         )}
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold text-white">Discount</span>
-          <div className={`${segmentGroupClass} self-start`} role="radiogroup" aria-label="Discount type">
+          <span className="text-sm font-bold text-white">{t("Discount")}</span>
+          <div className={`${segmentGroupClass} self-start`} role="radiogroup" aria-label={t("Discount type")}>
             {[
-              ["percent", "Percent"],
-              ["amount", "Fixed amount"],
+              ["percent", t("Percent")],
+              ["amount", t("Fixed amount")],
             ].map(([value, label]) => (
               <button key={value} type="button" role="radio" aria-checked={form.kind === value} onClick={() => set({ kind: value })} className={segmentClass(form.kind === value)}>
                 {label}
@@ -186,7 +189,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
                 <div className="relative">
                   <input
                     id={id}
-                    aria-label="Percent off"
+                    aria-label={t("Percent off")}
                     value={form.percentOff}
                     onChange={(event) => set({ percentOff: event.target.value.replace(/[^0-9]/g, "").slice(0, 3) })}
                     aria-invalid={invalid || undefined}
@@ -205,7 +208,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
                 {({ id, invalid, describedBy }) => (
                   <input
                     id={id}
-                    aria-label="Amount off"
+                    aria-label={t("Amount off")}
                     value={form.amountOff}
                     onChange={(event) => set({ amountOff: event.target.value.replace(/[^0-9.,]/g, "").slice(0, 10) })}
                     aria-invalid={invalid || undefined}
@@ -218,7 +221,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
               </Field>
               <Field>
                 {({ id }) => (
-                  <select id={id} aria-label="Currency" value={form.currency} onChange={(event) => set({ currency: event.target.value })} className={inputClass}>
+                  <select id={id} aria-label={t("Currency")} value={form.currency} onChange={(event) => set({ currency: event.target.value })} className={inputClass}>
                     {CURRENCY_CODES.map((item) => (
                       <option key={item} value={item}>
                         {item}
@@ -229,11 +232,11 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
               </Field>
             </div>
           )}
-          {form.kind === "amount" && <p className="text-xs font-medium text-white/45">A fixed amount only works on products priced in {form.currency}.</p>}
+          {form.kind === "amount" && <p className="text-xs font-medium text-white/45">{t("A fixed amount only works on products priced in {currency}.", { currency: form.currency })}</p>}
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Max uses" optional error={show("maxUses")} hint="Empty means no limit.">
+          <Field label={t("Max uses")} optional error={show("maxUses")} hint={t("Empty means no limit.")}>
             {({ id, invalid, describedBy }) => (
               <input
                 id={id}
@@ -242,12 +245,12 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
                 aria-invalid={invalid || undefined}
                 aria-describedby={describedBy}
                 inputMode="numeric"
-                placeholder="Unlimited"
+                placeholder={t("Unlimited")}
                 className={inputClass}
               />
             )}
           </Field>
-          <Field label="Last day" optional error={show("expires")} hint="Works until the end of this day, your time.">
+          <Field label={t("Last day")} optional error={show("expires")} hint={t("Works until the end of this day, your time.")}>
             {({ id, invalid, describedBy }) => (
               <input
                 id={id}
@@ -263,11 +266,11 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold text-white">Works on</span>
-          <div className={`${segmentGroupClass} self-start`} role="radiogroup" aria-label="Products">
+          <span className="text-sm font-bold text-white">{t("Works on")}</span>
+          <div className={`${segmentGroupClass} self-start`} role="radiogroup" aria-label={t("Products")}>
             {[
-              ["all", "Every product"],
-              ["some", "Chosen products"],
+              ["all", t("Every product")],
+              ["some", t("Chosen products")],
             ].map(([value, label]) => (
               <button
                 key={value}
@@ -284,7 +287,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
           </div>
           {form.scope === "some" && (
             <fieldset className="qp-dash-enter flex flex-col gap-1 rounded-xl border border-white/10 bg-white/[0.02] p-2">
-              <legend className="sr-only">Products this code works for</legend>
+              <legend className="sr-only">{t("Products this code works for")}</legend>
               {buttons.map((button) => {
                 const checked = form.productIds.includes(button.id);
                 return (
@@ -294,7 +297,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
                   >
                     <input type="checkbox" checked={checked} onChange={() => toggleProduct(button.id)} className="h-4 w-4 shrink-0 accent-[#b66dff]" />
                     <span className="min-w-0 flex-1 truncate">{button.name}</span>
-                    <span className="shrink-0 tabular-nums text-white/45">{formatMoney(button.price, button.currency)}</span>
+                    <span className="shrink-0 tabular-nums text-white/45">{t.money(button.price, button.currency)}</span>
                   </label>
                 );
               })}
@@ -319,19 +322,18 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
 }
 
 function Usage({ code }) {
+  const t = useT();
   if (code.maxUses === null || code.maxUses === undefined) {
-    return <span>{code.usedCount} used · no limit</span>;
+    return <span>{t("{count} used · no limit", { count: code.usedCount })}</span>;
   }
   const ratio = Math.min(1, code.maxUses > 0 ? code.usedCount / code.maxUses : 1);
   return (
     <span className="flex items-center gap-2">
-      <span className="shrink-0">
-        {code.usedCount} / {code.maxUses} used
-      </span>
+      <span className="shrink-0">{t("{used} / {max} used", { used: code.usedCount, max: code.maxUses })}</span>
       <span
         className="h-1 w-20 overflow-hidden rounded-full bg-white/10"
         role="progressbar"
-        aria-label="Uses"
+        aria-label={t("Uses")}
         aria-valuemin={0}
         aria-valuemax={code.maxUses}
         aria-valuenow={Math.min(code.usedCount, code.maxUses)}
@@ -343,12 +345,13 @@ function Usage({ code }) {
 }
 
 const STATE_BADGE = {
-  off: { tone: "neutral", label: "Off" },
-  expired: { tone: "warning", label: "Ended" },
-  used_up: { tone: "warning", label: "Used up" },
+  off: { tone: "neutral", label: msg("Off") },
+  expired: { tone: "warning", label: msg("code::Ended") },
+  used_up: { tone: "warning", label: msg("Used up") },
 };
 
 export default function WebsiteDiscounts({ websiteId, codes: initialCodes, buttons, defaultCurrency = "PLN" }) {
+  const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
   const { toast } = useToast();
@@ -380,14 +383,14 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
       const body = await response.json().catch(() => ({ error: true }));
       if (body.error) {
         replace({ id: code.id, active: !active });
-        toast("Could not update code", body.message || "Try again in a moment.", { type: "error" });
+        toast(t("Could not update code"), t.api(body.message, "Try again in a moment."), { type: "error" });
       } else {
-        toast(active ? "Code turned on" : "Code turned off", active ? `${code.code} works at checkout again.` : `${code.code} no longer works at checkout.`, { type: "success" });
+        toast(active ? t("Code turned on") : t("Code turned off"), active ? t("{code} works at checkout again.", { code: code.code }) : t("{code} no longer works at checkout.", { code: code.code }), { type: "success" });
         router.refresh();
       }
     } catch {
       replace({ id: code.id, active: !active });
-      toast("Could not update code", "Check your connection and try again.", { type: "error" });
+      toast(t("Could not update code"), t("Check your connection and try again."), { type: "error" });
     }
     setToggling((set) => {
       const next = new Set(set);
@@ -398,14 +401,10 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
 
   const remove = (code) =>
     confirm({
-      title: "Delete this code?",
-      description: (
-        <>
-          <b>{code.code}</b> stops working at checkout right away. Sales made with it keep the code in your history. This cannot be undone.
-        </>
-      ),
-      confirmText: "Delete code",
-      cancelText: "Keep it",
+      title: t("Delete this code?"),
+      description: t("{code} stops working at checkout right away. Sales made with it keep the code in your history. This cannot be undone.", { code: <b>{code.code}</b> }),
+      confirmText: t("Delete code"),
+      cancelText: t("Keep it"),
       destructive: true,
       onConfirm: async () => {
         let body;
@@ -413,11 +412,11 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
           const response = await fetch(`/api/websites/${websiteId}/codes/${code.id}`, { method: "DELETE" });
           body = await response.json().catch(() => ({ error: true }));
         } catch {
-          throw new Error("Could not reach quickpay. Check your connection and try again.");
+          throw new Error(t("Could not reach quickpay. Check your connection and try again."));
         }
-        if (body.error) throw new Error(body.message || "Could not delete the code.");
+        if (body.error) throw new Error(t.api(body.message, "Could not delete the code."));
         setCodes((list) => list.filter((item) => item.id !== code.id));
-        toast("Code deleted", `${code.code} no longer works.`);
+        toast(t("Code deleted"), t("{code} no longer works.", { code: code.code }));
         router.refresh();
       },
     });
@@ -427,33 +426,33 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
     else setCodes((list) => [code, ...list]);
     setEditing(null);
     setCreating(false);
-    toast(wasEditing ? "Code updated" : "Code created", `${code.code} gives ${discountText(code).slice(1)} off.`, { type: "success" });
+    toast(wasEditing ? t("Code updated") : t("Code created"), t("{code} gives {discount} off.", { code: code.code, discount: discountText(code, t).slice(1) }), { type: "success" });
     router.refresh();
   };
 
   return (
     <Panel
       id="website-discounts"
-      label="DISCOUNT CODES"
-      title="Codes buyers can enter"
-      description="The checkout popup shows a code field once this website has a code that is on. Codes work on the embedded buttons and on product pages."
+      label={t("DISCOUNT CODES")}
+      title={t("Codes buyers can enter")}
+      description={t("The checkout popup shows a code field once this website has a code that is on. Codes work on the embedded buttons and on product pages.")}
       actions={
         <Button variant="primary" onClick={() => setCreating(true)}>
-          New code
+          {t("New code")}
         </Button>
       }
     >
       <div className="mt-6 min-w-0">
         {codes.length === 0 ? (
           <Empty
-            title="No discount codes yet"
+            title={t("No discount codes yet")}
             action={
               <Button variant="primary" onClick={() => setCreating(true)}>
-                Create a code
+                {t("Create a code")}
               </Button>
             }
           >
-            Take a percent or a fixed amount off, for every product or only some, with an optional limit and last day.
+            {t("Take a percent or a fixed amount off, for every product or only some, with an optional limit and last day.")}
           </Empty>
         ) : (
           <ul className="grid min-w-0 grid-cols-1 gap-2">
@@ -462,9 +461,9 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
               const muted = state !== "live";
               const scope = code.productIds?.length
                 ? code.productIds.length === 1
-                  ? names.get(code.productIds[0]) ?? "1 product"
-                  : `${code.productIds.length} products`
-                : "Every product";
+                  ? names.get(code.productIds[0]) ?? t.n(1, "{count} product", "{count} products")
+                  : t.n(code.productIds.length, "{count} product", "{count} products")
+                : t("Every product");
               return (
                 <li
                   key={code.id}
@@ -476,17 +475,17 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <span className="flex min-w-0 items-center gap-0.5">
                         <span className="truncate font-mono text-sm font-bold text-white">{code.code}</span>
-                        <CopyButton value={code.code} label={`Copy ${code.code}`} />
+                        <CopyButton value={code.code} label={t("Copy {code}", { code: code.code })} />
                       </span>
-                      <Badge tone="accent">{discountText(code)}</Badge>
-                      {STATE_BADGE[state] && <Badge tone={STATE_BADGE[state].tone}>{STATE_BADGE[state].label}</Badge>}
+                      <Badge tone="accent">{discountText(code, t)}</Badge>
+                      {STATE_BADGE[state] && <Badge tone={STATE_BADGE[state].tone}>{t(STATE_BADGE[state].label)}</Badge>}
                     </div>
                     <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-white/40">
                       <Usage code={code} />
                       <span className="min-w-0 truncate" title={scope}>
                         {scope}
                       </span>
-                      {code.expiresAt && <span>{state === "expired" ? "Ended" : "Until"} {shortDate(code.expiresAt)}</span>}
+                      {code.expiresAt && <span>{state === "expired" ? t("code::Ended {date}", { date: shortDate(t, code.expiresAt) }) : t("Until {date}", { date: shortDate(t, code.expiresAt) })}</span>}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -495,13 +494,13 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
                       on={code.active}
                       disabled={toggling.has(code.id)}
                       onChange={(next) => toggle(code, next)}
-                      label={code.active ? `Turn off ${code.code}` : `Turn on ${code.code}`}
+                      label={code.active ? t("Turn off {code}", { code: code.code }) : t("Turn on {code}", { code: code.code })}
                     />
                     <Button size="sm" onClick={() => setEditing(code)}>
-                      Edit
+                      {t("Edit")}
                     </Button>
                     <Button size="sm" variant="dangerGhost" onClick={() => remove(code)}>
-                      Delete
+                      {t("Delete")}
                     </Button>
                   </div>
                 </li>
@@ -513,7 +512,7 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
 
       {codes.length > 0 && (
         <p className="mt-4 text-xs font-medium text-white/40">
-          A use is held while a buyer has the checkout open, so a limited code is never used more times than you allow. The price never drops below the 2.00 minimum.
+          {t("A use is held while a buyer has the checkout open, so a limited code is never used more times than you allow. The price never drops below the 2.00 minimum.")}
         </p>
       )}
 

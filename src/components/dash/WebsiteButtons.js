@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CURRENCY_CODES, ZERO_DECIMAL, formatMoney } from "@/lib/currencies";
+import { CURRENCY_CODES, ZERO_DECIMAL } from "@/lib/currencies";
 import { BUTTON_NAME_MAX, buttonName, buttonPrice } from "@/lib/button-input";
 import { returnAddress } from "@/lib/origin";
 import { returnPath } from "@/lib/website-settings";
@@ -16,7 +16,8 @@ import EmbedPreview from "@/components/dash/EmbedPreview";
 import ProductPageModal from "@/components/dash/ProductPageModal";
 import { productPageUrl } from "@/lib/product-pages";
 import TipPricing, { PricingSwitch, tipFormErrors, tipFormFrom, tipPayload } from "@/components/dash/TipPricing";
-import { tipRangeText } from "@/lib/tip-input";
+import { tipAmountText } from "@/lib/tip-input";
+import { useT } from "@/components/i18n/I18nProvider";
 
 export function buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing = "fixed", tip = null }) {
   const tipErrors = pricing === "tip" && tip ? tipFormErrors(tip, currency) : {};
@@ -33,13 +34,20 @@ const buttonBody = ({ name, price, currency, pricing, tip }) =>
 
 const priceText = (price, currency) => Number(price).toFixed(ZERO_DECIMAL.has(currency) ? 0 : 2);
 
+function tipRange(t, tip, currency) {
+  const digits = ZERO_DECIMAL.has(currency) ? 0 : 2;
+  const amount = (value) => (t.lang === "pl" ? t.number(value, { minimumFractionDigits: digits, maximumFractionDigits: digits }) : tipAmountText(value, currency));
+  return t("{min} to {max} {currency}", { min: amount(tip.min), max: amount(tip.max), currency });
+}
+
 function ReturnPageField({ value, onChange, error, siteOrigin, websiteReturn }) {
+  const t = useT();
   return (
     <Field
-      label="Fallback return page"
+      label={t("Fallback return page")}
       optional
-      error={error}
-      hint={`Used instead of the website's fallback (${websiteReturn || siteOrigin}) when a checkout for this button arrives without a return address. The snippet always sends the page it sits on.`}
+      error={t.api(error) || null}
+      hint={t("Used instead of the website's fallback ({fallback}) when a checkout for this button arrives without a return address. The snippet always sends the page it sits on.", { fallback: websiteReturn || siteOrigin })}
     >
       {({ id, invalid, describedBy }) => (
         <input
@@ -61,6 +69,7 @@ function ReturnPageField({ value, onChange, error, siteOrigin, websiteReturn }) 
 }
 
 function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly = false }) {
+  const t = useT();
   const router = useRouter();
   const { toast } = useToast();
   const [name, setName] = useState(button.name);
@@ -89,20 +98,20 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
       });
       const data = await response.json().catch(() => ({ error: true }));
       if (data.error) {
-        setError(data.message || "Could not save the button. Try again.");
+        setError(t.api(data.message, "Could not save the button. Try again."));
       } else {
         toast(
-          "Button updated",
+          t("Button updated"),
           data.button.tip
-            ? `${data.button.name} takes ${tipRangeText(data.button.tip, data.button.currency)}.`
-            : `${data.button.name} now costs ${formatMoney(data.button.price, data.button.currency)}.`,
+            ? t("{name} takes {range}.", { name: data.button.name, range: tipRange(t, data.button.tip, data.button.currency) })
+            : t("{name} now costs {price}.", { name: data.button.name, price: t.money(data.button.price, data.button.currency) }),
           { type: "success" }
         );
         onClose();
         router.refresh();
       }
     } catch {
-      setError("Could not reach quickpay. Check your connection and try again.");
+      setError(t("Could not reach quickpay. Check your connection and try again."));
     }
     setBusy(false);
   };
@@ -113,19 +122,19 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
       onClose={onClose}
       busy={busy}
       size={pricing === "tip" ? "md" : "sm"}
-      title={linkOnly ? "Edit product" : "Edit button"}
+      title={linkOnly ? t("Edit product") : t("Edit button")}
       description={
         linkOnly
-          ? "The page link stays the same. Buyers see the new name and price the next time the page loads, and checkouts still open at the old price are closed."
-          : "The embed snippet stays the same. Buyers see the new name and price the next time the page loads, and checkouts still open at the old price are closed."
+          ? t("The page link stays the same. Buyers see the new name and price the next time the page loads, and checkouts still open at the old price are closed.")
+          : t("The embed snippet stays the same. Buyers see the new name and price the next time the page loads, and checkouts still open at the old price are closed.")
       }
       footer={
         <>
           <Button onClick={onClose} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" onClick={save} busy={busy} disabled={touched && invalid}>
-            Save changes
+            {t("Save changes")}
           </Button>
         </>
       }
@@ -138,7 +147,7 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
           save();
         }}
       >
-        <Field label="Name" error={touched ? errors.name : null} counter={`${name.length}/${BUTTON_NAME_MAX}`}>
+        <Field label={t("Name")} error={touched ? t.api(errors.name) || null : null} counter={`${name.length}/${BUTTON_NAME_MAX}`}>
           {({ id, invalid: bad, describedBy }) => (
             <input
               id={id}
@@ -154,7 +163,7 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
         <PricingSwitch value={pricing} onChange={setPricing} />
         <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
           {pricing === "fixed" ? (
-            <Field label="Price" error={touched ? errors.price : null}>
+            <Field label={t("Price")} error={touched ? t.api(errors.price) || null : null}>
               {({ id, invalid: bad, describedBy }) => (
                 <input
                   id={id}
@@ -169,9 +178,9 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
               )}
             </Field>
           ) : (
-            <p className="self-end pb-2.5 text-xs font-medium text-white/45">Supporters choose the amount within your range.</p>
+            <p className="self-end pb-2.5 text-xs font-medium text-white/45">{t("Supporters choose the amount within your range.")}</p>
           )}
-          <Field label="Currency">
+          <Field label={t("Currency")}>
             {({ id }) => (
               <select id={id} value={currency} onChange={(event) => setCurrency(event.target.value)} className={fieldClass}>
                 {CURRENCY_CODES.map((code) => (
@@ -205,6 +214,7 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
 }
 
 function EmbedSnippet({ websiteId, buttonId, origin }) {
+  const t = useT();
   const { toast } = useToast();
 
   const snippet = `<quickpay-checkout-button
@@ -216,18 +226,18 @@ function EmbedSnippet({ websiteId, buttonId, origin }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(snippet);
-      toast("Copied", "Embed snippet copied to your clipboard.", { type: "success" });
+      toast(t("Copied"), t("Embed snippet copied to your clipboard."), { type: "success" });
     } catch {
-      toast("Could not copy", "Select the snippet and copy it by hand.", { type: "error" });
+      toast(t("Could not copy"), t("Select the snippet and copy it by hand."), { type: "error" });
     }
   };
 
   return (
     <div className="qp-menu-in mt-4 min-w-0 rounded-xl border border-white/10 bg-black/40 p-4">
       <div className="flex items-center justify-between gap-3">
-        <p className={labelClass}>EMBED</p>
+        <p className={labelClass}>{t("EMBED")}</p>
         <button type="button" onClick={copy} className={`shrink-0 ${buttonClass("secondary", "sm")}`}>
-          Copy
+          {t("Copy")}
         </button>
       </div>
       <pre className="mt-3 min-w-0 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-white/60">
@@ -239,6 +249,7 @@ function EmbedSnippet({ websiteId, buttonId, origin }) {
 }
 
 export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin, websiteReturn = null, defaultCurrency = "PLN", linkOnly = false }) {
+  const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
   const { toast } = useToast();
@@ -279,7 +290,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
       const data = await response.json().catch(() => ({ error: true }));
 
       if (data.error) {
-        setError(data.message || "Could not create the button. Try again.");
+        setError(t.api(data.message, "Could not create the button. Try again."));
       } else {
         setName("");
         setPrice("");
@@ -290,11 +301,11 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
         setTouched(false);
         setExpanded(linkOnly ? null : data.button?.id ?? null);
         if (linkOnly && data.button) setPaging({ ...data.button, pageEnabled: false, pageSlug: null, description: null, imageUrl: null });
-        toast("Button added", `${data.button?.name ?? name} is ready to embed.`, { type: "success" });
+        toast(t("Button added"), t("{name} is ready to embed.", { name: data.button?.name ?? name }), { type: "success" });
         router.refresh();
       }
     } catch {
-      setError("Could not create the button. Check your connection and try again.");
+      setError(t("Could not create the button. Check your connection and try again."));
     }
 
     setBusy(false);
@@ -302,15 +313,12 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
 
   const remove = (button) =>
     confirm({
-      title: "Delete this button?",
-      description: (
-        <>
-          <b>{button.name}</b> and its embed snippet stop working wherever they are placed, and checkouts still open for it
-          are closed. Sales stay in your history. This cannot be undone.
-        </>
-      ),
-      confirmText: "Delete button",
-      cancelText: "Keep it",
+      title: t("Delete this button?"),
+      description: t("{name} and its embed snippet stop working wherever they are placed, and checkouts still open for it are closed. Sales stay in your history. This cannot be undone.", {
+        name: <b>{button.name}</b>,
+      }),
+      confirmText: t("Delete button"),
+      cancelText: t("Keep it"),
       destructive: true,
       onConfirm: async () => {
         let data;
@@ -318,11 +326,11 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
           const res = await fetch(`/api/buttons/${encodeURIComponent(button.id)}`, { method: "DELETE" });
           data = await res.json().catch(() => ({ error: true }));
         } catch {
-          throw new Error("Could not reach quickpay. Check your connection and try again.");
+          throw new Error(t("Could not reach quickpay. Check your connection and try again."));
         }
-        if (data.error) throw new Error(data.message || "Could not delete the button. Try again in a moment.");
+        if (data.error) throw new Error(t.api(data.message, "Could not delete the button. Try again in a moment."));
         if (expanded === button.id) setExpanded(null);
-        toast("Button deleted", `${button.name} can no longer be embedded.`);
+        toast(t("Button deleted"), t("{name} can no longer be embedded.", { name: button.name }));
         router.refresh();
       },
     });
@@ -330,12 +338,12 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
   return (
     <Panel
       id="website-buttons"
-      label="CHECKOUT BUTTONS"
-      title="What you sell here"
+      label={t("CHECKOUT BUTTONS")}
+      title={t("What you sell here")}
       description={
         linkOnly
-          ? "Each product is one item at a fixed price, or pay what you want, sold on its own page. Share the link or the QR code anywhere."
-          : "Each button is one item at a fixed price, or a tip jar where supporters pay what they want. Paste its snippet wherever it should appear on your site, or publish it as a product page with its own link."
+          ? t("Each product is one item at a fixed price, or pay what you want, sold on its own page. Share the link or the QR code anywhere.")
+          : t("Each button is one item at a fixed price, or a tip jar where supporters pay what they want. Paste its snippet wherever it should appear on your site, or publish it as a product page with its own link.")
       }
     >
       <form onSubmit={create} noValidate className="mt-6 flex flex-col gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
@@ -343,7 +351,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
           <PricingSwitch value={pricing} onChange={setPricing} />
         </div>
         <div className={`grid gap-3 ${pricing === "fixed" ? "grid-cols-[minmax(0,1fr)_7rem] sm:grid-cols-[minmax(0,1fr)_8rem_7rem]" : "grid-cols-[minmax(0,1fr)_7rem]"}`}>
-          <Field className={pricing === "fixed" ? "col-span-2 sm:col-span-1" : ""} label="Item" error={touched ? errors.name : null}>
+          <Field className={pricing === "fixed" ? "col-span-2 sm:col-span-1" : ""} label={t("Item")} error={touched ? t.api(errors.name) || null : null}>
             {({ id, invalid, describedBy }) => (
               <input
                 id={id}
@@ -355,14 +363,14 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                   setName(event.target.value);
                   setError(null);
                 }}
-                placeholder={pricing === "tip" ? "Support the stream" : "What are you selling?"}
+                placeholder={pricing === "tip" ? t("Support the stream") : t("What are you selling?")}
                 autoComplete="off"
                 className={fieldClass}
               />
             )}
           </Field>
           {pricing === "fixed" && (
-          <Field label="Price" error={touched ? errors.price : null}>
+          <Field label={t("Price")} error={touched ? t.api(errors.price) || null : null}>
             {({ id, invalid, describedBy }) => (
               <input
                 id={id}
@@ -381,7 +389,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
             )}
           </Field>
           )}
-          <Field label="Currency">
+          <Field label={t("Currency")}>
             {({ id }) => (
               <select
                 id={id}
@@ -425,23 +433,23 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
         <div className="flex flex-wrap items-center justify-between gap-3">
           {!showReturn && !linkOnly ? (
             <Button variant="ghost" size="sm" onClick={() => setShowReturn(true)} aria-expanded="false">
-              Set a fallback return page
+              {t("Set a fallback return page")}
             </Button>
           ) : (
             <span />
           )}
           <Button type="submit" variant="primary" busy={busy}>
-            {busy ? "Adding" : linkOnly ? (pricing === "tip" ? "Add tip product" : "Add product") : pricing === "tip" ? "Add tip button" : "Add button"}
+            {busy ? t("Adding") : linkOnly ? (pricing === "tip" ? t("Add tip product") : t("Add product")) : pricing === "tip" ? t("Add tip button") : t("Add button")}
           </Button>
         </div>
       </form>
 
       <div className="mt-6 min-w-0">
         {buttons.length === 0 ? (
-          <Empty title={linkOnly ? "No products yet" : "No buttons yet"}>
+          <Empty title={linkOnly ? t("No products yet") : t("No buttons yet")}>
             {linkOnly
-              ? "Name what you sell and set a price above. You then publish it as a page with its own link and QR code."
-              : "Name what you sell and set a price above. You get a snippet to paste into your page, and can publish it as a product page too."}
+              ? t("Name what you sell and set a price above. You then publish it as a page with its own link and QR code.")
+              : t("Name what you sell and set a price above. You get a snippet to paste into your page, and can publish it as a product page too.")}
           </Empty>
         ) : (
           <ul className="grid grid-cols-1 min-w-0 gap-2">
@@ -470,18 +478,18 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                         <span className="truncate font-mono">{button.id}</span>
                         {path && (
                           <span className="min-w-0 truncate" title={button.redirectUrl}>
-                            <span aria-hidden="true">· </span>fallback {path}
+                            <span aria-hidden="true">· </span>{t("fallback {path}", { path })}
                           </span>
                         )}
                       </p>
                     </div>
                     {button.tip ? (
                       <span className="flex flex-col items-end gap-1 text-right">
-                        <Badge tone="accent">Pay what you want</Badge>
-                        <span className="text-xs font-bold tabular-nums text-white/70">{tipRangeText(button.tip, button.currency)}</span>
+                        <Badge tone="accent">{t("Pay what you want")}</Badge>
+                        <span className="text-xs font-bold tabular-nums text-white/70">{tipRange(t, button.tip, button.currency)}</span>
                       </span>
                     ) : (
-                      <span className="font-bold tabular-nums text-white">{formatMoney(button.price, button.currency)}</span>
+                      <span className="font-bold tabular-nums text-white">{t.money(button.price, button.currency)}</span>
                     )}
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       {!linkOnly && (
@@ -489,20 +497,20 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                           size="sm"
                           variant={open ? "primary" : "secondary"}
                           aria-expanded={open}
-                          aria-label={`${open ? "Hide" : "Show"} the embed snippet for ${button.name}`}
+                          aria-label={open ? t("Hide the embed snippet for {name}", { name: button.name }) : t("Show the embed snippet for {name}", { name: button.name })}
                           onClick={() => setExpanded(open ? null : button.id)}
                         >
-                          {open ? "Hide" : "Embed"}
+                          {open ? t("Hide") : t("Embed")}
                         </Button>
                       )}
-                      <Button size="sm" onClick={() => setPaging(button)} aria-label={`Product page for ${button.name}`}>
-                        Page
+                      <Button size="sm" onClick={() => setPaging(button)} aria-label={t("Product page for {name}", { name: button.name })}>
+                        {t("Page")}
                       </Button>
-                      <Button size="sm" onClick={() => setEditing(button)} aria-label={`Edit ${button.name}`}>
-                        Edit
+                      <Button size="sm" onClick={() => setEditing(button)} aria-label={t("Edit {name}", { name: button.name })}>
+                        {t("Edit")}
                       </Button>
-                      <Button size="sm" variant="dangerGhost" onClick={() => remove(button)} aria-label={`Delete ${button.name}`}>
-                        Delete
+                      <Button size="sm" variant="dangerGhost" onClick={() => remove(button)} aria-label={t("Delete {name}", { name: button.name })}>
+                        {t("Delete")}
                       </Button>
                     </div>
                   </div>
@@ -518,13 +526,12 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
       {buttons.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-medium text-white/40">
           <Badge>
-            {buttons.length} {linkOnly ? "product" : "button"}
-            {buttons.length === 1 ? "" : "s"}
+            {linkOnly ? t.n(buttons.length, "{count} product", "{count} products") : t.n(buttons.length, "{count} button", "{count} buttons")}
           </Badge>
           <span>
             {linkOnly
-              ? "Editing a product keeps its page link. Deleting it takes the page down."
-              : "Editing a button keeps its snippet and page link. Deleting it breaks every copy of the snippet and takes its page down."}
+              ? t("Editing a product keeps its page link. Deleting it takes the page down.")
+              : t("Editing a button keeps its snippet and page link. Deleting it breaks every copy of the snippet and takes its page down.")}
           </span>
         </div>
       )}

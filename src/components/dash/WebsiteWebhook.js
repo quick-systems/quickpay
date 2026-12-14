@@ -7,8 +7,10 @@ import { usePopup } from "@/components/PopupContext";
 import { Badge, Button, Field, inputClass } from "@/components/ui/controls";
 import { Panel } from "@/components/dash/ui";
 import { webhookUrlError } from "@/lib/website-settings";
+import { useT } from "@/components/i18n/I18nProvider";
 
 export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialSecret }) {
+  const t = useT();
   const { toast } = useToast();
   const { confirm } = usePopup();
   const [savedUrl, setSavedUrl] = useState(initialUrl);
@@ -22,7 +24,7 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
 
   const masked = secret ? `${secret.slice(0, 10)}${"•".repeat(Math.max(0, Math.min(24, secret.length - 10)))}` : "";
   const dirty = url.trim() !== savedUrl;
-  const localError = webhookUrlError(url);
+  const localError = t.api(webhookUrlError(url)) || null;
   const shownError = urlError ?? (dirty ? localError : null);
 
   const saveUrl = async (event) => {
@@ -42,17 +44,17 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
       });
       const data = await res.json().catch(() => ({ error: true }));
       if (data.error || !data.website) {
-        setUrlError(data.message || "Could not save the endpoint. Try again.");
+        setUrlError(t.api(data.message, "Could not save the endpoint. Try again."));
       } else {
         const next = data.website.webhookUrl ?? "";
         setSavedUrl(next);
         setUrl(next);
-        toast(next ? "Webhook saved" : "Webhook turned off", next ? "Payments are posted to your endpoint." : "Nothing is posted until you add an endpoint.", {
+        toast(next ? t("Webhook saved") : t("Webhook turned off"), next ? t("Payments are posted to your endpoint.") : t("Nothing is posted until you add an endpoint."), {
           type: "success",
         });
       }
     } catch {
-      setUrlError("Could not reach quickpay. Check your connection and try again.");
+      setUrlError(t("Could not reach quickpay. Check your connection and try again."));
     }
     setSavingUrl(false);
   };
@@ -63,11 +65,11 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
       const res = await fetch(`/api/websites/${encodeURIComponent(websiteId)}/webhook/rotate`, { method: "POST" });
       const data = await res.json().catch(() => ({ error: true }));
       if (data.error || !data.secret) {
-        throw new Error(data.message || "Could not rotate the secret. Try again in a moment.");
+        throw new Error(t.api(data.message, "Could not rotate the secret. Try again in a moment."));
       }
       setSecret(data.secret);
       setRevealed(true);
-      toast("Secret rotated", "Update it wherever you verify signatures.", { type: "success" });
+      toast(t("Secret rotated"), t("Update it wherever you verify signatures."), { type: "success" });
     } finally {
       setRotating(false);
     }
@@ -75,11 +77,10 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
 
   const rotate = () =>
     confirm({
-      title: "Rotate the signing secret?",
-      description:
-        "The current secret stops working right away. Events signed with the new secret fail verification on your server until you update it there.",
-      confirmText: "Rotate secret",
-      cancelText: "Keep current",
+      title: t("Rotate the signing secret?"),
+      description: t("The current secret stops working right away. Events signed with the new secret fail verification on your server until you update it there."),
+      confirmText: t("Rotate secret"),
+      cancelText: t("Keep current"),
       destructive: true,
       onConfirm: doRotate,
     });
@@ -89,10 +90,10 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
     try {
       const res = await fetch(`/api/websites/${encodeURIComponent(websiteId)}/webhook/test`, { method: "POST" });
       const data = await res.json().catch(() => ({ error: true }));
-      if (data.error) toast("Test failed", data.message || "Try again in a moment.", { type: "error" });
-      else toast("Test delivered", `Your endpoint answered ${data.status}.`, { type: "success" });
+      if (data.error) toast(t("Test failed"), t.api(data.message, "Try again in a moment."), { type: "error" });
+      else toast(t("Test delivered"), t("Your endpoint answered {status}.", { status: data.status }), { type: "success" });
     } catch {
-      toast("Test failed", "Check your connection and try again.", { type: "error" });
+      toast(t("Test failed"), t("Check your connection and try again."), { type: "error" });
     }
     setTesting(false);
   };
@@ -100,28 +101,24 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
   const copySecret = async () => {
     try {
       await navigator.clipboard.writeText(secret);
-      toast("Copied", "Signing secret copied to your clipboard.", { type: "success" });
+      toast(t("Copied"), t("Signing secret copied to your clipboard."), { type: "success" });
     } catch {
-      toast("Could not copy", "Show the secret and copy it by hand.", { type: "error" });
+      toast(t("Could not copy"), t("Show the secret and copy it by hand."), { type: "error" });
     }
   };
 
   return (
     <Panel
       id="website-webhook"
-      label="PAYMENT WEBHOOK"
-      title="Payment events for your server"
-      actions={<Badge tone={savedUrl ? "success" : "neutral"} dot>{savedUrl ? "On" : "Off"}</Badge>}
-      description={
-        <>
-          quickpay POSTs a signed event to your endpoint when a payment completes or is refunded, so your backend can hand
-          out the purchase. Check the <span className="font-mono text-white/70">X-Quickpay-Signature</span> header with
-          the secret below.
-        </>
-      }
+      label={t("PAYMENT WEBHOOK")}
+      title={t("Payment events for your server")}
+      actions={<Badge tone={savedUrl ? "success" : "neutral"} dot>{savedUrl ? t("On") : t("Off")}</Badge>}
+      description={t("quickpay POSTs a signed event to your endpoint when a payment completes or is refunded, so your backend can hand out the purchase. Check the {header} header with the secret below.", {
+        header: <span className="font-mono text-white/70">X-Quickpay-Signature</span>,
+      })}
     >
       <form onSubmit={saveUrl} noValidate className="mt-6">
-        <Field label="Endpoint URL" optional error={shownError} hint="Must be https. Leave it empty and save to turn the webhook off.">
+        <Field label={t("Endpoint URL")} optional error={shownError} hint={t("Must be https. Leave it empty and save to turn the webhook off.")}>
           {({ id, invalid, describedBy }) => (
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
@@ -140,7 +137,7 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
                 className={`${inputClass} sm:flex-1`}
               />
               <Button type="submit" variant="primary" busy={savingUrl} disabled={!dirty || Boolean(localError)} className="shrink-0">
-                {savingUrl ? "Saving" : "Save"}
+                {savingUrl ? t("Saving") : t("Save")}
               </Button>
             </div>
           )}
@@ -149,7 +146,7 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
 
       <div className="mt-6 flex flex-col gap-1.5">
         <p id="secret-label" className="text-sm font-bold text-white">
-          Signing secret
+          {t("Signing secret")}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <code
@@ -159,23 +156,23 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
             {revealed ? secret : masked || "-"}
           </code>
           <Button aria-pressed={revealed} onClick={() => setRevealed((value) => !value)} disabled={!secret}>
-            {revealed ? "Hide" : "Show"}
+            {revealed ? t("Hide") : t("Show")}
           </Button>
           <Button onClick={copySecret} disabled={!secret}>
-            Copy
+            {t("Copy")}
           </Button>
           <Button variant="dangerGhost" busy={rotating} onClick={rotate}>
-            Rotate
+            {t("Rotate")}
           </Button>
         </div>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-5">
         <p className="text-xs font-medium text-white/45">
-          {savedUrl ? "Send a sample event to check that your endpoint answers." : "Save an endpoint first, then send a sample event."}
+          {savedUrl ? t("Send a sample event to check that your endpoint answers.") : t("Save an endpoint first, then send a sample event.")}
         </p>
         <Button onClick={sendTest} busy={testing} disabled={!savedUrl}>
-          {testing ? "Sending" : "Send test event"}
+          {testing ? t("Sending") : t("Send test event")}
         </Button>
       </div>
     </Panel>

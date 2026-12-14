@@ -9,6 +9,7 @@ import { buttonClass, labelClass } from "@/components/ui/styles";
 import { useToast } from "@/components/ToastContext";
 import { DESCRIPTION_MAX, IMAGE_URL_MAX, SLUG_MAX, imageUrlInput, productPageUrl, slugInput, suggestSlug } from "@/lib/product-pages";
 import { qrSvg } from "@/lib/qr";
+import { useT } from "@/components/i18n/I18nProvider";
 
 function downloadPng(svg, name) {
   const image = new Image();
@@ -29,29 +30,30 @@ function downloadPng(svg, name) {
 }
 
 export function SharePanel({ url, slug }) {
+  const t = useT();
   const svg = useMemo(() => qrSvg(url, { margin: 2 }), [url]);
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-white/10 bg-black/40 p-4 sm:flex-row sm:items-center">
       <div
         className="mx-auto h-36 w-36 shrink-0 overflow-hidden rounded-lg bg-white p-1 sm:mx-0"
         role="img"
-        aria-label={`QR code for ${url}`}
+        aria-label={t("QR code for {url}", { url })}
         dangerouslySetInnerHTML={{ __html: svg }}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <p className={labelClass}>SHARE</p>
+        <p className={labelClass}>{t("SHARE")}</p>
         <div className="flex min-w-0 items-center gap-1 rounded-lg border border-white/10 bg-white/5 py-1 pl-3 pr-1">
           <span className="min-w-0 flex-1 truncate font-mono text-xs text-white/75" title={url}>
             {url}
           </span>
-          <CopyButton value={url} label="Copy the page link" />
+          <CopyButton value={url} label={t("Copy the page link")} />
         </div>
         <div className="flex flex-wrap gap-2">
           <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "sm")}>
-            Open page
+            {t("Open page")}
           </a>
           <button type="button" onClick={() => downloadPng(svg, slug)} className={buttonClass("secondary", "sm")}>
-            Download QR
+            {t("Download QR")}
           </button>
         </div>
       </div>
@@ -60,6 +62,7 @@ export function SharePanel({ url, slug }) {
 }
 
 export default function ProductPageModal({ button, base, onClose }) {
+  const t = useT();
   const router = useRouter();
   const { toast } = useToast();
   const [enabled, setEnabled] = useState(Boolean(button.pageEnabled));
@@ -72,9 +75,9 @@ export default function ProductPageModal({ button, base, onClose }) {
   const [error, setError] = useState(null);
 
   const errors = {
-    slug: slugInput(slug).error ?? null,
-    imageUrl: imageUrlInput(imageUrl).error ?? null,
-    description: description.length > DESCRIPTION_MAX ? `At most ${DESCRIPTION_MAX} characters` : null,
+    slug: t.api(slugInput(slug).error) || null,
+    imageUrl: t.api(imageUrlInput(imageUrl).error) || null,
+    description: description.length > DESCRIPTION_MAX ? t("At most {max} characters", { max: DESCRIPTION_MAX }) : null,
   };
   const invalid = Boolean(errors.slug || errors.imageUrl || errors.description);
   const show = (key) => (submitted ? errors[key] : null);
@@ -94,14 +97,14 @@ export default function ProductPageModal({ button, base, onClose }) {
       });
       const body = await response.json().catch(() => ({ error: true }));
       if (body.error || !body.page) {
-        setError(body.message || "Could not save the page. Try again.");
+        setError(t.api(body.message, "Could not save the page. Try again."));
       } else {
         setSaved({ enabled: body.page.pageEnabled, slug: body.page.pageSlug });
-        toast(body.page.pageEnabled ? "Product page is live" : "Product page saved", body.page.pageEnabled ? "Share the link or the QR code." : "It stays private until you switch it on.", { type: "success" });
+        toast(body.page.pageEnabled ? t("Product page is live") : t("Product page saved"), body.page.pageEnabled ? t("Share the link or the QR code.") : t("It stays private until you switch it on."), { type: "success" });
         router.refresh();
       }
     } catch {
-      setError("Could not reach quickpay. Check your connection and try again.");
+      setError(t("Could not reach quickpay. Check your connection and try again."));
     }
     setBusy(false);
   };
@@ -112,15 +115,15 @@ export default function ProductPageModal({ button, base, onClose }) {
       onClose={onClose}
       busy={busy}
       size="md"
-      title="Product page"
-      description={`A public page for ${button.name} with the same checkout, for buyers who reach you by link instead of your site.`}
+      title={t("Product page")}
+      description={t("A public page for {name} with the same checkout, for buyers who reach you by link instead of your site.", { name: button.name })}
       footer={
         <>
           <Button onClick={onClose} disabled={busy}>
-            Close
+            {t("Close")}
           </Button>
           <Button variant="primary" onClick={save} busy={busy} disabled={submitted && invalid}>
-            Save page
+            {t("Save page")}
           </Button>
         </>
       }
@@ -128,18 +131,18 @@ export default function ProductPageModal({ button, base, onClose }) {
       <form onSubmit={save} noValidate className="flex flex-col gap-5">
         <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
           <div className="min-w-0">
-            <p className="text-sm font-bold text-white">Public page</p>
-            <p className="mt-0.5 text-xs font-medium text-white/45">{enabled ? "Anyone with the link can see it and buy." : "Off: the link shows a not found page."}</p>
+            <p className="text-sm font-bold text-white">{t("Public page")}</p>
+            <p className="mt-0.5 text-xs font-medium text-white/45">{enabled ? t("Anyone with the link can see it and buy.") : t("Off: the link shows a not found page.")}</p>
           </div>
           <div className="flex items-center gap-2">
-            {saved.enabled && <Badge tone="success" dot>Live</Badge>}
-            <Switch on={enabled} onChange={setEnabled} label="Public page" />
+            {saved.enabled && <Badge tone="success" dot>{t("page::Live")}</Badge>}
+            <Switch on={enabled} onChange={setEnabled} label={t("Public page")} />
           </div>
         </div>
 
         {liveUrl && <SharePanel url={liveUrl} slug={saved.slug} />}
 
-        <Field label="Address" error={show("slug")} counter={`${slug.length}/${SLUG_MAX}`}>
+        <Field label={t("Address")} error={show("slug")} counter={`${slug.length}/${SLUG_MAX}`}>
           {({ id, invalid: bad, describedBy }) => (
             <div className={`flex min-w-0 items-center overflow-hidden rounded-xl border bg-white/5 transition-colors duration-200 focus-within:border-[#b66dff]/60 ${bad ? "border-red-500/50" : "border-white/10 hover:border-white/20"}`}>
               <span className="hidden shrink-0 pl-4 font-mono text-xs text-white/35 sm:block">{base.replace(/^https?:\/\//, "")}/p/</span>
@@ -158,7 +161,7 @@ export default function ProductPageModal({ button, base, onClose }) {
           )}
         </Field>
 
-        <Field label="Description" optional error={show("description")} counter={`${description.length}/${DESCRIPTION_MAX}`}>
+        <Field label={t("Description")} optional error={show("description")} counter={`${description.length}/${DESCRIPTION_MAX}`}>
           {({ id, invalid: bad, describedBy }) => (
             <textarea
               id={id}
@@ -167,13 +170,13 @@ export default function ProductPageModal({ button, base, onClose }) {
               aria-invalid={bad || undefined}
               aria-describedby={describedBy}
               rows={5}
-              placeholder="What the buyer gets, how it is delivered, anything they should know."
+              placeholder={t("What the buyer gets, how it is delivered, anything they should know.")}
               className={`${inputClass} min-h-28 resize-y leading-relaxed`}
             />
           )}
         </Field>
 
-        <Field label="Image link" optional error={show("imageUrl")} hint="An https image, shown on the page and in link previews. Square or 4:3 looks best.">
+        <Field label={t("Image link")} optional error={show("imageUrl")} hint={t("An https image, shown on the page and in link previews. Square or 4:3 looks best.")}>
           {({ id, invalid: bad, describedBy }) => (
             <input
               id={id}
@@ -197,7 +200,7 @@ export default function ProductPageModal({ button, base, onClose }) {
           </p>
         )}
 
-        <p className="text-xs font-medium text-white/40">The page uses the popup design of this website: its colors, font, logo and shop name.</p>
+        <p className="text-xs font-medium text-white/40">{t("The page uses the popup design of this website: its colors, font, logo and shop name.")}</p>
         <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
       </form>
     </Modal>
