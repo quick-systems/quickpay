@@ -26,7 +26,7 @@ function Row({ items, t }) {
   const locale = t.lang === "pl" ? "pl-PL" : "en-US";
   const format = (item) => {
     if (item.thousands) {
-      const money = new Intl.NumberFormat(locale, { style: "currency", currency: item.currency, notation: "compact", maximumFractionDigits: 1, roundingMode: "floor" });
+      const money = new Intl.NumberFormat("en-US", { style: "currency", currency: item.currency, notation: "compact", maximumFractionDigits: 1, roundingMode: "floor" });
       return (amount) => money.format(Math.floor(amount) * 1000).replace(/K$/, "k");
     }
     const digits = Number.isInteger(item.value) ? 0 : 1;
