@@ -127,6 +127,14 @@ const pl = {
   "Go to dashboard": "Przejdź do panelu",
   "Get started": "Zacznij",
   "Sign in": "Zaloguj się",
+  "BY THE NUMBERS": "W LICZBACH",
+  "Discord servers selling": "Serwery Discord, które sprzedają",
+  "Buyers served": "Obsłużeni kupujący",
+  "Sold through quickpay": "Sprzedaż przez quickpay",
+  "Currencies at checkout": "Waluty przy płatności",
+  "Ways to sell": "Sposoby sprzedaży",
+  "Platform fee on Network": "Prowizja platformy w planie Network",
+  "Seller money held by quickpay": "Środki sprzedawców trzymane przez quickpay",
 };
 
 export default pl;

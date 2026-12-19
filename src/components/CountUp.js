@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/browser-state";
 import { useT } from "@/components/i18n/I18nProvider";
 
-export default function CountUp({ value, decimals = 0, suffix = "", currency, duration = 900, className }) {
+export default function CountUp({ value, decimals = 0, suffix = "", currency, format, duration = 900, className }) {
   const t = useT();
   const [display, setDisplay] = useState(0);
   const ref = useRef(null);
@@ -40,6 +40,7 @@ export default function CountUp({ value, decimals = 0, suffix = "", currency, du
   }, [value, duration, reduced]);
 
   const render = (amount) => {
+    if (format) return format(amount);
     if (currency) return t.money(amount, currency);
     const fixed = Number(amount).toFixed(decimals);
     return `${t.lang === "pl" ? fixed.replace(".", ",") : fixed}${suffix}`;

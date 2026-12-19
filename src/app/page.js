@@ -7,6 +7,9 @@ import Spotlight from "@/components/Spotlight";
 import Reveal from "@/components/Reveal";
 import { CURRENCIES } from "@/lib/currencies";
 import PricingPlans from "@/components/PricingPlans";
+import StatsStrip from "@/components/StatsStrip";
+import { facts } from "@/content/stats";
+import { usageStats } from "@/lib/usage-stats";
 import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
 import PolishProvider from "@/components/i18n/PolishProvider";
@@ -116,8 +119,7 @@ export async function generateMetadata() {
 }
 
 export default async function Home() {
-  const lang = await getLang();
-  const t = await getT();
+  const [lang, t, usage] = await Promise.all([getLang(), getT(), usageStats()]);
   const Provider = lang === "pl" ? PolishProvider : I18nProvider;
   const fees = {
     free: t.percent(PLANS.BASIC.feePercent),
@@ -184,6 +186,10 @@ export default async function Home() {
               </p>
             </Reveal>
           </section>
+
+          <Reveal>
+            <StatsStrip facts={facts} usage={usage} />
+          </Reveal>
 
           <section id="sell" className="scroll-mt-24 py-16">
             <Reveal className="text-center">
