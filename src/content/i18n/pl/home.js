@@ -129,6 +129,7 @@ const pl = {
   "Sign in": "Zaloguj się",
   "BY THE NUMBERS": "W LICZBACH",
   "Discord servers selling": "Serwery Discord, które sprzedają",
+  "Websites selling": "Strony, które sprzedają",
   "Buyers served": "Obsłużeni kupujący",
   "Sold through quickpay": "Sprzedaż przez quickpay",
   "Currencies at checkout": "Waluty przy płatności",

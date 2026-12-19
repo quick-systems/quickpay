@@ -6,6 +6,7 @@ import { msg } from "@/lib/i18n";
 
 const LABELS = {
   servers: msg("Discord servers selling"),
+  websites: msg("Websites selling"),
   buyers: msg("Buyers served"),
   salesVolume: msg("Sold through quickpay"),
   currencies: msg("Currencies at checkout"),
@@ -22,7 +23,7 @@ const COLUMNS = {
 };
 
 function Row({ items, t }) {
-  const locale = t.lang === "pl" ? "pl-PL" : "en-GB";
+  const locale = t.lang === "pl" ? "pl-PL" : "en-US";
   const format = (item) => {
     if (item.thousands) {
       const money = new Intl.NumberFormat(locale, { style: "currency", currency: item.currency, notation: "compact", maximumFractionDigits: 1, roundingMode: "floor" });

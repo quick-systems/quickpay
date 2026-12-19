@@ -68,8 +68,8 @@ export default function GuildList({ guilds, limit = null }) {
               className="flex w-full cursor-pointer items-center justify-between border-t border-qp-line px-4 py-3 text-sm text-white/60 outline-none transition-colors duration-150 hover:bg-white/[0.025] hover:text-white focus-visible:bg-white/[0.04]"
             >
               {expanded ? t("Show fewer") : t("View all {count} servers", { count: filtered.length })}
-              <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 transition-transform duration-150 ${expanded ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+              <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 transition-transform duration-150 ${expanded ? "-rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="m6 4 4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>
           )}

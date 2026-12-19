@@ -14,28 +14,29 @@ export const facts = [
 // Set an offset to null to hide that item.
 export const usage = [
   { key: "servers", offset: 20 },
+  { key: "websites", offset: 10 },
   { key: "buyers", offset: 100 },
-  { key: "salesVolume", offset: 14000, currency: "EUR" },
+  { key: "salesVolume", offset: 16000, currency: "USD" },
 ];
 
-// Fixed rates for the sales total, in EUR per unit. Update by hand now and then.
-export const EUR_RATES = {
-  EUR: 1,
-  PLN: 0.235,
-  USD: 0.86,
-  GBP: 1.15,
-  CAD: 0.62,
-  AUD: 0.56,
-  CHF: 1.07,
-  SEK: 0.09,
-  NOK: 0.085,
-  DKK: 0.134,
-  CZK: 0.041,
-  BRL: 0.16,
-  JPY: 0.0057,
+// Fixed rates for the sales total, in USD per unit. Update by hand now and then.
+export const USD_RATES = {
+  USD: 1,
+  EUR: 1.16,
+  PLN: 0.27,
+  GBP: 1.34,
+  CAD: 0.72,
+  AUD: 0.65,
+  CHF: 1.24,
+  SEK: 0.105,
+  NOK: 0.099,
+  DKK: 0.156,
+  CZK: 0.048,
+  BRL: 0.186,
+  JPY: 0.0066,
 };
 
-export function toEur(sums, rates = EUR_RATES) {
+export function toUsd(sums, rates = USD_RATES) {
   return sums.reduce((total, { currency, amount }) => total + (Number(amount) || 0) * (rates[currency] ?? 0), 0);
 }
 

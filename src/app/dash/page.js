@@ -534,7 +534,9 @@ export default async function DashOverview() {
                   className="flex items-center justify-between border-t border-qp-line px-4 py-3 text-sm text-white/60 outline-none transition-colors duration-150 hover:bg-white/[0.025] hover:text-white focus-visible:bg-white/[0.04]"
                 >
                   {t("View all {count} websites", { count: websites.length })}
-                  <span aria-hidden="true">&rarr;</span>
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="m6 4 4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </Link>
               )}
             </div>
