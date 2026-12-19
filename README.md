@@ -81,7 +81,8 @@ returning to a success page. A buyer closing the tab cannot lose an order.
 | **Notifications** | Per event Discord channel messages for new sale, failed payment, checkout started, refund, disputes and payout changes. |
 | **Personalisation** | Bot design editor per server (presets, colors, style, images, 23 texts) and checkout popup editor per website, both with drafts, variants and live previews. |
 | **19 languages** | Per server and per website: the bot, payment pages and Stripe Checkout. The dashboard and the homepage are in English and Polish, picked by the `qp_lang` cookie, then a Polish IP country or browser language. |
-| **Plans** | Free (`AccountType` `BASIC`, 5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0% and no quickshop shop limit), shared with quickshop and paid in PLN, EUR or USD. Admins can grant Pro or Network, and a seller's individual fee rate overrides the plan's. |
+| **Guided setups** | Tips and goals, role subscriptions, product pages, discount codes, affiliates and the website embed each have a short setup in one dialog, with validation, defaults, a preview where it helps and what to share at the end. They open from the New menu, the overview or any page link with `?setup=`. A first-run checklist (connect Stripe, add a Discord server or a website, create the first product, share the link) ticks off from real data and can be hidden. |
+| **Plans** | Start free. Lower fees as you grow. Free (`AccountType` `BASIC`, 5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0%), shared with quickshop and paid in PLN, EUR or USD. In quickpay the plan only sets the platform fee; shops, sales history, Pro themes and custom domains are quickshop features of the same plan, and Network adds priority support. Admins can grant Pro or Network, and a seller's individual fee rate overrides the plan's. |
 | **13 currencies** | Including zero decimal JPY, handled correctly in Stripe's minor units. |
 | **Data export and deletion** | Sales as CSV, the whole quickpay and quickshop account as JSON, and self service account deletion with blockers. |
 | **Legal documents** | Terms, seller terms, data processing agreement, privacy and cookie policies in Polish and English at `/terms`, `/seller-terms`, `/dpa`, `/privacy` and `/cookies` (`?lang=en` for English), shared word for word with quickshop. Sellers accept the current versions before connecting Stripe, adding a website, claiming payouts or changing a paid plan, a banner asks again after a new version, and analytics load only after cookie consent. |
@@ -116,15 +117,18 @@ src/
     dash/            the seller dashboard
     admin/           platform admin panel (ADMIN_PASSWORD)
     docs/            public documentation
-  components/        UI, split into dash/, personalise/, legal/ and shared
-  content/           docs, the legal documents (legal-v2) and the Polish dashboard text (i18n/pl), as data
+    p/               public product pages
+    pay/             the Discord checkout redirect page
+    overlay/         OBS tip alerts and goal bars
+  components/        UI, split into dash/ (with the guided setups in dash/setup/), personalise/, legal/, admin/, pay/, i18n/, ui/ and shared
+  content/           docs, the seller guide, the legal documents (legal-v2) and the Polish UI text (i18n/pl), as data
   lib/               stripe, fees, currencies, auth, rate limiting, webhooks, bot theme and i18n
 tests/               node:test suites, run with npm test
 ```
 
 | Script | What it does |
 |---|---|
-| `node scripts/migrate.mjs [--status] [--reapply-changed]` | Applies pending migrations, or lists them. See below. |
+| `node scripts/migrate.mjs [--status] [--reapply-changed] [--baseline]` | Applies pending migrations, or lists them. `--baseline` records pending migrations as applied without running them. See below. |
 | `node scripts/refresh-subscription-status.mjs [--commit]` | Fills `stripeSubscriptionStatus` for Pro subscriptions stored before that column existed. Dry run without `--commit`. |
 | `node scripts/stripe-webhook-reconcile.mjs --since <date> [--until <date>]` | Read only. Lists Stripe events (last 30 days at most) that quickpay did not record and says which to resend from the Stripe Dashboard. |
 | `DATABASE_URL=... node scripts/grant-admin-role.mjs <discord-user-id> [--role themes_admin] [--revoke] [--commit] [--yes-production]` | Grants or revokes an admin role in the shared database (Themes Admin lives in quickshop). Dry run without `--commit`. |
@@ -343,6 +347,21 @@ Platform settings in the Stripe Dashboard, not in code:
 
 ## Plans
 
+Start free. Lower fees as you grow.
+
+| | Free | Pro | Network |
+|---|---|---|---|
+| Platform fee per sale | 5% | 1.5% | 0% |
+| Price a month | Nothing | 49 PLN, 12 EUR or 12 USD | 119 PLN, 29 EUR or 29 USD |
+| quickshop shops | Up to 10 | Up to 10 | Unlimited |
+| quickshop sales history | 30 days | 90 days | 365 days |
+| Pro themes and a custom domain in quickshop | No | Yes | Yes |
+| Priority support | No | No | Yes |
+
+In quickpay the plan changes the platform fee and nothing else: servers,
+websites and products are unlimited on every plan. The fees and prices are
+defaults that the `PLAN_*` variables override.
+
 Free, Pro and Network are one plan shared with quickshop, stored in
 `users.accountType` (`BASIC`, `PRO`, `NETWORK`). `src/lib/plans.js` holds the
 fees, prices and limits and is identical in quickshop apart from the variable
@@ -361,7 +380,15 @@ An admin can grant Pro or Network on `/admin`, with an optional last day and a
 required note (`users.grantedPlan`, `grantedPlanUntil`, `grantedPlanNote`, see
 `src/lib/plan-grants.js`). A seller gets the higher of the subscription plan and
 an unexpired grant, fee included, in both apps. A per-account
-`feePercentOverride` still wins over the fee of either.
+`feePercentOverride` still wins over the fee of either. When a grant covers the
+subscription plan, Account shows the grant as the plan. Checkout and plan
+switches refuse a plan that a grant with no end date already gives, and a paid
+subscription such a grant makes pointless gets a notice with a button to
+Stripe's own cancel page.
+
+The billing portal uses the configuration in `STRIPE_PORTAL_CONFIG_ID` while it
+is active; when the variable is empty or points at a configuration that no
+longer exists, a managed one is reused or created.
 
 ## Issuer of platform documents
 
@@ -471,8 +498,8 @@ whose text still contains `OWNER CONFIRMATION REQUIRED`, fails the tests and
 The `*-pg` and integration suites run against a real Postgres only when
 `QUICKPAY_TEST_DATABASE_URL` (migrations, payout events, dispute holds, plugin
 keys, theme palettes, webhook reconcile, admin roles, legacy import) or
-`QP_TEST_DATABASE_URL` (account deletion, creation guards, legal acceptances,
-theme export) points at a local scratch database with every migration applied.
+`QP_TEST_DATABASE_URL` (account deletion and data export, creation guards,
+legal acceptances, theme export) points at a local scratch database with every migration applied.
 They refuse any non-local host and are skipped when the variable is unset.
 
 The payment tests isolate Stripe, database and notification services and verify
