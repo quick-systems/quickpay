@@ -365,6 +365,7 @@ test("deleted or deleting accounts cannot sign in or keep a session", async () =
     "next-auth/providers/discord": { default: (options) => ({ id: "discord", options }) },
     "@next-auth/prisma-adapter": { PrismaAdapter: () => ({ getSessionAndUser: async (token) => sessions.get(token) ?? null, createUser: async () => ({}) }) },
     "@/lib/prisma": { prisma },
+    "@/lib/discord-username": await loadModule("src/lib/discord-username.js"),
   }, { process: { env: {} }, BigInt });
   const signIn = (providerAccountId, profile) => auth.authOptions.callbacks.signIn({ account: { provider: "discord", providerAccountId }, profile });
 

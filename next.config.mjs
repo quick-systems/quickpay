@@ -12,7 +12,13 @@ export const contentSecurityPolicy = [
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "object-src 'none'",
+  // Report-only needs somewhere to send violations: report-to for Chromium (named in Reporting-Endpoints below),
+  // report-uri for Safari and Firefox. Both point at /api/csp-report, which logs a short summary.
+  "report-uri /api/csp-report",
+  "report-to csp",
 ].join("; ");
+
+export const REPORTING_ENDPOINTS = 'csp="/api/csp-report"';
 
 // Public legal pages. The drafts used to be served at /legal/preview/<slug>; those links now lead to the published page.
 export const LEGAL_SLUGS = ["terms", "privacy", "cookies", "seller-terms", "dpa"];
@@ -46,6 +52,7 @@ const nextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
           { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy },
+          { key: "Reporting-Endpoints", value: REPORTING_ENDPOINTS },
           // Only sent over HTTPS in production; ignored on http://localhost.
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
         ],

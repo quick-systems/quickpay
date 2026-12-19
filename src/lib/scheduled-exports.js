@@ -186,14 +186,18 @@ async function notifyReady(db, schedule, file) {
   ]);
 }
 
-/** Builds one claimed file. Failures are retried a few times, then the file is marked failed. */
+/**
+ * Builds one claimed file. Failures are retried a few times, then the file is marked failed. Writes use
+ * updateMany: a schedule deleted while its file is being built takes the file with it, and that must not stop
+ * the rest of the run.
+ */
 export async function buildFile(db, file, now = new Date()) {
   const [schedule, seller] = await Promise.all([
     db.exportSchedule.findUnique({ where: { id: file.scheduleId }, select: { scope: true, timezone: true, notify: true, locale: true } }),
     db.user.findUnique({ where: { id: file.sellerId }, select: { deletedAt: true, ...PLAN_FIELDS } }),
   ]);
   if (!schedule || !seller || seller.deletedAt) {
-    await db.exportFile.update({ where: { id: file.id }, data: { status: "failed", error: "schedule_gone", lockedUntil: null } });
+    await db.exportFile.updateMany({ where: { id: file.id }, data: { status: "failed", error: "schedule_gone", lockedUntil: null } });
     return { ok: false };
   }
   try {
@@ -202,7 +206,7 @@ export async function buildFile(db, file, now = new Date()) {
     if (packed.length > MAX_FILE_BYTES) throw new ExportTooLargeError();
     const content = sealBytes(packed, fileContext(file.id));
     const days = Math.max(1, quickpayLimits(seller).exportRetentionDays || 1);
-    await db.exportFile.update({
+    const saved = await db.exportFile.updateMany({
       where: { id: file.id },
       data: {
         status: "ready",
@@ -217,6 +221,7 @@ export async function buildFile(db, file, now = new Date()) {
         lockedUntil: null,
       },
     });
+    if (!saved.count) return { ok: false };
     if (schedule.notify) {
       try {
         await notifyReady(db, schedule, file);
@@ -230,7 +235,7 @@ export async function buildFile(db, file, now = new Date()) {
     const tooLarge = error instanceof ExportTooLargeError;
     const giveUp = tooLarge || attempts >= MAX_FILE_ATTEMPTS;
     if (!tooLarge) console.error(`export ${file.id} attempt ${attempts} failed:`, error?.message || error);
-    await db.exportFile.update({
+    await db.exportFile.updateMany({
       where: { id: file.id },
       data: {
         attempts,

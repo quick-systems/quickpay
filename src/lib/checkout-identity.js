@@ -37,7 +37,11 @@ function imageUrl(value, label) {
   if (url.protocol !== "https:" || url.username || url.password || !url.hostname.includes(".")) {
     return { error: msg("{label} must be a full https:// link", { label }) };
   }
-  return { value: url.toString() };
+  // The stored form percent-encodes spaces and non-ASCII characters and can be longer than what was typed, so the
+  // limit (and the database CHECK behind it) applies to it.
+  const normalised = url.toString();
+  if (normalised.length > IDENTITY_LIMITS.url) return { error: msg("{label} link is too long", { label }) };
+  return { value: normalised };
 }
 
 /** Checks what the seller sent. Empty fields clear the override, so Stripe's account branding shows again. */

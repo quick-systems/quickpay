@@ -153,16 +153,17 @@ function StepDetail({ index, run, t }) {
 function Pipeline({ run, t }) {
   const step = run?.step ?? -1;
   return (
-    <ol>
+    // Beside the editor the list fills the card's height, sharing the extra space between the steps.
+    <ol className="lg:flex lg:h-full lg:flex-col">
       {STEPS.map((item, index) => {
         const reached = Boolean(run) && index <= step;
         const state = !reached ? "idle" : index === step && !run.done ? "active" : "done";
         // The link below this step's node lights up when the next step starts, with a glint while it runs.
         const link = run && step > index ? (step === index + 1 && !run.done ? "run" : "on") : "off";
         return (
-          <li key={item.title} data-state={state} data-link={link} className="lp-flow-step">
+          <li key={item.title} data-state={state} data-link={link} aria-current={state === "active" ? "step" : undefined} className="lp-flow-step lg:flex-1 lg:last:flex-none">
             <span className="lp-flow-node" aria-hidden="true">
-              {state === "done" ? <CheckIcon className="h-3 w-3" /> : state === "active" ? <Spinner className="h-3 w-3" /> : <span className="font-mono text-[10px]">{index + 1}</span>}
+              {state === "done" ? <CheckIcon className="h-3 w-3" /> : state === "active" ? <span className="lp-flow-core" /> : <span className="font-mono text-[10px]">{index + 1}</span>}
             </span>
             {index < STEPS.length - 1 && <span className="lp-flow-link" aria-hidden="true" />}
             <div className="min-w-0">
@@ -188,8 +189,11 @@ export default function DevShowcase() {
   const shown = run && !run.done && run.follow ? STEPS[run.step] : run?.done && run.follow ? STEPS[STEPS.length - 1] : null;
   const activeFile = shown ? shown.file : file;
 
-  const start = (event, follow = true) => {
+  // The editor follows a run through the files only side by side (1024px and up). Stacked, it sits above the card,
+  // so changing its file would push the card and the button just pressed down the screen.
+  const start = (event) => {
     if (busy) return;
+    const follow = window.matchMedia("(min-width: 1024px)").matches;
     const id = (run?.id ?? 0) + 1;
     setRun({ id, event, step: 0, done: false, follow });
     play([
@@ -197,8 +201,7 @@ export default function DevShowcase() {
       [STEP_MS.at(-1), () => setRun((current) => current && current.id === id && { ...current, done: true, at: time(t) })],
     ]);
   };
-  // The first time the delivery card is on screen it plays one run by itself, without moving the editor. Once only,
-  // and not with reduced motion.
+  // The first time the delivery card is on screen it plays one run by itself. Once only, and not with reduced motion.
   const cardRef = useRef(null);
   const latest = useRef({ start, run });
   useEffect(() => {
@@ -211,7 +214,7 @@ export default function DevShowcase() {
       ([entry]) => {
         if (!entry.isIntersecting) return;
         observer.disconnect();
-        if (!latest.current.run) latest.current.start("payment.completed", false);
+        if (!latest.current.run) latest.current.start("payment.completed");
       },
       { threshold: 0.6 }
     );
@@ -247,8 +250,10 @@ export default function DevShowcase() {
             </div>
           </div>
           <p className="border-b border-white/[0.05] px-5 py-2 font-mono text-[11px] text-white/30">{FILES[activeFile].name}</p>
+          {/* From 1024px the editor sits beside the delivery card and follows a run through the files, so it keeps
+              the height of the longest file (route.js, 20 lines): switching files never changes the row height. */}
           <pre
-            className="qp-scroll min-h-[240px] flex-1 overflow-x-auto py-4 font-mono text-[12px] leading-[1.75] text-white/75 sm:py-5 sm:text-[13px] sm:leading-[1.8] lg:min-h-[400px]"
+            className="qp-scroll min-h-[240px] flex-1 overflow-x-auto py-4 font-mono text-[12px] leading-[1.75] text-white/75 sm:py-5 sm:text-[13px] sm:leading-[1.8] lg:min-h-[calc(20*13px*1.8+2.5rem)]"
             tabIndex={0}
             aria-label={FILES[activeFile].name}
           >
@@ -277,7 +282,7 @@ export default function DevShowcase() {
                 type="button"
                 onClick={() => start("payment.completed")}
                 aria-disabled={busy}
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#611aa8] px-4 py-2.5 text-[13px] font-semibold text-white shadow-[0_8px_24px_-10px_rgba(139,61,255,0.9)] transition-[background-color,transform] duration-200 hover:bg-[#7a2bcc] active:scale-[0.97] aria-disabled:cursor-default aria-disabled:opacity-70"
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#611aa8] px-4 py-2.5 text-[13px] font-semibold text-white shadow-[0_8px_24px_-10px_rgba(139,61,255,0.9)] outline-none transition-[background-color,transform] duration-200 hover:bg-[#7a2bcc] focus-visible:ring-2 focus-visible:ring-[#b66dff]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0a10] active:scale-[0.97] aria-disabled:cursor-default aria-disabled:opacity-70"
               >
                 {busy ? <Spinner className="h-3.5 w-3.5" /> : <LockIcon />}
                 Get Pro
@@ -290,11 +295,12 @@ export default function DevShowcase() {
               <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Webhook delivery")}</p>
               <StatusPill tone="gray">{t("Simulated")}</StatusPill>
             </div>
-            <div className="flex-1 px-4 py-4 sm:px-5 sm:py-5" aria-live="polite">
+            <div className="flex-1 px-4 py-4 sm:px-5 sm:py-5">
               <Pipeline run={run} t={t} />
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-white/[0.06] px-4 py-3 sm:px-5">
-              <p className={`flex min-w-0 items-center gap-2 text-[12px] leading-snug transition-colors duration-300 ${run?.done ? "text-emerald-300" : "text-white/45"}`}>
+              {/* Only this line is announced: one short status per run, not the whole list at every step. */}
+              <p aria-live="polite" className={`flex min-w-0 items-center gap-2 text-[12px] leading-snug transition-colors duration-300 ${run?.done ? "text-emerald-300" : "text-white/45"}`}>
                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${run?.done ? "bg-emerald-300" : busy ? "bg-[#b66dff]" : "bg-white/25"}`} aria-hidden="true" />
                 <span key={run?.done ? `done-${run.id}` : busy ? "busy" : "idle"} className="lp-xfade min-w-0" style={{ "--dy": "3px" }}>
                   {run?.done ? t("Simulated response: 200 OK · {time}", { time: run.at }) : busy ? t("Running in your browser") : t("Click Get Pro to run it.")}

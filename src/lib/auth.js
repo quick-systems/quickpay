@@ -2,6 +2,7 @@ import DiscordProvider from "next-auth/providers/discord";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 
 import { prisma } from "@/lib/prisma";
+import { uniqueDiscordUsername } from "@/lib/discord-username";
 
 function discordAvatarUrl(profile) {
   if (!profile) return null;
@@ -141,11 +142,25 @@ export const authOptions = {
 
       const image = discordAvatarUrl(profile);
       const name = profile?.global_name || profile?.username || user.name;
+      // Invitations can be limited to a Discord username, so the account keeps its current one. A username moves
+      // to whoever holds it now on Discord; a legacy name#1234 account has none that is unique.
+      const discordUsername = uniqueDiscordUsername(profile);
+      const legacyUsername = typeof profile?.username === "string" && !discordUsername;
 
-      if (image || name) {
+      if (discordUsername) {
+        await prisma.user
+          .updateMany({ where: { discordUsername, id: { not: user.id } }, data: { discordUsername: null } })
+          .catch((e) => console.error("clearing a stale Discord username failed:", e));
+      }
+
+      if (image || name || discordUsername || legacyUsername) {
         await prisma.user.update({
           where: { id: user.id },
-          data: { image: image ?? undefined, name: name ?? undefined },
+          data: {
+            image: image ?? undefined,
+            name: name ?? undefined,
+            discordUsername: discordUsername ?? (legacyUsername ? null : undefined),
+          },
         });
       }
     },

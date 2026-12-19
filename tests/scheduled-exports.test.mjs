@@ -134,6 +134,27 @@ test("due schedules make one encrypted file per period from every sale, even whe
     assert.equal(notices.length, 2);
     assert.equal(notices[0].discordUserId, `discord_${pro}`);
 
+    // A schedule deleted while its file is being built takes the file with it; the build ends quietly instead of
+    // throwing out of the run.
+    const doomed = await prisma.exportSchedule.create({
+      data: { sellerId: pro, kind: "sales", frequency: "daily", timezone: "UTC", nextRunAt: new Date(today), createdById: pro },
+    });
+    const orphan = await prisma.exportFile.create({
+      data: { sellerId: pro, scheduleId: doomed.id, kind: "sales", periodStart: new Date(today - day), periodEnd: new Date(today), status: "pending", nextAttemptAt: now },
+    });
+    const racing = new Proxy(prisma, {
+      get: (target, prop) => {
+        if (prop !== "exportFile") return typeof target[prop] === "function" ? target[prop].bind(target) : target[prop];
+        return new Proxy(target.exportFile, {
+          get: (files, name) => (name === "updateMany"
+            ? async (args) => { await prisma.exportSchedule.delete({ where: { id: doomed.id } }).catch(() => {}); return files.updateMany(args); }
+            : typeof files[name] === "function" ? files[name].bind(files) : files[name]),
+        });
+      },
+    });
+    assert.equal((await lib.buildFile(racing, { ...orphan, attempts: 0 }, now)).ok, false);
+    assert.equal(await prisma.exportFile.count({ where: { id: orphan.id } }), 0);
+
     // Expired files cannot be downloaded and are removed by the clean-up.
     assert.equal(lib.fileCsv(ready[0], new Date(now.getTime() + 31 * day)), null);
     await lib.pruneExports(prisma, new Date(now.getTime() + 31 * day));

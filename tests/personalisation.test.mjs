@@ -313,6 +313,10 @@ test("checkout identity input takes plain text and full https image links only",
   }
   assert.ok(lib.identityInput({ displayName: "x".repeat(101) }).error);
   assert.ok(lib.identityInput({ message: "x".repeat(501) }).error);
+  // The limit applies to the stored, percent-encoded form: 300 typed characters with accents grow past 500.
+  const accented = `https://cdn.example.com/${"é".repeat(270)}.png`;
+  assert.ok(accented.length < 500 && new URL(accented).toString().length > 500);
+  assert.ok(lib.identityInput({ logoUrl: accented }).error);
   assert.ok(lib.identityInput({ displayName: 42 }).error);
   same(lib.checkoutIdentityParams({ checkoutDisplayName: "A" }, { accountType: "BASIC" }), { branding: {}, customText: null });
 });

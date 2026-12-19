@@ -73,16 +73,26 @@ export function isPrivateAddress(address) {
   return PRIVATE_RANGES.check(address, "ipv4");
 }
 
-export async function resolvesPrivately(hostname, resolve = lookup) {
+// "private" when the host is, or resolves to, a private address; "unresolved" when the lookup fails or finds no
+// address; "public" otherwise. A failed lookup is kept apart from a private address so a passing DNS outage at
+// the seller's end is retried like any other unreachable endpoint, while a private address fails for good.
+export async function classifyHost(hostname, resolve = lookup) {
   const host = String(hostname || "").replace(/^\[|\]$/g, "");
-  if (!host) return true;
-  if (isIP(host)) return isPrivateAddress(host);
+  if (!host) return "private";
+  if (isIP(host)) return isPrivateAddress(host) ? "private" : "public";
+  let records;
   try {
-    const records = await resolve(host, { all: true, verbatim: true });
-    return records.length === 0 || records.some((record) => isPrivateAddress(record.address));
+    records = await resolve(host, { all: true, verbatim: true });
   } catch {
-    return true;
+    return "unresolved";
   }
+  if (!records?.length) return "unresolved";
+  return records.some((record) => isPrivateAddress(record.address)) ? "private" : "public";
+}
+
+// Fails closed: anything but a host that resolves only to public addresses counts as private.
+export async function resolvesPrivately(hostname, resolve = lookup) {
+  return (await classifyHost(hostname, resolve)) !== "public";
 }
 
 function isBlockedHost(hostname) {
@@ -174,8 +184,11 @@ export async function attemptWebhook(url, secret, { event, eventId = null, body,
   const target = webhookTarget(url);
   if (!target) return done({ ok: false, reason: "invalid_url" });
   if (isBlockedHost(target.hostname)) return done({ ok: false, reason: "blocked_host", host: target.host });
-  if (process.env.NODE_ENV === "production" && (await resolvesPrivately(target.hostname))) {
-    return done({ ok: false, reason: "blocked_host", host: target.host });
+  if (process.env.NODE_ENV === "production") {
+    const kind = await classifyHost(target.hostname);
+    if (kind === "private") return done({ ok: false, reason: "blocked_host", host: target.host });
+    // Nothing is sent; the delivery is retried on its usual schedule.
+    if (kind === "unresolved") return done({ ok: false, reason: "unreachable", host: target.host });
   }
 
   const timestamp = Math.floor(Date.now() / 1000);

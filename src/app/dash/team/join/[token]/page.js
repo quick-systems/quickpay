@@ -36,7 +36,10 @@ export default async function TeamJoinPage({ params }) {
       <PageHeader eyebrow={t("TEAM INVITATION")} title={problem ? t("Invitation not available") : t("Join {name}'s team", { name: invite.seller.name || t("a seller") })} />
       {problem ? (
         <Notice tone="warning" title={t(PROBLEMS[problem])}>
-          {t("Ask the account owner for a new invitation link.")}
+          {/* The username is stored at sign-in, so an account signed in before that has none yet. */}
+          {problem === "username" && !user.discordUsername
+            ? t("Sign out and sign in again with Discord so quickpay can confirm your username, then open this link again.")
+            : t("Ask the account owner for a new invitation link.")}
         </Notice>
       ) : (
         <TeamJoin token={token} role={t(ROLE_LABELS[invite.role])} summary={t(ROLE_SUMMARIES[invite.role])} expiresAt={invite.expiresAt.toISOString()} />

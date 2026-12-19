@@ -55,6 +55,12 @@ test("seller webhooks refuse private, mapped and unresolvable addresses", async 
   assert.equal(await hook.resolvesPrivately("hooks.example", async () => [{ address: "93.184.216.34" }]), false);
   assert.equal(await hook.resolvesPrivately("hooks.example", async () => { throw new Error("NXDOMAIN"); }), true);
   assert.equal(await hook.resolvesPrivately("[::1]"), true);
+  // A lookup failure is told apart from a private address, so the delivery is retried rather than failed for good.
+  assert.equal(await hook.classifyHost("hooks.example", async () => { throw new Error("EAI_AGAIN"); }), "unresolved");
+  assert.equal(await hook.classifyHost("hooks.example", async () => []), "unresolved");
+  assert.equal(await hook.classifyHost("hooks.example", async () => [{ address: "10.0.0.1" }]), "private");
+  assert.equal(await hook.classifyHost("hooks.example", async () => [{ address: "93.184.216.34" }]), "public");
+  assert.equal(await hook.classifyHost("[::1]"), "private");
 
   const pinned = (records, all = false) => new Promise((resolve) => {
     hook.publicOnlyLookup("hooks.example", { all }, (error, address, family) => resolve({ error, address, family }),
@@ -450,6 +456,7 @@ async function authWith({ accounts = [], users = [] }) {
     "next-auth/providers/discord": { default: (options) => ({ id: "discord", options }) },
     "@next-auth/prisma-adapter": { PrismaAdapter: () => ({}) },
     "@/lib/prisma": { prisma },
+    "@/lib/discord-username": await loadModule("src/lib/discord-username.js"),
   }, { process: { env: {} }, BigInt });
   return (providerAccountId, profile) =>
     authOptions.callbacks.signIn({ account: { provider: "discord", providerAccountId }, profile });

@@ -51,16 +51,17 @@ const ORIGINS = [
 function PayStage({ t }) {
   return (
     <div className="flex w-full max-w-sm flex-col items-center">
-      <div className="flex w-full justify-between gap-1.5">
+      {/* Icon over label: three origins share a phone-width row, so a label wraps to a second line instead of being cut. */}
+      <div className="grid w-full grid-cols-3 gap-1.5">
         {ORIGINS.map((origin, index) => (
           <span
             key={origin.kind}
-            className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 text-[11px] font-medium ${
-              index === 0 ? "border-[#5865f2]/50 bg-[#5865f2]/15 text-[#c9cdfb]" : "border-white/10 bg-white/[0.03] text-white/50"
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-center text-[11px] font-medium leading-tight ${
+              index === 0 ? "border-[#5865f2]/50 bg-[#5865f2]/15 text-[#c9cdfb]" : "border-white/10 bg-white/[0.03] text-white/55"
             }`}
           >
             <ChannelIcon kind={origin.kind} className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{index === 0 ? origin.label : t(origin.label)}</span>
+            <span>{index === 0 ? origin.label : t(origin.label)}</span>
           </span>
         ))}
       </div>
@@ -75,7 +76,7 @@ function PayStage({ t }) {
           {METHODS.map((method, index) => (
             <span
               key={method}
-              className={`truncate rounded-lg border px-2 py-2 text-center text-[11px] font-medium ${
+              className={`truncate rounded-lg border px-0.5 py-2 text-center text-[11px] font-medium min-[360px]:px-2 ${
                 index === 0 ? "border-[#b66dff]/60 bg-[#b66dff]/10 text-white" : "border-[#2a2233] bg-[#17121f] text-[#a59bb3]"
               }`}
             >
@@ -117,8 +118,8 @@ function StripeStage({ t }) {
       <dl className="mt-5 divide-y divide-white/[0.06] border-t border-white/[0.06] text-[12px]">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4 py-2">
-            <dt className="text-white/40">{label}</dt>
-            <dd className="truncate text-right font-medium text-white/80">{value}</dd>
+            <dt className="shrink-0 text-white/40">{label}</dt>
+            <dd className="min-w-0 text-right font-medium text-white/80 [overflow-wrap:anywhere]">{value}</dd>
           </div>
         ))}
       </dl>
@@ -143,8 +144,8 @@ function RecordStage({ t }) {
         {rows.map((row) => (
           <li key={row.name} className={`flex items-center justify-between gap-3 border-b border-white/[0.04] px-4 py-3 last:border-0 ${row.fresh ? "bg-[#8b5cf6]/[0.08]" : ""}`}>
             <span className="min-w-0">
-              <span className="block truncate text-[13px] font-medium text-white">{row.name}</span>
-              <span className="block truncate text-[11px] text-white/40">{row.place}</span>
+              <span className="block text-[13px] font-medium leading-snug text-white">{row.name}</span>
+              <span className="block text-[11px] text-white/40 [overflow-wrap:anywhere]">{row.place}</span>
             </span>
             <span className="flex shrink-0 items-center gap-3">
               <span className="text-[13px] tabular-nums text-white/80">{row.amount}</span>
@@ -383,7 +384,7 @@ function StackedJourney({ t }) {
               <StepText step={step} t={t} size="md" />
             </div>
             {/* Phones give the demo the full width; the rail runs on behind its opaque card. */}
-            <div className="lp-jvisual relative z-[1] col-span-2 mt-5 flex justify-center rounded-[1.25rem] border border-white/[0.08] bg-[#0a0a0e] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-4 sm:col-span-1 sm:col-start-2 sm:p-6">
+            <div className="lp-jvisual relative z-[1] col-span-2 mt-5 flex justify-center rounded-[1.25rem] border border-white/[0.08] bg-[#0a0a0e] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-3 min-[360px]:p-4 sm:col-span-1 sm:col-start-2 sm:p-6">
               <Visual t={t} />
             </div>
           </li>

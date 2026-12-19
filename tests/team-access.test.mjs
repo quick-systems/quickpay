@@ -24,12 +24,18 @@ test("each role allows only its own actions, and team management stays with the 
   assert.equal(team.can("viewer", "team.manage"), false);
 });
 
-test("an invitation can be used once, before it expires, by the account it names", () => {
+test("an invitation can be used once, before it expires, by the account it names", async () => {
   const now = new Date("2026-12-19T12:00:00Z");
   const invite = { sellerId: "seller", discordUsername: null, expiresAt: new Date("2026-12-26T12:00:00Z"), acceptedAt: null, revokedAt: null };
   const user = { id: "member", discordUsername: "Mia" };
   assert.equal(team.inviteProblem(invite, user, now), null);
   assert.equal(team.inviteProblem(null, user, now), "unknown");
+  // Sign-in keeps the username an invitation is compared with: lowercase, and none for legacy name#1234 accounts.
+  const { uniqueDiscordUsername } = await loadModule("src/lib/discord-username.js");
+  assert.equal(uniqueDiscordUsername({ username: "Mia", discriminator: "0" }), "mia");
+  assert.equal(uniqueDiscordUsername({ username: "mia" }), "mia");
+  assert.equal(uniqueDiscordUsername({ username: "mia", discriminator: "1234" }), null);
+  assert.equal(uniqueDiscordUsername({}), null);
   assert.equal(team.inviteProblem({ ...invite, revokedAt: now }, user, now), "revoked");
   assert.equal(team.inviteProblem({ ...invite, acceptedAt: now }, user, now), "used");
   assert.equal(team.inviteProblem({ ...invite, expiresAt: now }, user, now), "expired");

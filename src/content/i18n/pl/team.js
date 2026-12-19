@@ -56,6 +56,7 @@ const pl = {
   "Join {name}'s team": "Dołącz do zespołu: {name}",
   "a seller": "sprzedawca",
   "Ask the account owner for a new invitation link.": "Poproś właściciela konta o nowy link z zaproszeniem.",
+  "Sign out and sign in again with Discord so quickpay can confirm your username, then open this link again.": "Wyloguj się i zaloguj ponownie przez Discorda, żeby quickpay mógł potwierdzić Twoją nazwę użytkownika, a potem otwórz ten link jeszcze raz.",
   "Invitation created": "Utworzono zaproszenie",
   "Invitation revoked": "Cofnięto zaproszenie",
   "Joined the team": "Dołączył(a) do zespołu",

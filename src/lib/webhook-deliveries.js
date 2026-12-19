@@ -203,18 +203,23 @@ export async function runDueDeliveries(db = prisma, { budgetMs = 20_000, batch =
  * holds the delivery, so a double click cannot send it twice at once.
  */
 export async function retryNow(db, { deliveryId, sellerId, now = new Date() }) {
-  const current = await db.webhookDelivery.findFirst({
-    where: { id: deliveryId, sellerId },
-    select: { id: true, websiteId: true, eventId: true, event: true, attempts: true, test: true, status: true, payload: true },
-  });
+  const select = { id: true, websiteId: true, eventId: true, event: true, attempts: true, test: true, status: true, payload: true };
+  const current = await db.webhookDelivery.findFirst({ where: { id: deliveryId, sellerId }, select });
   if (!current) return { error: "not_found" };
   if (!canRetry(current)) return { error: current.status === "delivered" ? "delivered" : "not_retryable" };
   const claimed = await db.webhookDelivery.updateMany({
-    where: { id: deliveryId, status: { in: ["failed", "retrying"] }, OR: [{ lockedUntil: null }, { lockedUntil: { lt: now } }] },
+    where: { id: deliveryId, sellerId, status: { in: ["failed", "retrying"] }, OR: [{ lockedUntil: null }, { lockedUntil: { lt: now } }] },
     data: { lockedUntil: new Date(now.getTime() + LEASE_MS) },
   });
   if (!claimed.count) return { error: "busy" };
-  const result = await sendClaimed(db, current, { manual: true });
+  // Read the row again under the claim: a worker may have finished an attempt between the first read and the
+  // claim, and the attempt number has to follow that one.
+  const fresh = await db.webhookDelivery.findFirst({ where: { id: deliveryId, sellerId }, select });
+  if (!fresh || !canRetry(fresh)) {
+    await db.webhookDelivery.updateMany({ where: { id: deliveryId }, data: { lockedUntil: null } });
+    return { error: fresh?.status === "delivered" ? "delivered" : "not_retryable" };
+  }
+  const result = await sendClaimed(db, fresh, { manual: true });
   return { result };
 }
 

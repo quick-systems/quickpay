@@ -99,7 +99,7 @@ function Storefront({ t }) {
                   <Image src={item.art} alt="" width={240} height={150} className="lp-pixel h-full w-auto object-contain transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105" aria-hidden="true" />
                 </div>
                 <div className="p-3 sm:p-4">
-                  <p className="truncate text-[13px] font-semibold sm:text-sm">{t(item.name)}</p>
+                  <p className="text-[13px] font-semibold leading-snug sm:text-sm">{t(item.name)}</p>
                   <p className="mt-0.5 text-base font-bold tabular-nums text-[#5eead4] sm:text-lg">{t.money(item.price, "USD")}</p>
                   <button
                     type="button"
@@ -191,7 +191,8 @@ export default function QuickshopShowcase() {
         <div className="pointer-events-none absolute -inset-x-16 -bottom-10 top-10 rounded-[50%] bg-[radial-gradient(closest-side,rgb(45_212_167/0.22),transparent)] blur-2xl" aria-hidden="true" />
         <div className="relative overflow-hidden rounded-2xl border border-white/10 shadow-[0_60px_140px_-40px_rgba(0,0,0,0.95)]">
           <div className="flex items-center gap-3 border-b border-white/[0.07] bg-[#081012] px-4 py-2.5">
-            <span className="flex gap-1.5" aria-hidden="true">
+            {/* The window dots and their balancing spacer give way to the address below 360px. */}
+            <span className="flex gap-1.5 max-[359px]:hidden" aria-hidden="true">
               <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
               <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
               <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
@@ -199,7 +200,7 @@ export default function QuickshopShowcase() {
             <span className="mx-auto flex min-w-0 items-center gap-1.5 rounded-md bg-white/[0.05] px-3 py-1 font-mono text-[11px] text-white/45">
               <LockIcon className="h-3 w-3 shrink-0" /> <span className="truncate">quickshop.kotelek.dev</span>
             </span>
-            <span className="w-10" aria-hidden="true" />
+            <span className="w-10 max-[359px]:hidden" aria-hidden="true" />
           </div>
           <Storefront t={t} />
         </div>

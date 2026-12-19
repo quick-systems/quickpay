@@ -205,7 +205,7 @@ function StepVisual({ index, t }) {
     return (
       <div className="flex flex-col gap-1.5 font-mono text-[11px]">
         <span className="rounded-lg bg-[#5865f2]/20 px-2.5 py-1.5 text-[#c9cdfb]">/buy</span>
-        <span className="truncate rounded-lg bg-[#b66dff]/15 px-2.5 py-1.5 text-[#e3cfff]">&lt;quickpay-checkout-button&gt;</span>
+        <span className="rounded-lg bg-[#b66dff]/15 px-2.5 py-1.5 leading-relaxed text-[#e3cfff]">&lt;quickpay-checkout-button&gt;</span>
         <span className="rounded-lg bg-white/[0.06] px-2.5 py-1.5 text-white/70">/p/vip-rank</span>
       </div>
     );

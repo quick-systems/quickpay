@@ -157,6 +157,36 @@ test("a failing endpoint is retried by one worker at a time until it answers, th
   }
 });
 
+test("a manual retry numbers its attempt after one a worker finished between the read and the claim", { skip }, async () => {
+  const { prisma, sellerId, websiteId } = await scratch();
+  try {
+    const { lib } = await deliveries({ prisma, attempt: () => ({ ok: false, status: 500, durationMs: 2 }) });
+    const first = await lib.recordAndSend({ url: "https://hooks.example.com/quickpay", secret: "whsec_x", event: "payment.completed", data: { sale_id: "race" }, websiteId, sellerId, dedupeKey: "payment.completed:race", db: prisma });
+    assert.equal(first.state, "retrying");
+
+    // A database whose claim lets a worker's attempt land first, as a slow claim would in production.
+    let raced = false;
+    const worker = async () => {
+      if (raced) return;
+      raced = true;
+      const row = await prisma.webhookDelivery.update({ where: { id: first.deliveryId }, data: { attempts: { increment: 1 } }, select: { attempts: true } });
+      await prisma.webhookDeliveryAttempt.create({ data: { deliveryId: first.deliveryId, number: row.attempts, httpStatus: 500 } });
+    };
+    const deliveriesApi = new Proxy(prisma.webhookDelivery, {
+      get: (target, prop) => (prop === "updateMany" ? async (args) => { await worker(); return target.updateMany(args); } : typeof target[prop] === "function" ? target[prop].bind(target) : target[prop]),
+    });
+    const db = new Proxy(prisma, { get: (target, prop) => (prop === "webhookDelivery" ? deliveriesApi : typeof target[prop] === "function" ? target[prop].bind(target) : target[prop]) });
+
+    const { result } = await lib.retryNow(db, { deliveryId: first.deliveryId, sellerId });
+    assert.equal(result.ok, false);
+    const log = await prisma.webhookDeliveryAttempt.findMany({ where: { deliveryId: first.deliveryId }, orderBy: { number: "asc" } });
+    assert.deepEqual(log.map((attempt) => [attempt.number, attempt.manual]), [[1, false], [2, false], [3, true]]);
+  } finally {
+    await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
+    await prisma.$disconnect();
+  }
+});
+
 test("retries use the website's current address and give up when it was removed", { skip }, async () => {
   const { prisma, sellerId, websiteId } = await scratch();
   try {

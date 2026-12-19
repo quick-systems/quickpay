@@ -29,8 +29,8 @@ function AuthActions({ compact = false, onNavigate }) {
   if (session?.user) {
     const { name, email, image } = session.user;
     return (
-      <div className="flex items-center gap-2">
-        <Link href="/dash" onClick={onNavigate} className="lp-btn lp-btn-primary lp-btn-sm">
+      <div className={`flex items-center gap-2 ${compact ? "w-full flex-col items-stretch" : ""}`}>
+        <Link href="/dash" onClick={onNavigate} className={`lp-btn lp-btn-primary ${compact ? "lp-btn-lg" : "lp-btn-sm"}`}>
           {t("Go to dashboard")}
         </Link>
         {!compact && <AccountMenu name={name} email={email} image={image} />}
@@ -40,10 +40,11 @@ function AuthActions({ compact = false, onNavigate }) {
 
   return (
     <div className={`flex items-center gap-1.5 ${compact ? "w-full flex-col-reverse items-stretch gap-2" : ""}`}>
-      <Link href="/auth" onClick={onNavigate} className={`lp-btn lp-btn-plain lp-btn-sm ${compact ? "lp-btn-ghost lp-btn-md" : ""}`}>
+      {/* In the phone menu both actions are full-width, touch-sized buttons. */}
+      <Link href="/auth" onClick={onNavigate} className={`lp-btn ${compact ? "lp-btn-ghost lp-btn-lg" : "lp-btn-plain lp-btn-sm"}`}>
         {t("Sign in")}
       </Link>
-      <Link href="/auth" onClick={onNavigate} className={`lp-btn lp-btn-primary ${compact ? "lp-btn-md" : "lp-btn-sm"}`}>
+      <Link href="/auth" onClick={onNavigate} className={`lp-btn lp-btn-primary ${compact ? "lp-btn-lg" : "lp-btn-sm"}`}>
         {t("Start for free")}
       </Link>
     </div>

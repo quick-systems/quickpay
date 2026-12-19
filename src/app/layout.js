@@ -78,8 +78,9 @@ export default function RootLayout({ children }) {
         <SessionWrapper>
           <ToastProvider>
             <PopupProvider>
-              {children}
+              {/* First in the DOM so keyboard users reach the choice before the page; it is fixed, so nothing moves on screen. */}
               <CookieConsent version={cookieVersion} />
+              {children}
               <LegalAcceptanceDialog />
             </PopupProvider>
           </ToastProvider>

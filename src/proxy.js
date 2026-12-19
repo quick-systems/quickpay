@@ -7,7 +7,8 @@ const SESSION_COOKIES = [
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-const CROSS_SITE_ROUTES = ["/api/auth/", "/api/bot/", "/api/webhooks/", "/api/checkout-session", "/api/checkout-button"];
+// /api/csp-report only logs a summary and never reads the session; browsers send it without a usable Origin.
+const CROSS_SITE_ROUTES = ["/api/auth/", "/api/bot/", "/api/webhooks/", "/api/checkout-session", "/api/checkout-button", "/api/csp-report"];
 
 function sameSite(request) {
   const origin = request.headers.get("origin");

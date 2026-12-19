@@ -71,6 +71,7 @@ async function loadAuth(world) {
     "next-auth/providers/discord": { default: (options) => ({ id: "discord", options }) },
     "@next-auth/prisma-adapter": { PrismaAdapter: () => world.base },
     "@/lib/prisma": { prisma: world.prisma },
+    "@/lib/discord-username": await loadModule("src/lib/discord-username.js"),
   }, { process: { env: {} }, BigInt });
 }
 

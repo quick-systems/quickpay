@@ -156,7 +156,7 @@ export default function DiscordDemo() {
                           className="flex w-full items-center justify-between gap-3 rounded-md bg-[#1e1f22] px-3 py-2 text-left outline-none transition-colors hover:bg-[#35373c] focus-visible:ring-2 focus-visible:ring-[#5865f2]"
                         >
                           <span className="min-w-0">
-                            <span className="block truncate text-[13px] font-semibold text-white">{t(item.name)}</span>
+                            <span className="block text-[13px] font-semibold leading-snug text-white">{t(item.name)}</span>
                             <span className="block text-[11px] text-[#949ba4]">{t(item.note)}</span>
                           </span>
                           <span className="shrink-0 text-[13px] font-medium text-[#dbdee1]">{t.money(item.amount, "USD")}</span>

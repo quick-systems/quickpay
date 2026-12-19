@@ -154,7 +154,7 @@ function Checkout({ channel, phase, t }) {
       <div className="space-y-2.5 p-4">
         <div className="flex items-baseline justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{t(channel.product)}</p>
+            <p className="text-sm font-semibold leading-snug">{t(channel.product)}</p>
             <p className="text-[11px] text-[#a59bb3]">{t("Order summary")}</p>
           </div>
           <p className="text-lg font-semibold tabular-nums">{price}</p>

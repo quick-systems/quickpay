@@ -620,6 +620,7 @@ test("(12) a deleted account cannot sign in again or reuse an old session", { sk
       "next-auth/providers/discord": { default: (options) => ({ id: "discord", options }) },
       "@next-auth/prisma-adapter": { PrismaAdapter },
       "@/lib/prisma": { prisma },
+      "@/lib/discord-username": await loadModule("src/lib/discord-username.js"),
     }, { process: { env: {} }, BigInt }),
   ];
   if (hasQuickshop) {
