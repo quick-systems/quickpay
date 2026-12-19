@@ -1,0 +1,147 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+
+import AccountMenu from "@/components/dash/AccountMenu";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/i18n";
+
+const LINKS = [
+  { href: "#features", label: msg("Features") },
+  { href: "#how", label: msg("How it works") },
+  { href: "#pricing", label: msg("nav::Pricing") },
+  { href: "/docs", label: msg("Docs") },
+];
+
+function AuthActions({ compact = false, onNavigate }) {
+  const t = useT();
+  const { data: session, status } = useSession();
+
+  if (status === "loading") {
+    return <span className="h-9 w-40 animate-pulse rounded-xl bg-white/5 motion-reduce:animate-none" aria-hidden="true" />;
+  }
+
+  if (session?.user) {
+    const { name, email, image } = session.user;
+    return (
+      <div className="flex items-center gap-2">
+        <Link href="/dash" onClick={onNavigate} className="lp-btn lp-btn-primary lp-btn-sm">
+          {t("Go to dashboard")}
+        </Link>
+        {!compact && <AccountMenu name={name} email={email} image={image} />}
+      </div>
+    );
+  }
+
+  return (
+    <div className={`flex items-center gap-1.5 ${compact ? "w-full flex-col-reverse items-stretch gap-2" : ""}`}>
+      <Link href="/auth" onClick={onNavigate} className={`lp-btn lp-btn-plain lp-btn-sm ${compact ? "lp-btn-ghost lp-btn-md" : ""}`}>
+        {t("Sign in")}
+      </Link>
+      <Link href="/auth" onClick={onNavigate} className={`lp-btn lp-btn-primary ${compact ? "lp-btn-md" : "lp-btn-sm"}`}>
+        {t("Start for free")}
+      </Link>
+    </div>
+  );
+}
+
+export default function SiteNav() {
+  const t = useT();
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      setScrolled(window.scrollY > 12);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event) => event.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const solid = scrolled || open;
+
+  return (
+    <header
+      className={`lp-nav fixed inset-x-0 top-0 z-50 border-b ${
+        solid ? "border-white/[0.08] bg-black/70 backdrop-blur-xl backdrop-saturate-150" : "border-transparent bg-transparent"
+      }`}
+    >
+      <nav aria-label={t("Main")} className={`mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 transition-[padding] duration-300 sm:px-6 ${scrolled ? "py-2.5" : "py-4"}`}>
+        <Link href="/" className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
+          <Image src="/logo.webp" width={28} height={28} alt={t("quickpay logo")} priority />
+          <span className="font-mono text-[13px] font-bold tracking-[0.2em] text-white">
+            quick<span className="text-[#b66dff]">pay</span>
+          </span>
+        </Link>
+
+        <div className="hidden items-center gap-0.5 md:flex">
+          {LINKS.map((link) => (
+            <Link key={link.href} href={link.href} className="lp-nav-link">
+              {t(link.label)}
+            </Link>
+          ))}
+        </div>
+
+        <div className="hidden md:block">
+          <AuthActions />
+        </div>
+
+        <button
+          type="button"
+          className="lp-btn lp-btn-plain lp-btn-sm md:hidden"
+          aria-expanded={open}
+          aria-controls="lp-mobile-menu"
+          aria-label={open ? t("Close menu") : t("Open menu")}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" aria-hidden="true">
+            {open ? (
+              <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            ) : (
+              <path d="M3.5 7h13M3.5 13h13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            )}
+          </svg>
+        </button>
+      </nav>
+
+      {open && (
+        <div id="lp-mobile-menu" className="qp-menu-in border-t border-white/[0.06] px-5 pb-6 pt-3 md:hidden">
+          <div className="flex flex-col">
+            {LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                className="rounded-lg px-2 py-3 text-base font-medium text-white/75 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60"
+              >
+                {t(link.label)}
+              </Link>
+            ))}
+          </div>
+          <div className="mt-4">
+            <AuthActions compact onNavigate={() => setOpen(false)} />
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

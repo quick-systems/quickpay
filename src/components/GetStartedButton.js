@@ -3,17 +3,19 @@
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
-import { buttonClass } from "@/components/ui/styles";
+import { ArrowIcon } from "@/components/home/ui";
 import { useT } from "@/components/i18n/I18nProvider";
 
-export default function GetStartedButton() {
+/** The landing page's main call to action: sign in with Discord, or the dashboard when already signed in. */
+export default function GetStartedButton({ size = "lg", className = "" }) {
   const t = useT();
   const { data: session, status } = useSession();
-  const href = session?.user ? "/dash" : "/auth";
+  const signedIn = status === "authenticated" && Boolean(session?.user);
 
   return (
-    <Link href={href} className={buttonClass("primary", "lg")}>
-      {status === "authenticated" ? t("Go to dashboard") : t("Get started")}
+    <Link href={signedIn ? "/dash" : "/auth"} className={`lp-btn lp-btn-primary lp-btn-${size} ${className}`}>
+      {signedIn ? t("Go to dashboard") : t("Start selling for free")}
+      <ArrowIcon />
     </Link>
   );
 }
