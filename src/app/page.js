@@ -11,6 +11,7 @@ import Journey from "@/components/home/Journey";
 import EarnExplorer from "@/components/home/EarnExplorer";
 import DevShowcase from "@/components/home/DevShowcase";
 import QuickshopShowcase from "@/components/home/QuickshopShowcase";
+import ScrollReveal from "@/components/home/ScrollReveal";
 import { FinalCta, FirstSale, MethodsBand, MoneyFlow, SectionHeading } from "@/components/home/Sections";
 import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
@@ -43,6 +44,7 @@ export default async function Home() {
     <Provider>
       <div className="lp relative min-h-screen overflow-x-clip bg-black">
         <SiteNav />
+        <ScrollReveal />
 
         <main>
           {/* Hero: two lines, one action, and the product doing the talking. */}
@@ -99,7 +101,7 @@ export default async function Home() {
           </section>
 
           {/* The life of a sale, told by scrolling. */}
-          <section id="journey" className="relative scroll-mt-16 border-t border-white/[0.06] pt-[clamp(6rem,13vw,10.5rem)] pb-[clamp(4rem,8vw,6rem)] lg:pb-0">
+          <section id="journey" className="relative scroll-mt-16 border-t border-white/[0.06] pt-[clamp(4.25rem,13vw,10.5rem)] pb-[clamp(4.25rem,8vw,6rem)] lg:pb-0">
             <SectionHeading eyebrow={t("How it works")} title={t("The life of a sale")} lead={t("Follow one sale from the first click to delivery.")} className="px-5 sm:px-6" />
             <div className="mt-16 lg:mt-0">
               <Journey />

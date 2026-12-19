@@ -90,10 +90,11 @@ function Storefront({ t }) {
           ))}
         </div>
         <ul key={category} className="lp-xfade mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3" style={{ "--dy": "10px" }}>
-          {shown.map((item) => {
+          {shown.map((item, position) => {
             const added = last?.id === item.id;
             return (
-              <li key={item.id} className="lp-qs-card group overflow-hidden rounded-2xl border border-white/10 bg-[#10201f]">
+              // Phones show the first four of the full list; the categories still reach every product.
+              <li key={item.id} className={`lp-qs-card group overflow-hidden rounded-2xl border border-white/10 bg-[#10201f] ${category === "all" && position >= 4 ? "max-sm:hidden" : ""}`}>
                 <div className="relative flex h-24 items-center justify-center overflow-hidden sm:h-32" style={{ background: "radial-gradient(70% 90% at 50% 100%, rgb(45 212 167 / 0.22), transparent 70%)" }}>
                   <Image src={item.art} alt="" width={240} height={150} className="lp-pixel h-full w-auto object-contain transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105" aria-hidden="true" />
                 </div>

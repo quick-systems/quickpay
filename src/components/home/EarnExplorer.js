@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { useT } from "@/components/i18n/I18nProvider";
 import { msg } from "@/lib/i18n";
-import { useSequence } from "@/components/home/hooks";
+import { useInView, useSequence } from "@/components/home/hooks";
 import { AppTag, ArrowIcon, BotAvatar, CheckIcon, FakeQr, MockField, Spinner, StatusPill } from "@/components/home/ui";
 
 const TABS = [
@@ -372,6 +372,45 @@ export default function EarnExplorer() {
     });
   const settle = (tabId) => setView((state) => (state.previous === tabId ? { ...state, previous: null } : state));
 
+  // Not pinned (phones, tablets): the features play by themselves once, one after another, while the demo is on
+  // screen. The progress bar's own CSS animation paces it, so pausing off screen is animation-play-state and there
+  // are no timers. Any tap or swipe hands control to the reader for good. Reduced motion never starts it.
+  const [auto, setAuto] = useState(true);
+  const [stageRef, stageInView] = useInView({ threshold: 0.5 });
+  const tablistRef = useRef(null);
+  const touch = useRef(null);
+  const advance = () => {
+    if (index < TABS.length - 1) select(TABS[index + 1].id);
+    else setAuto(false);
+  };
+
+  // Keep the selected chip in sight in the scrolling row.
+  const currentId = view.current;
+  useEffect(() => {
+    const list = tablistRef.current;
+    if (!list || window.matchMedia(PINNED).matches || list.scrollWidth <= list.clientWidth) return;
+    const tab = list.querySelector('[aria-selected="true"]');
+    if (!tab) return;
+    const left = Math.max(0, tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2);
+    list.scrollTo({ left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [currentId]);
+
+  const onTouchStart = (event) => {
+    const point = event.touches[0];
+    touch.current = { x: point.clientX, y: point.clientY };
+  };
+  const onTouchEnd = (event) => {
+    const start = touch.current;
+    touch.current = null;
+    if (!start || window.matchMedia(PINNED).matches) return;
+    const point = event.changedTouches[0];
+    const dx = point.clientX - start.x;
+    const dy = point.clientY - start.y;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    setAuto(false);
+    select(TABS[(index + (dx < 0 ? 1 : -1) + TABS.length) % TABS.length].id);
+  };
+
   // One rect read per animation frame, only while the track is near the screen; React updates only on a new step.
   useEffect(() => {
     const track = trackRef.current;
@@ -419,6 +458,7 @@ export default function EarnExplorer() {
       window.scrollTo({ top: top + ((step + 0.5) / TABS.length) * span, behavior: "smooth" });
       return;
     }
+    setAuto(false);
     select(next);
   };
   const onKeyDown = (event) => {
@@ -438,6 +478,7 @@ export default function EarnExplorer() {
         <div className="grid w-full items-center gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div className="min-w-0">
             <div
+              ref={tablistRef}
               role="tablist"
               aria-label={t("More ways to earn")}
               aria-orientation="vertical"
@@ -468,6 +509,24 @@ export default function EarnExplorer() {
                 );
               })}
             </div>
+            {/* Not pinned: where the tour is, one segment per feature, the current one filling while it plays. */}
+            <div className="mt-4 flex items-center gap-3 lg:motion-safe:hidden" aria-hidden="true">
+              <div className="flex flex-1 gap-1">
+                {TABS.map((tab, step) => (
+                  <span key={tab.id} className="lp-earn-seg h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
+                    <span
+                      data-state={step < index ? "done" : step === index ? (auto ? "run" : "done") : "todo"}
+                      data-paused={!stageInView || undefined}
+                      onAnimationEnd={(event) => event.target === event.currentTarget && advance()}
+                      className="block h-full w-full origin-left rounded-full bg-gradient-to-r from-[#b66dff] to-[#e3cfff]"
+                    />
+                  </span>
+                ))}
+              </div>
+              <span className="font-mono text-[11px] tabular-nums text-white/40">
+                {String(index + 1).padStart(2, "0")} / {String(TABS.length).padStart(2, "0")}
+              </span>
+            </div>
             <p className="mt-8 hidden items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-white/35 lg:motion-safe:flex">
               <span className="tabular-nums text-white/70">
                 {String(index + 1).padStart(2, "0")} / {String(TABS.length).padStart(2, "0")}
@@ -478,6 +537,9 @@ export default function EarnExplorer() {
           </div>
 
           <div
+            ref={stageRef}
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
             id={`${id}-panel`}
             role="tabpanel"
             aria-labelledby={`${id}-tab-${view.current}`}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import { useT } from "@/components/i18n/I18nProvider";
@@ -67,11 +67,11 @@ export async function POST(req) {
 ];
 
 const EVENTS = [
-  { name: "payment.completed", text: msg("A payment succeeded") },
-  { name: "payment.refunded", text: msg("Fully refunded, from quickpay or Stripe") },
-  { name: "payment.disputed", text: msg("The buyer opened a dispute") },
-  { name: "payment.dispute_closed", text: msg("The dispute closed") },
-  { name: "test", text: msg("Sent from the dashboard") },
+  { name: "payment.completed", text: msg("A payment succeeded"), tone: "bg-[#5ef0c6]" },
+  { name: "payment.refunded", text: msg("Fully refunded, from quickpay or Stripe"), tone: "bg-[#f5c36b]" },
+  { name: "payment.disputed", text: msg("The buyer opened a dispute"), tone: "bg-[#ff7a90]" },
+  { name: "payment.dispute_closed", text: msg("The dispute closed"), tone: "bg-white/40" },
+  { name: "test", text: msg("Sent from the dashboard"), tone: "bg-[#b66dff]" },
 ];
 
 const BUILT_IN = [msg("Signed webhooks"), msg("Refunds"), msg("Sale notifications"), msg("Sales export"), msg("Invoices for buyers"), msg("Dispute holds")];
@@ -124,41 +124,52 @@ const STEPS = [
 ];
 const STEP_MS = [650, 900, 800, 700];
 
+// What each step shows. Before a run it shows the usual values, dimmed, so the card keeps its height and nothing
+// jumps when a run fills it in.
 function StepDetail({ index, run, t }) {
-  const test = run.event === "test";
+  const test = run?.event === "test";
   if (index === 0) {
     return test ? t("Test event from your website's Webhook tab") : `${t("Pro license")} · ${t.money(24, "EUR")}`;
   }
   if (index === 1) {
     return (
-      <span className="font-mono">
-        POST /api/quickpay
-        <br />
-        <span className="text-white/35">X-Quickpay-Signature</span> sha256={test ? "4b7e09a2…1c3f" : "9f2c41d8…e81a"}
+      <span className="block space-y-0.5 font-mono text-[11.5px]">
+        <span className="flex items-center gap-2">
+          <span className="rounded bg-white/[0.07] px-1.5 py-px text-[10px] font-semibold tracking-wide text-white/60">POST</span>
+          <span>/api/quickpay</span>
+        </span>
+        {/* The value wraps as one piece on narrow phones, never in the middle of the hash. */}
+        <span className="flex flex-wrap gap-x-2">
+          <span className="text-white/35">X-Quickpay-Signature</span>
+          <span className="whitespace-nowrap">sha256={test ? "4b7e…1c3f" : "9f2c…e81a"}</span>
+        </span>
       </span>
     );
   }
-  if (index === 2) return <span className="font-mono">HMAC-SHA256 · timingSafeEqual</span>;
-  return test ? t("Logged, nothing to fulfil") : <span className="font-mono">unlock(data) · 200 OK</span>;
+  if (index === 2) return <span className="font-mono text-[11.5px]">HMAC-SHA256 · timingSafeEqual</span>;
+  return test ? t("Logged, nothing to fulfil") : <span className="font-mono text-[11.5px]">unlock(data) · 200 OK</span>;
 }
 
 function Pipeline({ run, t }) {
   const step = run?.step ?? -1;
   return (
-    <ol className="relative" style={{ "--fill": run ? Math.min(1, step / (STEPS.length - 1)) : 0 }}>
-      <span className="lp-pipe" aria-hidden="true">
-        <span className="lp-pipe-fill" />
-      </span>
+    <ol>
       {STEPS.map((item, index) => {
-        const state = !run || index > step ? "idle" : index === step && step < STEPS.length ? (run.done ? "done" : "active") : "done";
+        const reached = Boolean(run) && index <= step;
+        const state = !reached ? "idle" : index === step && !run.done ? "active" : "done";
+        // The link below this step's node lights up when the next step starts, with a glint while it runs.
+        const link = run && step > index ? (step === index + 1 && !run.done ? "run" : "on") : "off";
         return (
-          <li key={item.title} data-state={state} className="lp-pipe-step relative flex gap-4 pb-5 last:pb-0">
-            <span className="lp-pipe-dot relative z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
+          <li key={item.title} data-state={state} data-link={link} className="lp-flow-step">
+            <span className="lp-flow-node" aria-hidden="true">
               {state === "done" ? <CheckIcon className="h-3 w-3" /> : state === "active" ? <Spinner className="h-3 w-3" /> : <span className="font-mono text-[10px]">{index + 1}</span>}
             </span>
+            {index < STEPS.length - 1 && <span className="lp-flow-link" aria-hidden="true" />}
             <div className="min-w-0">
-              <p className="text-[14px] font-semibold leading-6">{t(item.title)}</p>
-              <p className="lp-pipe-detail mt-0.5 break-words text-[12px] leading-relaxed text-white/50">{run && index <= step ? <StepDetail index={index} run={run} t={t} /> : null}</p>
+              <p className="lp-flow-title text-[14px] font-semibold leading-6">{t(item.title)}</p>
+              <div className="lp-flow-detail mt-0.5 text-[12.5px] leading-relaxed">
+                <StepDetail index={index} run={reached ? run : null} t={t} />
+              </div>
             </div>
           </li>
         );
@@ -177,15 +188,37 @@ export default function DevShowcase() {
   const shown = run && !run.done && run.follow ? STEPS[run.step] : run?.done && run.follow ? STEPS[STEPS.length - 1] : null;
   const activeFile = shown ? shown.file : file;
 
-  const start = (event) => {
+  const start = (event, follow = true) => {
     if (busy) return;
     const id = (run?.id ?? 0) + 1;
-    setRun({ id, event, step: 0, done: false, follow: true });
+    setRun({ id, event, step: 0, done: false, follow });
     play([
       ...STEP_MS.slice(0, -1).map((ms, index) => [ms, () => setRun((current) => current && current.id === id && { ...current, step: index + 1 })]),
       [STEP_MS.at(-1), () => setRun((current) => current && current.id === id && { ...current, done: true, at: time(t) })],
     ]);
   };
+  // The first time the delivery card is on screen it plays one run by itself, without moving the editor. Once only,
+  // and not with reduced motion.
+  const cardRef = useRef(null);
+  const latest = useRef({ start, run });
+  useEffect(() => {
+    latest.current = { start, run };
+  });
+  useEffect(() => {
+    const node = cardRef.current;
+    if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        if (!latest.current.run) latest.current.start("payment.completed", false);
+      },
+      { threshold: 0.6 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   const pickFile = (index) => {
     setFile(index);
     setRun((current) => current && { ...current, follow: false });
@@ -193,7 +226,7 @@ export default function DevShowcase() {
 
   return (
     <div>
-      <div className="lp-reveal grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+      <div className="lp-reveal grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
         <div className="lp-editor flex min-w-0 flex-col overflow-hidden">
           <div className="flex items-center gap-4 border-b border-white/[0.07] px-4">
             <WindowDots />
@@ -215,7 +248,7 @@ export default function DevShowcase() {
           </div>
           <p className="border-b border-white/[0.05] px-5 py-2 font-mono text-[11px] text-white/30">{FILES[activeFile].name}</p>
           <pre
-            className="qp-scroll min-h-[260px] flex-1 overflow-x-auto py-5 font-mono lg:min-h-[400px] text-[12.5px] leading-[1.8] text-white/75 sm:text-[13px]"
+            className="qp-scroll min-h-[240px] flex-1 overflow-x-auto py-4 font-mono text-[12px] leading-[1.75] text-white/75 sm:py-5 sm:text-[13px] sm:leading-[1.8] lg:min-h-[400px]"
             tabIndex={0}
             aria-label={FILES[activeFile].name}
           >
@@ -229,13 +262,13 @@ export default function DevShowcase() {
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <div className="lp-panel overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3">
+            <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2.5 sm:px-5 sm:py-3">
               <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Renders as")}</p>
               <span className="font-mono text-[11px] text-white/30">pixelforge.dev</span>
             </div>
-            <div className="flex items-center justify-between gap-4 p-5">
+            <div className="flex items-center justify-between gap-4 px-4 py-4 sm:p-5">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-white">{t("Pro license")}</p>
                 <p className="text-[12px] text-white/45">{t.money(24, "EUR")}</p>
@@ -252,19 +285,27 @@ export default function DevShowcase() {
             </div>
           </div>
 
-          <div className="lp-panel flex flex-1 flex-col overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-3">
+          <div ref={cardRef} className="lp-panel flex flex-1 flex-col overflow-hidden">
+            <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-2.5 sm:px-5 sm:py-3">
               <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Webhook delivery")}</p>
               <StatusPill tone="gray">{t("Simulated")}</StatusPill>
             </div>
-            <div className="flex-1 px-5 py-5" aria-live="polite">
+            <div className="flex-1 px-4 py-4 sm:px-5 sm:py-5" aria-live="polite">
               <Pipeline run={run} t={t} />
             </div>
-            <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-3">
-              <p className={`text-[12px] ${run?.done ? "text-emerald-300" : "text-white/40"}`}>
-                {run?.done ? t("Simulated response: 200 OK · {time}", { time: run.at }) : busy ? t("Running in your browser") : t("Click Get Pro to run it.")}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-white/[0.06] px-4 py-3 sm:px-5">
+              <p className={`flex min-w-0 items-center gap-2 text-[12px] leading-snug transition-colors duration-300 ${run?.done ? "text-emerald-300" : "text-white/45"}`}>
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${run?.done ? "bg-emerald-300" : busy ? "bg-[#b66dff]" : "bg-white/25"}`} aria-hidden="true" />
+                <span key={run?.done ? `done-${run.id}` : busy ? "busy" : "idle"} className="lp-xfade min-w-0" style={{ "--dy": "3px" }}>
+                  {run?.done ? t("Simulated response: 200 OK · {time}", { time: run.at }) : busy ? t("Running in your browser") : t("Click Get Pro to run it.")}
+                </span>
               </p>
-              <button type="button" onClick={() => start("test")} aria-disabled={busy} className="lp-link shrink-0 text-[13px] aria-disabled:opacity-50">
+              <button
+                type="button"
+                onClick={() => start("test")}
+                aria-disabled={busy}
+                className="ml-auto inline-flex min-h-9 shrink-0 items-center rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-[12.5px] font-medium text-[#e3cfff] transition-colors hover:border-white/20 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 aria-disabled:opacity-50"
+              >
                 {t("Send test event")}
               </button>
             </div>
@@ -272,24 +313,28 @@ export default function DevShowcase() {
         </div>
       </div>
 
-      <div className="lp-reveal mt-12 grid gap-10 border-t border-white/[0.06] pt-10 lg:grid-cols-[1.4fr_1fr]">
-        <div>
+      <div className="lp-reveal mt-10 grid gap-8 sm:mt-12 lg:grid-cols-[1.3fr_1fr] lg:gap-10">
+        <div className="min-w-0">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Events your endpoint receives")}</p>
-          <dl className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+          <dl data-stagger className="lp-panel mt-4 divide-y divide-white/[0.06] overflow-hidden">
             {EVENTS.map((event) => (
-              <div key={event.name}>
-                <dt className="font-mono text-[12.5px] text-[#d9c2ff]">{event.name}</dt>
-                <dd className="mt-0.5 text-[12.5px] text-white/45">{t(event.text)}</dd>
+              <div key={event.name} className="grid gap-0.5 px-4 py-3 sm:grid-cols-[minmax(0,13.5rem)_minmax(0,1fr)] sm:items-baseline sm:gap-4">
+                <dt className="flex min-w-0 items-center gap-2.5 font-mono text-[12.5px] text-[#e3cfff]">
+                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${event.tone}`} aria-hidden="true" />
+                  <span className="break-all">{event.name}</span>
+                </dt>
+                <dd className="pl-4 text-[13px] leading-snug text-white/50 sm:pl-0">{t(event.text)}</dd>
               </div>
             ))}
           </dl>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Built in, no code")}</p>
-          <ul className="mt-4 flex flex-wrap gap-2">
+          <ul data-stagger className="mt-4 grid grid-cols-2 gap-2">
             {BUILT_IN.map((item) => (
-              <li key={item} className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-[13px] font-medium text-white/65">
-                {t(item)}
+              <li key={item} className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-[13px] font-medium leading-snug text-white/70">
+                <CheckIcon className="h-3.5 w-3.5 shrink-0 text-[#c99bff]" />
+                <span className="min-w-0">{t(item)}</span>
               </li>
             ))}
           </ul>

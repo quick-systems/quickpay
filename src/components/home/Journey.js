@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useT } from "@/components/i18n/I18nProvider";
 import { msg } from "@/lib/i18n";
@@ -55,11 +55,11 @@ function PayStage({ t }) {
         {ORIGINS.map((origin, index) => (
           <span
             key={origin.kind}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 text-[11px] font-medium ${
+            className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 text-[11px] font-medium ${
               index === 0 ? "border-[#5865f2]/50 bg-[#5865f2]/15 text-[#c9cdfb]" : "border-white/10 bg-white/[0.03] text-white/50"
             }`}
           >
-            <ChannelIcon kind={origin.kind} className="h-3.5 w-3.5" />
+            <ChannelIcon kind={origin.kind} className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{index === 0 ? origin.label : t(origin.label)}</span>
           </span>
         ))}
@@ -332,22 +332,63 @@ export default function Journey() {
         </div>
       </div>
 
-      {/* Phones, tablets and reduced motion: the same story, stacked. */}
-      <ol className="mx-auto max-w-6xl space-y-16 px-5 sm:px-6 lg:motion-safe:hidden">
-        {STEPS.map((step, index) => {
-          const Visual = VISUALS[index];
-          return (
-            <li key={step.short} className="grid items-center gap-8 md:grid-cols-2">
-              <div>
-                <StepText step={step} t={t} size="md" />
-              </div>
-              <div className="flex justify-center rounded-[1.5rem] border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-5 sm:p-8">
-                <Visual t={t} />
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+      {/* Phones, tablets and reduced motion: the same story down a timeline that follows the scroll. */}
+      <StackedJourney t={t} />
     </>
+  );
+}
+
+// The stage crossing a band just above the middle of the screen is the active one: its node lights up and the rail
+// fills down to it. One IntersectionObserver, no scroll handlers; scrolling back up walks the stages back.
+function StackedJourney({ t }) {
+  const [active, setActive] = useState(0);
+  const listRef = useRef(null);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const items = [...list.querySelectorAll("[data-stage]")];
+    const inBand = new Set();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) inBand.add(entry.target);
+          else inBand.delete(entry.target);
+        }
+        const last = items.filter((item) => inBand.has(item)).at(-1);
+        if (last) setActive(Number(last.dataset.stage));
+      },
+      { rootMargin: "-38% 0px -52% 0px" }
+    );
+    items.forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <ol ref={listRef} className="mx-auto max-w-3xl px-5 sm:px-6 lg:motion-safe:hidden">
+      {STEPS.map((step, index) => {
+        const Visual = VISUALS[index];
+        const on = index === active;
+        return (
+          <li key={step.short} data-stage={index} data-on={on} data-past={index < active} className="lp-jstage relative grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 pb-12 last:pb-0 sm:gap-x-6">
+            <span className="lp-jnode relative z-10 flex h-8 w-8 items-center justify-center rounded-full border" aria-hidden="true">
+              <ChannelIcon kind={step.icon} className="h-3.5 w-3.5" />
+            </span>
+            {index < N - 1 && (
+              <span className="lp-jlink absolute bottom-1 left-[15px] top-10 w-[2px] overflow-hidden rounded-full bg-white/[0.08]" aria-hidden="true">
+                <span className="block h-full w-full origin-top bg-gradient-to-b from-[#b66dff] to-[#8b3dff]" />
+              </span>
+            )}
+            <div className="lp-jtext min-w-0 pt-1">
+              <StepText step={step} t={t} size="md" />
+            </div>
+            {/* Phones give the demo the full width; the rail runs on behind its opaque card. */}
+            <div className="lp-jvisual relative z-[1] col-span-2 mt-5 flex justify-center rounded-[1.25rem] border border-white/[0.08] bg-[#0a0a0e] bg-gradient-to-b from-white/[0.05] to-white/[0.01] p-4 sm:col-span-1 sm:col-start-2 sm:p-6">
+              <Visual t={t} />
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

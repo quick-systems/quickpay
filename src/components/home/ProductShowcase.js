@@ -55,14 +55,15 @@ export default function ProductShowcase() {
         </div>
       </div>
 
-      <ul key={`points-${mode}`} className="mt-16 flex flex-wrap justify-center gap-2 sm:mt-20">
+      {/* Phones: an even two-column grid rather than pills of every width stacked down the screen. */}
+      <ul key={`points-${mode}`} className="mx-auto mt-10 grid max-w-md grid-cols-2 gap-2 sm:mt-20 sm:flex sm:max-w-none sm:flex-wrap sm:justify-center">
         {current.points.map((point, index) => (
           <li
             key={point}
-            className="lp-pop-in flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-[13px] font-medium text-white/70"
+            className="lp-pop-in flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] font-medium leading-snug text-white/70 sm:rounded-full sm:px-3.5 sm:py-2"
             style={{ animationDelay: `${index * 60}ms` }}
           >
-            <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" />
+            <CheckIcon className="h-3.5 w-3.5 shrink-0 text-[#c99bff]" />
             {t(point)}
           </li>
         ))}

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import GetStartedButton from "@/components/GetStartedButton";
+import SnapDots from "@/components/home/SnapDots";
 import { CURRENCIES } from "@/lib/currencies";
 import { getT } from "@/lib/i18n-server";
 import { paymentMethodName } from "@/lib/payment-methods";
@@ -125,8 +126,9 @@ export async function MoneyFlow() {
         <div className="lp-reveal mt-20 grid items-center lg:mt-24 lg:grid-cols-[minmax(0,10rem)_minmax(5rem,1fr)_minmax(0,18rem)_minmax(5rem,1fr)_minmax(0,10rem)] xl:grid-cols-[minmax(0,12rem)_minmax(2.5rem,1fr)_minmax(0,21rem)_minmax(2.5rem,1fr)_minmax(0,12rem)]">
           {side(buyer)}
           <Pipe index={0}>
-            <span className="lp-fee-branch absolute left-[calc(50%+0.75rem)] top-1/2 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap lg:inset-x-1 lg:top-[calc(50%+0.25rem)] lg:translate-y-0 lg:flex-col lg:gap-0 lg:whitespace-normal">
-              <span className="h-px w-4 border-t border-dashed border-white/25 lg:h-10 lg:w-px lg:border-l lg:border-t-0" aria-hidden="true" />
+            {/* Phones: the label sits on the vertical wire, centred, its background hiding the line behind it. */}
+            <span className="lp-fee-branch absolute left-1/2 top-1/2 z-[1] flex -translate-x-1/2 -translate-y-1/2 items-center whitespace-nowrap lg:inset-x-1 lg:left-auto lg:top-[calc(50%+0.25rem)] lg:translate-x-0 lg:translate-y-0 lg:flex-col lg:gap-0 lg:whitespace-normal">
+              <span className="hidden h-10 w-px border-l border-dashed border-white/25 lg:block" aria-hidden="true" />
               {/* Stays inside its pipe: wraps rather than running into the cards next to it. */}
               <span className="flex max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-[#0b0910] py-1 pl-1 pr-3 text-[11.5px] leading-snug text-white/60">
                 <Image src="/logo.webp" width={18} height={18} alt="" aria-hidden="true" className="rounded-full bg-black" />
@@ -226,7 +228,7 @@ export async function FirstSale() {
         <div className="pointer-events-none absolute inset-x-[10%] top-[2.1rem] hidden h-px bg-white/10 lg:block" aria-hidden="true">
           <div className="lp-draw-x h-full w-full bg-gradient-to-r from-[#611aa8] via-[#b66dff] to-[#5ef0c6]" />
         </div>
-        <ol className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0">
+        <ol id="first-sale-steps" className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0">
           {STEPS.map((step, index) => (
             <li key={step.title} className="lp-reveal relative flex w-[72%] shrink-0 snap-center flex-col items-center text-center sm:w-[44%] lg:w-auto" style={{ animationRangeStart: `entry ${index * 6}%` }}>
               <span className={`relative z-10 flex h-[4.2rem] w-[4.2rem] items-center justify-center rounded-full border font-mono text-lg font-semibold ${index === STEPS.length - 1 ? "border-[#5ef0c6]/50 bg-[#06140f] text-[#5ef0c6]" : "border-[#b66dff]/40 bg-[#0d0916] text-[#e3cfff]"}`}>
@@ -241,8 +243,9 @@ export async function FirstSale() {
             </li>
           ))}
         </ol>
+        <SnapDots id="first-sale-steps" count={STEPS.length} className="mt-3 lg:hidden" />
       </div>
-      <div className="mt-14 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:mt-14 sm:flex-row">
         <GetStartedButton />
         <Link href="/docs#connect-stripe" className="lp-btn lp-btn-ghost lp-btn-lg">
           {t("Read the setup guide")}

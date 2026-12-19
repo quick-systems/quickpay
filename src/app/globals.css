@@ -895,7 +895,7 @@ a:hover .lp-arrow {
 }
 .lp-section {
   position: relative;
-  padding-block: clamp(5.5rem, 11vw, 9rem);
+  padding-block: clamp(4.25rem, 11vw, 9rem);
 }
 .lp-lift {
   transition: transform 0.5s var(--lp-ease), border-color 0.3s ease, box-shadow 0.5s var(--lp-ease);
@@ -1178,35 +1178,83 @@ a:hover .lp-arrow {
 .lp-code-line > span { transition: background-color 0.4s ease, box-shadow 0.4s ease; }
 .lp-code-line[data-on] > span { background: rgb(182 109 255 / 0.1); }
 .lp-code-line[data-on] > span:first-child { box-shadow: inset 2px 0 0 #b66dff; color: rgb(217 194 255 / 0.8); }
-.lp-pipe {
+/* Webhook delivery steps: a node per step and a separate link from each node to the next, so the line never runs
+   through a node. Nodes are opaque for the same reason. */
+.lp-flow-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  column-gap: 0.8rem;
+  padding-bottom: 0.95rem;
+}
+.lp-flow-step:last-child { padding-bottom: 0; }
+.lp-flow-node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.125rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: #0b0a10;
+  color: rgb(255 255 255 / 0.4);
+  transition: background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.4s;
+}
+/* From 0.25rem under this node to 0.25rem above the next one. */
+.lp-flow-link {
   position: absolute;
-  left: 11px;
-  top: 14px;
-  bottom: 14px;
+  left: calc(0.75rem - 1px);
+  top: 1.875rem;
+  bottom: 0.125rem;
   width: 2px;
   border-radius: 2px;
   background: rgb(255 255 255 / 0.08);
   overflow: hidden;
 }
-.lp-pipe-fill {
+.lp-flow-link::before {
+  content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #8b3dff, #5ef0c6);
+  background: linear-gradient(180deg, #a05cff, #5ef0c6);
   transform-origin: top;
-  transform: scaleY(var(--fill, 0));
-  transition: transform 0.7s var(--lp-ease);
+  transform: scaleY(0);
+  transition: transform 0.6s var(--lp-ease);
 }
-.lp-pipe-dot {
-  border: 1px solid rgb(255 255 255 / 0.12);
-  background: #0b0a10;
-  color: rgb(255 255 255 / 0.4);
-  transition: background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+.lp-flow-step:not([data-link="off"]) .lp-flow-link::before { transform: scaleY(1); }
+/* A short light that travels down the link while the next step runs. */
+.lp-flow-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, #fff, transparent) no-repeat;
+  background-size: 100% 18px;
+  background-position: 0 -18px;
+  opacity: 0;
 }
-.lp-pipe-step p:first-child { color: rgb(255 255 255 / 0.45); transition: color 0.3s; }
-.lp-pipe-step[data-state="active"] .lp-pipe-dot { border-color: #b66dff; color: #e3cfff; box-shadow: 0 0 0 4px rgb(182 109 255 / 0.15), 0 0 20px rgb(182 109 255 / 0.5); }
-.lp-pipe-step[data-state="done"] .lp-pipe-dot { border-color: rgb(94 240 198 / 0.5); background: rgb(94 240 198 / 0.12); color: #5ef0c6; }
-.lp-pipe-step:not([data-state="idle"]) p:first-child { color: #fff; }
-.lp-pipe-detail:not(:empty) { animation: lpXIn 0.5s var(--lp-ease) both; --dy: 4px; }
+.lp-flow-step[data-link="run"] .lp-flow-link::after { animation: lpFlowGlint 0.85s ease-in-out both; }
+@keyframes lpFlowGlint {
+  0% { opacity: 0; background-position: 0 -18px; }
+  25% { opacity: 0.9; }
+  100% { opacity: 0; background-position: 0 calc(100% + 18px); }
+}
+.lp-flow-title { color: rgb(255 255 255 / 0.5); transition: color 0.35s; }
+.lp-flow-detail { color: rgb(255 255 255 / 0.28); transition: color 0.35s; }
+.lp-flow-step:not([data-state="idle"]) .lp-flow-title { color: #fff; }
+.lp-flow-step:not([data-state="idle"]) .lp-flow-detail { color: rgb(255 255 255 / 0.55); }
+.lp-flow-step[data-state="active"] .lp-flow-node {
+  border-color: #b66dff;
+  background: #1a1026;
+  color: #e3cfff;
+  box-shadow: 0 0 0 4px rgb(182 109 255 / 0.14), 0 0 18px rgb(182 109 255 / 0.45);
+}
+.lp-flow-step[data-state="done"] .lp-flow-node {
+  border-color: rgb(94 240 198 / 0.45);
+  background: #0b1c17;
+  color: #5ef0c6;
+}
 
 .lp-qs-card {
   transition: transform 0.45s var(--lp-ease), border-color 0.3s, box-shadow 0.45s var(--lp-ease);
@@ -1449,16 +1497,20 @@ a:hover .lp-arrow {
     animation-timeline: scroll(root);
     animation-range: 0 60vh;
   }
-  /* Scroll-linked, with an ease-out curve so blocks settle before they reach the middle of the screen. */
-  .lp-reveal {
-    animation: lpReveal cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 85%;
-  }
-  .lp-reveal-scale {
-    animation: lpRevealScale cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 40%;
+  /* Wide screens: scroll-linked, with an ease-out curve so blocks settle before they reach the middle of the
+     screen. Narrower screens stack blocks taller than the screen, which a view() range would keep faded until
+     their top nearly left it, so there ScrollReveal reveals them once as they arrive. */
+  @media (min-width: 1024px) {
+    .lp-reveal {
+      animation: lpReveal cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+    .lp-reveal-scale {
+      animation: lpRevealScale cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
   }
   .lp-sheet {
     animation: lpSheet linear both;
@@ -1514,6 +1566,16 @@ a:hover .lp-arrow {
   to { transform: translateY(30px); }
 }
 
+/* One-time reveal set by ScrollReveal: only blocks still below the screen are ever hidden, and only by script. */
+[data-reveal="wait"] {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+}
+[data-reveal="in"] {
+  transition: opacity 0.6s ease, transform 0.75s var(--lp-ease);
+  transition-delay: var(--rd, 0ms);
+}
+
 /* The pinned journey: --p (0 to 1) is set by script ------------------ */
 .lp-journey-rail-fill {
   transform-origin: left;
@@ -1531,6 +1593,37 @@ a:hover .lp-arrow {
   opacity: 1;
   transform: none;
 }
+
+/* The feature tour on phones: one segment per feature; the running one fills and, when it ends, plays the next. */
+.lp-earn-seg > span { transform: scaleX(0); transition: transform 0.4s var(--lp-ease); }
+.lp-earn-seg > span[data-state="done"] { transform: scaleX(1); }
+.lp-earn-seg > span[data-state="run"] { transition: none; animation: lpSegFill 5.2s linear both; }
+.lp-earn-seg > span[data-paused] { animation-play-state: paused; }
+@keyframes lpSegFill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* The stacked journey: the active stage is lit, the rail is filled down to it. */
+.lp-jnode {
+  border-color: rgb(255 255 255 / 0.14);
+  background: #0a0a0f;
+  color: rgb(255 255 255 / 0.45);
+  transition: background-color 0.4s, border-color 0.4s, color 0.4s, box-shadow 0.5s var(--lp-ease), transform 0.5s var(--lp-ease);
+}
+.lp-jstage[data-past="true"] .lp-jnode { border-color: rgb(182 109 255 / 0.5); color: #d9c2ff; background: #140d1f; }
+.lp-jstage[data-on="true"] .lp-jnode {
+  border-color: #b66dff;
+  background: #1c1029;
+  color: #f1e6ff;
+  transform: scale(1.08);
+  box-shadow: 0 0 0 5px rgb(182 109 255 / 0.12), 0 0 22px rgb(182 109 255 / 0.45);
+}
+.lp-jlink > span { transform: scaleY(0); transition: transform 0.8s var(--lp-ease); }
+.lp-jstage[data-past="true"] .lp-jlink > span { transform: scaleY(1); }
+.lp-jtext, .lp-jvisual { transition: opacity 0.5s ease, transform 0.6s var(--lp-ease); }
+.lp-jstage:not([data-on="true"]) .lp-jtext { opacity: 0.55; }
+.lp-jstage:not([data-on="true"]) .lp-jvisual { opacity: 0.6; transform: scale(0.98); }
 
 /* Discord look-alike ------------------------------------------------ */
 .lp-discord {
@@ -1571,7 +1664,7 @@ a:hover .lp-arrow {
   .lp-dialog,
   .lp-wire,
   .lp-xfade,
-  .lp-pipe-detail,
+  .lp-flow-link::after,
   .lp-bump,
   .lp-sheen::before,
   .lp-beam,
@@ -1592,9 +1685,18 @@ a:hover .lp-arrow {
   }
   .lp-traveller { opacity: 0; }
   .lp-progress { transform: scaleX(0); }
+  [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
+  /* No tour: the current feature's segment simply shows as reached. */
+  .lp-earn-seg > span[data-state="run"] { animation: none; transform: scaleX(1); }
   .lp-swap,
   .lp-dim,
   .lp-station,
+  .lp-flow-link::before,
+  .lp-flow-node,
+  .lp-jnode,
+  .lp-jlink > span,
+  .lp-jtext,
+  .lp-jvisual,
   .lp-stroke,
   .lp-seg-thumb,
   .lp-nav-pill,
