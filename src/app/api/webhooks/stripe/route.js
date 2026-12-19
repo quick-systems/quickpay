@@ -234,7 +234,7 @@ async function recordSale(event) {
       invoice_url: invoice?.invoiceUrl ?? null,
       invoice_pdf: invoice?.invoicePdf ?? null,
       created_at: sale.createdAt.toISOString(),
-    });
+    }, deliveryFor(website, sale.id, "payment.completed", sale.id));
     if (sale.slot) {
       const closed = Boolean(sale.slot.disputeClosedAt);
       await deliverWebhook(website.webhookUrl, website.webhookSecret, closed ? "payment.dispute_closed" : "payment.disputed", {
@@ -249,7 +249,7 @@ async function recordSale(event) {
         status: sale.slot.disputeStatus,
         reason: sale.slot.disputeReason,
         ...(closed ? { outcome: sale.slot.disputeOutcome } : {}),
-      });
+      }, deliveryFor(website, sale.id, closed ? "payment.dispute_closed" : "payment.disputed", sale.slot.disputeId));
     }
     return;
   }
@@ -796,7 +796,7 @@ async function handleRefund(event) {
       roleRemovedAt: true,
       disputeOutcome: true,
       seller: { select: { stripeAccountId: true } },
-      website: { select: { id: true, webhookUrl: true, webhookSecret: true } },
+      website: { select: { id: true, ownerId: true, webhookUrl: true, webhookSecret: true } },
       referral: { select: { id: true } },
     },
   });
@@ -840,7 +840,7 @@ async function handleRefund(event) {
       currency: sale.currency,
       customer_email: sale.customerEmail,
       payment_intent: paymentIntentId,
-    });
+    }, deliveryFor(sale.website, sale.id, "payment.refunded", sale.id));
   }
 }
 
@@ -939,7 +939,7 @@ const DISPUTE_SELECT = {
   disputeClosedAt: true,
   disputeOutcome: true,
   seller: { select: { stripeAccountId: true } },
-  website: { select: { id: true, webhookUrl: true, webhookSecret: true } },
+  website: { select: { id: true, ownerId: true, webhookUrl: true, webhookSecret: true } },
   referral: { select: { id: true } },
 };
 
@@ -976,6 +976,14 @@ async function disputedSale(event) {
   if (sale.seller?.stripeAccountId !== event.account) return null;
   return { sale, dispute, paymentIntentId };
 }
+
+// What the delivery history records with a website event. The key makes a replayed Stripe event a no-op.
+const deliveryFor = (website, saleId, event, key) => ({
+  websiteId: website.id,
+  sellerId: website.ownerId,
+  saleId,
+  dedupeKey: `${event}:${key}`,
+});
 
 function disputePayload(sale, dispute, paymentIntentId) {
   return {
@@ -1072,7 +1080,8 @@ async function handleDisputeOpen(event) {
       sale.website.webhookUrl,
       sale.website.webhookSecret,
       "payment.disputed",
-      disputePayload(sale, dispute, paymentIntentId)
+      disputePayload(sale, dispute, paymentIntentId),
+      deliveryFor(sale.website, sale.id, "payment.disputed", dispute.id)
     );
   }
 }
@@ -1129,7 +1138,7 @@ async function handleDisputeClosed(event) {
     await deliverWebhook(sale.website.webhookUrl, sale.website.webhookSecret, "payment.dispute_closed", {
       ...disputePayload(sale, dispute, paymentIntentId),
       outcome,
-    });
+    }, deliveryFor(sale.website, sale.id, "payment.dispute_closed", dispute.id));
   }
 }
 

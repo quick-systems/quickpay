@@ -150,16 +150,17 @@ const pl = {
 
   "unlimited shops": "bez limitu sklepów",
   "up to {count} shops": { one: "do {count} sklepu", few: "do {count} sklepów", many: "do {count} sklepów", other: "do {count} sklepu" },
-  "{count} days of sales history": {
-    one: "{count} dzień historii sprzedaży",
-    few: "{count} dni historii sprzedaży",
-    many: "{count} dni historii sprzedaży",
-    other: "{count} dnia historii sprzedaży",
+  "{count} days of sales charts": {
+    one: "{count} dzień wykresów sprzedaży",
+    few: "{count} dni wykresów sprzedaży",
+    many: "{count} dni wykresów sprzedaży",
+    other: "{count} dnia wykresów sprzedaży",
   },
   "Pro themes": "motywy Pro",
   "a custom domain": "własna domena",
   "No platform fee": "Bez prowizji platformy",
   "{percent} platform fee per sale": "{percent} prowizji platformy od sprzedaży",
+  "In quickpay: {list}": "W quickpay: {list}",
   "In quickshop: {list}": "W quickshop: {list}",
   "{plan}, granted until {date}": "{plan}, przyznany do {date}",
   "{plan}, granted": "{plan}, przyznany",

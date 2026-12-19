@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/session";
+import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { buttonCurrency, buttonName, buttonPrice } from "@/lib/button-input";
@@ -8,12 +8,12 @@ import { parseTipSettings, tipSettingsOf } from "@/lib/tip-input";
 const CLOSED = Symbol("closed");
 
 export async function POST(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace("websites.manage");
+  if (workspace.response) return workspace.response;
 
   const { id } = await params;
   const website = await prisma.website.findFirst({
-    where: { id, ownerId: session.user.id },
+    where: { id, ownerId: workspace.sellerId },
     select: { id: true, domain: true },
   });
   if (!website) return fail("Unknown website", 404);
@@ -39,7 +39,7 @@ export async function POST(request, { params }) {
   const redirect = returnAddress(body?.redirectUrl, normaliseOrigin(website.domain));
   if (redirect.error) return fail(redirect.error);
 
-  const userId = session.user.id;
+  const userId = workspace.sellerId;
   const button = await prisma.$transaction(async (tx) => {
     const live = await tx.user.updateMany({
       where: { id: userId, deletedAt: null, deletionRequestedAt: null },

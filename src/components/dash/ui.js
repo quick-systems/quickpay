@@ -143,15 +143,17 @@ export function MoneyLines({ lines, negative = false, animate = false, empty = "
 export function DailyBars({ days, currency, label, t = englishT }) {
   const heights = barHeights(days.map((day) => day.amount));
   if (heights.length === 0) return null;
-  const dateLabel = (date) => t.date(`${date}T00:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" });
+  const dayLabel = (date) => t.date(`${date}T00:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" });
+  // A bar can stand for a week on long ranges; its date is the first day it covers.
+  const dateLabel = (day) => (day.span > 1 ? t("Week of {date}", { date: dayLabel(day.date) }) : dayLabel(day.date));
   return (
     <figure className="m-0">
       <div className="flex h-28 items-end gap-[2px] border-b border-qp-line lg:h-40" aria-hidden="true">
         {days.map((day, index) => (
           <div key={day.date} className="group relative flex h-full flex-1 items-end">
             <div
-              title={`${dateLabel(day.date)}: ${t.money(day.amount, currency)}, ${t.n(day.count, "{count} sale", "{count} sales")}`}
-              style={{ height: heights[index] > 0 ? `${heights[index]}%` : "2px", animationDelay: `${index * 10}ms` }}
+              title={`${dateLabel(day)}: ${t.money(day.amount, currency)}, ${t.n(day.count, "{count} sale", "{count} sales")}`}
+              style={{ height: heights[index] > 0 ? `${heights[index]}%` : "2px", animationDelay: `${Math.min(index, 40) * 10}ms` }}
               className={`qp-bar w-full rounded-t-[2px] transition-colors duration-150 ${heights[index] > 0 ? "bg-qp-accent/50 group-hover:bg-qp-accent" : "bg-white/[0.06]"}`}
             />
           </div>
@@ -165,7 +167,7 @@ export function DailyBars({ days, currency, label, t = englishT }) {
             .filter((day) => day.count > 0)
             .map((day) => (
               <tr key={day.date}>
-                <th scope="row">{dateLabel(day.date)}</th>
+                <th scope="row">{dateLabel(day)}</th>
                 <td>{t.money(day.amount, currency)}</td>
               </tr>
             ))}

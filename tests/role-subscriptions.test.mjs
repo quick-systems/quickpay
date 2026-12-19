@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
 const DAY = 24 * 60 * 60;
@@ -157,6 +157,7 @@ async function world({ graceDays = 3, seller = {} } = {}) {
     "@/lib/role-subscription-sync": sync,
   }, { process });
   const queue = await loadModule("src/app/api/bot/deliveries/route.js", {
+    "@/lib/jobs": { kickJobs: () => false },
     "@/lib/prisma": { prisma },
     "@/lib/bot-auth": { checkBotSecret: () => true },
     "@/lib/deliveries": deliveries,
@@ -693,6 +694,7 @@ test("only the account a subscription pays can cancel or refund it, and a refund
   const routeFor = (userId) =>
     loadModule("src/app/api/role-subscriptions/[id]/route.js", {
       "@/lib/session": { getSession: async () => ({ user: { id: userId } }) },
+      "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: userId } }) }),
       "@/lib/prisma": { prisma: db.prisma },
       "@/lib/api": { ok: (data) => Response.json({ error: false, ...data }), fail: (message, status = 400) => Response.json({ error: true, message }, { status }) },
       "@/lib/stripe": { isStripeConfigured: () => true },

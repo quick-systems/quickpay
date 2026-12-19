@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { checkoutThemeModule, loadModule } from "./helpers.mjs";
+import { checkoutThemeModule, loadModule, workspaceFromSession } from "./helpers.mjs";
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const docs = await loadModule("src/lib/billing-documents.js", {}, { URL, Intl, Math, JSON });
@@ -47,6 +47,7 @@ test("the invoices route lists the signed in seller's documents, and nothing wit
   const listed = [];
   const route = (user) => loadModule("src/app/api/subscription/invoices/route.js", {
     "@/lib/session": { getSession: async () => ({ user: { id: "user_1" } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: "user_1" } }) }),
     "@/lib/prisma": { prisma: { user: { findUnique: async () => user } } },
     "@/lib/api": api,
     "@/lib/stripe": { isStripeConfigured: () => true, getStripe: () => ({
@@ -102,6 +103,7 @@ test("the buyer invoice setting is read and saved on the seller's own connected 
   const updates = [];
   const route = (user) => loadModule("src/app/api/stripe/buyer-invoices/route.js", {
     "@/lib/session": { getSession: async () => ({ user: { id: "user_1" } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: "user_1" } }) }),
     "@/lib/prisma": { prisma: { user: { findUnique: async () => user } } },
     "@/lib/api": api,
     "@/lib/stripe": { isStripeConfigured: () => true, getStripe: () => ({ accounts: {

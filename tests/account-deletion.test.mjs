@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as crypto from "node:crypto";
-import { checkoutThemeModule, loadModule } from "./helpers.mjs";
+import { checkoutThemeModule, loadModule, workspaceFromSession } from "./helpers.mjs";
 
 const USER = { id: "user_alice", email: "alice@example.com", discordUsername: "alice", stripeAccountId: "acct_alice", deletedAt: null };
 const PHRASE = "DELETE alice";
@@ -52,6 +52,7 @@ function harness({
       if (sql.includes('UPDATE "quicksystems"."account_deletions"')) return [{ id: values[1] }];
       if (sql.includes("account_data_export")) return [{ data: { account: { id: user.id } } }];
       if (sql.includes('"quicksystems"."role_subscriptions"')) return [];
+      if (sql.includes('"quicksystems"."team_members"')) return [];
       throw new Error(`unexpected sql ${sql}`);
     },
   };
@@ -77,6 +78,7 @@ async function load(options = {}) {
   const githubRevoke = await loadModule("src/lib/github-revoke.js", { "@/lib/secret-box": secretBox }, h.globals);
   const route = await loadModule("src/app/api/account/deletion/route.js", {
     "@/lib/session": { getSession: async () => (sessionUserId ? { user: { id: sessionUserId } } : null) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => (sessionUserId ? { user: { id: sessionUserId } } : null) }),
     "@/lib/prisma": { prisma: h.prisma },
     "@/lib/github-revoke": githubRevoke,
     "@/lib/api": api,
@@ -393,6 +395,7 @@ test("requireUser treats a tombstoned account as signed out", async () => {
 test("website buttons of a deleted seller stop selling", async () => {
   const owner = { stripeAccountId: "acct_1", deletedAt: new Date() };
   const route = await loadModule("src/app/api/checkout-button/route.js", {
+    "@/lib/affiliate-visits": { countAffiliateVisitSafely: async () => false },
     "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "Rank", price: 5, currency: "PLN", website: { owner } }) } } },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => null },
@@ -410,6 +413,7 @@ test("the data export covers both apps through the shared SQL function", async (
   const lib = await loadModule("src/lib/account-deletion.js", { "@/lib/prisma": { prisma: h.prisma } }, h.globals);
   const route = await loadModule("src/app/api/account/export/route.js", {
     "@/lib/session": { getSession: async () => ({ user: { id: USER.id } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: USER.id } }) }),
     "@/lib/account-deletion": lib,
   }, h.globals);
   const response = await route.GET();

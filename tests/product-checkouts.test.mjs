@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 
 const api = {
   ok: (data, init) => Response.json({ error: false, ...data }, init),
@@ -138,6 +138,7 @@ async function productRoute(w) {
   }, { Number, Math, Object, Array, String });
   return loadModule("src/app/api/products/[id]/route.js", {
     "@/lib/session": { getSession: async () => ({ user: { id: "manager" } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: "manager" } }) }),
     "@/lib/prisma": { prisma: w.prisma },
     "@/lib/api": api,
     "@/lib/guilds": { assertGuildManager: async () => ({ id: "g1" }) },

@@ -106,6 +106,9 @@ export default async function Home() {
             </div>
           </section>
 
+          {/* Where the money goes: straight to the seller's Stripe account. */}
+          <MoneyFlow />
+
           {/* More ways to earn. */}
           <section id="earn" className="lp-section scroll-mt-16">
             <div className="mx-auto max-w-6xl px-5 sm:px-6">
@@ -117,13 +120,10 @@ export default async function Home() {
             <MethodsBand />
           </section>
 
-          {/* Direct charges, on a light sheet. */}
-          <MoneyFlow />
-
           {/* Onboarding. */}
           <section id="start" className="lp-section scroll-mt-16">
             <div className="mx-auto max-w-6xl px-5 sm:px-6">
-              <SectionHeading eyebrow={t("Getting started")} title={t("From zero to your first sale")} lead={t("Your first product can be live in a few minutes.")} />
+              <SectionHeading eyebrow={t("Getting started")} title={t("From zero to your first sale")} />
               <FirstSale />
             </div>
           </section>
@@ -132,10 +132,18 @@ export default async function Home() {
           <section id="developers" className="lp-section scroll-mt-16 border-t border-white/[0.06]">
             <div className="lp-noise" aria-hidden="true" />
             <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
-              <SectionHeading align="left" eyebrow={t("For developers")} title={t("One tag. One webhook.")} lead={t("No SDK to install, no payment code to maintain.")} />
+              <SectionHeading align="left" eyebrow={t("For developers")} title={t("One tag. One webhook.")} lead={t("Add a checkout button. Receive verified payment events. Fulfil orders on your backend.")} />
               <div className="mt-14">
                 <DevShowcase />
               </div>
+            </div>
+          </section>
+
+          {/* quickshop, built on quickpay. */}
+          <section className="lp-section relative overflow-hidden border-t border-white/[0.06]">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-[38rem] bg-[radial-gradient(55%_60%_at_50%_0%,rgb(45_212_167/0.11),transparent_70%)]" aria-hidden="true" />
+            <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
+              <QuickshopShowcase />
             </div>
           </section>
 
@@ -146,16 +154,9 @@ export default async function Home() {
               <SectionHeading
                 eyebrow={t("nav::Pricing")}
                 title={t("Pay only when you sell")}
-                lead={t("Start free with no monthly fee. Paid plans lower the platform fee. One plan covers quickpay and quickshop.")}
+                lead={t("Start free. Paid plans lower the platform fee and reach further back in your sales charts. One plan covers quickpay and quickshop.")}
               />
               <PricingPlans cards={planCards(PLANS, t)} />
-            </div>
-          </section>
-
-          {/* quickshop. */}
-          <section className="lp-section overflow-hidden border-t border-white/[0.06]">
-            <div className="mx-auto max-w-6xl px-5 sm:px-6">
-              <QuickshopShowcase />
             </div>
           </section>
 

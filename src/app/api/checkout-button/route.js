@@ -5,6 +5,7 @@ import { normaliseLocale } from "@/lib/locales";
 import { payText, popupLabels } from "@/lib/pay-i18n";
 import { chargesEnabled } from "@/lib/guilds";
 import { normaliseAffiliateCode } from "@/lib/affiliates";
+import { countAffiliateVisitSafely } from "@/lib/affiliate-visits";
 import { publicTipSettings, tipSettingsOf } from "@/lib/tip-input";
 import { tipPopupLabels } from "@/lib/tip-i18n";
 
@@ -58,8 +59,10 @@ export async function GET(request) {
   const [sellable, codes, referral] = await Promise.all([
     (async () => Boolean(owner.stripeAccountId) && !owner.deletedAt && (await chargesEnabled(owner.stripeAccountId)))(),
     acceptsCodes(websiteId, owner.id),
-    ref && owner.id ? prisma.affiliate.findFirst({ where: { sellerId: owner.id, code: ref, active: true }, select: { code: true } }) : null,
+    ref && owner.id ? prisma.affiliate.findFirst({ where: { sellerId: owner.id, code: ref, active: true }, select: { id: true, code: true } }) : null,
   ]);
+  // The embed sends ref only when the page was opened from a referral link, so this is a link visit.
+  if (referral?.id) await countAffiliateVisitSafely({ affiliateId: referral.id, sellerId: owner.id, client: clientIp(request) });
   const tip = publicTipSettings(tipSettingsOf(button.tipSettings, button.currency));
 
   return json({

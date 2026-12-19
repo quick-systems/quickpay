@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/session";
+import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { PAYOUT_NOTE_MAX, balances, commissionMinor } from "@/lib/affiliates";
@@ -6,9 +6,9 @@ import { isCurrency } from "@/lib/currencies";
 
 // Records that the seller paid what the affiliate is owed in one currency, outside quickpay.
 export async function POST(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
-  const sellerId = session.user.id;
+  const workspace = await apiWorkspace("affiliates.manage");
+  if (workspace.response) return workspace.response;
+  const sellerId = workspace.sellerId;
 
   const { id } = await params;
   let body;

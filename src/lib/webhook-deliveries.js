@@ -1,0 +1,272 @@
+import { prisma } from "@/lib/prisma";
+import { attemptWebhook, newEventId, webhookBody } from "@/lib/deliver-webhook";
+import { DataBoxError, openText, sealText } from "@/lib/data-box";
+import { quickpayLimits, PLAN_FIELDS } from "@/lib/plan-features";
+
+// The life of a website webhook delivery:
+//   pending   recorded, the first attempt is running or about to run
+//   retrying  an attempt failed and another is scheduled (nextAttemptAt)
+//   delivered the endpoint answered 2xx
+//   failed    every automatic attempt failed, or the website has no usable endpoint any more
+// Delivery is at least once: an attempt cut off after the endpoint received it is sent again, with the
+// same event id in the body and X-Quickpay-Event-Id, which is what receivers deduplicate on.
+
+export const MAX_AUTO_ATTEMPTS = 8;
+export const MAX_TOTAL_ATTEMPTS = 20;
+// Waits after attempt 1, 2, 3 ... (about 45 hours in all before a delivery is given up).
+export const RETRY_DELAYS_MS = Object.freeze([60_000, 5 * 60_000, 30 * 60_000, 2 * 3_600_000, 6 * 3_600_000, 12 * 3_600_000, 24 * 3_600_000]);
+export const LEASE_MS = 2 * 60_000;
+// Bodies of delivered events are only needed for a short look in the dashboard.
+export const DELIVERED_BODY_DAYS = 3;
+export const HISTORY_CAP_PER_WEBSITE = 10_000;
+// Configuration problems a retry cannot fix until the seller changes something.
+const PERMANENT = new Set(["not_configured", "invalid_url", "blocked_host"]);
+export const DELIVERY_STATUSES = Object.freeze(["pending", "retrying", "delivered", "failed"]);
+
+const DAY_MS = 86_400_000;
+const bodyContext = (eventId) => `webhook-body:${eventId}`;
+
+/** When the next automatic attempt runs after `attempts` attempts, or null when there is none left. */
+export function nextRetryAt(attempts, now = Date.now(), random = Math.random) {
+  if (attempts >= MAX_AUTO_ATTEMPTS) return null;
+  const base = RETRY_DELAYS_MS[Math.min(attempts, RETRY_DELAYS_MS.length) - 1];
+  if (!base) return null;
+  // Up to 10% either way, so endpoints coming back up are not hit by every queued delivery at once.
+  const jitter = base * 0.1 * (random() * 2 - 1);
+  return new Date(Number(now) + Math.round(base + jitter));
+}
+
+/** Where a delivery stands after an attempt. Pure, so the lifecycle is tested without a database. */
+export function afterAttempt({ ok, reason = null, attempts, test = false }, now = Date.now(), random = Math.random) {
+  if (ok) return { status: "delivered", nextAttemptAt: null, deliveredAt: new Date(Number(now)) };
+  // Test events report straight back to the seller, and a broken endpoint setting waits for the seller to fix it.
+  if (test || PERMANENT.has(reason)) return { status: "failed", nextAttemptAt: null, deliveredAt: null };
+  const next = nextRetryAt(attempts, now, random);
+  return next ? { status: "retrying", nextAttemptAt: next, deliveredAt: null } : { status: "failed", nextAttemptAt: null, deliveredAt: null };
+}
+
+/** Whether a seller may send a delivery again by hand. Delivered events are not resent, so nothing is fulfilled twice. */
+export const canRetry = (delivery) =>
+  Boolean(delivery) && (delivery.status === "failed" || delivery.status === "retrying") && Boolean(delivery.payload) && delivery.attempts < MAX_TOTAL_ATTEMPTS;
+
+const errorText = (result) => (result.reason ? result.reason : result.status ? `http_${result.status}` : "error");
+
+async function performAttempt(db, delivery, { url, secret, body, manual = false, now = Date.now() }) {
+  const attempt = delivery.attempts + 1;
+  const result = await attemptWebhook(url, secret, { event: delivery.event, eventId: delivery.eventId, body, attempt });
+  const finished = Date.now();
+  const next = afterAttempt({ ok: result.ok, reason: result.reason, attempts: attempt, test: delivery.test }, finished);
+  await db.webhookDeliveryAttempt.create({
+    data: {
+      deliveryId: delivery.id,
+      number: attempt,
+      manual,
+      host: result.host ? String(result.host).slice(0, 255) : null,
+      httpStatus: result.status ?? null,
+      error: result.ok ? null : errorText(result),
+      durationMs: Math.max(0, Math.round(result.durationMs ?? finished - Number(now))),
+    },
+  });
+  await db.webhookDelivery.update({
+    where: { id: delivery.id },
+    data: {
+      attempts: attempt,
+      status: next.status,
+      nextAttemptAt: next.nextAttemptAt,
+      deliveredAt: next.deliveredAt ?? undefined,
+      lastAttemptAt: new Date(finished),
+      lastStatus: result.status ?? null,
+      lastError: result.ok ? null : errorText(result),
+      lockedUntil: null,
+    },
+  });
+  return { ...result, attempt, state: next.status };
+}
+
+const isUniqueViolation = (error) => error?.code === "P2002" || /unique constraint/i.test(String(error?.message));
+
+/**
+ * Records an event for a website and makes the first attempt right away. A dedupeKey makes the call
+ * idempotent: when the same logical event was already recorded (a replayed Stripe event), nothing is sent.
+ */
+export async function recordAndSend({ url, secret, event, data, websiteId, sellerId, saleId = null, dedupeKey = null, test = false, db = prisma }) {
+  if (!url || !secret) return { ok: false, reason: "not_configured" };
+  if (!websiteId || !sellerId) throw new Error("A webhook delivery needs its website and seller");
+
+  const eventId = newEventId();
+  const body = webhookBody({ id: eventId, event, data });
+  const now = new Date();
+  let delivery;
+  try {
+    delivery = await db.webhookDelivery.create({
+      data: {
+        websiteId,
+        sellerId,
+        eventId,
+        event,
+        dedupeKey,
+        saleId,
+        test,
+        payload: sealText(body, bodyContext(eventId)),
+        status: "pending",
+        nextAttemptAt: now,
+        // Held by this request for its first attempt, so the worker does not send it at the same time.
+        lockedUntil: new Date(now.getTime() + LEASE_MS),
+      },
+      select: { id: true, eventId: true, event: true, attempts: true, test: true },
+    });
+  } catch (error) {
+    if (dedupeKey && isUniqueViolation(error)) return { ok: true, duplicate: true };
+    if (error instanceof DataBoxError) console.error("webhook body could not be sealed; sending without a delivery record:", error.message);
+    else console.error("could not record the webhook delivery; sending without a delivery record:", error?.message || error);
+    // The seller's endpoint still hears about the event, exactly as before delivery records existed.
+    const single = await attemptWebhook(url, secret, { event, eventId, body });
+    return single.reason ? { ok: single.ok, reason: single.reason } : { ok: single.ok, status: single.status };
+  }
+
+  try {
+    const result = await performAttempt(db, delivery, { url, secret, body, now: now.getTime() });
+    return { ok: result.ok, ...(result.reason ? { reason: result.reason } : { status: result.status }), deliveryId: delivery.id, state: result.state };
+  } catch (error) {
+    // The row stays pending with an expiring lease, so the worker picks it up.
+    console.error(`webhook delivery ${delivery.id} attempt could not be recorded:`, error?.message || error);
+    return { ok: false, reason: "error", deliveryId: delivery.id };
+  }
+}
+
+/** Takes up to `limit` due deliveries for this worker. Rows another worker holds are skipped, never waited for. */
+export async function claimDue(db = prisma, { now = new Date(), limit = 20 } = {}) {
+  const until = new Date(now.getTime() + LEASE_MS);
+  return db.$queryRaw`
+    UPDATE "quicksystems"."webhook_deliveries" d
+    SET "lockedUntil" = ${until}
+    WHERE d."id" IN (
+      SELECT "id" FROM "quicksystems"."webhook_deliveries"
+      WHERE "status" IN ('pending', 'retrying')
+        AND "nextAttemptAt" <= ${now}
+        AND ("lockedUntil" IS NULL OR "lockedUntil" < ${now})
+      ORDER BY "nextAttemptAt"
+      LIMIT ${limit}
+      FOR UPDATE SKIP LOCKED
+    )
+    RETURNING d."id", d."websiteId", d."eventId", d."event", d."attempts", d."test", d."payload"`;
+}
+
+async function websiteEndpoint(db, websiteId) {
+  return db.website.findUnique({ where: { id: websiteId }, select: { webhookUrl: true, webhookSecret: true } });
+}
+
+async function giveUp(db, id, error) {
+  await db.webhookDelivery.update({
+    where: { id },
+    data: { status: "failed", nextAttemptAt: null, lockedUntil: null, lastError: error },
+  });
+}
+
+/** Sends one claimed delivery to the website's endpoint as it is configured now. */
+export async function sendClaimed(db, delivery, { manual = false } = {}) {
+  const site = await websiteEndpoint(db, delivery.websiteId);
+  if (!site?.webhookUrl || !site?.webhookSecret) {
+    await giveUp(db, delivery.id, "not_configured");
+    return { ok: false, reason: "not_configured" };
+  }
+  let body;
+  try {
+    body = openText(delivery.payload, bodyContext(delivery.eventId));
+  } catch {
+    await giveUp(db, delivery.id, "body_unavailable");
+    return { ok: false, reason: "body_unavailable" };
+  }
+  return performAttempt(db, delivery, { url: site.webhookUrl, secret: site.webhookSecret, body, manual });
+}
+
+/** Works through due retries until there are none or the time budget is spent. */
+export async function runDueDeliveries(db = prisma, { budgetMs = 20_000, batch = 10 } = {}) {
+  const started = Date.now();
+  let sent = 0;
+  let failed = 0;
+  while (Date.now() - started < budgetMs) {
+    const due = await claimDue(db, { now: new Date(), limit: batch });
+    if (!due.length) break;
+    const results = await Promise.allSettled(due.map((delivery) => sendClaimed(db, delivery)));
+    for (const result of results) {
+      if (result.status === "fulfilled" && result.value.ok) sent += 1;
+      else failed += 1;
+      if (result.status === "rejected") console.error("webhook retry failed:", result.reason?.message || result.reason);
+    }
+  }
+  return { sent, failed };
+}
+
+/**
+ * A seller's manual retry: one attempt now. Refused for delivered events and while another attempt
+ * holds the delivery, so a double click cannot send it twice at once.
+ */
+export async function retryNow(db, { deliveryId, sellerId, now = new Date() }) {
+  const current = await db.webhookDelivery.findFirst({
+    where: { id: deliveryId, sellerId },
+    select: { id: true, websiteId: true, eventId: true, event: true, attempts: true, test: true, status: true, payload: true },
+  });
+  if (!current) return { error: "not_found" };
+  if (!canRetry(current)) return { error: current.status === "delivered" ? "delivered" : "not_retryable" };
+  const claimed = await db.webhookDelivery.updateMany({
+    where: { id: deliveryId, status: { in: ["failed", "retrying"] }, OR: [{ lockedUntil: null }, { lockedUntil: { lt: now } }] },
+    data: { lockedUntil: new Date(now.getTime() + LEASE_MS) },
+  });
+  if (!claimed.count) return { error: "busy" };
+  const result = await sendClaimed(db, current, { manual: true });
+  return { result };
+}
+
+/**
+ * Keeps the history bounded: bodies of delivered events go after a few days, rows go after the seller's
+ * plan window (failed rows included), and no website keeps more than HISTORY_CAP_PER_WEBSITE rows.
+ */
+export async function pruneDeliveries(db = prisma, now = new Date()) {
+  const bodyCutoff = new Date(now.getTime() - DELIVERED_BODY_DAYS * DAY_MS);
+  await db.webhookDelivery.updateMany({
+    where: { status: "delivered", payload: { not: null }, createdAt: { lt: bodyCutoff } },
+    data: { payload: null },
+  });
+
+  const shortest = Math.min(...["BASIC", "PRO", "NETWORK"].map((plan) => quickpayLimits(plan).webhookHistoryDays));
+  const sellers = await db.$queryRaw`
+    SELECT DISTINCT "sellerId" FROM "quicksystems"."webhook_deliveries"
+    WHERE "createdAt" < ${new Date(now.getTime() - shortest * DAY_MS)}`;
+  let removed = 0;
+  for (const { sellerId } of sellers) {
+    const seller = await db.user.findUnique({ where: { id: sellerId }, select: PLAN_FIELDS });
+    const days = quickpayLimits(seller ?? "BASIC").webhookHistoryDays;
+    const gone = await db.webhookDelivery.deleteMany({
+      where: { sellerId, createdAt: { lt: new Date(now.getTime() - days * DAY_MS) }, status: { in: ["delivered", "failed"] } },
+    });
+    removed += gone.count;
+  }
+
+  removed += Number(
+    await db.$executeRaw`
+      DELETE FROM "quicksystems"."webhook_deliveries" d
+      USING (
+        SELECT "id" FROM (
+          SELECT "id", row_number() OVER (PARTITION BY "websiteId" ORDER BY "createdAt" DESC) AS "n"
+          FROM "quicksystems"."webhook_deliveries"
+          WHERE "websiteId" IN (
+            SELECT "websiteId" FROM "quicksystems"."webhook_deliveries"
+            GROUP BY "websiteId" HAVING count(*) > ${HISTORY_CAP_PER_WEBSITE}
+          )
+        ) ranked WHERE ranked."n" > ${HISTORY_CAP_PER_WEBSITE}
+      ) extra
+      WHERE d."id" = extra."id"`
+  );
+  return { removed };
+}
+
+/** The body as it was sent, for the dashboard, or null once it was cleared or cannot be opened. */
+export function storedBody(delivery) {
+  if (!delivery?.payload) return null;
+  try {
+    return openText(delivery.payload, bodyContext(delivery.eventId));
+  } catch {
+    return null;
+  }
+}

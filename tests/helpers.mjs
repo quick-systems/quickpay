@@ -15,6 +15,8 @@ export const PURE_MODULES = {
   "@/lib/payment-methods": "src/lib/payment-methods.js",
   "@/content/seller-guide": "src/content/seller-guide.js",
   "@/lib/plans": "src/lib/plans.js",
+  "@/lib/plan-features": "src/lib/plan-features.js",
+  "@/lib/checkout-identity": "src/lib/checkout-identity.js",
   "@/lib/plan-billing": "src/lib/plan-billing.js",
   "@/lib/issuer": "src/lib/issuer.js",
   "@/content/legal-v2/owner": "src/content/legal-v2/owner.js",
@@ -33,10 +35,34 @@ export const PURE_MODULES = {
   "@/lib/goal-progress": "src/lib/goal-progress.js",
   "@prisma/client": "tests/prisma-client-stub.mjs",
   "@/lib/account-extras": "src/lib/account-extras.js",
+  "@/lib/account-extras-quickpay": "src/lib/account-extras-quickpay.js",
   "@/lib/i18n": "src/lib/i18n.js",
 };
 
 const PACKAGES = { react: () => import("react") };
+
+// Stands in for @/lib/workspace next to a test's @/lib/session stand-in: whoever getSession returns acts in their own workspace.
+export function workspaceFromSession(sessionModule) {
+  const resolve = async () => {
+    const session = sessionModule?.getSession ? await sessionModule.getSession() : null;
+    const userId = session?.user?.id;
+    if (!userId) return { response: Response.json({ error: true, message: "Not signed in" }, { status: 401 }) };
+    return { userId, sellerId: userId, role: "owner", own: true, sellerName: null };
+  };
+  return { apiWorkspace: resolve, apiOwner: resolve, can: () => true, recordTeamEvent: async () => {} };
+}
+
+// Stands in for @/lib/workspace in route tests: the signed-in seller acting in their own workspace.
+export function ownerWorkspace(sellerId) {
+  const workspace = { userId: sellerId, sellerId, role: "owner", own: true, sellerName: null };
+  const signedOut = { response: Response.json({ error: true, message: "Not signed in" }, { status: 401 }) };
+  return {
+    apiWorkspace: async () => (sellerId ? workspace : signedOut),
+    apiOwner: async () => (sellerId ? workspace : signedOut),
+    can: () => true,
+    recordTeamEvent: async () => {},
+  };
+}
 
 // Execute the real route with isolated service dependencies; no Stripe/DB writes.
 export async function loadModule(path, dependencies, globals = {}) {

@@ -1,15 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 
 import { useT } from "@/components/i18n/I18nProvider";
-import { useReducedMotion } from "@/lib/browser-state";
 import { msg } from "@/lib/i18n";
-import { useInView, useSequence } from "@/components/home/hooks";
+import { useSequence } from "@/components/home/hooks";
 import { AppTag, ArrowIcon, BotAvatar, CheckIcon, FakeQr, MockField, Spinner, StatusPill } from "@/components/home/ui";
-
-const ROTATE_MS = 7000;
 
 const TABS = [
   { id: "pages", label: msg("Product pages"), text: msg("A page, a link and a QR code for every product. No website needed."), doc: "product-pages" },
@@ -22,7 +19,7 @@ const TABS = [
 ];
 
 const button =
-  "outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#b66dff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0a12]";
+  "transition-colors";
 
 function PagesVisual({ t }) {
   const run = useSequence();
@@ -350,94 +347,171 @@ function CodesVisual({ t }) {
 
 const VISUALS = { pages: PagesVisual, subs: SubsVisual, affiliates: AffiliatesVisual, tips: TipsVisual, goals: GoalsVisual, obs: ObsVisual, codes: CodesVisual };
 
+// Wide screens with motion: the list and the demo stay pinned while the page scrolls, and the scroll position
+// picks the feature. Everywhere else (phones, reduced motion) the same markup is a plain set of tabs.
+const PINNED = "(min-width: 1024px) and (prefers-reduced-motion: no-preference)";
+// Scroll distance per feature while pinned, in viewport heights.
+const STEP_VH = 42;
+
 export default function EarnExplorer() {
   const t = useT();
   const id = useId();
-  const reduced = useReducedMotion();
-  const [ref, inView] = useInView({ threshold: 0.3 });
-  const [active, setActive] = useState("pages");
-  const [manual, setManual] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const index = TABS.findIndex((tab) => tab.id === active);
+  const trackRef = useRef(null);
+  const railRef = useRef(null);
+  // The feature on stage and the one fading out under it, kept by id so the outgoing demo is not remounted.
+  const [view, setView] = useState({ current: "pages", previous: null, direction: 1 });
+  const index = TABS.findIndex((tab) => tab.id === view.current);
   const current = TABS[index];
-  const Visual = VISUALS[active];
-  const rotating = !reduced && !manual;
 
+  const select = (next) =>
+    setView((state) => {
+      if (state.current === next) return state;
+      const from = TABS.findIndex((tab) => tab.id === state.current);
+      const to = TABS.findIndex((tab) => tab.id === next);
+      return { current: next, previous: state.current, direction: to > from ? 1 : -1 };
+    });
+  const settle = (tabId) => setView((state) => (state.previous === tabId ? { ...state, previous: null } : state));
+
+  // One rect read per animation frame, only while the track is near the screen; React updates only on a new step.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const media = window.matchMedia(PINNED);
+    let frame = 0;
+    let near = false;
+    const measure = () => {
+      frame = 0;
+      if (!media.matches) return;
+      const box = track.getBoundingClientRect();
+      const span = box.height - window.innerHeight;
+      if (span <= 0) return;
+      const progress = Math.min(1, Math.max(0, -box.top / span));
+      railRef.current?.style.setProperty("--progress", String(progress));
+      select(TABS[Math.min(TABS.length - 1, Math.floor(progress * TABS.length))].id);
+    };
+    const queue = () => {
+      if (near && !frame) frame = window.requestAnimationFrame(measure);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      near = entry.isIntersecting;
+      queue();
+    }, { rootMargin: "50% 0px" });
+    observer.observe(track);
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    media.addEventListener("change", queue);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+      media.removeEventListener("change", queue);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // Pinned, a label scrolls the page to its feature and the scroll picks it; otherwise it switches directly.
   const choose = (next) => {
-    setManual(true);
-    setActive(next);
+    const track = trackRef.current;
+    if (track && window.matchMedia(PINNED).matches) {
+      const step = TABS.findIndex((tab) => tab.id === next);
+      const top = track.getBoundingClientRect().top + window.scrollY;
+      const span = track.offsetHeight - window.innerHeight;
+      window.scrollTo({ top: top + ((step + 0.5) / TABS.length) * span, behavior: "smooth" });
+      return;
+    }
+    select(next);
   };
-  const advance = () => setActive(TABS[(index + 1) % TABS.length].id);
   const onKeyDown = (event) => {
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
     const next = TABS[(index + step + TABS.length) % TABS.length];
     choose(next.id);
-    document.getElementById(`${id}-tab-${next.id}`)?.focus();
+    document.getElementById(`${id}-tab-${next.id}`)?.focus({ preventScroll: true });
   };
 
-  return (
-    <div ref={ref} className="grid items-center gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-      <div
-        role="tablist"
-        aria-label={t("More ways to earn")}
-        aria-orientation="vertical"
-        onKeyDown={onKeyDown}
-        className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0"
-      >
-        {TABS.map((tab) => {
-          const selected = tab.id === active;
-          return (
-            <button
-              key={tab.id}
-              id={`${id}-tab-${tab.id}`}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              aria-controls={`${id}-panel`}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => choose(tab.id)}
-              className={`group relative shrink-0 rounded-full border px-4 py-2 text-left text-sm font-semibold outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-[#b66dff]/70 lg:rounded-none lg:border-0 lg:px-0 lg:py-2.5 lg:text-[2.3rem] lg:leading-[1.05] lg:tracking-[-0.04em] ${
-                selected ? "border-white/20 bg-white/10 text-white lg:bg-transparent" : "border-white/10 text-white/45 hover:text-white/80 lg:text-white/20"
-              }`}
-            >
-              {t(tab.label)}
-              {selected && rotating && (
-                <span className="absolute bottom-1 left-0 hidden h-px w-24 overflow-hidden bg-white/10 lg:block" aria-hidden="true">
-                  <span
-                    key={tab.id}
-                    className="lp-progress block h-full bg-gradient-to-r from-[#8b3dff] to-[#e879f9]"
-                    data-paused={!inView || hovered}
-                    style={{ "--dur": `${ROTATE_MS}ms` }}
-                    onAnimationEnd={advance}
-                  />
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+  const layers = [view.previous, view.current].filter(Boolean);
 
-      <div
-        id={`${id}-panel`}
-        role="tabpanel"
-        aria-labelledby={`${id}-tab-${active}`}
-        className="relative overflow-hidden rounded-[2rem] border border-white/[0.08] bg-[#08070b]"
-        onPointerDown={() => setManual(true)}
-      >
-        <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(70% 60% at 50% 30%, rgb(139 61 255 / 0.22), transparent 70%), radial-gradient(50% 40% at 80% 100%, rgb(232 121 249 / 0.1), transparent 70%)" }} aria-hidden="true" />
-        <div className="lp-noise" aria-hidden="true" />
-        <div className="relative flex min-h-[460px] items-center justify-center px-5 py-10 sm:min-h-[500px] sm:px-10">
-          <div key={active} className="lp-pop-in flex w-full justify-center">
-            <Visual t={t} />
+  return (
+    <div ref={trackRef} className="relative lg:motion-safe:h-[var(--track)]" style={{ "--track": `calc(${TABS.length * STEP_VH}vh + 100vh)` }}>
+      <div className="lg:motion-safe:sticky lg:motion-safe:top-0 lg:motion-safe:flex lg:motion-safe:h-screen lg:motion-safe:items-center lg:motion-safe:pt-14">
+        <div className="grid w-full items-center gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+          <div className="min-w-0">
+            <div
+              role="tablist"
+              aria-label={t("More ways to earn")}
+              aria-orientation="vertical"
+              onKeyDown={onKeyDown}
+              className="relative -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0 lg:pl-7"
+            >
+              <span ref={railRef} className="lp-rail hidden lg:block" aria-hidden="true" style={{ "--step": index, "--steps": TABS.length }}>
+                <span className="lp-rail-fill" />
+                <span className="lp-rail-dot" />
+              </span>
+              {TABS.map((tab) => {
+                const selected = tab.id === view.current;
+                return (
+                  <button
+                    key={tab.id}
+                    id={`${id}-tab-${tab.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    aria-controls={`${id}-panel`}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => choose(tab.id)}
+                    data-on={selected}
+                    className="lp-feature-tab shrink-0 rounded-full border px-4 py-2 text-left text-sm font-semibold lg:flex lg:h-[3.4rem] lg:items-center lg:rounded-lg lg:border-0 lg:px-0 lg:py-0 lg:text-[2.15rem] lg:leading-none lg:tracking-[-0.04em]"
+                  >
+                    {t(tab.label)}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-8 hidden items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-white/35 lg:motion-safe:flex">
+              <span className="tabular-nums text-white/70">
+                {String(index + 1).padStart(2, "0")} / {String(TABS.length).padStart(2, "0")}
+              </span>
+              <span className="h-px w-8 bg-white/15" aria-hidden="true" />
+              {t("Scroll to explore")}
+            </p>
           </div>
-        </div>
-        <div className="relative flex flex-col gap-3 border-t border-white/[0.06] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p key={active} className="lp-pop-in max-w-md text-[15px] leading-snug text-white/65">{t(current.text)}</p>
-          <Link href={`/docs#${current.doc}`} className="lp-link shrink-0 text-sm">
-            {t("Read how it works")} <ArrowIcon />
-          </Link>
+
+          <div
+            id={`${id}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${id}-tab-${view.current}`}
+            className="lp-stage-card relative overflow-hidden rounded-[2rem]"
+          >
+            <div className="lp-noise" aria-hidden="true" />
+            <div className="relative grid min-h-[440px] place-items-center px-5 py-10 sm:min-h-[480px] sm:px-10 lg:min-h-[min(31rem,62vh)]">
+              {layers.map((tabId) => {
+                const Visual = VISUALS[tabId];
+                const leaving = tabId !== view.current;
+                return (
+                  <div
+                    key={tabId}
+                    aria-hidden={leaving || undefined}
+                    inert={leaving || undefined}
+                    data-leaving={leaving}
+                    onAnimationEnd={(event) => leaving && event.target === event.currentTarget && settle(tabId)}
+                    className={`lp-xfade col-start-1 row-start-1 flex w-full justify-center ${leaving ? "motion-reduce:hidden" : ""}`}
+                    style={{ "--dy": `${view.direction * 18}px` }}
+                  >
+                    <Visual t={t} />
+                  </div>
+                );
+              })}
+            </div>
+            <div className="relative flex flex-col gap-3 border-t border-white/[0.06] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+              <p key={view.current} className="lp-xfade max-w-md text-[15px] leading-snug text-white/65" style={{ "--dy": "6px" }}>
+                {t(current.text)}
+              </p>
+              <Link href={`/docs#${current.doc}`} className="lp-link shrink-0 text-sm">
+                {t("Read how it works")} <ArrowIcon />
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </div>

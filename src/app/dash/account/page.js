@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/session";
+import { requireOwnWorkspace } from "@/lib/workspace";
 import DeleteAccount from "@/components/dash/DeleteAccount";
 import AccountActions from "@/components/dash/AccountActions";
 import PlanActions, { CancelPlanButton } from "@/components/dash/PlanActions";
@@ -19,7 +19,7 @@ export async function generateMetadata() {
 }
 
 export default async function AccountPage() {
-  const user = await requireUser();
+  const user = await requireOwnWorkspace();
   const t = await getT();
   const blockers = await deletionBlockers(user.id).catch(() => []);
   const warnings = await deletionWarnings(user.id).catch(() => []);

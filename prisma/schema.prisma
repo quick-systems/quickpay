@@ -122,6 +122,21 @@ model User {
   affiliateCookieDays Int @default(30)
   affiliates          Affiliate[] @relation("AffiliateSeller")
   affiliateOf         Affiliate[] @relation("AffiliateUser")
+  affiliateVisits     AffiliateVisit[]
+
+  webhookDeliveries WebhookDelivery[]
+  teamMembers       TeamMember[] @relation("TeamSeller")
+  teamMemberships   TeamMember[] @relation("TeamMemberUser")
+  teamMembersAdded  TeamMember[] @relation("TeamMemberInvitedBy")
+  teamInvites       TeamInvite[] @relation("TeamInviteSeller")
+  teamInvitesMade   TeamInvite[] @relation("TeamInviteCreatedBy")
+  teamInvitesTaken  TeamInvite[] @relation("TeamInviteAcceptedBy")
+  teamEvents        TeamEvent[]  @relation("TeamEventSeller")
+  teamEventsActed   TeamEvent[]  @relation("TeamEventActor")
+  teamEventsTarget  TeamEvent[]  @relation("TeamEventTarget")
+  exportSchedules   ExportSchedule[] @relation("ExportScheduleSeller")
+  exportSchedulesMade ExportSchedule[] @relation("ExportScheduleCreatedBy")
+  exportFiles       ExportFile[]
   @@index([discordUsername])
   @@map("users")
 
@@ -472,6 +487,7 @@ model Sale {
   disputes         SaleDispute[]
   referral         AffiliateReferral?
   tip              Tip?
+  webhookDeliveries WebhookDelivery[]
 
   @@index([sellerId])
   @@index([createdAt])
@@ -560,13 +576,20 @@ model Website {
   checkoutThemeVariants    Json?
   checkoutThemePublishedAt DateTime?
 
+  // Pro and Network: the name, logo and icon buyers see on this website's Stripe checkout, and a note above the pay button.
+  checkoutDisplayName String?
+  checkoutLogoUrl     String?
+  checkoutIconUrl     String?
+  checkoutMessage     String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  owner         User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  buttons       CheckoutButton[]
-  sales         Sale[]
-  discountCodes DiscountCode[]
+  owner             User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  buttons           CheckoutButton[]
+  sales             Sale[]
+  discountCodes     DiscountCode[]
+  webhookDeliveries WebhookDelivery[]
 
   @@index([ownerId])
   @@map("websites")
@@ -797,6 +820,7 @@ model Affiliate {
   user      User?               @relation("AffiliateUser", fields: [userId], references: [id], onDelete: SetNull)
   referrals AffiliateReferral[]
   payouts   AffiliatePayout[]
+  visits    AffiliateVisit[]
 
   @@unique([sellerId, code])
   @@index([userId])
@@ -1232,5 +1256,205 @@ model TipSettings {
   updatedAt          DateTime  @updatedAt
 
   @@map("tip_settings")
+  @@schema("quicksystems")
+}
+
+// One event sent to a website's webhook URL. The body is sealed at rest and cleared once it is no longer needed.
+model WebhookDelivery {
+  id            String    @id @default(dbgenerated("('whd_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  websiteId     String
+  sellerId      String
+  eventId       String    @unique
+  event         String
+  dedupeKey     String?
+  saleId        String?
+  test          Boolean   @default(false)
+  payload       String?
+  // pending, retrying, delivered or failed.
+  status        String    @default("pending")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime?
+  lockedUntil   DateTime?
+  lastAttemptAt DateTime?
+  lastStatus    Int?
+  lastError     String?
+  deliveredAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+
+  website      Website                   @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  seller       User                      @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  sale         Sale?                     @relation(fields: [saleId], references: [id], onDelete: SetNull)
+  attemptsLog  WebhookDeliveryAttempt[]
+
+  @@unique([websiteId, dedupeKey])
+  @@index([status, nextAttemptAt])
+  @@index([websiteId, createdAt])
+  @@index([sellerId, createdAt])
+  @@index([saleId])
+  @@index([createdAt])
+  @@map("webhook_deliveries")
+  @@schema("quicksystems")
+}
+
+model WebhookDeliveryAttempt {
+  id         String   @id @default(dbgenerated("('wha_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  deliveryId String
+  number     Int
+  manual     Boolean  @default(false)
+  host       String?
+  httpStatus Int?
+  error      String?
+  durationMs Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  delivery WebhookDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+  @@unique([deliveryId, number])
+  @@map("webhook_delivery_attempts")
+  @@schema("quicksystems")
+}
+
+// Someone a seller let into their dashboard. The seller account itself is the owner and has no row here.
+model TeamMember {
+  id          String   @id @default(dbgenerated("('tm_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  sellerId    String
+  userId      String
+  // admin, developer, support or viewer.
+  role        String
+  invitedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  seller    User  @relation("TeamSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  user      User  @relation("TeamMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy User? @relation("TeamMemberInvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([sellerId, userId])
+  @@index([userId])
+  @@map("team_members")
+  @@schema("quicksystems")
+}
+
+// A single-use invitation link. Only the SHA-256 hash of its token is stored.
+model TeamInvite {
+  id              String    @id @default(dbgenerated("('tinv_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  sellerId        String
+  role            String
+  tokenHash       String    @unique
+  // When set, only the Discord account with this username can accept.
+  discordUsername String?
+  createdById     String?
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  acceptedById    String?
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  seller     User  @relation("TeamInviteSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  createdBy  User? @relation("TeamInviteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  acceptedBy User? @relation("TeamInviteAcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
+
+  @@index([sellerId])
+  @@map("team_invites")
+  @@schema("quicksystems")
+}
+
+model TeamEvent {
+  id           String   @id @default(dbgenerated("('tev_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  sellerId     String
+  actorId      String?
+  action       String
+  targetUserId String?
+  detail       Json     @default("{}")
+  createdAt    DateTime @default(now())
+
+  seller User  @relation("TeamEventSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  actor  User? @relation("TeamEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  target User? @relation("TeamEventTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+
+  @@index([sellerId, createdAt])
+  @@index([createdAt])
+  @@map("team_events")
+  @@schema("quicksystems")
+}
+
+// A recurring export. Each run writes one ExportFile for its period.
+model ExportSchedule {
+  id          String    @id @default(dbgenerated("('exs_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  sellerId    String
+  // sales or affiliate_referrals.
+  kind        String
+  // daily, weekly or monthly.
+  frequency   String
+  // period: what happened in the period. all: everything up to its end.
+  scope       String    @default("period")
+  timezone    String    @default("UTC")
+  notify      Boolean   @default(true)
+  // Language of the Discord message that says a file is ready.
+  locale      String    @default("en")
+  active      Boolean   @default(true)
+  nextRunAt   DateTime
+  lockedUntil DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now()) @updatedAt
+
+  seller    User         @relation("ExportScheduleSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  createdBy User?        @relation("ExportScheduleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  files     ExportFile[]
+
+  @@index([active, nextRunAt])
+  @@index([sellerId])
+  @@map("export_schedules")
+  @@schema("quicksystems")
+}
+
+model ExportFile {
+  id            String    @id @default(dbgenerated("('exf_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  scheduleId    String
+  sellerId      String
+  kind          String
+  periodStart   DateTime
+  periodEnd     DateTime
+  // pending, ready or failed.
+  status        String    @default("pending")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime?
+  lockedUntil   DateTime?
+  rowCount      Int?
+  byteSize      Int?
+  // gzip of the CSV, sealed with AES-256-GCM.
+  content       Bytes?
+  error         String?
+  readyAt       DateTime?
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+
+  schedule ExportSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  seller   User           @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@unique([scheduleId, periodStart])
+  @@index([status, nextAttemptAt])
+  @@index([sellerId, createdAt])
+  @@index([expiresAt])
+  @@map("export_files")
+  @@schema("quicksystems")
+}
+
+// Visits that arrived with an affiliate's referral link, once per visitor and day. Only the count is kept.
+model AffiliateVisit {
+  affiliateId String
+  day         DateTime @db.Date
+  sellerId    String
+  visits      Int      @default(0)
+
+  affiliate Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  seller    User      @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@id([affiliateId, day])
+  @@index([sellerId, day])
+  @@map("affiliate_visits")
   @@schema("quicksystems")
 }

@@ -1,0 +1,231 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { prisma } from "@/lib/prisma";
+import { can, requireWorkspace, workspaceSeller } from "@/lib/workspace";
+import { getT } from "@/lib/i18n-server";
+import { quickpayLimits } from "@/lib/plan-features";
+import { MAX_AUTO_ATTEMPTS, canRetry } from "@/lib/webhook-deliveries";
+import { websiteLabel } from "@/lib/website-name";
+import { msg } from "@/lib/i18n";
+import DeliveryRetry from "@/components/dash/DeliveryRetry";
+import { Badge } from "@/components/ui/controls";
+import { Empty, PageHeader, linkButtonClass, panelClass, textLinkClass } from "@/components/dash/ui";
+
+export const dynamic = "force-dynamic";
+
+const PAGE_SIZE = 50;
+const STATUSES = ["all", "pending", "retrying", "delivered", "failed"];
+const STATUS_LABELS = { all: msg("All"), pending: msg("Sending"), retrying: msg("Retrying"), delivered: msg("Delivered"), failed: msg("Failed") };
+const STATUS_TONES = { pending: "neutral", retrying: "warning", delivered: "success", failed: "danger" };
+const REASONS = {
+  timeout: msg("No answer within 5 seconds"),
+  unreachable: msg("Could not connect"),
+  not_configured: msg("No webhook address is set"),
+  invalid_url: msg("The webhook address is not valid"),
+  blocked_host: msg("The address points to a private network"),
+  body_unavailable: msg("The stored event could not be read"),
+};
+
+function reasonText(t, delivery) {
+  if (!delivery.lastError) return null;
+  if (delivery.lastError.startsWith("http_")) return t("Your endpoint answered {status}", { status: delivery.lastError.slice(5) });
+  return REASONS[delivery.lastError] ? t(REASONS[delivery.lastError]) : delivery.lastError;
+}
+
+const historySince = (days) => new Date(Date.now() - days * 86_400_000);
+
+const when = (t, date) => (date ? `${t.date(date, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC` : null);
+
+export default async function WebhookDeliveriesPage({ params, searchParams }) {
+  const workspace = await requireWorkspace("webhooks.view");
+  const seller = await workspaceSeller(workspace);
+  const t = await getT();
+  const { id } = await params;
+  const query = (await searchParams) ?? {};
+  const status = STATUSES.includes(query.status) ? query.status : "all";
+  const page = Math.max(1, Math.min(200, Number.parseInt(query.page, 10) || 1));
+
+  const website = await prisma.website.findFirst({ where: { id: String(id), ownerId: workspace.sellerId }, select: { id: true, name: true, domain: true, linkOnly: true, webhookUrl: true } });
+  if (!website) notFound();
+
+  const days = quickpayLimits(seller).webhookHistoryDays;
+  const since = historySince(days);
+  const where = { websiteId: website.id, createdAt: { gte: since }, ...(status === "all" ? {} : { status }) };
+  const [deliveries, total, counts] = await Promise.all([
+    prisma.webhookDelivery.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      select: {
+        id: true,
+        eventId: true,
+        event: true,
+        test: true,
+        status: true,
+        attempts: true,
+        lastStatus: true,
+        lastError: true,
+        lastAttemptAt: true,
+        nextAttemptAt: true,
+        deliveredAt: true,
+        createdAt: true,
+        payload: true,
+        attemptsLog: { orderBy: { number: "desc" }, take: 10, select: { number: true, manual: true, httpStatus: true, error: true, durationMs: true, createdAt: true } },
+      },
+    }),
+    prisma.webhookDelivery.count({ where }),
+    prisma.webhookDelivery.groupBy({ by: ["status"], where: { websiteId: website.id, createdAt: { gte: since } }, _count: { _all: true } }),
+  ]);
+  const byStatus = Object.fromEntries(counts.map((row) => [row.status, row._count._all]));
+  const retrying = can(workspace.role, "webhooks.retry");
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const href = (next) => {
+    const params = new URLSearchParams();
+    if (next.status && next.status !== "all") params.set("status", next.status);
+    if (next.page && next.page > 1) params.set("page", String(next.page));
+    const text = params.toString();
+    return `/dash/websites/${website.id}/webhooks${text ? `?${text}` : ""}`;
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow={t("WEBHOOK DELIVERIES")}
+        title={websiteLabel(website, t)}
+        description={t("Every event sent to your endpoint in the last {days} days. Failed deliveries are retried automatically: after 1 minute, 5 and 30 minutes, then 2, 6, 12 and 24 hours.", { days })}
+        actions={
+          <Link href={`/dash/websites/${website.id}?tab=webhook`} className={linkButtonClass}>
+            {t("Webhook settings")}
+          </Link>
+        }
+      />
+
+      <nav aria-label={t("Filter by status")} className="flex flex-wrap gap-2">
+        {STATUSES.map((option) => {
+          const count = option === "all" ? Object.values(byStatus).reduce((sum, value) => sum + value, 0) : byStatus[option] ?? 0;
+          const active = option === status;
+          return (
+            <Link
+              key={option}
+              href={href({ status: option })}
+              aria-current={active ? "page" : undefined}
+              className={`rounded-full border px-3 py-1.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${active ? "border-qp-accent/50 bg-qp-accent/15 text-white" : "border-qp-line text-white/60 hover:text-white"}`}
+            >
+              {t(STATUS_LABELS[option])} <span className="tabular-nums text-white/40">{count}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {!website.webhookUrl && (
+        <p className="text-sm text-white/55">{t("This website has no webhook address, so nothing is sent. Add one in the webhook settings.")}</p>
+      )}
+
+      {deliveries.length === 0 ? (
+        <Empty title={status === "all" ? t("No deliveries yet") : t("Nothing with this status")}>
+          {t("Events appear here after a payment, refund or dispute, or when you send a test event.")}
+        </Empty>
+      ) : (
+        <ul className={`${panelClass} divide-y divide-white/[0.06] overflow-hidden`}>
+          {deliveries.map((delivery) => (
+            <li key={delivery.id} className="px-4 py-3 sm:px-5">
+              <details className="group">
+                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1.5 rounded-qp-small outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60">
+                  <Badge tone={STATUS_TONES[delivery.status]} dot>
+                    {t(STATUS_LABELS[delivery.status])}
+                  </Badge>
+                  <span className="font-mono text-xs text-white">{delivery.event}</span>
+                  {delivery.test && <Badge>{t("Test")}</Badge>}
+                  <span className="text-xs text-white/45">{when(t, delivery.createdAt)}</span>
+                  <span className="ml-auto text-xs tabular-nums text-white/50">
+                    {t.n(delivery.attempts, "{count} attempt", "{count} attempts")}
+                    {delivery.lastStatus ? ` · HTTP ${delivery.lastStatus}` : ""}
+                  </span>
+                </summary>
+                <div className="mt-3 flex flex-col gap-3 text-xs text-white/60">
+                  <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                    <div className="flex gap-2">
+                      <dt className="text-white/40">{t("Event ID")}</dt>
+                      <dd className="break-all font-mono text-white/75">{delivery.eventId}</dd>
+                    </div>
+                    {delivery.deliveredAt && (
+                      <div className="flex gap-2">
+                        <dt className="text-white/40">{t("Delivered")}</dt>
+                        <dd>{when(t, delivery.deliveredAt)}</dd>
+                      </div>
+                    )}
+                    {delivery.status === "retrying" && delivery.nextAttemptAt && (
+                      <div className="flex gap-2">
+                        <dt className="text-white/40">{t("Next try")}</dt>
+                        <dd>{when(t, delivery.nextAttemptAt)}</dd>
+                      </div>
+                    )}
+                    {reasonText(t, delivery) && delivery.status !== "delivered" && (
+                      <div className="flex gap-2">
+                        <dt className="text-white/40">{t("Last problem")}</dt>
+                        <dd className="text-amber-200/90">{reasonText(t, delivery)}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  {delivery.attemptsLog.length > 0 && (
+                    <table className="w-full text-left">
+                      <caption className="sr-only">{t("Attempts")}</caption>
+                      <thead className="text-white/40">
+                        <tr>
+                          <th scope="col" className="py-1 pr-3 font-medium">#</th>
+                          <th scope="col" className="py-1 pr-3 font-medium">{t("Time")}</th>
+                          <th scope="col" className="py-1 pr-3 font-medium">{t("Result")}</th>
+                          <th scope="col" className="py-1 font-medium">{t("Took")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {delivery.attemptsLog.map((attempt) => (
+                          <tr key={attempt.number} className="border-t border-white/[0.05]">
+                            <td className="py-1 pr-3 tabular-nums">
+                              {attempt.number}
+                              {attempt.manual ? ` (${t("manual")})` : ""}
+                            </td>
+                            <td className="py-1 pr-3">{when(t, attempt.createdAt)}</td>
+                            <td className="py-1 pr-3">{attempt.httpStatus ? `HTTP ${attempt.httpStatus}` : reasonText(t, { lastError: attempt.error }) ?? "-"}</td>
+                            <td className="py-1 tabular-nums">{attempt.durationMs != null ? `${attempt.durationMs} ms` : "-"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                  {retrying && canRetry(delivery) && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <DeliveryRetry websiteId={website.id} deliveryId={delivery.id} />
+                      <span className="text-white/40">
+                        {delivery.status === "failed" && delivery.attempts >= MAX_AUTO_ATTEMPTS
+                          ? t("Automatic retries are used up. Sending again goes to your current webhook address.")
+                          : t("Sends the same event, with the same ID, to your current webhook address.")}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {pages > 1 && (
+        <nav aria-label={t("Pages")} className="flex items-center justify-between text-sm">
+          {page > 1 ? <Link href={href({ status, page: page - 1 })} className={textLinkClass}>{t("Newer")}</Link> : <span />}
+          <span className="text-white/45">{t("Page {page} of {pages}", { page, pages })}</span>
+          {page < pages ? <Link href={href({ status, page: page + 1 })} className={textLinkClass}>{t("Older")}</Link> : <span />}
+        </nav>
+      )}
+
+      <p className="text-xs text-white/40">
+        {t("Each event has an id that stays the same on every retry (also in the X-Quickpay-Event-Id header). Store it and skip ids you have already handled.")}{" "}
+        <Link href="/docs#webhooks" className={textLinkClass}>
+          {t("Webhook docs")}
+        </Link>
+      </p>
+    </div>
+  );
+}

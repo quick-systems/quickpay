@@ -1,17 +1,17 @@
 import crypto from "crypto";
 
-import { getSession } from "@/lib/session";
+import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace("websites.manage");
+  if (workspace.response) return workspace.response;
 
   const { id } = await params;
-  const userId = session.user.id;
+  const userId = workspace.sellerId;
   const secret = `whsec_${crypto.randomBytes(24).toString("hex")}`;
   const outcome = await prisma.$transaction(async (tx) => {
     const live = await tx.user.updateMany({

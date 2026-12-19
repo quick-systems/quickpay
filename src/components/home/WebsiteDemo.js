@@ -230,7 +230,7 @@ export default function WebsiteDemo() {
                             type="button"
                             onClick={pay}
                             aria-disabled={busy}
-                            className="mt-auto flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#611aa8] text-sm font-semibold outline-none transition-colors hover:bg-[#7a2bcc] focus-visible:ring-2 focus-visible:ring-[#b66dff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0a12] aria-disabled:cursor-default aria-disabled:hover:bg-[#611aa8]"
+                            className="mt-auto flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#611aa8] text-sm font-semibold outline-none transition-colors hover:bg-[#7a2bcc] aria-disabled:cursor-default aria-disabled:hover:bg-[#611aa8]"
                           >
                             {busy ? (
                               <>

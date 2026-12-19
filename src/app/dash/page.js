@@ -1,7 +1,10 @@
 import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { currentWorkspace } from "@/lib/workspace";
+import { PLAN_FIELDS } from "@/lib/plan-features";
+import { ROLE_LABELS } from "@/lib/team";
+import { msg } from "@/lib/i18n";
 import { getGuildsWithBotState, botInviteUrl } from "@/lib/discord";
 import { getBaseUrl } from "@/lib/stripe";
 import { chargesEnabled } from "@/lib/guilds";
@@ -10,7 +13,8 @@ import { websiteLabel } from "@/lib/website-name";
 import { getT } from "@/lib/i18n-server";
 import { isLegacyAccount } from "@/lib/fees";
 import { keptSales } from "@/lib/sales";
-import { comparePeriods, dailyTotals, moneyByCurrency, periodWindows, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
+import { comparePeriods, moneyByCurrency, periodWindows, totalCount, trend, trendBuckets, trendRange, TREND_RANGES } from "@/lib/dash-stats";
+import { planCatalog, planOf } from "@/lib/plans";
 import GuildList from "@/components/dash/GuildList";
 import ReconnectButton from "@/components/dash/ReconnectButton";
 import SetupChecklist from "@/components/dash/SetupChecklist";
@@ -29,7 +33,8 @@ export async function generateMetadata() {
   return { title: t("Dashboard") };
 }
 
-const SERIES_CAP = 5000;
+// Enough rows for a year of a busy seller; past it the chart is left out rather than drawn from part of the data.
+const SERIES_CAP = 20000;
 const PLACES_SHOWN = 5;
 
 const RECENT_SELECT = {
@@ -52,8 +57,8 @@ const RECENT_SELECT = {
   guild: { select: { name: true } },
 };
 
-async function loadOverview(userId) {
-  const { previousStart, start } = periodWindows(Date.now(), TREND_DAYS);
+async function loadOverview(userId, range) {
+  const { previousStart, start } = periodWindows(Date.now(), range);
   const kept = keptSales(userId);
 
   const [current, previous, allTime, attentionCount, recent, series, websiteSales] = await Promise.all([
@@ -88,7 +93,7 @@ async function loadOverview(userId) {
 
   const period = comparePeriods(current, previous);
   const primary = period[0] ?? null;
-  const days = primary && series.length <= SERIES_CAP ? dailyTotals(series, { currency: primary.currency }) : [];
+  const days = primary && series.length <= SERIES_CAP ? trendBuckets(series, { days: range, currency: primary.currency }) : [];
 
   return {
     period,
@@ -175,12 +180,52 @@ function PaymentsTable({ sales, now, t }) {
   );
 }
 
-function MoneyPanel({ data, primary, days, period, allTime, totalSales, places, t }) {
+// The chart range switch. Ranges past the plan link to the plans instead; the server clamps the range either way.
+function RangeSwitch({ range, ranges, t }) {
+  const plans = planCatalog();
+  // Each range names the first plan that opens it.
+  const options = TREND_RANGES.map((days) => ({ days, plan: ["BASIC", "PRO", "NETWORK"].map((id) => plans[id]).find((plan) => plan.analyticsDays >= days)?.name }));
+  return (
+    <nav aria-label={t("Chart range")} className="flex flex-wrap items-center gap-1 rounded-qp-control bg-white/[0.04] p-1">
+      {options.map((option) => {
+        const open = ranges.includes(option.days);
+        const label = t("{days} days", { days: option.days });
+        if (!open) {
+          return (
+            <Link
+              key={option.days}
+              href="/dash/account#plan"
+              className="flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-xs text-white/35 transition-colors hover:text-white/70"
+              title={t("Charts reach back {days} days on {plan}", { days: option.days, plan: option.plan })}
+            >
+              {label}
+              <span className="rounded-full border border-white/10 px-1.5 text-[10px] font-semibold uppercase tracking-wide text-white/45">{option.plan}</span>
+            </Link>
+          );
+        }
+        return (
+          <Link
+            key={option.days}
+            href={option.days === 30 ? "/dash" : `/dash?range=${option.days}`}
+            scroll={false}
+            aria-current={option.days === range ? "page" : undefined}
+            className={`rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors ${option.days === range ? "bg-white/10 text-white" : "text-white/55 hover:text-white"}`}
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function MoneyPanel({ data, primary, days, range, ranges, period, allTime, totalSales, places, t }) {
+  const weekly = days.some((day) => day.span > 1);
   const best = days.reduce((top, day) => (day.amount > (top?.amount ?? 0) ? day : top), null);
   const others = period.slice(1).filter((line) => line.amount > 0 || line.previousAmount > 0);
   const average = primary?.count > 0 ? primary.amount / primary.count : null;
   const facts = [
-    { label: t("Payments"), value: <CountUp value={data.countNow} />, hint: t.n(data.countBefore, "{count} in the 30 days before", "{count} in the 30 days before") },
+    { label: t("Payments"), value: <CountUp value={data.countNow} />, hint: t.n(data.countBefore, "{count} in the {days} days before", "{count} in the {days} days before", { days: range }) },
     { label: t("Average sale"), value: average ? t.money(average, primary.currency) : "-" },
     { label: t("All time"), value: <MoneyLines lines={allTime} t={t} />, hint: t.n(totalSales, "{count} payment kept", "{count} payments kept") },
     {
@@ -195,13 +240,13 @@ function MoneyPanel({ data, primary, days, period, allTime, totalSales, places, 
       <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:p-6">
         <div className="min-w-0">
           <h2 id="money-title" className={labelClass}>
-            {t("Earned in the last {days} days", { days: TREND_DAYS })}
+            {t("Earned in the last {days} days", { days: range })}
           </h2>
           <p className="mt-2 font-mono text-4xl font-medium tracking-tight text-white tabular-nums sm:text-5xl">
             {primary ? <CountUp value={primary.amount} currency={primary.currency} /> : t.money(0, "EUR")}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-            {primary && <TrendPill trend={primary.trend} t={t} />}
+            {primary && <TrendPill trend={primary.trend} period={range === 30 ? undefined : t("vs previous {days} days", { days: range })} t={t} />}
             {others.map((line) => (
               <span key={line.currency} className="font-mono text-xs text-white/55 tabular-nums">
                 + {t.money(line.amount, line.currency)}
@@ -211,25 +256,38 @@ function MoneyPanel({ data, primary, days, period, allTime, totalSales, places, 
         </div>
         {best && (
           <div className="text-right">
-            <p className={labelClass}>{t("Best day")}</p>
+            <p className={labelClass}>{weekly ? t("Best week") : t("Best day")}</p>
             <p className="mt-1 font-mono text-sm font-medium text-white tabular-nums">{t.money(best.amount, primary.currency)}</p>
             <p className="text-xs text-white/45">{t.date(`${best.date}T00:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" })}</p>
           </div>
         )}
       </div>
 
+      <div className="px-4 pb-3 sm:px-6">
+        <RangeSwitch range={range} ranges={ranges} t={t} />
+      </div>
+
       <div className="px-4 sm:px-6">
         {days.some((day) => day.count > 0) ? (
           <>
-            <DailyBars days={days} currency={primary.currency} label={t("Daily revenue in {currency} over the last {days} days", { currency: primary.currency, days: TREND_DAYS })} t={t} />
+            <DailyBars
+              days={days}
+              currency={primary.currency}
+              label={
+                weekly
+                  ? t("Weekly revenue in {currency} over the last {days} days", { currency: primary.currency, days: range })
+                  : t("Daily revenue in {currency} over the last {days} days", { currency: primary.currency, days: range })
+              }
+              t={t}
+            />
             <div className="mt-1.5 flex justify-between text-[11px] text-white/35">
-              <span>{t("{days} days ago", { days: TREND_DAYS })}</span>
+              <span>{t("{days} days ago", { days: range })}</span>
               <span>{t("Today")}</span>
             </div>
           </>
         ) : (
           <p className="rounded-qp-control bg-white/[0.03] px-4 py-6 text-center text-sm text-white/45">
-            {t("No sales in the last {days} days yet. The chart fills in as payments arrive.", { days: TREND_DAYS })}
+            {t("No sales in the last {days} days yet. The chart fills in as payments arrive.", { days: range })}
           </p>
         )}
       </div>
@@ -274,9 +332,66 @@ function NextUp({ items, t }) {
   );
 }
 
-export default async function DashOverview() {
-  const user = await requireUser();
+const TEAM_LINKS = [
+  { href: "/dash/sales", label: msg("Sales"), permission: "sales.view" },
+  { href: "/dash/websites", label: msg("Websites"), permission: "websites.manage" },
+  { href: "/dash/affiliates", label: msg("Affiliates"), permission: "affiliates.view" },
+  { href: "/dash/exports", label: msg("Scheduled exports"), permission: "sales.export" },
+];
+
+/** The overview a team member sees inside someone else's account: their numbers, nothing about the owner's setup. */
+function AccessNotice({ notice, paused, t }) {
+  if (paused) {
+    return (
+      <Notice tone="warning" title={t("Your team seat is paused")}>
+        {t("The owner's plan has fewer seats than members, so you are back in your own account until they make room.")}
+      </Notice>
+    );
+  }
+  if (notice === "role") return <Notice tone="warning" title={t("Not available with your role")}>{t("Ask the account owner to change your role if you need that page.")}</Notice>;
+  if (notice === "owner") return <Notice tone="warning" title={t("Only the account owner can open that")}>{t("Switch back to your own account to see your own payouts, billing and settings.")}</Notice>;
+  return null;
+}
+
+async function TeamOverview({ workspace, requested, blocked, t }) {
+  const seller = await prisma.user.findUnique({ where: { id: workspace.sellerId }, select: { name: true, ...PLAN_FIELDS } });
+  const { days: range, ranges } = trendRange(requested, planCatalog()[planOf(seller)].analyticsDays);
+  const [data, websites] = await Promise.all([
+    loadOverview(workspace.sellerId, range),
+    prisma.website.count({ where: { ownerId: workspace.sellerId } }),
+  ]);
+  const totalSales = totalCount(data.allTime);
+  const links = TEAM_LINKS.filter((link) => workspace.permissions.includes(link.permission));
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow={t("TEAM ACCOUNT")}
+        title={seller?.name || t("Team account")}
+        description={t("You work in this account as {role}. Payouts, billing and the owner's settings stay with the owner.", { role: t(ROLE_LABELS[workspace.role]) })}
+        actions={links.map((link) => (
+          <Link key={link.href} href={link.href} className={linkButtonClass}>
+            {t(link.label)}
+          </Link>
+        ))}
+      />
+      {blocked}
+      <MoneyPanel data={data} primary={data.primary} days={data.days} range={range} ranges={ranges} period={data.period} allTime={data.allTime} totalSales={totalSales} places={{ servers: 0, websites, total: websites }} t={t} />
+      <Section id="recent" title={t("Latest payments")} action={data.recent.length > 0 && <Link href="/dash/sales" className={`text-sm ${textLinkClass}`}>{t("View all")}</Link>}>
+        <PaymentsTable sales={data.recent} now={data.now} t={t} />
+      </Section>
+    </div>
+  );
+}
+
+export default async function DashOverview({ searchParams }) {
+  const workspace = await currentWorkspace();
   const t = await getT();
+  const { range: requested, notice } = (await searchParams) ?? {};
+  const blocked = <AccessNotice notice={notice} paused={workspace.paused} t={t} />;
+  if (!workspace.own) return <TeamOverview workspace={workspace} requested={requested} blocked={blocked} t={t} />;
+  const { user } = workspace;
+  // How far back the chart reaches is the plan's analyticsDays, the same entitlement quickshop uses for its charts.
+  const { days: range, ranges } = trendRange(requested, planCatalog()[planOf(user)].analyticsDays);
 
   const [{ guilds, reauthorise }, websites, data, stripeReady, livePage] = await Promise.all([
     getGuildsWithBotState(user.id),
@@ -285,7 +400,7 @@ export default async function DashOverview() {
       orderBy: { domain: "asc" },
       select: { id: true, name: true, domain: true, linkOnly: true, _count: { select: { buttons: true } } },
     }),
-    loadOverview(user.id),
+    loadOverview(user.id, range),
     chargesEnabled(user.stripeAccountId),
     prisma.checkoutButton.findFirst({
       where: { pageEnabled: true, pageSlug: { not: null }, website: { ownerId: user.id } },
@@ -420,7 +535,7 @@ export default async function DashOverview() {
         title={firstName ? t("Welcome back, {name}", { name: firstName }) : t("Welcome back")}
         description={
           totalSales > 0
-            ? t("Your numbers for the last {days} days, compared with the {days} days before.", { days: TREND_DAYS })
+            ? t("Your numbers for the last {days} days, compared with the {days} days before.", { days: range })
             : t("Set up payouts and a place to sell, and your numbers show up here.")
         }
         actions={
@@ -437,13 +552,15 @@ export default async function DashOverview() {
         }
       />
 
+      {blocked}
+
       {isLegacyAccount(user) && <MigrationNotice />}
 
       <SetupChecklist checklist={checklist} items={checklistItems} />
 
       <div className={`grid grid-cols-1 gap-4 sm:gap-6 ${nextUp.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
         <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
-          <MoneyPanel data={data} primary={data.primary} days={data.days} period={data.period} allTime={data.allTime} totalSales={totalSales} places={places} t={t} />
+          <MoneyPanel data={data} primary={data.primary} days={data.days} range={range} ranges={ranges} period={data.period} allTime={data.allTime} totalSales={totalSales} places={places} t={t} />
           <Section
             id="recent"
             title={t("Latest payments")}

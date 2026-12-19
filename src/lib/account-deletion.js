@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { deletionWarnings as subscriptionWarnings, exportExtras, extraDeletionBlockers } from "@/lib/account-extras";
+import { quickpayExportExtras } from "@/lib/account-extras-quickpay";
 
 export const DISCORD_REVOKE_URL = "https://discord.com/api/oauth2/token/revoke";
 const SESSION_COOKIES = ["__Secure-next-auth.session-token", "next-auth.session-token"];
@@ -113,7 +114,7 @@ export async function recordDiscordRevocation(deletionId, discordRevoked) {
 export async function exportAccountData(userId) {
   const rows = await prisma.$queryRaw`SELECT "quicksystems"."account_data_export"(${userId}) AS "data"`;
   const data = rows?.[0]?.data ?? null;
-  return data ? { ...data, ...(await exportExtras(prisma, userId)) } : null;
+  return data ? { ...data, ...(await exportExtras(prisma, userId)), ...(await quickpayExportExtras(prisma, userId)) } : null;
 }
 
 export const issuingApp = (scope) => (/(^|\s)guilds(\s|$)/.test(String(scope || "")) ? "quickpay" : "quickshop");

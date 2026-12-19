@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { after } from "next/server";
 
 import { loadProductPage } from "@/lib/product-page-data";
 import { DEFAULT_CHECKOUT_THEME, publicCheckoutTheme } from "@/lib/checkout-theme";
@@ -9,6 +11,8 @@ import { getBaseUrl, getStripe, isStripeConfigured } from "@/lib/stripe";
 import { buyerLegalLinks } from "@/lib/buyer-legal";
 import { productPagePath, shortDescription } from "@/lib/product-pages";
 import { normaliseAffiliateCode } from "@/lib/affiliates";
+import { countAffiliateVisitSafely } from "@/lib/affiliate-visits";
+import { clientIp } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 import { tipPopupLabels, tipText } from "@/lib/tip-i18n";
 
@@ -57,8 +61,11 @@ async function paidHere(page, search) {
 async function referralFor(page, search) {
   const code = normaliseAffiliateCode(search?.ref);
   if (!code) return null;
-  const affiliate = await prisma.affiliate.findFirst({ where: { sellerId: page.owner.id, code, active: true }, select: { code: true, seller: { select: { affiliateCookieDays: true } } } });
-  return affiliate ? { code: affiliate.code, days: affiliate.seller.affiliateCookieDays } : null;
+  const affiliate = await prisma.affiliate.findFirst({ where: { sellerId: page.owner.id, code, active: true }, select: { id: true, code: true, seller: { select: { affiliateCookieDays: true } } } });
+  if (!affiliate) return null;
+  const client = clientIp({ headers: await headers() });
+  after(() => countAffiliateVisitSafely({ affiliateId: affiliate.id, sellerId: page.owner.id, client }));
+  return { code: affiliate.code, days: affiliate.seller.affiliateCookieDays };
 }
 
 async function acceptsCodes(page) {

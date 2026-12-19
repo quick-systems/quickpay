@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { test } from "node:test";
 
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
 const ENV = { ADMIN_PASSWORD: "owner-password", ADMIN_SESSION_SECRET: "cookie-key", NEXTAUTH_URL: "https://quickpay.test" };
@@ -177,6 +177,7 @@ async function adminRoute(world, state) {
       "@/lib/prisma": { prisma: world.prisma },
       "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }) },
       "@/lib/session": { getSession: async () => state.session },
+      "@/lib/workspace": workspaceFromSession({ getSession: async () => state.session }),
     },
     globals
   );

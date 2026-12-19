@@ -1,4 +1,6 @@
-import { requireUser } from "@/lib/session";
+import { currentWorkspace } from "@/lib/workspace";
+import { prisma } from "@/lib/prisma";
+import { ROLE_LABELS, workspacesOf } from "@/lib/team";
 import { reacceptanceNeeded } from "@/lib/legal";
 import { getLang, getT } from "@/lib/i18n-server";
 import DashHeader from "@/components/dash/DashHeader";
@@ -8,7 +10,9 @@ import PolishProvider from "@/components/i18n/PolishProvider";
 import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 
 export default async function DashLayout({ children }) {
-  const user = await requireUser();
+  const workspace = await currentWorkspace();
+  const { user } = workspace;
+  const teams = await workspacesOf(prisma, user.id);
   const legal = await reacceptanceNeeded(user.id);
   const lang = await getLang();
   const t = await getT();
@@ -23,7 +27,17 @@ export default async function DashLayout({ children }) {
         >
           {t("Skip to content")}
         </a>
-        <DashHeader user={{ name: user.name, email: user.email, image: user.image }} />
+        <DashHeader
+          user={{ name: user.name, email: user.email, image: user.image }}
+          workspace={{
+            own: workspace.own,
+            sellerId: workspace.own ? null : workspace.sellerId,
+            sellerName: workspace.own ? null : workspace.sellerName,
+            roleLabel: ROLE_LABELS[workspace.role] ?? "",
+            permissions: workspace.permissions,
+          }}
+          teams={teams}
+        />
         <main id="dash-main" tabIndex={-1} className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-10 pt-6 outline-none sm:px-6 lg:px-8 lg:pt-8">
           {legal.length > 0 && <LegalReacceptBanner documents={legal} />}
           {children}

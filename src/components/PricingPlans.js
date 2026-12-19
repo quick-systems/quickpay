@@ -86,52 +86,55 @@ function FeeExample({ cards, currency, t }) {
   );
 }
 
-function Mark({ on, t }) {
-  return on ? (
-    <span className="inline-flex text-[#c99bff]">
-      <CheckIcon className="h-4 w-4" />
-      <span className="sr-only">{t("Included")}</span>
-    </span>
-  ) : (
-    <span className="inline-flex h-4 items-center">
-      <span className="block h-px w-3 bg-white/25" aria-hidden="true" />
-      <span className="sr-only">{t("Not included")}</span>
-    </span>
-  );
-}
-
-// One table for what differs, in the same columns as the plan cards above it.
-function Compare({ cards, t }) {
-  const rows = [
-    { label: t("Servers, websites and products"), values: cards.map(() => t("Unlimited")) },
-    { label: t("Shops in quickshop"), values: cards.map((card) => (card.limits.shops == null ? t("Unlimited") : t("Up to {count}", { count: card.limits.shops }))) },
-    { label: t("Sales history in quickshop"), values: cards.map((card) => t.n(card.limits.historyDays, "{count} day", "{count} days")) },
-    { label: t("Pro themes and a custom domain"), values: cards.map((card) => card.limits.proThemes && card.limits.customDomain) },
-    { label: t("Priority support"), values: cards.map((card) => card.prioritySupport) },
+// What a plan adds in each app, from the shared plan catalog through planCards, so it matches what the apps enforce.
+function PlanFeatures({ card, t }) {
+  const { shops, historyDays, proThemes, customDomain, teamMembers, exportSchedules, exportRetentionDays, webhookHistoryDays, checkoutIdentity } = card.limits;
+  const groups = [
+    {
+      name: "quickpay",
+      dot: "bg-[#b66dff]",
+      lines: [
+        t("Sales charts for {count} days", { count: historyDays }),
+        t("Webhook retries, {count} days of history", { count: webhookHistoryDays }),
+        teamMembers > 0 && t("Team access for {count} people", { count: teamMembers }),
+        exportSchedules > 0 && t("{count} scheduled exports, kept {days} days", { count: exportSchedules, days: exportRetentionDays }),
+        checkoutIdentity && t("Checkout name and logo per website"),
+      ].filter(Boolean),
+    },
+    {
+      name: "quickshop",
+      dot: "bg-[#5eead4]",
+      lines: [
+        shops == null ? t("Unlimited shops") : t("Up to {count} shops", { count: shops }),
+        t("Sales charts for {count} days", { count: historyDays }),
+        proThemes && customDomain && t("Pro themes and a custom domain"),
+      ].filter(Boolean),
+    },
   ];
   return (
-    <div className="lp-reveal mt-4 overflow-hidden rounded-[1.75rem] border border-white/[0.08] bg-[#08070b]">
-      <div className="grid grid-cols-3 gap-4 border-b border-white/[0.06] py-4 text-[13px] font-semibold text-white lg:hidden">
-        {cards.map((card) => (
-          <span key={card.id} className="px-4 sm:px-7">
-            {card.name}
-          </span>
-        ))}
-      </div>
-      <dl>
-        {rows.map((row) => (
-          <div key={row.label} className="border-b border-white/[0.06] py-4 last:border-0">
-            <dt className="px-4 text-[12px] font-medium text-white/40 sm:px-7 lg:px-8">{row.label}</dt>
-            <dd className="mt-1.5 grid grid-cols-3 gap-4">
-              {row.values.map((value, index) => (
-                <span key={cards[index].id} className="px-4 text-[14px] font-medium text-white/85 sm:px-7 lg:px-8">
-                  {typeof value === "boolean" ? <Mark on={value} t={t} /> : value}
-                </span>
-              ))}
-            </dd>
-          </div>
-        ))}
-      </dl>
+    <div className="relative mt-6 space-y-5">
+      {groups.map((group) => (
+        <div key={group.name}>
+          <p className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.18em] text-white/40">
+            <span className={`h-1.5 w-1.5 rounded-full ${group.dot}`} aria-hidden="true" />
+            {group.name}
+          </p>
+          <ul className="mt-2.5 space-y-2">
+            {group.lines.map((line) => (
+              <li key={line} className="flex gap-2.5 text-[13.5px] leading-snug text-white/75">
+                <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c99bff]" />
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {card.prioritySupport && (
+        <p className="flex gap-2.5 border-t border-white/[0.07] pt-4 text-[13.5px] font-medium text-white/85">
+          <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c99bff]" />
+          {t("Priority support")}
+        </p>
+      )}
     </div>
   );
 }
@@ -191,7 +194,9 @@ export default function PricingPlans({ cards }) {
                   )}
                 </div>
 
-                <div className="relative mt-auto pt-7">
+                <PlanFeatures card={card} t={t} />
+
+                <div className="relative mt-auto pt-8">
                   {free ? (
                     <Link href={signedIn ? "/dash" : "/auth"} className="lp-btn lp-btn-primary lp-btn-md w-full">
                       {signedIn ? t("Go to dashboard") : t("Start selling for free")}
@@ -209,7 +214,15 @@ export default function PricingPlans({ cards }) {
         })}
       </div>
 
-      <Compare cards={cards} t={t} />
+      <p className="lp-reveal mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-white/50">
+        <span className="text-white/35">{t("Every plan")}:</span>
+        <span className="flex items-center gap-1.5">
+          <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Unlimited servers, websites and products")}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Sales list, exports and webhooks")}
+        </span>
+      </p>
 
       <FeeExample cards={cards} currency={currency} t={t} />
     </div>

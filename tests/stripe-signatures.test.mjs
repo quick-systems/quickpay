@@ -32,6 +32,7 @@ test("bot delivery queue filters held sales in the query and never re-grants an 
   const past = new Date(Date.now() - 1000);
   const future = new Date(Date.now() + 60_000);
   const { GET } = await loadModule("src/app/api/bot/deliveries/route.js", {
+    "@/lib/jobs": { kickJobs: () => false },
     "@/lib/bot-auth": { checkBotSecret: () => true },
     "@/lib/prisma": { prisma: {
       sale: { findMany: async (args) => { query = args; return [

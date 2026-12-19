@@ -4,7 +4,7 @@ import { after, before, test } from "node:test";
 
 import pg from "pg";
 
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 import { acceptedLegalModule } from "./legal-helpers.mjs";
 import { isLocalDatabase } from "../src/lib/database-config.mjs";
 
@@ -91,12 +91,14 @@ async function routes(w, userId) {
       "@/lib/legal": await acceptedLegalModule(),
       crypto: { default: crypto },
       "@/lib/session": session(userId),
+      "@/lib/workspace": workspaceFromSession(session(userId)),
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/api": api,
       "@/lib/origin": origin,
     }, globals),
     buttons: await loadModule("src/app/api/websites/[id]/buttons/route.js", {
       "@/lib/session": session(userId),
+      "@/lib/workspace": workspaceFromSession(session(userId)),
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/api": api,
       "@/lib/origin": origin,
@@ -105,6 +107,7 @@ async function routes(w, userId) {
     connect: await loadModule("src/app/api/stripe/connect/route.js", {
       "@/lib/legal": await acceptedLegalModule(),
       "@/lib/session": session(userId),
+      "@/lib/workspace": workspaceFromSession(session(userId)),
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/api": api,
       "@/lib/stripe": w.stripe,
@@ -113,6 +116,7 @@ async function routes(w, userId) {
     pro: await loadModule("src/app/api/subscription/checkout/route.js", {
       "@/lib/legal": await acceptedLegalModule(),
       "@/lib/session": session(userId),
+      "@/lib/workspace": workspaceFromSession(session(userId)),
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/api": api,
       "@/lib/stripe": w.stripe,
@@ -193,6 +197,7 @@ async function websiteRoute(w, userId, env) {
   const hook = await hookModule(env);
   return loadModule("src/app/api/websites/[id]/route.js", {
     "@/lib/session": session(userId),
+    "@/lib/workspace": workspaceFromSession(session(userId)),
     "@/lib/prisma": { prisma: w.prisma },
     "@/lib/api": api,
     "@/lib/origin": origin,
@@ -227,6 +232,7 @@ test("a closed account cannot rotate its website webhook secret, a live owner ca
   const load = (w, userId) => loadModule("src/app/api/websites/[id]/webhook/rotate/route.js", {
     crypto: { default: crypto },
     "@/lib/session": session(userId),
+    "@/lib/workspace": workspaceFromSession(session(userId)),
     "@/lib/prisma": { prisma: w.prisma },
     "@/lib/api": api,
   }, globals);
@@ -304,6 +310,7 @@ async function websitesRoute(userId) {
     "@/lib/legal": await acceptedLegalModule(),
     crypto: { default: crypto },
     "@/lib/session": session(userId),
+    "@/lib/workspace": workspaceFromSession(session(userId)),
     "@/lib/prisma": { prisma },
     "@/lib/api": api,
     "@/lib/origin": origin,

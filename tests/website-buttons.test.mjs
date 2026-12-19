@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { json, runEmbed } from "./fake-dom.mjs";
-import { checkoutThemeModule, loadModule } from "./helpers.mjs";
+import { checkoutThemeModule, loadModule, workspaceFromSession } from "./helpers.mjs";
 
 const globals = { URL, Math, Symbol, process: { env: {} } };
 const api = {
@@ -58,6 +58,7 @@ function world() {
 async function routes(w, userId = "user_1") {
   const deps = {
     "@/lib/session": session(userId),
+    "@/lib/workspace": workspaceFromSession(session(userId)),
     "@/lib/prisma": { prisma: w.prisma },
     "@/lib/api": api,
     "@/lib/origin": await origin(),

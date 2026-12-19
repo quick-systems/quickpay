@@ -13,6 +13,7 @@ async function world(rows = [], { authorised = true } = {}) {
   const notices = await loadModule("src/lib/notices.js", { "@/lib/prisma": { prisma } });
   const deliveries = await loadModule("src/lib/deliveries.js", { "@/lib/prisma": { prisma }, "@/lib/product-codes": CODES });
   const queue = await loadModule("src/app/api/bot/deliveries/route.js", {
+    "@/lib/jobs": { kickJobs: () => false },
     "@/lib/prisma": { prisma },
     "@/lib/bot-auth": botAuth,
     "@/lib/deliveries": deliveries,

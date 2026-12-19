@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { requireWorkspace, workspaceSeller } from "@/lib/workspace";
 import PopupThemeEditor from "@/components/personalise/PopupThemeEditor";
 import { PageHeader } from "@/components/dash/ui";
 import { getT } from "@/lib/i18n-server";
@@ -14,7 +14,9 @@ export async function generateMetadata() {
 }
 
 export default async function PopupDesignPage({ params }) {
-  const user = await requireUser();
+  const workspace = await requireWorkspace("websites.manage");
+  // The seller whose websites these are: the signed-in user, or the owner of the team they work in.
+  const user = await workspaceSeller(workspace);
   const t = await getT();
   const { id } = await params;
   const website = await prisma.website.findFirst({

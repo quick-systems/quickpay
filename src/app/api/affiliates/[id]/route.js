@@ -1,13 +1,13 @@
-import { getSession } from "@/lib/session";
+import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { affiliateInput } from "@/lib/affiliates";
 import { AFFILIATE_SELECT, accountFor, affiliateView } from "@/lib/affiliate-accounts";
 
 export async function PATCH(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
-  const sellerId = session.user.id;
+  const workspace = await apiWorkspace("affiliates.manage");
+  if (workspace.response) return workspace.response;
+  const sellerId = workspace.sellerId;
 
   const { id } = await params;
   const current = await prisma.affiliate.findFirst({ where: { id, sellerId }, select: { id: true, email: true } });
@@ -35,12 +35,12 @@ export async function PATCH(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace("affiliates.manage");
+  if (workspace.response) return workspace.response;
 
   const { id } = await params;
   const current = await prisma.affiliate.findFirst({
-    where: { id, sellerId: session.user.id },
+    where: { id, sellerId: workspace.sellerId },
     select: { id: true, _count: { select: { referrals: true, payouts: true } } },
   });
   if (!current) return fail("Unknown affiliate", 404);

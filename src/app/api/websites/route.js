@@ -1,6 +1,7 @@
 import crypto from "crypto";
 
 import { getSession } from "@/lib/session";
+import { apiOwner } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
@@ -25,8 +26,10 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  // New websites belong to the account owner, so they are not created from inside a team workspace.
+  const owner = await apiOwner();
+  if (owner.response) return owner.response;
+  const session = { user: { id: owner.userId } };
 
   let body;
   try {

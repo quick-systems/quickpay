@@ -156,41 +156,58 @@ function post(target, headers, body, timeoutMs) {
   });
 }
 
-export async function deliverWebhook(url, secret, event, data) {
-  if (!url || !secret) return { ok: false, reason: "not_configured" };
+export const webhookSignature = (secret, timestamp, body) =>
+  crypto.createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
+
+export const newEventId = () => `evt_${crypto.randomBytes(12).toString("hex")}`;
+
+export const webhookBody = ({ id = newEventId(), event, created = Math.floor(Date.now() / 1000), data }) =>
+  JSON.stringify({ id, event, created, data });
+
+// One POST of an already built body. Every attempt is signed afresh with the current time, so a retry
+// passes a receiver's timestamp tolerance, while the body (and its event id) stays exactly the same.
+export async function attemptWebhook(url, secret, { event, eventId = null, body, attempt = 1, timeoutMs = 5000 }) {
+  const started = Date.now();
+  const done = (result) => ({ ...result, durationMs: Date.now() - started });
+  if (!url || !secret) return done({ ok: false, reason: "not_configured" });
 
   const target = webhookTarget(url);
-  if (!target) return { ok: false, reason: "invalid_url" };
-  if (isBlockedHost(target.hostname)) return { ok: false, reason: "blocked_host" };
+  if (!target) return done({ ok: false, reason: "invalid_url" });
+  if (isBlockedHost(target.hostname)) return done({ ok: false, reason: "blocked_host", host: target.host });
   if (process.env.NODE_ENV === "production" && (await resolvesPrivately(target.hostname))) {
-    return { ok: false, reason: "blocked_host" };
+    return done({ ok: false, reason: "blocked_host", host: target.host });
   }
 
   const timestamp = Math.floor(Date.now() / 1000);
-  const body = JSON.stringify({
-    id: `evt_${crypto.randomBytes(12).toString("hex")}`,
-    event,
-    created: timestamp,
-    data,
-  });
-  const signature = crypto.createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
+  const headers = {
+    "Content-Type": "application/json",
+    "User-Agent": "quickpay-webhooks/1",
+    "X-Quickpay-Event": event,
+    "X-Quickpay-Timestamp": String(timestamp),
+    "X-Quickpay-Signature": `sha256=${webhookSignature(secret, timestamp, body)}`,
+  };
+  if (eventId) headers["X-Quickpay-Event-Id"] = eventId;
+  if (attempt > 1) headers["X-Quickpay-Attempt"] = String(attempt);
 
   try {
-    const status = await post(
-      target,
-      {
-        "Content-Type": "application/json",
-        "User-Agent": "quickpay-webhooks/1",
-        "X-Quickpay-Event": event,
-        "X-Quickpay-Timestamp": String(timestamp),
-        "X-Quickpay-Signature": `sha256=${signature}`,
-      },
-      body,
-      5000
-    );
-    return { ok: status >= 200 && status < 300, status };
+    const status = await post(target, headers, body, timeoutMs);
+    return done({ ok: status >= 200 && status < 300, status, host: target.host });
   } catch (e) {
-    if (e?.code === "EBLOCKEDHOST") return { ok: false, reason: "blocked_host" };
-    return { ok: false, reason: e?.name === "AbortError" ? "timeout" : "unreachable" };
+    if (e?.code === "EBLOCKEDHOST") return done({ ok: false, reason: "blocked_host", host: target.host });
+    return done({ ok: false, reason: e?.name === "AbortError" ? "timeout" : "unreachable", host: target.host });
   }
+}
+
+// Sends an event to a website's endpoint. With a delivery context ({ websiteId, sellerId, saleId,
+// dedupeKey, test }) the event is recorded first, so a failed attempt is retried with backoff and the
+// seller sees it in the delivery history; without one it is a single attempt, as before.
+export async function deliverWebhook(url, secret, event, data, delivery = null) {
+  if (delivery) {
+    const { recordAndSend } = await import("@/lib/webhook-deliveries");
+    return recordAndSend({ url, secret, event, data, ...delivery });
+  }
+  if (!url || !secret) return { ok: false, reason: "not_configured" };
+  const id = newEventId();
+  const { ok, status, reason } = await attemptWebhook(url, secret, { event, body: webhookBody({ id, event, data }) });
+  return reason ? { ok, reason } : { ok, status };
 }

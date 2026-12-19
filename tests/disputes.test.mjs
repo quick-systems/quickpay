@@ -95,6 +95,7 @@ async function world({ product = {}, application = "ca_platform", platformApp = 
   const botAuth = { checkBotSecret: () => true };
   const notices = await loadModule("src/lib/notices.js", { "@/lib/prisma": { prisma } });
   const queue = await loadModule("src/app/api/bot/deliveries/route.js", {
+    "@/lib/jobs": { kickJobs: () => false },
     "@/lib/prisma": { prisma },
     "@/lib/bot-auth": botAuth,
     "@/lib/deliveries": deliveries,

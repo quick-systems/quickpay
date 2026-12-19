@@ -128,6 +128,21 @@ export const REFERRAL_CSV_HEADER = [
   "settled_at",
 ];
 
+// The fields referralCsvRow reads, for the affiliate export and scheduled exports.
+export const REFERRAL_EXPORT_SELECT = Object.freeze({
+  createdAt: true,
+  source: true,
+  currency: true,
+  amountMinor: true,
+  refundedMinor: true,
+  reversed: true,
+  commissionPercent: true,
+  paidMinor: true,
+  paidAt: true,
+  affiliate: { select: { name: true, code: true } },
+  sale: { select: { itemName: true } },
+});
+
 export function referralCsvRow(referral) {
   return [
     new Date(referral.createdAt).toISOString(),

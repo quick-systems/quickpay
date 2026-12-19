@@ -1,0 +1,88 @@
+import { prisma } from "@/lib/prisma";
+import { currentWorkspace } from "@/lib/workspace";
+import { getT } from "@/lib/i18n-server";
+import { msg } from "@/lib/i18n";
+import { PLAN_FIELDS, quickpayLimits } from "@/lib/plan-features";
+import { ROLE_LABELS, ROLE_SUMMARIES, TEAM_ROLES, seatState, workspacesOf } from "@/lib/team";
+import TeamPanel from "@/components/dash/TeamPanel";
+import { PageHeader } from "@/components/dash/ui";
+
+export const dynamic = "force-dynamic";
+
+const EVENT_LABELS = {
+  "invite.created": msg("Invitation created"),
+  "invite.revoked": msg("Invitation revoked"),
+  "member.joined": msg("Joined the team"),
+  "member.role_changed": msg("Role changed"),
+  "member.removed": msg("Removed from the team"),
+  "member.left": msg("Left the team"),
+  "sale.refund": msg("Refunded a sale"),
+};
+
+export default async function TeamPage() {
+  const workspace = await currentWorkspace();
+  const { user } = workspace;
+  const t = await getT();
+  const memberships = await workspacesOf(prisma, user.id);
+  const myRows = await prisma.teamMember.findMany({ where: { userId: user.id }, select: { id: true, sellerId: true } });
+  const membershipIds = new Map(myRows.map((row) => [row.sellerId, row.id]));
+  const teams = memberships.map((team) => ({ id: membershipIds.get(team.sellerId), sellerName: team.sellerName, role: team.role, roleLabel: t(ROLE_LABELS[team.role]) }));
+
+  let owner = null;
+  if (workspace.own) {
+    const now = new Date();
+    const [seller, members, invites, events] = await Promise.all([
+      prisma.user.findUnique({ where: { id: user.id }, select: PLAN_FIELDS }),
+      prisma.teamMember.findMany({
+        where: { sellerId: user.id },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, role: true, createdAt: true, user: { select: { name: true, discordUsername: true, image: true } } },
+      }),
+      prisma.teamInvite.findMany({
+        where: { sellerId: user.id, acceptedAt: null, revokedAt: null, expiresAt: { gt: now } },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, role: true, discordUsername: true, expiresAt: true },
+      }),
+      prisma.teamEvent.findMany({
+        where: { sellerId: user.id },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+        select: { id: true, action: true, createdAt: true, detail: true, actor: { select: { name: true } }, target: { select: { name: true } } },
+      }),
+    ]);
+    const seats = seatState(members, seller);
+    owner = {
+      limit: quickpayLimits(seller).teamMembers,
+      members: members.map((member) => ({
+        id: member.id,
+        name: member.user.name || member.user.discordUsername || t("Discord user"),
+        username: member.user.discordUsername,
+        role: member.role,
+        paused: seats.paused.has(member.id),
+        since: member.createdAt.toISOString(),
+      })),
+      invites: invites.map((invite) => ({ ...invite, expiresAt: invite.expiresAt.toISOString() })),
+      events: events.map((event) => ({
+        id: event.id,
+        at: event.createdAt.toISOString(),
+        text: t(EVENT_LABELS[event.action] ?? event.action),
+        actor: event.actor?.name ?? null,
+        target: event.target?.name ?? null,
+        detail: event.action === "member.role_changed" && event.detail?.to ? t(ROLE_LABELS[event.detail.to] ?? event.detail.to) : null,
+      })),
+    };
+  }
+
+  const roles = TEAM_ROLES.map((role) => ({ value: role, label: t(ROLE_LABELS[role]), summary: t(ROLE_SUMMARIES[role]) }));
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow={t("TEAM")}
+        title={t("Team access")}
+        description={t("Invite people to work in your account with their own Discord login. Each role allows only its own actions, and quickpay checks it on every request. Payouts, billing, Stripe and the team itself stay with you.")}
+      />
+      <TeamPanel owner={owner} teams={teams} roles={roles} own={workspace.own} />
+    </div>
+  );
+}

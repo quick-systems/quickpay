@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/session";
+import { apiOwner, apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
@@ -15,11 +15,11 @@ async function ownedWebsite(id, userId) {
 }
 
 export async function PATCH(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace("websites.manage");
+  if (workspace.response) return workspace.response;
 
   const { id } = await params;
-  const current = await ownedWebsite(id, session.user.id);
+  const current = await ownedWebsite(id, workspace.sellerId);
   if (!current) return fail("Unknown website", 404);
 
   let body;
@@ -69,7 +69,7 @@ export async function PATCH(request, { params }) {
 
   if (Object.keys(data).length === 0) return fail("Nothing to update");
 
-  const userId = session.user.id;
+  const userId = workspace.sellerId;
   const website = await prisma.$transaction(async (tx) => {
     const live = await tx.user.updateMany({
       where: { id: userId, deletedAt: null, deletionRequestedAt: null },
@@ -92,12 +92,12 @@ export async function PATCH(request, { params }) {
 const PAYING = "Someone is paying on this website right now. Try again in a few minutes.";
 
 export async function DELETE(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiOwner();
+  if (workspace.response) return workspace.response;
 
   const { id } = await params;
   const website = await prisma.website.findFirst({
-    where: { id, ownerId: session.user.id },
+    where: { id, ownerId: workspace.sellerId },
     select: { id: true, subscribed: true, subscriptionId: true, owner: { select: { stripeAccountId: true } } },
   });
   if (!website) return fail("Unknown website", 404);
@@ -117,7 +117,7 @@ export async function DELETE(request, { params }) {
     if (checkouts.open > 0) return fail(PAYING, 409);
   }
 
-  const deleted = await prisma.website.deleteMany({ where: { id, ownerId: session.user.id } });
+  const deleted = await prisma.website.deleteMany({ where: { id, ownerId: workspace.sellerId } });
   if (deleted.count === 0) return fail("Unknown website", 404);
 
   return ok({ deleted: true });

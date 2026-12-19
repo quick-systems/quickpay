@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import AccountMenu from "@/components/dash/AccountMenu";
+import WorkspaceSwitch from "@/components/dash/WorkspaceSwitch";
 import { useT } from "@/components/i18n/I18nProvider";
 import { msg } from "@/lib/i18n";
 import { setupHref } from "@/lib/setup-links";
@@ -18,31 +19,47 @@ const ICONS = {
   tips: "M10 16.5s-6-3.6-6-8.2A3.3 3.3 0 0 1 10 6.4a3.3 3.3 0 0 1 6 1.9c0 4.6-6 8.2-6 8.2Z",
   affiliates: "M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6 2a2.5 2.5 0 1 0 0-5M2 17c0-2.8 2.2-5 5-5s5 2.2 5 5M14 12c2.2 0 4 1.8 4 4",
   account: "M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6.5 7.5c.6-3.2 3.2-5 6.5-5s5.9 1.8 6.5 5",
+  team: "M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6.5 0a2.5 2.5 0 1 0 0-5M1.5 17c0-3 2.5-5 5.5-5s5.5 2 5.5 5m1-5c2.4.2 4.5 2 4.5 5",
   more: "M4 10h.01M10 10h.01M16 10h.01",
 };
 
+// `need` is the team permission a page needs; `owner` pages are only for the account's owner.
 const MONEY = [
   { href: "/dash", label: msg("Overview"), icon: "overview", match: ["/dash/guilds"] },
-  { href: "/dash/sales", label: msg("Sales"), icon: "sales" },
-  { href: "/dash/payouts", label: msg("Payouts"), icon: "payouts" },
+  { href: "/dash/sales", label: msg("Sales"), icon: "sales", need: "sales.view", match: ["/dash/exports"] },
+  { href: "/dash/payouts", label: msg("Payouts"), icon: "payouts", owner: true },
 ];
 
 const SELLING = [
-  { href: "/dash/websites", label: msg("Websites"), icon: "websites" },
-  { href: "/dash/tips", label: msg("Tips"), icon: "tips" },
-  { href: "/dash/affiliates", label: msg("Affiliates"), icon: "affiliates" },
+  { href: "/dash/websites", label: msg("Websites"), icon: "websites", need: "websites.manage" },
+  { href: "/dash/tips", label: msg("Tips"), icon: "tips", owner: true },
+  { href: "/dash/affiliates", label: msg("Affiliates"), icon: "affiliates", need: "affiliates.view" },
 ];
 
-const ACCOUNT = { href: "/dash/account", label: msg("Account"), icon: "account" };
+const ACCOUNT = { href: "/dash/account", label: msg("Account"), icon: "account", owner: true };
+const TEAM = { href: "/dash/team", label: msg("Team"), icon: "team", owner: true };
 
-const BOTTOM = [MONEY[0], MONEY[1], MONEY[2], SELLING[0]];
-const MORE = [SELLING[1], SELLING[2], ACCOUNT];
+const OWN = { own: true, permissions: null };
+const allowed = (workspace) => (item) => (workspace.own ? true : !item.owner && (!item.need || workspace.permissions.includes(item.need)));
 
 const CREATE = [
   { href: setupHref("/dash/websites", "page"), label: msg("Product page"), hint: msg("A link and QR code, no website needed") },
   { href: setupHref("/dash/websites", "embed"), label: msg("Checkout button"), hint: msg("One snippet for your own site") },
   { href: setupHref("/dash/tips", "tips"), label: msg("Tips and a goal"), hint: msg("Pay what you want, with stream alerts") },
   { href: setupHref("/dash/affiliates", "affiliate"), label: msg("Affiliate"), hint: msg("A partner link and code") },
+];
+
+const ACCOUNT_LINKS = [
+  { href: "/dash", label: msg("Dashboard") },
+  { href: "/dash/payouts", label: msg("Payouts") },
+  { href: "/dash/team", label: msg("Team") },
+  { href: "/dash/account", label: msg("Account") },
+  { href: "/", label: msg("Homepage") },
+];
+const MEMBER_LINKS = [
+  { href: "/dash", label: msg("Dashboard") },
+  { href: "/dash/team", label: msg("Your teams") },
+  { href: "/", label: msg("Homepage") },
 ];
 
 export function isActive(item, pathname) {
@@ -151,9 +168,12 @@ function TopLink({ item, pathname }) {
   );
 }
 
-function BottomBar() {
+function BottomBar({ workspace }) {
   const t = useT();
   const { open, setOpen, container, toggle, pathname } = usePagePopover();
+  const visible = [...MONEY, ...SELLING, TEAM, ACCOUNT].filter(allowed(workspace));
+  const BOTTOM = visible.slice(0, 4);
+  const MORE = visible.slice(4);
   const moreActive = MORE.some((item) => isActive(item, pathname));
 
   const tab = (active) =>
@@ -195,20 +215,25 @@ function BottomBar() {
             </Link>
           );
         })}
-        <button ref={toggle} type="button" aria-expanded={open} aria-controls="more-menu" onClick={() => setOpen(!open)} className={`${tab(moreActive || open)} cursor-pointer`}>
-          <span className={pill(moreActive)}>
-            <Icon name="more" className="h-[18px] w-[18px]" />
-          </span>
-          <span>{t("More")}</span>
-        </button>
+        {MORE.length > 0 && (
+          <button ref={toggle} type="button" aria-expanded={open} aria-controls="more-menu" onClick={() => setOpen(!open)} className={`${tab(moreActive || open)} cursor-pointer`}>
+            <span className={pill(moreActive)}>
+              <Icon name="more" className="h-[18px] w-[18px]" />
+            </span>
+            <span>{t("More")}</span>
+          </button>
+        )}
       </div>
     </nav>
   );
 }
 
-export default function DashHeader({ user }) {
+export default function DashHeader({ user, workspace = OWN, teams = [] }) {
   const t = useT();
   const pathname = usePathname();
+  const show = allowed(workspace);
+  const money = MONEY.filter(show);
+  const selling = SELLING.filter(show);
 
   return (
     <>
@@ -223,25 +248,39 @@ export default function DashHeader({ user }) {
             </Link>
             <nav aria-label={t("Dashboard")} className="hidden items-center md:flex">
               <div className="flex items-center gap-0.5">
-                {MONEY.map((item) => (
+                {money.map((item) => (
                   <TopLink key={item.href} item={item} pathname={pathname} />
                 ))}
               </div>
-              <span aria-hidden="true" className="mx-3 h-4 w-px bg-white/10" />
+              {selling.length > 0 && <span aria-hidden="true" className="mx-3 h-4 w-px bg-white/10" />}
               <div className="flex items-center gap-0.5">
-                {SELLING.map((item) => (
+                {selling.map((item) => (
                   <TopLink key={item.href} item={item} pathname={pathname} />
                 ))}
               </div>
             </nav>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <CreateMenu />
-            <AccountMenu name={user.name} email={user.email} image={user.image} nameShownFrom="lg:inline" />
+            {teams.length > 0 && <WorkspaceSwitch current={workspace.own ? null : workspace.sellerId} teams={teams} ownLabel={t("My account")} />}
+            {workspace.own && <CreateMenu />}
+            <AccountMenu
+              name={user.name}
+              email={user.email}
+              image={user.image}
+              nameShownFrom="lg:inline"
+              links={workspace.own ? ACCOUNT_LINKS : MEMBER_LINKS}
+            />
           </div>
         </div>
+        {!workspace.own && (
+          <div className="border-t border-qp-accent/25 bg-qp-accent/[0.08]">
+            <p className="mx-auto w-full max-w-[1240px] px-4 py-2 text-xs text-white/75 sm:px-6 lg:px-8">
+              {t("You are working in {name}'s account as {role}.", { name: workspace.sellerName || t("a team"), role: t(workspace.roleLabel) })}
+            </p>
+          </div>
+        )}
       </header>
-      <BottomBar />
+      <BottomBar workspace={workspace} />
     </>
   );
 }

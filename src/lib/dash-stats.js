@@ -86,6 +86,35 @@ export function dailyTotals(sales, { now = Date.now(), days = TREND_DAYS, curren
   return buckets;
 }
 
+// The overview chart ranges. A plan opens those up to its analyticsDays (30 on Free, 90 on Pro, 365 on Network);
+// sales, exports and all-time totals are never limited by plan, only how far back the chart reaches.
+export const TREND_RANGES = [30, 90, 365];
+
+/** The ranges a plan opens and the one to show: the request when the plan allows it, otherwise 30 days. */
+export function trendRange(requested, allowedDays = TREND_DAYS) {
+  const limit = Number(allowedDays) || TREND_DAYS;
+  const ranges = TREND_RANGES.filter((days) => days <= limit);
+  const wanted = Number(requested);
+  return { days: ranges.includes(wanted) ? wanted : TREND_DAYS, ranges };
+}
+
+/** Chart bars for a range: one per day up to 90 days, one per week past that, the last bar ending today. */
+export function trendBuckets(sales, { now = Date.now(), days = TREND_DAYS, currency = null } = {}) {
+  const daily = dailyTotals(sales, { now, days, currency });
+  if (days <= 90) return daily.map((day) => ({ ...day, span: 1 }));
+  const weeks = [];
+  for (let end = daily.length; end > 0; end -= 7) {
+    const chunk = daily.slice(Math.max(0, end - 7), end);
+    weeks.unshift({
+      date: chunk[0].date,
+      span: chunk.length,
+      amount: Math.round(chunk.reduce((sum, day) => sum + day.amount, 0) * 100) / 100,
+      count: chunk.reduce((sum, day) => sum + day.count, 0),
+    });
+  }
+  return weeks;
+}
+
 export function barHeights(values, minPercent = 4) {
   const list = (Array.isArray(values) ? values : []).map((value) => Math.max(0, Number(value) || 0));
   const max = Math.max(0, ...list);

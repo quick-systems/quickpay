@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
 const codes = { OUT_OF_CODES: "OUT", CODE_PENDING: "PENDING", LIMIT_EXCEEDED: "LIMIT" };
@@ -61,6 +61,7 @@ async function redeliverRoute(sale) {
   const deliveries = await deliveriesFor(prisma);
   const route = await loadModule("src/app/api/sales/[id]/redeliver/route.js", {
     "@/lib/session": { getSession: async () => ({ user: { id: "seller" } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: "seller" } }) }),
     "@/lib/prisma": { prisma },
     "@/lib/api": { ok: (data) => Response.json(data), fail: (message, status = 400) => Response.json({ message }, { status }) },
     "@/lib/product-codes": { claimCodeForSale: async () => null, OUT_OF_CODES: codes.OUT_OF_CODES },
@@ -98,6 +99,7 @@ test("redelivery of one order is capped per day as well as per ten minutes", asy
 async function botRoute(prisma) {
   const deliveries = await deliveriesFor(prisma);
   return loadModule("src/app/api/bot/deliveries/route.js", {
+    "@/lib/jobs": { kickJobs: () => false },
     "@/lib/prisma": { prisma },
     "@/lib/bot-auth": { checkBotSecret: () => true },
     "@/lib/deliveries": deliveries,

@@ -77,32 +77,41 @@ const NODES = [
   { icon: "bank", title: msg("Your bank"), text: msg("Stripe pays out on its normal schedule.") },
 ];
 
-function Pipe({ index }) {
+function Pipe({ index, children }) {
   return (
-    <div className="relative flex h-12 w-px items-center justify-center self-center bg-gradient-to-b from-[#8b3dff]/10 via-[#b66dff]/60 to-[#8b3dff]/10 md:h-px md:w-auto md:flex-1 md:bg-gradient-to-r" aria-hidden="true">
-      <div className="lp-track absolute inset-0 hidden overflow-hidden md:block">
+    <div className="lp-pipe-flow relative mx-auto flex h-14 w-px items-center justify-center self-center lg:mx-0 lg:h-px lg:w-auto" aria-hidden={children ? undefined : true}>
+      <div className="lp-track absolute inset-0 hidden overflow-hidden lg:block" aria-hidden="true">
         {[0, 1, 2].map((dot) => (
-          <span
-            key={dot}
-            className="lp-traveller absolute -top-[2px] left-0 block h-[5px] w-16 rounded-full bg-gradient-to-r from-transparent via-[#d9c2ff] to-white shadow-[0_0_14px_rgba(217,194,255,0.9)]"
-            style={{ "--i": dot + index * 0.5 }}
-          />
+          <span key={dot} className="lp-traveller lp-comet absolute -top-[2px] left-0 block h-[5px] w-14 rounded-full" style={{ "--i": dot + index * 0.5 }} />
         ))}
       </div>
+      {children}
     </div>
   );
 }
 
 export async function MoneyFlow() {
   const t = await getT();
+  const [buyer, stripe, bank] = NODES;
+  const side = (node) => (
+    <div className="mx-auto flex w-full max-w-sm items-center gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 lg:mx-0 lg:w-auto lg:max-w-none lg:flex-col lg:border-0 lg:bg-transparent lg:p-0 lg:text-center">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] text-white/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+        <ChannelIcon kind={node.icon} className="h-5 w-5" />
+      </span>
+      <span>
+        <span className="block text-[17px] font-semibold tracking-tight text-white">{t(node.title)}</span>
+        <span className="mt-1 block text-[13px] leading-relaxed text-white/50">{t(node.text)}</span>
+      </span>
+    </div>
+  );
   return (
-    <section id="payouts" className="relative scroll-mt-16 overflow-hidden border-t border-white/[0.06] bg-[#040306]">
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div className="absolute left-1/2 top-[58%] h-[34rem] w-[64rem] -translate-x-1/2 rounded-full bg-[#7c2cf0]/25 blur-[140px]" />
-        <div className="absolute left-1/2 top-[64%] h-[14rem] w-[30rem] -translate-x-1/2 rounded-full bg-[#c084fc]/20 blur-[90px]" />
-        <div className="lp-grid opacity-60" />
+    <section id="payouts" className="lp-money relative scroll-mt-16 overflow-hidden">
+      <div className="lp-money-sky" aria-hidden="true">
+        <span className="lp-money-column" />
+        <span className="lp-money-pool" />
+        <div className="lp-noise opacity-40" />
       </div>
-      <div className="relative mx-auto max-w-6xl px-5 py-[clamp(6rem,13vw,10rem)] sm:px-6">
+      <div className="relative z-[2] mx-auto max-w-6xl px-5 py-[clamp(6rem,13vw,10rem)] sm:px-6">
         <div className="lp-reveal text-center">
           <p className="lp-eyebrow">{t("Your money")}</p>
           <h2 className="lp-display mt-7 !text-[clamp(3.6rem,10.5vw,9rem)]">
@@ -112,45 +121,37 @@ export async function MoneyFlow() {
           <p className="lp-lead mx-auto mt-8 max-w-xl">{t("Every payment is created on your own Stripe account. quickpay never holds your money.")}</p>
         </div>
 
-        <div className="lp-reveal relative mt-20 sm:mt-24">
-          <ol className="flex flex-col items-stretch md:flex-row md:items-center">
-            {NODES.map((node, index) => (
-              <li key={node.title} className="contents">
-                {index > 0 && <Pipe index={index} />}
-                {node.own ? (
-                  <div className="relative mx-auto w-full max-w-sm md:w-[22rem] md:max-w-none">
-                    <div className="pointer-events-none absolute -inset-6 rounded-[2.5rem] bg-[#8b3dff]/30 blur-3xl" aria-hidden="true" />
-                    <div className="relative rounded-[1.75rem] border border-[#b66dff]/40 bg-gradient-to-b from-[#1d1230] to-[#0c0814] p-7 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_40px_90px_-30px_rgba(139,61,255,0.7)] md:p-9">
-                      <span className="lp-pulse-ring mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#b66dff] to-[#611aa8] text-white shadow-[0_14px_40px_-10px_rgba(182,109,255,0.9)]">
-                        <ChannelIcon kind={node.icon} className="h-7 w-7" />
-                      </span>
-                      <p className="mt-5 text-2xl font-semibold tracking-tight text-white">{t(node.title)}</p>
-                      <p className="mt-2 text-[14px] leading-relaxed text-white/60">{t(node.text)}</p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mx-auto flex w-full max-w-sm items-center gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 md:w-[13.5rem] md:flex-col md:border-0 md:bg-transparent md:p-0 md:text-center">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-white/80">
-                      <ChannelIcon kind={node.icon} className="h-5 w-5" />
-                    </span>
-                    <span>
-                      <span className="block text-[17px] font-semibold tracking-tight text-white">{t(node.title)}</span>
-                      <span className="mt-1 block text-[13px] leading-relaxed text-white/50">{t(node.text)}</span>
-                    </span>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
-
-          <p className="mx-auto mt-14 flex w-fit items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.03] py-1.5 pl-1.5 pr-4 text-[13px] text-white/60">
-            <Image src="/logo.webp" width={22} height={22} alt="" aria-hidden="true" className="rounded-full bg-black" />
-            {t("quickpay runs the checkout and keeps only its platform fee.")}
-          </p>
+        {/* Narrower ends from lg to xl leave each pipe room for the fee label (about 150px in both languages). */}
+        <div className="lp-reveal mt-20 grid items-center lg:mt-24 lg:grid-cols-[minmax(0,10rem)_minmax(5rem,1fr)_minmax(0,18rem)_minmax(5rem,1fr)_minmax(0,10rem)] xl:grid-cols-[minmax(0,12rem)_minmax(2.5rem,1fr)_minmax(0,21rem)_minmax(2.5rem,1fr)_minmax(0,12rem)]">
+          {side(buyer)}
+          <Pipe index={0}>
+            <span className="lp-fee-branch absolute left-[calc(50%+0.75rem)] top-1/2 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap lg:inset-x-1 lg:top-[calc(50%+0.25rem)] lg:translate-y-0 lg:flex-col lg:gap-0 lg:whitespace-normal">
+              <span className="h-px w-4 border-t border-dashed border-white/25 lg:h-10 lg:w-px lg:border-l lg:border-t-0" aria-hidden="true" />
+              {/* Stays inside its pipe: wraps rather than running into the cards next to it. */}
+              <span className="flex max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-[#0b0910] py-1 pl-1 pr-3 text-[11.5px] leading-snug text-white/60">
+                <Image src="/logo.webp" width={18} height={18} alt="" aria-hidden="true" className="rounded-full bg-black" />
+                {t("Platform fee only")}
+              </span>
+            </span>
+          </Pipe>
+          <div className="relative mx-auto w-full max-w-sm lg:max-w-none">
+            <div className="pointer-events-none absolute -inset-10 rounded-[3rem] bg-[radial-gradient(closest-side,rgb(139_61_255/0.35),transparent)] blur-2xl" aria-hidden="true" />
+            <div className="lp-sheen relative rounded-[1.75rem] p-px">
+              <div className="relative rounded-[calc(1.75rem-1px)] bg-gradient-to-b from-[#1a1029] to-[#0b0813] px-7 py-8 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:px-8 lg:py-10">
+                <span className="lp-pulse-ring mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#b66dff] to-[#611aa8] text-white shadow-[0_14px_40px_-10px_rgba(182,109,255,0.9)]">
+                  <ChannelIcon kind={stripe.icon} className="h-7 w-7" />
+                </span>
+                <p className="mt-5 text-2xl font-semibold tracking-tight text-white">{t(stripe.title)}</p>
+                <p className="mt-2 text-[14px] leading-relaxed text-white/60">{t(stripe.text)}</p>
+              </div>
+            </div>
+          </div>
+          <Pipe index={1} />
+          {side(bank)}
         </div>
 
-        <div className="lp-reveal mt-12 text-center">
-          <Link href="/docs#payouts" className="lp-link text-sm">
+        <div className="lp-reveal mt-20 text-center lg:mt-24">
+          <Link href="/docs#payouts" className="lp-btn lp-btn-ghost lp-btn-sm">
             {t("How payouts work")} <ArrowIcon />
           </Link>
         </div>
@@ -261,51 +262,63 @@ export async function FinalCta({ feePercent }) {
     [t("Platform fee"), t("{percent} per sale", { percent: t.percent(feePercent) })],
     [t("Payments go to"), t("Your Stripe account")],
   ];
+  const recap = [t("Discord, websites and product pages"), t("Paid into your Stripe account"), t("Delivered automatically")];
   return (
-    <section className="relative overflow-hidden pb-28 pt-[clamp(6rem,13vw,10rem)]">
-      <div className="lp-aurora" aria-hidden="true">
-        <span className="left-[10%] top-[30%] h-[28rem] w-[28rem] bg-[#8b3dff]/40" />
-        <span className="right-[8%] top-[20%] h-[24rem] w-[24rem] bg-[#e879f9]/20" />
-        <span className="bottom-[0%] left-[35%] h-[22rem] w-[30rem] bg-[#6d6cff]/25" />
+    <section className="lp-final relative overflow-hidden border-t border-white/[0.06]">
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        <span className="lp-horizon lp-final-horizon" />
+        <div className="lp-grid opacity-70" />
       </div>
-      <div className="lp-grid" aria-hidden="true" />
-      <div className="relative mx-auto max-w-6xl px-5 text-center sm:px-6">
-        <h2 className="lp-h1 lp-ink lp-reveal mx-auto max-w-4xl">{t("Your next sale starts here.")}</h2>
-
-        <div className="lp-reveal-scale relative mx-auto mt-14 max-w-[26rem] text-left">
-          <div className="pointer-events-none absolute -inset-8 rounded-[3rem] bg-[#8b3dff]/35 blur-3xl" aria-hidden="true" />
-          <div className="relative overflow-hidden rounded-[1.6rem] border border-[#3a2d4d] bg-[#0d0a12] shadow-[0_50px_120px_-30px_rgba(0,0,0,0.95)]">
-            <div className="flex items-center justify-between border-b border-[#2a2233] px-6 py-4">
-              <span className="flex items-center gap-2.5">
-                <Image src="/logo.webp" width={28} height={28} alt="" aria-hidden="true" className="rounded-lg bg-black" />
-                <span className="font-mono text-[13px] font-bold tracking-[0.18em] text-white">
-                  quick<span className="text-[#b66dff]">pay</span>
+      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-[clamp(6rem,11vw,9rem)] pt-[clamp(6rem,12vw,9.5rem)] sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-20">
+        <div className="lp-reveal text-center lg:text-left">
+          <h2 className="lp-h1 lp-ink">{t("Your next sale starts here.")}</h2>
+          <ul className="mt-8 flex flex-col items-center gap-3 text-[15px] text-white/70 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-6 lg:justify-start">
+            {recap.map((line) => (
+              <li key={line} className="flex items-center gap-2">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#b66dff]/15 text-[#d9c2ff]">
+                  <CheckIcon className="h-3 w-3" />
                 </span>
-              </span>
-              <span className="flex items-center gap-1.5 text-[11px] text-[#a59bb3]">
-                <LockIcon className="h-3 w-3" /> {t("Free plan")}
-              </span>
-            </div>
-            <div className="px-6 py-5">
-              <p className="text-[13px] text-[#a59bb3]">{t("Your shop on quickpay")}</p>
-              <p className="mt-1 text-5xl font-semibold tabular-nums tracking-[-0.04em] text-white">{t.money(0, currency)}</p>
-              <dl className="mt-5 divide-y divide-[#2a2233] border-y border-[#2a2233] text-[13px]">
-                {rows.map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-4 py-2.5">
-                    <dt className="text-[#a59bb3]">{label}</dt>
-                    <dd className="text-right font-medium text-white">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              <GetStartedButton className="mt-6 w-full" />
-              <p className="mt-3 text-center text-[11px] text-[#a59bb3]">{t("Sign in with Discord. Upgrade or cancel any time.")}</p>
-            </div>
+                {line}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
+            <GetStartedButton className="w-full sm:w-auto" />
+            <Link href="/docs" className="lp-btn lp-btn-ghost lp-btn-lg w-full sm:w-auto">
+              {t("Read the documentation")}
+            </Link>
           </div>
         </div>
 
-        <Link href="/docs" className="lp-link lp-reveal mt-12 text-sm">
-          {t("Read the documentation")} <ArrowIcon />
-        </Link>
+        <div className="lp-reveal-scale relative mx-auto w-full max-w-[25rem]">
+          <div className="pointer-events-none absolute -inset-12 rounded-[3rem] bg-[radial-gradient(closest-side,rgb(139_61_255/0.4),transparent)] blur-2xl" aria-hidden="true" />
+          <div className="lp-sheen relative rounded-[1.6rem] p-px">
+            <div className="relative overflow-hidden rounded-[calc(1.6rem-1px)] bg-gradient-to-b from-[#140d1f] to-[#09070d]">
+              <div className="flex items-center justify-between border-b border-white/[0.07] px-6 py-4">
+                <span className="flex items-center gap-2.5">
+                  <Image src="/logo.webp" width={28} height={28} alt="" aria-hidden="true" className="rounded-lg bg-black" />
+                  <span className="font-mono text-[13px] font-bold tracking-[0.18em] text-white">
+                    quick<span className="text-[#b66dff]">pay</span>
+                  </span>
+                </span>
+                <span className="rounded-full border border-[#b66dff]/40 bg-[#b66dff]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#e3cfff]">{t("Free plan")}</span>
+              </div>
+              <div className="px-6 pb-6 pt-5">
+                <p className="text-6xl font-semibold tabular-nums tracking-[-0.05em] text-white">{t.money(0, currency)}</p>
+                <p className="mt-1 text-[13px] text-white/45">{t("No monthly fee")}</p>
+                <dl className="mt-6 divide-y divide-white/[0.07] border-y border-white/[0.07] text-[13px]">
+                  {rows.map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-4 py-3">
+                      <dt className="text-white/50">{label}</dt>
+                      <dd className="text-right font-medium text-white">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-4 text-center text-[11px] text-white/40">{t("Sign in with Discord. Upgrade or cancel any time.")}</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

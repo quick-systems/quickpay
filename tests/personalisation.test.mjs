@@ -3,7 +3,7 @@ import { access, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
-import { checkoutThemeModule, loadModule } from "./helpers.mjs";
+import { checkoutThemeModule, loadModule, workspaceFromSession } from "./helpers.mjs";
 import { toCommonJs } from "../scripts/sync-bot-theme.mjs";
 
 const plain = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
@@ -147,6 +147,7 @@ async function themeRoute(user = OWNER) {
   const session = { current: user ? { user: { id: user } } : null };
   const route = await loadModule("src/app/api/websites/[id]/checkout-theme/route.js", {
     "@/lib/session": { getSession: async () => session.current },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => session.current }),
     "@/lib/prisma": { prisma: db.prisma },
     "@/lib/api": { ok: (data) => Response.json({ error: false, ...data }), fail: (message, status = 400) => Response.json({ error: true, message }, { status }) },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), tooManyRequests: () => Response.json({}, { status: 429 }) },
@@ -186,7 +187,7 @@ test("the popup editor API saves, publishes and isolates websites by owner", asy
   assert.equal(t.db.rows[0].checkoutTheme.preset, "slate");
 });
 
-async function checkoutSession(theme, stripeBehaviour = {}) {
+async function checkoutSession(theme, stripeBehaviour = {}, identity = {}, owner = {}) {
   const created = [];
   const route = await loadModule("src/app/api/checkout-session/route.js", {
     "@/lib/guilds": { chargesEnabled: async () => true },
@@ -199,7 +200,7 @@ async function checkoutSession(theme, stripeBehaviour = {}) {
             price: 12.5,
             currency: "EUR",
             redirectUrl: null,
-            website: { domain: "https://shop.example", redirectUrl: null, checkoutTheme: theme, owner: { stripeAccountId: "acct_seller", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
+            website: { domain: "https://shop.example", redirectUrl: null, checkoutTheme: theme, ...identity, owner: { stripeAccountId: "acct_seller", accountType: "BASIC", feePercentOverride: null, deletedAt: null, ...owner } },
           }),
         },
       },
@@ -212,6 +213,9 @@ async function checkoutSession(theme, stripeBehaviour = {}) {
               created.push({ params: JSON.parse(JSON.stringify(params)), options });
               if (stripeBehaviour.refuseBranding && params.branding_settings) {
                 throw Object.assign(new Error("Received unknown parameter: branding_settings"), { type: "StripeInvalidRequestError", param: "branding_settings" });
+              }
+              if (stripeBehaviour.refuseLogo && params.branding_settings?.logo) {
+                throw Object.assign(new Error("Invalid image"), { type: "StripeInvalidRequestError", param: "branding_settings[logo][url]" });
               }
               if (stripeBehaviour.fail) throw Object.assign(new Error("boom"), { type: "StripeAPIError" });
               return { client_secret: "cs_secret" };
@@ -257,9 +261,66 @@ test("a published popup theme styles the Stripe form but never touches amount, c
   assert.equal(failing.created.length, 1);
 });
 
+test("a website's own checkout name, logo, icon and note reach Stripe on Pro and Network only", async () => {
+  const identity = {
+    checkoutDisplayName: "Second Brand",
+    checkoutLogoUrl: "https://cdn.example.com/logo.png",
+    checkoutIconUrl: "https://cdn.example.com/icon.png",
+    checkoutMessage: "Keys arrive by email within a minute.",
+  };
+  const free = await checkoutSession({ preset: "candy" }, {}, identity, { accountType: "BASIC" });
+  assert.equal(free.status, 200);
+  assert.equal(free.created[0].params.branding_settings.display_name, undefined, "Free keeps Stripe's account branding");
+  assert.equal(free.created[0].params.custom_text, undefined);
+
+  const pro = await checkoutSession({ preset: "candy" }, {}, identity, { accountType: "PRO" });
+  assert.equal(pro.status, 200);
+  same(pro.created[0].params.branding_settings, {
+    background_color: "#fff4fa",
+    button_color: "#ff4fa3",
+    border_style: "pill",
+    font_family: "nunito",
+    display_name: "Second Brand",
+    logo: { type: "url", url: "https://cdn.example.com/logo.png" },
+    icon: { type: "url", url: "https://cdn.example.com/icon.png" },
+  });
+  same(pro.created[0].params.custom_text, { submit: { message: "Keys arrive by email within a minute." } });
+  // Nothing else about the payment changes.
+  const strip = ({ branding_settings, custom_text, ...rest }) => rest;
+  same(strip(pro.created[0].params), strip(free.created[0].params));
+
+  const granted = await checkoutSession(null, {}, { checkoutDisplayName: "Granted" }, { accountType: "BASIC", grantedPlan: "NETWORK", grantedPlanUntil: null });
+  same(granted.created[0].params.branding_settings, { display_name: "Granted" });
+
+  // An image Stripe refuses never costs the sale: the checkout opens plain.
+  const refused = await checkoutSession(null, { refuseLogo: true }, identity, { accountType: "PRO" });
+  assert.equal(refused.status, 200);
+  assert.equal(refused.created.length, 2);
+  assert.equal(refused.created[1].params.branding_settings, undefined);
+  assert.equal(refused.created[1].params.custom_text, undefined);
+});
+
+test("checkout identity input takes plain text and full https image links only", async () => {
+  const lib = await loadModule("src/lib/checkout-identity.js", {}, { URL });
+  same(lib.identityInput({ displayName: "  Shop   Two ", logoUrl: "https://cdn.example.com/a.png", iconUrl: "", message: null }).data, {
+    checkoutDisplayName: "Shop Two",
+    checkoutLogoUrl: "https://cdn.example.com/a.png",
+    checkoutIconUrl: null,
+    checkoutMessage: null,
+  });
+  for (const logoUrl of ["http://cdn.example.com/a.png", "javascript:alert(1)", "https://user:pw@cdn.example.com/a.png", "https://localhost/a.png", "/a.png"]) {
+    assert.ok(lib.identityInput({ logoUrl }).error, logoUrl);
+  }
+  assert.ok(lib.identityInput({ displayName: "x".repeat(101) }).error);
+  assert.ok(lib.identityInput({ message: "x".repeat(501) }).error);
+  assert.ok(lib.identityInput({ displayName: 42 }).error);
+  same(lib.checkoutIdentityParams({ checkoutDisplayName: "A" }, { accountType: "BASIC" }), { branding: {}, customText: null });
+});
+
 test("the public button endpoint returns only the published, sanitised theme", async () => {
   const theme = { preset: "terminal", branding: { shopName: "Mine" } };
   const route = await loadModule("src/app/api/checkout-button/route.js", {
+    "@/lib/affiliate-visits": { countAffiliateVisitSafely: async () => false },
     "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "Rank", price: 5, currency: "PLN", website: { checkoutTheme: theme, owner: { stripeAccountId: "acct_1", deletedAt: null } } }) } } },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => null },
@@ -341,6 +402,7 @@ test("the bot design API lets only the server's managers edit it, and the bot re
   const session = { current: { user: { id: OWNER } } };
   const route = await loadModule("src/app/api/guilds/[id]/bot-theme/route.js", {
     "@/lib/session": { getSession: async () => session.current },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => session.current }),
     "@/lib/prisma": { prisma: db.prisma },
     "@/lib/api": { ok: (data) => Response.json({ error: false, ...data }), fail: (message, status = 400) => Response.json({ error: true, message }, { status }) },
     "@/lib/guilds": { assertGuildManager: async (guildId, userId) => (managers[guildId] === userId ? { id: guildId } : null) },

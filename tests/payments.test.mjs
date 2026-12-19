@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 
 const NO_ROLE_SUBSCRIPTIONS = { handleRoleSubscriptionEvent: async () => false, awaitedRoleSubscriptionPayment: async () => false };
 
@@ -420,6 +420,7 @@ async function refundRoute({ charge, refundError = null, amount = 10 } = {}) {
       user: { findUnique: async () => ({ stripeAccountId: "acct_1" }) },
     } },
     "@/lib/session": { getSession: async () => ({ user: { id: "seller_1" } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: "seller_1" } }) }),
     "@/lib/api": { ok: (data) => Response.json(data), fail: (message, status = 400) => Response.json({ message }, { status }) },
     "@/lib/stripe": { isStripeConfigured: () => true, getStripe: () => ({
       paymentIntents: { retrieve: async (id) => ({ id, latest_charge: charge }) },

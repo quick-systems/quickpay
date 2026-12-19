@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/session";
+import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { websiteCodeInput } from "@/lib/discounts";
@@ -23,12 +23,12 @@ const MAX_WEBSITE_CODES = 200;
 const codeView = (code) => ({ ...code, amountOff: code.amountOff === null ? null : Number(code.amountOff) });
 
 export async function POST(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace("websites.manage");
+  if (workspace.response) return workspace.response;
 
   const { id } = await params;
   const website = await prisma.website.findFirst({
-    where: { id, ownerId: session.user.id },
+    where: { id, ownerId: workspace.sellerId },
     select: { id: true, buttons: { select: { id: true } }, _count: { select: { discountCodes: true } } },
   });
   if (!website) return fail("Unknown website", 404);

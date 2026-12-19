@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { requireOwnWorkspace } from "@/lib/workspace";
 import { getBaseUrl } from "@/lib/stripe";
 import { TREND_DAYS } from "@/lib/dash-stats";
 import { getT } from "@/lib/i18n-server";
@@ -96,7 +96,7 @@ async function loadTips(userId, t) {
 }
 
 export default async function TipsPage({ searchParams }) {
-  const user = await requireUser();
+  const user = await requireOwnWorkspace();
   const t = await getT();
   const { tab } = await searchParams;
   const [data, places, stripeReady] = await Promise.all([loadTips(user.id, t), setupPlaces(user.id, t), chargesEnabled(user.stripeAccountId)]);

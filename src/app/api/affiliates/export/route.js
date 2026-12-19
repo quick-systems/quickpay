@@ -1,13 +1,14 @@
-import { getSession } from "@/lib/session";
+import { apiWorkspace, can } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
-import { PAYOUT_CSV_HEADER, REFERRAL_CSV_HEADER, payoutCsvRow, referralCsvRow, toCsv } from "@/lib/affiliates";
+import { PAYOUT_CSV_HEADER, REFERRAL_CSV_HEADER, REFERRAL_EXPORT_SELECT, payoutCsvRow, referralCsvRow, toCsv } from "@/lib/affiliates";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request) {
-  const session = await getSession();
-  if (!session?.user?.id) return new Response("Not signed in", { status: 401 });
-  const sellerId = session.user.id;
+  const workspace = await apiWorkspace("affiliates.view");
+  if (workspace.response) return new Response(workspace.response.status === 401 ? "Not signed in" : "Not allowed", { status: workspace.response.status });
+  if (!can(workspace.role, "sales.export")) return new Response("Not allowed", { status: 403 });
+  const sellerId = workspace.sellerId;
   const payouts = new URL(request.url).searchParams.get("type") === "payouts";
 
   const csv = payouts
@@ -27,19 +28,7 @@ export async function GET(request) {
           await prisma.affiliateReferral.findMany({
             where: { sellerId },
             orderBy: { createdAt: "desc" },
-            select: {
-              createdAt: true,
-              source: true,
-              currency: true,
-              amountMinor: true,
-              refundedMinor: true,
-              reversed: true,
-              commissionPercent: true,
-              paidMinor: true,
-              paidAt: true,
-              affiliate: { select: { name: true, code: true } },
-              sale: { select: { itemName: true } },
-            },
+            select: REFERRAL_EXPORT_SELECT,
           })
         ).map(referralCsvRow)
       );

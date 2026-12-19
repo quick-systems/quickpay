@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 const NO_ROLE_SUBSCRIPTIONS = { handleRoleSubscriptionEvent: async () => false, awaitedRoleSubscriptionPayment: async () => false };
 
-import { checkoutThemeModule, loadModule } from "./helpers.mjs";
+import { checkoutThemeModule, loadModule, ownerWorkspace, workspaceFromSession } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
 const api = {
@@ -119,6 +119,7 @@ async function websiteRoute({ website, stripe }) {
   };
   const route = await loadModule("src/app/api/websites/[id]/route.js", {
     "@/lib/session": session(),
+    "@/lib/workspace": workspaceFromSession(session()),
     "@/lib/prisma": { prisma },
     "@/lib/api": api,
     "@/lib/origin": await import("../src/lib/origin.js"),
@@ -177,6 +178,7 @@ test("editing a button's name, price or currency closes its open checkouts; othe
   };
   const route = await loadModule("src/app/api/buttons/[id]/route.js", {
     "@/lib/session": session(),
+    "@/lib/workspace": workspaceFromSession(session()),
     "@/lib/prisma": { prisma },
     "@/lib/api": api,
     "@/lib/button-input": await loadModule("src/lib/button-input.js", {}, { Math }),
@@ -216,6 +218,7 @@ test("website buttons are unavailable and refuse checkout until Stripe accepts p
   let ready = false;
   const owner = { stripeAccountId: "acct_1", deletedAt: null };
   const buttonRoute = await loadModule("src/app/api/checkout-button/route.js", {
+    "@/lib/affiliate-visits": { countAffiliateVisitSafely: async () => false },
     "@/lib/guilds": { chargesEnabled: async (account) => account === "acct_1" && ready },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "VIP", price: 5, currency: "PLN", website: { checkoutTheme: null, locale: "en", owner } }) } } },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => null },
@@ -277,6 +280,7 @@ test("sale alert webhook URLs from Discord, Canary, PTB and discordapp.com are a
   const updates = [];
   const route = await loadModule("src/app/api/guilds/[id]/route.js", {
     "@/lib/session": session("u1"),
+    "@/lib/workspace": workspaceFromSession(session("u1")),
     "@/lib/prisma": { prisma: { guild: { update: async ({ data }) => (updates.push(data), { id: "g1", ...data }) } } },
     "@/lib/api": api,
     "@/lib/guilds": { assertGuildManager: async () => true },
@@ -378,9 +382,9 @@ test("the sales CSV writes yen without decimals and other currencies with two", 
     customerEmail: null, refundedAt: null, website: { domain: "https://shop.example" }, disputeId: null, disputeOutcome: null,
   });
   const { GET } = await loadModule("src/app/api/sales/export/route.js", {
-    "@/lib/session": session("seller_1"),
+    "@/lib/workspace": ownerWorkspace("seller_1"),
     "@/lib/prisma": { prisma: { sale: { findMany: async () => [sale("JPY", 1200), sale("PLN", 9.5)] } } },
-    "@/components/dash/sales/status": { deliveryStatus: () => "" },
+    "@/lib/sales-csv": await loadModule("src/lib/sales-csv.js", { "@/components/dash/sales/status": { deliveryStatus: () => "" } }),
   });
   const [, yen, zloty] = (await (await GET()).text()).split("\n");
   assert.match(yen, /,"1200","JPY",/);

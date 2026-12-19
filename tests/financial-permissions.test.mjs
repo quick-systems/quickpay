@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 import { acceptedLegalModule } from "./legal-helpers.mjs";
 
 const GUILD = "1204961723006722129";
@@ -232,6 +232,7 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
       "@/lib/handover-subscriptions": { subscriptionsStaying: async () => [], subscriptionsStayMessage: () => "" },
       "@/lib/legal": await acceptedLegalModule(),
       "@/lib/session": session,
+      "@/lib/workspace": workspaceFromSession(session),
       "@/lib/prisma": { prisma },
       "@/lib/api": api,
       "@/lib/guilds": guildsLib,
@@ -256,18 +257,21 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
     refund: await loadModule("src/app/api/sales/[id]/refund/route.js", {
       "@/lib/prisma": { prisma },
       "@/lib/session": session,
+      "@/lib/workspace": workspaceFromSession(session),
       "@/lib/api": api,
       "@/lib/stripe": stripe,
       "@/lib/refunds": await import("../src/lib/refunds.js"),
     }),
     settings: await loadModule("src/app/api/guilds/[id]/route.js", {
       "@/lib/session": session,
+      "@/lib/workspace": workspaceFromSession(session),
       "@/lib/prisma": { prisma },
       "@/lib/api": api,
       "@/lib/guilds": guildsLib,
     }),
     products: await loadModule("src/app/api/guilds/[id]/products/route.js", {
       "@/lib/session": session,
+      "@/lib/workspace": workspaceFromSession(session),
       "@/lib/prisma": { prisma },
       "@/lib/api": api,
       "@/lib/guilds": guildsLib,
@@ -279,6 +283,7 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
     }),
     redeliver: await loadModule("src/app/api/sales/[id]/redeliver/route.js", {
       "@/lib/session": session,
+      "@/lib/workspace": workspaceFromSession(session),
       "@/lib/prisma": { prisma },
       "@/lib/api": api,
       "@/lib/product-codes": { claimCodeForSale: async () => null, OUT_OF_CODES: "OUT_OF_CODES" },
@@ -301,6 +306,7 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
     connect: await loadModule("src/app/api/stripe/connect/route.js", {
       "@/lib/legal": await acceptedLegalModule(),
       "@/lib/session": session,
+      "@/lib/workspace": workspaceFromSession(session),
       "@/lib/prisma": { prisma },
       "@/lib/api": api,
       "@/lib/stripe": stripe,
@@ -308,6 +314,7 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
     }),
     dashboard: await loadModule("src/app/api/stripe/dashboard/route.js", {
       "@/lib/session": session,
+      "@/lib/workspace": workspaceFromSession(session),
       "@/lib/prisma": { prisma },
       "@/lib/api": api,
       "@/lib/stripe": stripe,

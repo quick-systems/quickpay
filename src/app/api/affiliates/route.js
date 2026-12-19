@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/session";
+import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { affiliateInput } from "@/lib/affiliates";
@@ -7,9 +7,9 @@ import { AFFILIATE_SELECT, accountFor, affiliateView } from "@/lib/affiliate-acc
 const MAX_AFFILIATES = 500;
 
 export async function POST(request) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
-  const sellerId = session.user.id;
+  const workspace = await apiWorkspace("affiliates.manage");
+  if (workspace.response) return workspace.response;
+  const sellerId = workspace.sellerId;
 
   let body;
   try {

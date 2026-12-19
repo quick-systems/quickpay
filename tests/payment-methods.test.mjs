@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 
 const methods = () => loadModule("src/lib/payment-methods.js", {}, { URL });
 
@@ -131,6 +131,7 @@ test("Payouts reads the seller's payment methods and links Stripe's settings onl
   };
   const route = await loadModule("src/app/api/stripe/payment-methods/route.js", {
     "@/lib/session": { getSession: async () => ({ user: { id: "user_1" } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: "user_1" } }) }),
     "@/lib/prisma": { prisma: { user: { findUnique: async () => user } } },
     "@/lib/api": {
       ok: (data) => Response.json({ error: false, ...data }),

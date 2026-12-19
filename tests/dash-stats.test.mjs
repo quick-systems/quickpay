@@ -80,6 +80,34 @@ test("daily totals bucket by UTC day, skip other currencies and old sales", () =
   assert.equal(stats.dailyTotals([], { now: NOW }).length, 30);
 });
 
+test("the chart range follows the plan: 30 days on Free, up to 90 on Pro and 365 on Network", () => {
+  assert.deepEqual(plain(stats.trendRange(undefined, 30)), { days: 30, ranges: [30] });
+  assert.deepEqual(plain(stats.trendRange("365", 30)), { days: 30, ranges: [30] });
+  assert.deepEqual(plain(stats.trendRange("90", 90)), { days: 90, ranges: [30, 90] });
+  assert.deepEqual(plain(stats.trendRange("365", 90)), { days: 30, ranges: [30, 90] });
+  assert.deepEqual(plain(stats.trendRange("365", 365)), { days: 365, ranges: [30, 90, 365] });
+  assert.deepEqual(plain(stats.trendRange("45", 365)), { days: 30, ranges: [30, 90, 365] });
+  assert.deepEqual(plain(stats.trendRange("90", undefined)), { days: 30, ranges: [30] });
+});
+
+test("long ranges chart one bar per week, the last one ending today", () => {
+  const sales = [
+    { createdAt: new Date("2026-12-05T10:00:00Z"), amount: "4", currency: "PLN" },
+    { createdAt: new Date("2026-11-30T10:00:00Z"), amount: "6", currency: "PLN" },
+    { createdAt: new Date("2026-11-28T10:00:00Z"), amount: "9", currency: "PLN" },
+    { createdAt: new Date("2026-11-28T10:00:00Z"), amount: "9", currency: "EUR" },
+  ];
+  const weeks = stats.trendBuckets(sales, { now: NOW, days: 365, currency: "PLN" });
+  assert.equal(weeks.length, 53);
+  assert.equal(weeks.reduce((sum, week) => sum + week.span, 0), 365);
+  assert.deepEqual(plain(weeks.at(-1)), { date: "2026-11-29", span: 7, amount: 10, count: 2 });
+  assert.deepEqual(plain(weeks.at(-2)), { date: "2026-11-22", span: 7, amount: 9, count: 1 });
+  assert.equal(weeks[0].span, 1);
+  const days = stats.trendBuckets(sales, { now: NOW, days: 90, currency: "PLN" });
+  assert.equal(days.length, 90);
+  assert.equal(days.at(-1).span, 1);
+});
+
 test("bar heights scale to the busiest day and keep small days visible", () => {
   assert.deepEqual(plain(stats.barHeights([0, 50, 100, 1])), [0, 50, 100, 4]);
   assert.deepEqual(plain(stats.barHeights([0, 0])), [0, 0]);

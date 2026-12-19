@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { requireOwnWorkspace } from "@/lib/workspace";
 import { chargesEnabled } from "@/lib/guilds";
 import NewWebsiteFlow from "@/components/dash/NewWebsiteFlow";
 import { getT } from "@/lib/i18n-server";
@@ -12,7 +12,7 @@ export async function generateMetadata() {
 }
 
 export default async function NewWebsitePage() {
-  const user = await requireUser();
+  const user = await requireOwnWorkspace();
   const [ready, websites] = await Promise.all([
     chargesEnabled(user.stripeAccountId),
     prisma.website.count({ where: { ownerId: user.id } }),

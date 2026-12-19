@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { requireOwnWorkspace } from "@/lib/workspace";
 import { getManageableGuilds } from "@/lib/discord";
 
 export default async function BotAdded({ searchParams }) {
-  const user = await requireUser();
+  const user = await requireOwnWorkspace();
   const { state, guild_id: guildIdParam } = await searchParams;
 
   const guildId = guildIdParam || state;

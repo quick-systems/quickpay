@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/session";
+import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { websiteCodeInput } from "@/lib/discounts";
@@ -28,11 +28,11 @@ async function ownedCode(websiteId, codeId, userId) {
 }
 
 export async function PATCH(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace("websites.manage");
+  if (workspace.response) return workspace.response;
 
   const { id, codeId } = await params;
-  const current = await ownedCode(id, codeId, session.user.id);
+  const current = await ownedCode(id, codeId, workspace.sellerId);
   if (!current) return fail("Unknown code", 404);
 
   let body;
@@ -50,11 +50,11 @@ export async function PATCH(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace("websites.manage");
+  if (workspace.response) return workspace.response;
 
   const { id, codeId } = await params;
-  const current = await ownedCode(id, codeId, session.user.id);
+  const current = await ownedCode(id, codeId, workspace.sellerId);
   if (!current) return fail("Unknown code", 404);
 
   await prisma.discountCode.delete({ where: { id: codeId } });

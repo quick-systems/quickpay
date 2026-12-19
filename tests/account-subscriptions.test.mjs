@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
 const SERVER = "500000000000000001";
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-function rawDb({ blockers = [], subscriptionRows = [], buyerCount = 0, exported = { account: { id: "user_1" } }, extras = {} } = {}) {
+function rawDb({ blockers = [], subscriptionRows = [], buyerCount = 0, exported = { account: { id: "user_1" } }, extras = {}, teamExtras = {} } = {}) {
   const seen = [];
   return {
     seen,
@@ -20,6 +20,7 @@ function rawDb({ blockers = [], subscriptionRows = [], buyerCount = 0, exported 
       if (sql.includes("GROUP BY r.\"guildId\"")) return subscriptionRows;
       if (sql.includes("a.\"provider\" = 'discord'") && sql.includes("count(*)")) return [{ count: buyerCount }];
       if (sql.includes("'roleSubscriptionPlans'")) return [{ data: extras }];
+      if (sql.includes("'teamMemberships'")) return [{ data: teamExtras }];
       throw new Error(`unexpected sql ${sql}`);
     },
   };
@@ -62,8 +63,13 @@ test("a buyer is warned that deleting the account does not cancel their subscrip
 
 test("the data export adds subscriptions, website discount codes and affiliates to the SQL export", async () => {
   const extras = { roleSubscriptionPlans: [{ id: "rsp_1" }], roleSubscriptionsSold: [], roleSubscriptions: [], websiteDiscountCodes: [], affiliates: [], affiliateOf: [] };
-  const exported = plain(await (await lib(rawDb({ extras }))).exportAccountData("user_1"));
-  assert.deepEqual(exported, { account: { id: "user_1" }, ...extras });
+  const teamExtras = { teamMemberships: [{ sellerId: "seller_9", role: "viewer" }], teamMembers: [], teamInvites: [], teamActivity: [], exportSchedules: [], webhookDeliveries: [], affiliateVisits: [] };
+  const db = rawDb({ extras, teamExtras });
+  const exported = plain(await (await lib(db)).exportAccountData("user_1"));
+  assert.deepEqual(exported, { account: { id: "user_1" }, ...extras, ...teamExtras });
+  // Secrets are never part of the export.
+  const quickpaySql = db.seen.find((call) => call.sql.includes("'teamMemberships'")).sql;
+  assert.doesNotMatch(quickpaySql, /tokenHash|"payload"|"content"/);
   const gone = { $queryRaw: async (strings) => (strings.join("?").includes("account_data_export") ? [{ data: null }] : assert.fail("no extras for a missing account")) };
   assert.equal(await (await lib(gone)).exportAccountData("user_gone"), null);
 });
@@ -106,6 +112,7 @@ async function payoutsRoute({ staying = [], permissions, financial = null, guild
       subscriptionsStayMessage: (count) => `${count} stay`,
     },
     "@/lib/session": { getSession: async () => ({ user: { id: permissions.userId } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: permissions.userId } }) }),
     "@/lib/prisma": { prisma },
     "@/lib/api": {
       ok: (data, init) => Response.json({ error: false, ...data }, init),

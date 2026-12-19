@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { test } from "node:test";
 
-import { checkoutThemeModule, loadModule } from "./helpers.mjs";
+import { checkoutThemeModule, loadModule, workspaceFromSession } from "./helpers.mjs";
 
 const ENV = { ADMIN_PASSWORD: "owner-password", ADMIN_SESSION_SECRET: "cookie-key", NEXTAUTH_URL: "https://quickpay.test" };
 const WRITES = /\.(create|createMany|update|updateMany|upsert|delete|deleteMany|\$executeRaw|\$queryRaw)$/;
@@ -102,6 +102,7 @@ async function load(w) {
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/rate-limit": limiter,
       "@/lib/session": session,
+      "@/lib/workspace": workspaceFromSession(session),
     },
     globals
   );

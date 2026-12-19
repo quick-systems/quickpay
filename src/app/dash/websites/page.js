@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { requireWorkspace, workspaceSeller } from "@/lib/workspace";
 import { keptSales } from "@/lib/sales";
 import { websiteLabel } from "@/lib/website-name";
 import { getT } from "@/lib/i18n-server";
@@ -38,7 +38,9 @@ async function loadWebsites(userId) {
 }
 
 export default async function WebsitesPage() {
-  const user = await requireUser();
+  const workspace = await requireWorkspace("websites.manage");
+  // The seller whose websites these are: the signed-in user, or the owner of the team they work in.
+  const user = await workspaceSeller(workspace);
   const t = await getT();
   const [{ websites, byWebsite, now }, places, stripeReady] = await Promise.all([loadWebsites(user.id), setupPlaces(user.id, t), chargesEnabled(user.stripeAccountId)]);
   const defaultCurrency = places.websites.find((website) => website.buttons.length)?.currency ?? places.guilds[0]?.currency ?? "EUR";
@@ -50,6 +52,7 @@ export default async function WebsitesPage() {
         title={t("Sell from your own site")}
         description={t("Register a domain, create checkout buttons and paste one snippet into your page.")}
         actions={
+          workspace.own &&
           websites.length > 0 && (
             <>
               <SetupStart flow="page" variant="secondary">
@@ -61,7 +64,7 @@ export default async function WebsitesPage() {
         }
       />
 
-      <WebsiteSetupHost places={places} ownerName={user.name ?? ""} origin={getBaseUrl()} stripeReady={stripeReady} defaultCurrency={defaultCurrency} />
+      {workspace.own && <WebsiteSetupHost places={places} ownerName={user.name ?? ""} origin={getBaseUrl()} stripeReady={stripeReady} defaultCurrency={defaultCurrency} />}
 
       {websites.length === 0 ? (
         <Empty
@@ -73,12 +76,14 @@ export default async function WebsitesPage() {
             </svg>
           }
           action={
+            workspace.own && (
             <>
               <SetupStart flow="embed">{t("Add your first website")}</SetupStart>
               <SetupStart flow="page" variant="secondary">
                 {t("Create a product page")}
               </SetupStart>
             </>
+            )
           }
         >
           {t("Add a domain and a checkout button, then paste one snippet into your page. No website? A product page has its own link and QR code.")}

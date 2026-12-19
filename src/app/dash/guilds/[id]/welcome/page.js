@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { requireOwnWorkspace } from "@/lib/workspace";
 import { getManageableGuilds, guildIconUrl } from "@/lib/discord";
 import { guildSellerState } from "@/lib/guilds";
 import { normaliseLocale } from "@/lib/locales";
@@ -21,7 +21,7 @@ function guessLocale(value) {
 }
 
 export default async function GuildWelcomePage({ params }) {
-  const user = await requireUser();
+  const user = await requireOwnWorkspace();
   const { id } = await params;
 
   const { guilds } = await getManageableGuilds(user.id);

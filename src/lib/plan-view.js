@@ -1,5 +1,6 @@
 import { englishT } from "@/lib/i18n";
 import { planCatalog, planName, planOf, redundantSubscription } from "@/lib/plans";
+import { quickpayLimits } from "@/lib/plan-features";
 
 export const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
 
@@ -12,7 +13,16 @@ const listText = (items, t) => (items.length < 2 ? items.join("") : `${items.sli
 export function planCards(catalog = planCatalog(), t = englishT) {
   return PLAN_ORDER.map((id) => {
     const plan = catalog[id];
-    const quickshop = [shopsLine(plan, t), t.n(plan.analyticsDays, "{count} days of sales history", "{count} days of sales history")];
+    // Charts only: sales, orders and exports are kept and shown in full on every plan.
+    const charts = t.n(plan.analyticsDays, "{count} days of sales charts", "{count} days of sales charts");
+    // quickpay-only limits (plan-features.js), the same values the server checks.
+    const qp = quickpayLimits(id);
+    const quickpay = [charts];
+    if (qp.teamMembers) quickpay.push(t.n(qp.teamMembers, "{count} team member", "{count} team members"));
+    if (qp.exportSchedules) quickpay.push(t.n(qp.exportSchedules, "{count} scheduled export", "{count} scheduled exports"));
+    if (qp.checkoutIdentity) quickpay.push(t("a checkout name and logo per website"));
+    quickpay.push(t.n(qp.webhookHistoryDays, "{count} days of webhook history", "{count} days of webhook history"));
+    const quickshop = [shopsLine(plan, t), charts];
     if (plan.proThemes) quickshop.push(t("Pro themes"));
     if (plan.customDomain) quickshop.push(t("a custom domain"));
     return {
@@ -22,9 +32,20 @@ export function planCards(catalog = planCatalog(), t = englishT) {
       feePercent: plan.feePercent,
       feeLabel: plan.feePercent === 0 ? t("No platform fee") : t("{percent} platform fee per sale", { percent: t.percent(plan.feePercent) }),
       prices: plan.prices,
+      quickpay: t("In quickpay: {list}", { list: listText(quickpay, t) }),
       quickshop: t("In quickshop: {list}", { list: listText(quickshop, t) }),
       prioritySupport: plan.prioritySupport,
-      limits: { shops: plan.maxShops, historyDays: plan.analyticsDays, proThemes: plan.proThemes, customDomain: plan.customDomain },
+      limits: {
+        shops: plan.maxShops,
+        historyDays: plan.analyticsDays,
+        proThemes: plan.proThemes,
+        customDomain: plan.customDomain,
+        teamMembers: qp.teamMembers,
+        exportSchedules: qp.exportSchedules,
+        exportRetentionDays: qp.exportRetentionDays,
+        webhookHistoryDays: qp.webhookHistoryDays,
+        checkoutIdentity: qp.checkoutIdentity,
+      },
     };
   });
 }

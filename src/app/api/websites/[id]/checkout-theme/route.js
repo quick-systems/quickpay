@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/session";
+import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
@@ -39,21 +39,21 @@ function view(row) {
 }
 
 export async function GET(_request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace("websites.manage");
+  if (workspace.response) return workspace.response;
   const { id } = await params;
-  const row = await owned(id, session.user.id);
+  const row = await owned(id, workspace.sellerId);
   if (!row) return fail("Unknown website", 404);
   return ok(view(row));
 }
 
 export async function POST(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
-  const limit = await rateLimit(`checkout-theme:${session.user.id}`, { limit: 60, windowMs: 60_000 });
+  const workspace = await apiWorkspace("websites.manage");
+  if (workspace.response) return workspace.response;
+  const limit = await rateLimit(`checkout-theme:${workspace.sellerId}`, { limit: 60, windowMs: 60_000 });
   if (!limit.ok) return tooManyRequests(limit.retryAfter);
   const { id } = await params;
-  const row = await owned(id, session.user.id);
+  const row = await owned(id, workspace.sellerId);
   if (!row) return fail("Unknown website", 404);
 
   const declared = Number(request.headers.get("content-length"));

@@ -59,7 +59,8 @@ function PlanOption({ card, currency, action, included = null }) {
         )}
       </div>
       <p className="mt-2 text-sm font-medium text-white/70">{card.feeLabel}</p>
-      <p className="mt-1 text-xs font-medium text-white/45">
+      <p className="mt-1 text-xs font-medium text-white/45">{card.quickpay}.</p>
+      <p className="mt-0.5 text-xs font-medium text-white/45">
         {card.quickshop}
         {card.prioritySupport ? `. ${t("Priority support")}` : ""}.
       </p>

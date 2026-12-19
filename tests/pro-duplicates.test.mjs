@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
 const NO_ROLE_SUBSCRIPTIONS = { handleRoleSubscriptionEvent: async () => false, awaitedRoleSubscriptionPayment: async () => false };
@@ -96,6 +96,7 @@ const planBilling = await loadModule("src/lib/plan-billing.js", {});
 async function checkoutRoute(world, stripe) {
   return loadModule("src/app/api/subscription/checkout/route.js", {
     "@/lib/session": { getSession: async () => ({ user: { id: "user_1" } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: "user_1" } }) }),
     "@/lib/prisma": { prisma: world.prisma },
     "@/lib/api": api,
     "@/lib/stripe": { getStripe: () => stripe, isStripeConfigured: () => true, getBaseUrl: () => "https://quickpay.test" },

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 
 const pure = { Intl, Math, JSON, URL };
 const plans = await loadModule("src/lib/plans.js", {}, pure);
@@ -134,6 +134,7 @@ test("cancel opens Stripe's own cancel page for the stored subscription and neve
   };
   const route = await loadModule("src/app/api/subscription/cancel/route.js", {
     "@/lib/session": { getSession: async () => ({ user: { id: "user_1" } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: "user_1" } }) }),
     "@/lib/prisma": { prisma: { user: { findUnique: async () => row } } },
     "@/lib/api": {
       ok: (data) => Response.json({ error: false, ...data }),

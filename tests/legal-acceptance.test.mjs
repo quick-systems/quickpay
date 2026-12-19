@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 import { legalContent, legalModule } from "./legal-helpers.mjs";
 
 const content = await legalContent();
@@ -119,6 +119,7 @@ async function guardedRoutes(w, env = {}) {
   const payoutsDeps = (guilds) => ({
     "@/lib/handover-subscriptions": { subscriptionsStaying: async () => [], subscriptionsStayMessage: () => "" },
     "@/lib/session": session(),
+    "@/lib/workspace": workspaceFromSession(session()),
     "@/lib/prisma": { prisma: w.prisma },
     "@/lib/api": api,
     "@/lib/guilds": guilds,
@@ -134,6 +135,7 @@ async function guardedRoutes(w, env = {}) {
     websites: await loadModule("src/app/api/websites/route.js", {
       crypto: { default: crypto },
       "@/lib/session": session(),
+      "@/lib/workspace": workspaceFromSession(session()),
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/api": api,
       "@/lib/origin": { normaliseOrigin: (value) => (typeof value === "string" ? new URL(value).origin : null), returnAddress: () => ({ value: null }) },
@@ -141,6 +143,7 @@ async function guardedRoutes(w, env = {}) {
     }, globals),
     connect: await loadModule("src/app/api/stripe/connect/route.js", {
       "@/lib/session": session(),
+      "@/lib/workspace": workspaceFromSession(session()),
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/api": api,
       "@/lib/stripe": w.stripe,
@@ -149,6 +152,7 @@ async function guardedRoutes(w, env = {}) {
     }, globals),
     pro: await loadModule("src/app/api/subscription/checkout/route.js", {
       "@/lib/session": session(),
+      "@/lib/workspace": workspaceFromSession(session()),
       "@/lib/prisma": { prisma: w.prisma },
       "@/lib/api": api,
       "@/lib/stripe": w.stripe,
@@ -240,6 +244,7 @@ async function acceptRoute(w, { userId = "user_a", limitOk = true } = {}) {
   const limits = [];
   const route = await loadModule("src/app/api/legal/accept/route.js", {
     "@/lib/session": session(userId),
+    "@/lib/workspace": workspaceFromSession(session(userId)),
     "@/lib/prisma": { prisma: w.prisma },
     "@/lib/api": api,
     "@/lib/same-origin": await loadModule("src/lib/same-origin.js", {}, { URL, process: { env } }),
@@ -336,6 +341,7 @@ test("reading, exporting and deleting the account never pass through the legal g
   const lib = await loadModule("src/lib/account-deletion.js", { "@/lib/prisma": { prisma } }, { process: { env: {} }, fetch: async () => new Response("{}") });
   const route = await loadModule("src/app/api/account/export/route.js", {
     "@/lib/session": session(),
+    "@/lib/workspace": workspaceFromSession(session()),
     "@/lib/account-deletion": lib,
   }, { process: { env: {} } });
   const response = await route.GET();

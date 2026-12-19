@@ -1,11 +1,11 @@
-import { getSession } from "@/lib/session";
+import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { cookieDaysInput } from "@/lib/affiliates";
 
 export async function PATCH(request) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace("affiliates.manage");
+  if (workspace.response) return workspace.response;
 
   let body;
   try {
@@ -18,7 +18,7 @@ export async function PATCH(request) {
   if (days.error) return fail(days.error);
 
   const updated = await prisma.user.updateMany({
-    where: { id: session.user.id, deletedAt: null, deletionRequestedAt: null },
+    where: { id: workspace.sellerId, deletedAt: null, deletionRequestedAt: null },
     data: { affiliateCookieDays: days.value },
   });
   if (!updated.count) return fail("This account is being deleted", 409);

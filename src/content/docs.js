@@ -1,4 +1,5 @@
 import { formatPercent, formatPlanPrice, PLAN_CURRENCIES, planCatalog } from "@/lib/plans";
+import { quickpayLimits } from "@/lib/plan-features";
 import { SELLER_GUIDE } from "@/content/seller-guide";
 
 // Served at /docs#<slug>. Blocks: p, note, code, steps, list, table ({ head, rows }), h.
@@ -9,6 +10,8 @@ const fee = (plan) => formatPercent(PLANS[plan].feePercent);
 const prices = (plan) => PLAN_CURRENCIES.map((currency) => formatPlanPrice(plan, currency)).join(", ");
 const shops = (plan) => (PLANS[plan].maxShops == null ? "Unlimited" : `Up to ${PLANS[plan].maxShops}`);
 const yesNo = (value) => (value ? "Yes" : "No");
+const QP = { BASIC: quickpayLimits("BASIC"), PRO: quickpayLimits("PRO"), NETWORK: quickpayLimits("NETWORK") };
+const count = (value, unit) => (value ? `${value} ${unit}` : "No");
 
 export const DOCS = [
   {
@@ -634,6 +637,24 @@ export const DOCS = [
   },
   {
     section: "Websites",
+    slug: "checkout-identity",
+    title: "Checkout name and logo",
+    summary: "Give one website its own name, logo and note on Stripe Checkout.",
+    blocks: [
+      { type: "p", text: "Stripe Checkout shows your Stripe account's branding: the business name, logo, icon and colors from Stripe Dashboard, Settings, Branding. That is free and applies to every checkout on every website." },
+      { type: "p", text: "On Pro and Network, \"Settings\" on a website page has a CHECKOUT IDENTITY card that overrides it for that website only: \"Business name\" (100 characters, shown at the top of the checkout; receipts and terms keep your Stripe business name), \"Logo link\" and \"Icon link\" (https images Stripe can download), and \"Note by the pay button\" (500 characters of plain text). \"Use Stripe account branding\" clears them." },
+      {
+        type: "list",
+        items: [
+          "Only what Stripe's Checkout API accepts is sent. Stripe decides the layout: custom CSS or a different page structure is not possible on Stripe Checkout.",
+          "If Stripe refuses an image or a value, the checkout opens without these details, so no sale is lost.",
+          "If the plan ends, the saved details stay but are not sent until the website's owner is on Pro or Network again.",
+        ],
+      },
+    ],
+  },
+  {
+    section: "Websites",
     slug: "payment-webhooks",
     title: "Payment webhooks",
     summary: "Receive payment data on your own server.",
@@ -649,7 +670,8 @@ export const DOCS = [
         ],
       },
       { type: "p", text: "Each request carries these headers:" },
-      { type: "code", text: "Content-Type: application/json\nUser-Agent: quickpay-webhooks/1\nX-Quickpay-Event: payment.completed\nX-Quickpay-Timestamp: 1758000000\nX-Quickpay-Signature: sha256=<hex>" },
+      { type: "code", text: "Content-Type: application/json\nUser-Agent: quickpay-webhooks/1\nX-Quickpay-Event: payment.completed\nX-Quickpay-Event-Id: evt_...\nX-Quickpay-Attempt: 2\nX-Quickpay-Timestamp: 1758000000\nX-Quickpay-Signature: sha256=<hex>" },
+      { type: "p", text: "`X-Quickpay-Event-Id` is the event's `id` and stays the same on every retry. `X-Quickpay-Attempt` is only sent on a retry. Each attempt is signed again with its own timestamp." },
       { type: "p", text: "A payment.completed event looks like this:" },
       { type: "code", text: "{\n  \"id\": \"evt_...\",\n  \"event\": \"payment.completed\",\n  \"created\": 1758000000,\n  \"data\": {\n    \"sale_id\": \"...\",\n    \"website_id\": \"web_...\",\n    \"button_id\": \"btn_...\",\n    \"product\": \"VIP rank\",\n    \"amount\": 9.99,\n    \"currency\": \"USD\",\n    \"customer_email\": \"buyer@example.com\",\n    \"payment_intent\": \"pi_...\",\n    \"receipt_url\": \"https://pay.stripe.com/receipts/...\",\n    \"invoice_url\": null,\n    \"invoice_pdf\": null,\n    \"created_at\": \"2026-01-01T12:00:00.000Z\"\n  }\n}" },
       {
@@ -665,7 +687,19 @@ export const DOCS = [
       },
       { type: "p", text: "Verify every request before trusting it. The signature is HMAC-SHA256 of `timestamp + \".\" + rawBody` with your signing secret:" },
       { type: "code", text: "import crypto from \"crypto\";\n\nfunction verify(headers, rawBody, secret) {\n  const ts = headers[\"x-quickpay-timestamp\"];\n  const sig = headers[\"x-quickpay-signature\"];\n  const expected = \"sha256=\" + crypto\n    .createHmac(\"sha256\", secret)\n    .update(ts + \".\" + rawBody)\n    .digest(\"hex\");\n  return sig?.length === expected.length &&\n    crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));\n}" },
-      { type: "note", text: "Read the raw request body for the check; re-serializing parsed JSON can change the bytes. Reject timestamps older than a few minutes to stop replays. Answer 2xx within 5 seconds: quickpay does not retry a failed or slow delivery, so keep the handler fast and idempotent (key it on `sale_id`), and use \"Sales\" to catch up on anything your server missed." },
+      { type: "note", text: "Read the raw request body for the check; re-serializing parsed JSON can change the bytes. Reject timestamps older than a few minutes to stop replays. Answer 2xx within 5 seconds and keep the handler idempotent: store the event `id` and skip ids you already handled, because a retry sends the same event again." },
+      { type: "h", text: "Retries and delivery history" },
+      {
+        type: "list",
+        items: [
+          "Any answer other than 2xx, a timeout after 5 seconds or a connection error counts as a failure. quickpay tries again after about 1 minute, 5 minutes, 30 minutes, 2, 6, 12 and 24 hours: 8 attempts over roughly two days, then the delivery is marked failed.",
+          "Retries go to the website's current webhook address with the current signing secret, so fixing the URL or rotating the secret applies to the next attempt.",
+          "Test events and addresses that can never work (none set, not https, a private network) are not retried.",
+          "A retry never repeats a payment, a refund or a role grant: only the message to your server is sent again.",
+          "\"Delivery history and retries\" in the \"Webhook\" tab lists every delivery with its status (Sending, Retrying, Delivered, Failed), each attempt's HTTP status and time, and \"Send again\" for failed ones. Roles with webhook access on a team can use it too.",
+          `History is kept ${QP.BASIC.webhookHistoryDays} days on Free, ${QP.PRO.webhookHistoryDays} on Pro and ${QP.NETWORK.webhookHistoryDays} on Network. Stored event bodies are encrypted, and the body of a delivered event is deleted after 3 days.`,
+        ],
+      },
     ],
   },
   {
@@ -801,20 +835,26 @@ export const DOCS = [
     title: "Plans and fees",
     summary: "What quickpay costs and what Pro and Network add.",
     blocks: [
-      { type: "p", text: "Every account starts on Free, which costs nothing and takes a percentage of each sale as a platform fee. Pro and Network are monthly plans with a lower platform fee or none. Selling works the same on every plan, with unlimited servers, websites and products." },
+      { type: "p", text: "Every account starts on Free, which costs nothing and takes a percentage of each sale as a platform fee. Pro and Network are monthly plans with a lower platform fee or none, and longer sales charts. Selling works the same on every plan, with unlimited servers, websites and products." },
       {
         type: "table",
         head: ["", "Free", "Pro", "Network"],
         rows: [
           ["Platform fee per sale", fee("BASIC"), fee("PRO"), fee("NETWORK")],
           ["Price a month", "Nothing", prices("PRO"), prices("NETWORK")],
+          ["Sales charts in quickpay and quickshop", `${PLANS.BASIC.analyticsDays} days`, `${PLANS.PRO.analyticsDays} days`, `${PLANS.NETWORK.analyticsDays} days`],
+          ["Team members in quickpay", count(QP.BASIC.teamMembers, "people"), count(QP.PRO.teamMembers, "people"), count(QP.NETWORK.teamMembers, "people")],
+          ["Scheduled exports in quickpay", count(QP.BASIC.exportSchedules, "schedules"), `${QP.PRO.exportSchedules} schedules, files kept ${QP.PRO.exportRetentionDays} days`, `${QP.NETWORK.exportSchedules} schedules, files kept ${QP.NETWORK.exportRetentionDays} days`],
+          ["Checkout name, logo and note per website", yesNo(QP.BASIC.checkoutIdentity), yesNo(QP.PRO.checkoutIdentity), yesNo(QP.NETWORK.checkoutIdentity)],
+          ["Webhook retries and delivery history", `Yes, ${QP.BASIC.webhookHistoryDays} days`, `Yes, ${QP.PRO.webhookHistoryDays} days`, `Yes, ${QP.NETWORK.webhookHistoryDays} days`],
+          ["Affiliate reports", `${PLANS.BASIC.analyticsDays} days`, `${PLANS.PRO.analyticsDays} days`, `${PLANS.NETWORK.analyticsDays} days`],
           ["quickshop shops", shops("BASIC"), shops("PRO"), shops("NETWORK")],
-          ["quickshop sales history", `${PLANS.BASIC.analyticsDays} days`, `${PLANS.PRO.analyticsDays} days`, `${PLANS.NETWORK.analyticsDays} days`],
           ["Pro themes and a custom domain in quickshop", yesNo(PLANS.BASIC.proThemes), yesNo(PLANS.PRO.proThemes), yesNo(PLANS.NETWORK.proThemes)],
           ["Priority support", yesNo(PLANS.BASIC.prioritySupport), yesNo(PLANS.PRO.prioritySupport), yesNo(PLANS.NETWORK.prioritySupport)],
         ],
       },
-      { type: "p", text: "One plan covers quickpay and quickshop. In quickpay the plan changes the platform fee and nothing else; shops, sales history, themes and custom domains are quickshop features of the same plan, see the quickshop docs." },
+      { type: "p", text: "One plan covers quickpay and quickshop. In quickpay the plan sets the platform fee, how far back the dashboard chart and affiliate reports reach, team seats, scheduled exports, the per-website checkout name and logo, and how long webhook history is kept. Only the charts are limited: every sale stays in Sales, in Export CSV and in your all-time totals on every plan, and webhook retries work on every plan. Shops, themes and custom domains are quickshop features of the same plan, see the quickshop docs." },
+      { type: "p", text: "If a plan ends with more team members or schedules than the new plan has room for, nothing is deleted: the newest members and schedules are paused until you upgrade again or remove some." },
       { type: "p", text: "Stripe charges its own processing fee on every payment, taken from your Stripe balance, since the payment is created on your account. Your current rate is YOUR FEE on \"Payouts\". An account can also have a custom rate, which is shown there as such and applies on every plan." },
       { type: "p", text: "An admin can also grant Pro or Network to an account, with or without an end date. \"Account\" then shows the plan as granted and until when. You get the higher of the plan you pay for and the grant, its fee included, and when the grant ends the plan you pay for applies again." },
       { type: "h", text: "Upgrade, switch, cancel" },
@@ -951,6 +991,25 @@ export const DOCS = [
   },
   {
     section: "Money",
+    slug: "scheduled-exports",
+    title: "Scheduled exports",
+    summary: "A sales or commissions CSV every day, week or month.",
+    blocks: [
+      { type: "p", text: "On \"Sales\", \"Scheduled exports\" sets up a CSV that quickpay makes for you: sales or affiliate commissions, daily, weekly (Monday to Sunday) or monthly, in a time zone you pick. A file is made about an hour after each period ends, from every sale in that period, in the same columns as Export CSV. Plan limits on charts do not apply to exports." },
+      {
+        type: "list",
+        items: [
+          "\"Each file has\": \"That period's rows\", or \"Everything up to then\" for a full history every time.",
+          "With \"Discord message when a file is ready\" on, the bot sends you a direct message when a file can be downloaded.",
+          "Files are encrypted where they are stored and only open for your account and team roles that may export. A file is deleted after the plan's retention period; failed files after 30 days.",
+          "A file that cannot be made is tried again up to 5 times. One file holds at most 100,000 rows; for more, use a shorter period.",
+          `Free has no schedules (Export CSV stays free). Pro has ${QP.PRO.exportSchedules} with files kept ${QP.PRO.exportRetentionDays} days, Network ${QP.NETWORK.exportSchedules} with files kept ${QP.NETWORK.exportRetentionDays} days.`,
+        ],
+      },
+    ],
+  },
+  {
+    section: "Money",
     slug: "affiliates",
     title: "Affiliates and referrals",
     summary: "Track partners' sales and commission; you pay them yourself.",
@@ -978,6 +1037,16 @@ export const DOCS = [
           ["Refunded", "Fully refunded before any payout, so nothing is owed."],
           ["Refunded after payout", "Refunded after you paid it. The difference is taken off what you owe next."],
           ["Dispute lost", "The buyer won a chargeback, so there is no commission."],
+        ],
+      },
+      { type: "h", text: "Reports" },
+      { type: "p", text: "\"Reports\" on \"Affiliates\" shows, for a period and for all affiliates or one: tracked link visits, referred sales by link and by code, link conversion, what buyers paid, what remains after refunds, commission earned and payouts recorded, with commission over time. \"Export report\" downloads it as CSV. The period reaches as far back as your plan's sales chart." },
+      {
+        type: "list",
+        items: [
+          "Link visits are counted from 19 December 2026, once per visitor network per affiliate per day, when a page opens with `?ref=`. No IP addresses are stored. Earlier periods show no visits instead of an estimate.",
+          "Conversion is link sales divided by link visits, counted on the same days. Code sales have no visit, so they are not part of it.",
+          "Attributed amounts are what buyers paid. Commission is confirmed: after refunds and lost disputes. Payouts are only what you marked as paid.",
         ],
       },
       { type: "h", text: "Paying affiliates" },
@@ -1024,6 +1093,36 @@ export const DOCS = [
     ],
   },
   ...SELLER_GUIDE,
+  {
+    section: "Account",
+    slug: "team",
+    title: "Team access",
+    summary: "Let people work in your account with their own Discord login.",
+    blocks: [
+      { type: "p", text: "On Pro and Network, \"Team\" (in the account menu) invites people to your account. Choose a role and, if you like, the Discord username that must accept, then \"Create invitation link\". The link is shown once, works once and expires after 7 days; \"Revoke\" cancels it. The person opens it while signed in to quickpay and clicks \"Join the team\"." },
+      {
+        type: "table",
+        head: ["Role", "Can"],
+        rows: [
+          ["Admin", "Sales, refunds, Export CSV and scheduled exports, affiliates, websites, checkout settings and webhooks."],
+          ["Developer", "Websites, checkout buttons, discount codes, checkout settings and webhooks, and read sales."],
+          ["Support", "Read sales and affiliates, redeliver Discord orders, see and retry webhooks. No refunds."],
+          ["Viewer", "Read sales and affiliates, and Export CSV."],
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "Only you, the owner, see payouts, Stripe, billing, plans, tips, Discord servers and account settings, add or delete websites and manage the team.",
+          "Members switch between their own account and yours at the top of the dashboard. A banner shows whose account they are in.",
+          "Roles are checked on the server on every request. Changing a role or removing someone takes effect on their next click.",
+          `Seats: ${QP.PRO.teamMembers} on Pro, ${QP.NETWORK.teamMembers} on Network. Open invitations count as seats.`,
+          "\"Recent team activity\" lists invitations, joins, role changes, removals and refunds made by members, kept for a year.",
+          "A member can leave a team from \"Team\" at any time.",
+        ],
+      },
+    ],
+  },
   {
     section: "Account",
     slug: "account",

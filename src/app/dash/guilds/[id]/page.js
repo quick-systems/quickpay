@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { requireOwnWorkspace } from "@/lib/workspace";
 import { getManageableGuilds, botInviteUrl, guildIconUrl } from "@/lib/discord";
 import { getBaseUrl } from "@/lib/stripe";
 import { guildSellerState, payoutPermissions, transferIsLive } from "@/lib/guilds";
@@ -29,7 +29,7 @@ function orderStatus(sale) {
 }
 
 export default async function GuildPage({ params, searchParams }) {
-  const user = await requireUser();
+  const user = await requireOwnWorkspace();
   const { id } = await params;
   const { tab } = await searchParams;
 

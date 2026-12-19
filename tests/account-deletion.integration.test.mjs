@@ -5,7 +5,7 @@ import { after, before, test } from "node:test";
 
 import pg from "pg";
 
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 import { isLocalDatabase } from "../src/lib/database-config.mjs";
 
 const url = process.env.QP_TEST_DATABASE_URL;
@@ -204,6 +204,7 @@ async function quickpayRoute(userId) {
   const githubRevoke = await loadModule("src/lib/github-revoke.js", { "@/lib/secret-box": secretBox }, { ...globals(), Buffer, console });
   return loadModule("src/app/api/account/deletion/route.js", {
     "@/lib/session": { getSession: async () => ({ user: { id: userId } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: userId } }) }),
     "@/lib/prisma": { prisma },
     "@/lib/github-revoke": githubRevoke,
     "@/lib/api": api,

@@ -51,6 +51,7 @@ async function world(sales) {
     "@/lib/deliveries": deliveries,
   });
   const queue = await loadModule("src/app/api/bot/deliveries/route.js", {
+    "@/lib/jobs": { kickJobs: () => false },
     "@/lib/prisma": { prisma },
     "@/lib/bot-auth": botAuth,
     "@/lib/deliveries": deliveries,

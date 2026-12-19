@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { can, requireWorkspace, workspaceSeller } from "@/lib/workspace";
 import { getBaseUrl } from "@/lib/stripe";
 import { balances, commissionMinor, minorToMajor, referralLink, referralStatus } from "@/lib/affiliates";
 import { claimAffiliateInvites } from "@/lib/affiliate-accounts";
@@ -67,13 +67,18 @@ function referralRow(referral) {
 }
 
 export default async function AffiliatesPage() {
-  const user = await requireUser();
+  const workspace = await requireWorkspace("affiliates.view");
+  // The program shown is the workspace seller's; the user's own affiliate memberships only in their own account.
+  const seller = await workspaceSeller(workspace);
+  const { user } = workspace;
   const t = await getT();
-  await claimAffiliateInvites(user);
+  if (workspace.own) await claimAffiliateInvites(user);
+  const canManage = can(workspace.role, "affiliates.manage");
+  const canExport = can(workspace.role, "sales.export");
 
   const [affiliates, recent, payouts, memberships] = await Promise.all([
     prisma.affiliate.findMany({
-      where: { sellerId: user.id },
+      where: { sellerId: seller.id },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -88,19 +93,19 @@ export default async function AffiliatesPage() {
       },
     }),
     prisma.affiliateReferral.findMany({
-      where: { sellerId: user.id },
+      where: { sellerId: seller.id },
       orderBy: { createdAt: "desc" },
       take: 25,
       select: { id: true, createdAt: true, source: true, ...MONEY_FIELDS, affiliate: { select: { name: true } }, sale: { select: { itemName: true } } },
     }),
     prisma.affiliatePayout.findMany({
-      where: { sellerId: user.id },
+      where: { sellerId: seller.id },
       orderBy: { createdAt: "desc" },
       take: 10,
       select: { id: true, currency: true, amountMinor: true, note: true, createdAt: true, affiliate: { select: { name: true } } },
     }),
     prisma.affiliate.findMany({
-      where: { userId: user.id, seller: { deletedAt: null } },
+      where: workspace.own ? { userId: user.id, seller: { deletedAt: null } } : { id: { in: [] } },
       orderBy: { createdAt: "asc" },
       select: {
         id: true,
@@ -115,8 +120,8 @@ export default async function AffiliatesPage() {
     }),
   ]);
 
-  const destinations = await sellerDestinations([...new Set([user.id, ...memberships.map((item) => item.sellerId)])]);
-  const ownPlaces = destinations.get(user.id) ?? [];
+  const destinations = await sellerDestinations([...new Set([seller.id, ...memberships.map((item) => item.sellerId)])]);
+  const ownPlaces = destinations.get(seller.id) ?? [];
 
   const rows = affiliates.map((affiliate) => {
     const lines = balances(affiliate.referrals, affiliate.payouts);
@@ -178,12 +183,19 @@ export default async function AffiliatesPage() {
         actions={
           affiliates.length > 0 ? (
             <>
-              <a href="/api/affiliates/export" download className={linkButtonClass}>
-                {t("Export commissions")}
-              </a>
-              <a href="/api/affiliates/export?type=payouts" download className={linkButtonClass}>
-                {t("Export payouts")}
-              </a>
+              <Link href="/dash/affiliates/reports" className={linkButtonClass}>
+                {t("Reports")}
+              </Link>
+              {canExport && (
+                <>
+                  <a href="/api/affiliates/export" download className={linkButtonClass}>
+                    {t("Export commissions")}
+                  </a>
+                  <a href="/api/affiliates/export?type=payouts" download className={linkButtonClass}>
+                    {t("Export payouts")}
+                  </a>
+                </>
+              )}
             </>
           ) : null
         }
@@ -219,11 +231,12 @@ export default async function AffiliatesPage() {
         </StatGrid>
       )}
 
-      <AffiliateSetupHost places={ownPlaces} cookieDays={user.affiliateCookieDays ?? 30} />
+      {canManage && <AffiliateSetupHost places={ownPlaces} cookieDays={seller.affiliateCookieDays ?? 30} />}
 
       <AffiliatesPanel
+        canManage={canManage}
         affiliates={rows}
-        cookieDays={user.affiliateCookieDays ?? 30}
+        cookieDays={seller.affiliateCookieDays ?? 30}
         compact={compact}
         hasPlaces={ownPlaces.length > 0}
         recent={recent.map(referralRow)}

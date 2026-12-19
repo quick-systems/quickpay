@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runEmbed } from "./fake-dom.mjs";
-import { loadModule } from "./helpers.mjs";
+import { loadModule, ownerWorkspace, workspaceFromSession } from "./helpers.mjs";
 
 const roles = await loadModule("src/lib/roles.js", {});
 const origin = await loadModule("src/lib/origin.js", {});
@@ -357,6 +357,7 @@ test("the guild webhook test is throttled per user and per server before calling
   let allow = true;
   const { POST } = await loadModule("src/app/api/guilds/[id]/test/route.js", {
     "@/lib/session": { getSession: async () => ({ user: { id: "user_1" } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: "user_1" } }) }),
     "@/lib/prisma": { prisma: { guild: { findUnique: async () => ({ webhookUrl: "https://discord.com/api/webhooks/1/bad" }) } } },
     "@/lib/api": { ok: (data) => Response.json(data), fail: (message, status = 400) => Response.json({ message }, { status }) },
     "@/lib/guilds": { assertGuildManager: async () => true },
@@ -382,9 +383,9 @@ test("CSV export neutralises formulas after any separator a spreadsheet may spli
     customerEmail: "-cmd|calc", refundedAt: null, website: { domain: "x\t=1" }, disputeId: null, disputeOutcome: null,
   }];
   const { GET } = await loadModule("src/app/api/sales/export/route.js", {
-    "@/lib/session": { getSession: async () => ({ user: { id: "seller_1" } }) },
+    "@/lib/workspace": ownerWorkspace("seller_1"),
     "@/lib/prisma": { prisma: { sale: { findMany: async () => sales } } },
-    "@/components/dash/sales/status": { deliveryStatus: () => "delivered" },
+    "@/lib/sales-csv": await loadModule("src/lib/sales-csv.js", { "@/components/dash/sales/status": { deliveryStatus: () => "delivered" } }),
   });
   const csv = await (await GET()).text();
   const [, first, second] = csv.split("\n");
@@ -411,9 +412,9 @@ test("CSV export neutralises a formula hidden behind quotes and quotes every cel
     disputeId: null, disputeOutcome: null,
   }];
   const { GET } = await loadModule("src/app/api/sales/export/route.js", {
-    "@/lib/session": { getSession: async () => ({ user: { id: "seller_1" } }) },
+    "@/lib/workspace": ownerWorkspace("seller_1"),
     "@/lib/prisma": { prisma: { sale: { findMany: async () => sales } } },
-    "@/components/dash/sales/status": { deliveryStatus: () => "delivered" },
+    "@/lib/sales-csv": await loadModule("src/lib/sales-csv.js", { "@/components/dash/sales/status": { deliveryStatus: () => "delivered" } }),
   });
   const csv = await (await GET()).text();
   const [, ...lines] = csv.split("\n");

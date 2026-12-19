@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { can, requireWorkspace } from "@/lib/workspace";
 import { keptSales } from "@/lib/sales";
 import { websiteLabel } from "@/lib/website-name";
 import { Badge, EmptyState, Notice } from "@/components/ui/controls";
@@ -379,10 +379,17 @@ function PageLink({ href, label, children }) {
 }
 
 export default async function SalesPage({ searchParams }) {
-  const user = await requireUser();
+  const workspace = await requireWorkspace("sales.view");
   const filters = readFilters(await searchParams);
   const t = await getT();
-  const data = await loadSales(user.id, filters, t);
+  const data = await loadSales(workspace.sellerId, filters, t);
+  // Actions a team role does not include are not offered (the API refuses them as well).
+  data.rows = data.rows.map((row) => ({
+    ...row,
+    canRetry: row.canRetry && can(workspace.role, "sales.redeliver"),
+    canRefund: row.canRefund && can(workspace.role, "sales.refund"),
+  }));
+  const exporting = can(workspace.role, "sales.export");
 
   const filtered = filters.source !== "all" || filters.status !== "all" || Boolean(filters.q);
   const onlyAttention = filters.status === "attention" && filters.source === "all" && !filters.q;
@@ -401,13 +408,20 @@ export default async function SalesPage({ searchParams }) {
         title={t("Sales")}
         description={t("Every payment from your Discord servers and websites, newest first.")}
         actions={
-          data.totalCount > 0 && (
-            <a href="/api/sales/export" download className={linkButtonClass}>
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              {t("Export CSV")}
-            </a>
+          exporting && (
+            <>
+              <Link href="/dash/exports" className={linkButtonClass}>
+                {t("Scheduled exports")}
+              </Link>
+              {data.totalCount > 0 && (
+                <a href="/api/sales/export" download className={linkButtonClass}>
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  {t("Export CSV")}
+                </a>
+              )}
+            </>
           )
         }
       />

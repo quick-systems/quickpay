@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 
-import { getSession } from "@/lib/session";
+import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { buttonCurrency, buttonName, buttonPrice } from "@/lib/button-input";
@@ -41,11 +41,11 @@ async function ownedButton(id, userId) {
 }
 
 export async function PATCH(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace("websites.manage");
+  if (workspace.response) return workspace.response;
 
   const { id } = await params;
-  const current = await ownedButton(id, session.user.id);
+  const current = await ownedButton(id, workspace.sellerId);
   if (!current) return fail("Unknown button", 404);
 
   let body;
@@ -108,11 +108,11 @@ export async function PATCH(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace("websites.manage");
+  if (workspace.response) return workspace.response;
 
   const { id } = await params;
-  const button = await ownedButton(id, session.user.id);
+  const button = await ownedButton(id, workspace.sellerId);
   if (!button) return fail("Unknown button", 404);
 
   await prisma.checkoutButton.delete({ where: { id } });

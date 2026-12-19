@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/session";
+import { apiWorkspace, can } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { claimCodeForSale, OUT_OF_CODES } from "@/lib/product-codes";
@@ -28,8 +28,8 @@ const NEEDS_CODES =
 const RESEND_NEEDS_CODES = "Add codes to this product first, then send this order again.";
 
 export async function POST(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace(null);
+  if (workspace.response) return workspace.response;
 
   const { id } = await params;
   const sale = await prisma.sale.findFirst({
@@ -53,13 +53,15 @@ export async function POST(request, { params }) {
     },
   });
   if (!sale?.guildId) return fail("Unknown sale", 404);
-  if (sale.sellerId !== session.user.id && !(await assertGuildManager(sale.guildId, session.user.id))) {
+  // The seller's own team (with redelivery in its role) or a manager of the Discord server.
+  const sellersTeam = sale.sellerId === workspace.sellerId && can(workspace.role, "sales.redeliver");
+  if (!sellersTeam && !(await assertGuildManager(sale.guildId, workspace.userId))) {
     return fail("Unknown sale", 404);
   }
   if (sale.refundedAt) return fail("Refunded sales are not delivered", 409);
   if (disputeLost(sale)) return fail("The buyer won a dispute over this order, so it is not delivered.", 409);
   if (disputeOpen(sale)) return fail("This payment is disputed. The order is held until the dispute closes.", 409);
-  if (await throttled(session.user.id, sale)) return fail(TOO_FAST, 429);
+  if (await throttled(workspace.userId, sale)) return fail(TOO_FAST, 429);
   if (!sale.discordUserId) return fail("This sale has no Discord buyer to deliver to", 422);
 
   let code = sale.deliveryCode;

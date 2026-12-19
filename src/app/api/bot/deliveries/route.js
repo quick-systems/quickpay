@@ -12,6 +12,7 @@ import {
 import { dueNotices } from "@/lib/notices";
 import { roleProblem } from "@/lib/roles";
 import { revocationKind } from "@/lib/role-subscriptions";
+import { kickJobs } from "@/lib/jobs";
 
 export const dynamic = "force-dynamic";
 
@@ -157,6 +158,8 @@ export async function GET(request) {
   if (!checkBotSecret(request)) {
     return Response.json({ error: true, message: "Unauthorized" }, { status: 401 });
   }
+  // The bot polls this every 15 seconds, which also paces webhook retries and scheduled exports.
+  kickJobs();
 
   const now = new Date();
   const sales = await withSafeRoles(await queuedDeliveries(now), now);

@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/session";
+import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { deliverWebhook } from "@/lib/deliver-webhook";
@@ -6,12 +6,12 @@ import { deliverWebhook } from "@/lib/deliver-webhook";
 export const dynamic = "force-dynamic";
 
 export async function POST(request, { params }) {
-  const session = await getSession();
-  if (!session?.user?.id) return fail("Not signed in", 401);
+  const workspace = await apiWorkspace("websites.manage");
+  if (workspace.response) return workspace.response;
 
   const { id } = await params;
   const website = await prisma.website.findFirst({
-    where: { id, ownerId: session.user.id },
+    where: { id, ownerId: workspace.sellerId },
     select: { id: true, webhookUrl: true, webhookSecret: true },
   });
   if (!website) return fail("Unknown website", 404);
@@ -20,7 +20,7 @@ export async function POST(request, { params }) {
   const result = await deliverWebhook(website.webhookUrl, website.webhookSecret, "test", {
     website_id: website.id,
     message: "This is a test event from quickpay.",
-  });
+  }, { websiteId: website.id, sellerId: workspace.sellerId, test: true });
 
   if (!result.ok) {
     if (result.reason === "invalid_url") {
@@ -37,5 +37,5 @@ export async function POST(request, { params }) {
     );
   }
 
-  return ok({ delivered: true, status: result.status });
+  return ok({ delivered: true, status: result.status, deliveryId: result.deliveryId ?? null });
 }

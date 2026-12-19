@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 import { loadJsx, render, texts } from "./legal-helpers.mjs";
 
 const pure = { Intl, Math, JSON, URL };
@@ -56,6 +56,7 @@ test("server settings accept only known languages and currencies, for managers o
   const updates = [];
   const route = await loadModule("src/app/api/guilds/[id]/route.js", {
     "@/lib/session": { getSession: async () => ({ user: { id: "u1" } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: "u1" } }) }),
     "@/lib/prisma": { prisma: { guild: { update: async ({ data }) => (updates.push(data), { id: "123456789012345678", ...data }) } } },
     "@/lib/api": { ok: (data) => Response.json({ error: false, ...data }), fail: (message, status = 400) => Response.json({ error: true, message }, { status }) },
     "@/lib/guilds": { assertGuildManager: async (id, userId) => userId === "u1" },
@@ -71,6 +72,7 @@ test("server settings accept only known languages and currencies, for managers o
 
 test("the website buy button reports labels in the website language", async () => {
   const route = await loadModule("src/app/api/checkout-button/route.js", {
+    "@/lib/affiliate-visits": { countAffiliateVisitSafely: async () => false },
     "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "b1", name: "VIP", price: 9.99, currency: "EUR", website: { checkoutTheme: null, locale: "es", owner: { stripeAccountId: "acct_1", deletedAt: null } } }) } } },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => new Response(null, { status: 429 }) },

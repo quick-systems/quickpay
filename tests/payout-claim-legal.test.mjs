@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { loadModule } from "./helpers.mjs";
+import { loadModule, workspaceFromSession } from "./helpers.mjs";
 
 const SERVER = "500000000000000001";
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -105,6 +105,7 @@ async function payoutsRoute(check) {
   const route = await loadModule("src/app/api/guilds/[id]/payouts/route.js", {
     "@/lib/handover-subscriptions": { subscriptionsStaying: async () => [], subscriptionsStayMessage: () => "" },
     "@/lib/session": { getSession: async () => ({ user: { id: "user_1" } }) },
+    "@/lib/workspace": workspaceFromSession({ getSession: async () => ({ user: { id: "user_1" } }) }),
     "@/lib/prisma": { prisma: { $transaction: async () => changes.push("transaction") } },
     "@/lib/api": api,
     "@/lib/guilds": {

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { requireWorkspace, workspaceSeller } from "@/lib/workspace";
+import { quickpayLimits } from "@/lib/plan-features";
+import CheckoutIdentity from "@/components/dash/CheckoutIdentity";
 import { getBaseUrl } from "@/lib/stripe";
 import { chargesEnabled } from "@/lib/guilds";
 import { keptSales } from "@/lib/sales";
@@ -24,7 +26,7 @@ import WebsitePayments from "@/components/dash/WebsitePayments";
 import DeleteWebsite from "@/components/dash/DeleteWebsite";
 import Tabs from "@/components/dash/Tabs";
 import { Badge, Notice } from "@/components/ui/controls";
-import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, primaryLinkClass } from "@/components/dash/ui";
+import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, primaryLinkClass, textLinkClass } from "@/components/dash/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +48,9 @@ async function loadWebsiteSales(userId, websiteId) {
 }
 
 export default async function WebsitePage({ params, searchParams }) {
-  const user = await requireUser();
+  const workspace = await requireWorkspace("websites.manage");
+  // The seller whose websites these are: the signed-in user, or the owner of the team they work in.
+  const user = await workspaceSeller(workspace);
   const t = await getT();
   const { id } = await params;
   const { tab } = await searchParams;
@@ -62,6 +66,10 @@ export default async function WebsitePage({ params, searchParams }) {
       webhookUrl: true,
       webhookSecret: true,
       linkOnly: true,
+      checkoutDisplayName: true,
+      checkoutLogoUrl: true,
+      checkoutIconUrl: true,
+      checkoutMessage: true,
       buttons: {
         orderBy: { createdAt: "asc" },
         select: {
@@ -244,10 +252,29 @@ export default async function WebsitePage({ params, searchParams }) {
               )}
               <WebsitePayments state={stripeState} feePercent={feePercentForUser(user)} currencies={currencies} t={t} />
               <WebsiteLanguage websiteId={website.id} initialLocale={website.locale ?? "en"} />
-              <DeleteWebsite websiteId={website.id} domain={linkOnly ? websiteLabel(website, t) : website.domain} label={websiteLabel(website, t)} buttonCount={buttons.length} />
+              <CheckoutIdentity
+                  websiteId={website.id}
+                  allowed={quickpayLimits(user).checkoutIdentity}
+                  initial={{
+                    displayName: website.checkoutDisplayName ?? "",
+                    logoUrl: website.checkoutLogoUrl ?? "",
+                    iconUrl: website.checkoutIconUrl ?? "",
+                    message: website.checkoutMessage ?? "",
+                  }}
+                />
+              {workspace.own && (
+                <DeleteWebsite websiteId={website.id} domain={linkOnly ? websiteLabel(website, t) : website.domain} label={websiteLabel(website, t)} buttonCount={buttons.length} />
+              )}
             </div>
           ),
-          webhook: <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={website.webhookSecret || ""} />,
+          webhook: (
+            <div className="flex flex-col gap-4">
+              <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={website.webhookSecret || ""} />
+              <Link href={`/dash/websites/${website.id}/webhooks`} className={`self-start text-sm ${textLinkClass}`}>
+                {t("Delivery history and retries")}
+              </Link>
+            </div>
+          ),
         }}
       />
     </div>

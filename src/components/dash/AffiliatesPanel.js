@@ -433,7 +433,7 @@ function WindowSetting({ initial }) {
   );
 }
 
-export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, recent, payouts, compact = false }) {
+export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, recent, payouts, compact = false, canManage = true }) {
   const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
@@ -507,18 +507,22 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
             : t("Sales on your website buttons and product pages can earn a partner commission. Discord sales do not count.")
         }
         action={
-          <Button variant="primary" onClick={setup.start}>
-            {t("New affiliate")}
-          </Button>
+          canManage && (
+            <Button variant="primary" onClick={setup.start}>
+              {t("New affiliate")}
+            </Button>
+          )
         }
       >
         {affiliates.length === 0 ? (
           <Empty
             title={t("No affiliates yet")}
             action={
-              <Button variant="primary" onClick={setup.start}>
-                {t("Add your first affiliate")}
-              </Button>
+              canManage && (
+                <Button variant="primary" onClick={setup.start}>
+                  {t("Add your first affiliate")}
+                </Button>
+              )
             }
           >
             {t("Give a creator or a partner their own link and code. Every sale that comes through it shows up here with their commission.")}
@@ -562,19 +566,21 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
                       </div>
                     </dl>
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <Switch size="sm" on={affiliate.active} disabled={toggling.has(affiliate.id)} onChange={(next) => toggle(affiliate, next)} label={affiliate.active ? t("Turn off {name}", { name: affiliate.name }) : t("Turn on {name}", { name: affiliate.name })} />
+                      <Switch size="sm" on={affiliate.active} disabled={!canManage || toggling.has(affiliate.id)} onChange={(next) => toggle(affiliate, next)} label={affiliate.active ? t("Turn off {name}", { name: affiliate.name }) : t("Turn on {name}", { name: affiliate.name })} />
                       <Button size="sm" variant={expanded ? "primary" : "secondary"} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : affiliate.id)}>
                         {t("Links")}
                       </Button>
-                      {affiliate.owed.length > 0 && (
+                      {canManage && affiliate.owed.length > 0 && (
                         <Button size="sm" onClick={() => setPaying(affiliate)}>
                           {t("Mark as paid")}
                         </Button>
                       )}
-                      <Button size="sm" onClick={() => setEditing(affiliate)}>
-                        {t("Edit")}
-                      </Button>
-                      {affiliate.history === 0 && (
+                      {canManage && (
+                        <Button size="sm" onClick={() => setEditing(affiliate)}>
+                          {t("Edit")}
+                        </Button>
+                      )}
+                      {canManage && affiliate.history === 0 && (
                         <Button size="sm" variant="dangerGhost" onClick={() => remove(affiliate)}>
                           {t("Delete")}
                         </Button>
@@ -625,7 +631,7 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
         </Section>
       )}
 
-      {!compact && <WindowSetting initial={cookieDays} />}
+      {!compact && canManage && <WindowSetting initial={cookieDays} />}
 
       {editing && (
         <AffiliateModal

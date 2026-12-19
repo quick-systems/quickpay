@@ -1,0 +1,216 @@
+import assert from "node:assert/strict";
+import crypto, { randomBytes } from "node:crypto";
+import { test } from "node:test";
+
+import { loadModule } from "./helpers.mjs";
+import { isLocalDatabase } from "../src/lib/database-config.mjs";
+
+const ENV = { NEXTAUTH_SECRET: "test-secret-for-the-data-box-0123456789" };
+const globals = { process: { env: ENV }, Buffer, URL, setTimeout, clearTimeout, Math, JSON };
+
+const dataBox = () => loadModule("src/lib/data-box.js", { "node:crypto": crypto }, globals);
+
+async function deliveries({ prisma = {}, attempt } = {}) {
+  const calls = [];
+  const sender = {
+    newEventId: () => `evt_${randomBytes(12).toString("hex")}`,
+    webhookBody: ({ id, event, created = 1758000000, data }) => JSON.stringify({ id, event, created, data }),
+    attemptWebhook: async (url, secret, options) => {
+      calls.push({ url, secret, ...options });
+      return attempt ? attempt(calls.length, { url, secret, ...options }) : { ok: true, status: 200, host: "example.com", durationMs: 3 };
+    },
+  };
+  const lib = await loadModule(
+    "src/lib/webhook-deliveries.js",
+    { "@/lib/prisma": { prisma }, "@/lib/deliver-webhook": sender, "@/lib/data-box": await dataBox() },
+    globals
+  );
+  return { lib, calls };
+}
+
+test("failed deliveries back off over about two days, then stop", async () => {
+  const { lib } = await deliveries();
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  const steady = () => 0.5; // no jitter
+  const delays = [1, 2, 3, 4, 5, 6, 7].map((attempts) => lib.nextRetryAt(attempts, now, steady).getTime() - now);
+  assert.deepEqual(delays, [60_000, 300_000, 1_800_000, 7_200_000, 21_600_000, 43_200_000, 86_400_000]);
+  assert.equal(lib.nextRetryAt(8, now, steady), null);
+  // Jitter stays within 10% so queued deliveries do not all hit a recovering endpoint at once.
+  for (const random of [0, 0.999]) {
+    const delay = lib.nextRetryAt(1, now, () => random).getTime() - now;
+    assert.ok(delay >= 54_000 && delay <= 66_000, String(delay));
+  }
+  assert.equal(lib.MAX_AUTO_ATTEMPTS, 8);
+});
+
+test("each outcome leads to the right status", async () => {
+  const { lib } = await deliveries();
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  assert.equal(lib.afterAttempt({ ok: true, attempts: 1 }, now).status, "delivered");
+  assert.equal(lib.afterAttempt({ ok: false, reason: "timeout", attempts: 1 }, now).status, "retrying");
+  assert.equal(lib.afterAttempt({ ok: false, reason: "timeout", attempts: 8 }, now).status, "failed");
+  // Test events report straight back, and a setting only the seller can fix is not hammered.
+  assert.equal(lib.afterAttempt({ ok: false, reason: "timeout", attempts: 1, test: true }, now).status, "failed");
+  for (const reason of ["not_configured", "invalid_url", "blocked_host"]) assert.equal(lib.afterAttempt({ ok: false, reason, attempts: 1 }, now).status, "failed");
+  // An HTTP error is retried like a timeout.
+  assert.equal(lib.afterAttempt({ ok: false, attempts: 2 }, now).status, "retrying");
+});
+
+test("only undelivered events with a stored body can be sent again", async () => {
+  const { lib } = await deliveries();
+  assert.equal(lib.canRetry({ status: "failed", payload: "box1:x", attempts: 8 }), true);
+  assert.equal(lib.canRetry({ status: "retrying", payload: "box1:x", attempts: 2 }), true);
+  assert.equal(lib.canRetry({ status: "delivered", payload: "box1:x", attempts: 1 }), false);
+  assert.equal(lib.canRetry({ status: "failed", payload: null, attempts: 3 }), false);
+  assert.equal(lib.canRetry({ status: "failed", payload: "box1:x", attempts: lib.MAX_TOTAL_ATTEMPTS }), false);
+});
+
+test("stored bodies are sealed to their event and cannot be read with another context or key", async () => {
+  const box = await dataBox();
+  const sealed = box.sealText('{"customer_email":"buyer@example.com"}', "webhook-body:evt_1");
+  assert.match(sealed, /^box1:/);
+  assert.ok(!sealed.includes("buyer@example.com"));
+  assert.equal(box.openText(sealed, "webhook-body:evt_1"), '{"customer_email":"buyer@example.com"}');
+  assert.throws(() => box.openText(sealed, "webhook-body:evt_2"));
+  assert.throws(() => box.openText(sealed, "webhook-body:evt_1", { NEXTAUTH_SECRET: "another-secret-entirely-0123456789" }));
+});
+
+const url = process.env.QUICKPAY_TEST_DATABASE_URL;
+const skip = !url ? "set QUICKPAY_TEST_DATABASE_URL to a local scratch database" : false;
+
+async function scratch() {
+  assert.ok(isLocalDatabase(new URL(url)), "QUICKPAY_TEST_DATABASE_URL must point at a local database");
+  const { PrismaClient } = await import("@prisma/client");
+  const { PrismaPg } = await import("@prisma/adapter-pg");
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url, max: 4 }) });
+  const tag = randomBytes(6).toString("hex");
+  const sellerId = `user_w${tag}`;
+  await prisma.user.create({ data: { id: sellerId, email: `${sellerId}@test.invalid`, name: "Seller" } });
+  const website = await prisma.website.create({
+    data: { ownerId: sellerId, domain: `https://w${tag}.example.com`, webhookUrl: "https://hooks.example.com/quickpay", webhookSecret: `whsec_${tag}` },
+    select: { id: true },
+  });
+  return { prisma, sellerId, websiteId: website.id, tag };
+}
+
+test("a replayed Stripe event records and sends its webhook once", { skip }, async () => {
+  const { prisma, sellerId, websiteId } = await scratch();
+  try {
+    const { lib, calls } = await deliveries({ prisma });
+    const send = () =>
+      lib.recordAndSend({ url: "https://hooks.example.com/quickpay", secret: "whsec_x", event: "payment.completed", data: { sale_id: "s1", customer_email: "buyer@example.com" }, websiteId, sellerId, dedupeKey: "payment.completed:s1", db: prisma });
+    const [first, second] = await Promise.all([send(), send()]);
+    assert.equal([first, second].filter((result) => result.duplicate).length, 1);
+    assert.equal(calls.length, 1);
+    const rows = await prisma.webhookDelivery.findMany({ where: { websiteId } });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].status, "delivered");
+    assert.match(rows[0].payload, /^box1:/);
+    assert.ok(!rows[0].payload.includes("buyer@example.com"), "bodies are stored encrypted");
+    assert.equal(JSON.parse(lib.storedBody(rows[0])).id, rows[0].eventId);
+    // The event id is the same in the body and the header.
+    assert.equal(calls[0].eventId, rows[0].eventId);
+  } finally {
+    await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
+    await prisma.$disconnect();
+  }
+});
+
+test("a failing endpoint is retried by one worker at a time until it answers, then never again", { skip }, async () => {
+  const { prisma, sellerId, websiteId } = await scratch();
+  try {
+    let up = false;
+    const { lib, calls } = await deliveries({ prisma, attempt: () => (up ? { ok: true, status: 204, durationMs: 2 } : { ok: false, status: 500, durationMs: 2 }) });
+    const first = await lib.recordAndSend({ url: "https://hooks.example.com/quickpay", secret: "whsec_x", event: "payment.refunded", data: { sale_id: "s2" }, websiteId, sellerId, dedupeKey: "payment.refunded:s2", db: prisma });
+    assert.equal(first.ok, false);
+    assert.equal(first.state, "retrying");
+    let row = await prisma.webhookDelivery.findUnique({ where: { id: first.deliveryId } });
+    assert.equal(row.attempts, 1);
+    assert.equal(row.lastStatus, 500);
+    assert.ok(row.nextAttemptAt > new Date(), "the next attempt waits for the backoff");
+    assert.deepEqual(await lib.claimDue(prisma, { now: new Date() }), [], "nothing is due before the backoff ends");
+
+    // Two workers at the same moment: SKIP LOCKED gives the row to one of them.
+    const later = new Date(Date.now() + 10 * 60_000);
+    const [a, b] = await Promise.all([lib.claimDue(prisma, { now: later }), lib.claimDue(prisma, { now: later })]);
+    assert.equal(a.length + b.length, 1);
+    const claimed = [...a, ...b][0];
+    // While claimed, a manual retry is refused instead of sending in parallel.
+    assert.deepEqual({ ...(await lib.retryNow(prisma, { deliveryId: claimed.id, sellerId })) }, { error: "busy" });
+
+    up = true;
+    const result = await lib.sendClaimed(prisma, claimed);
+    assert.equal(result.ok, true);
+    row = await prisma.webhookDelivery.findUnique({ where: { id: claimed.id }, include: { attemptsLog: { orderBy: { number: "asc" } } } });
+    assert.equal(row.status, "delivered");
+    assert.equal(row.attempts, 2);
+    assert.deepEqual(row.attemptsLog.map((attempt) => attempt.httpStatus), [500, 204]);
+    assert.equal(calls[1].attempt, 2, "retries say which attempt they are");
+    assert.deepEqual({ ...(await lib.retryNow(prisma, { deliveryId: claimed.id, sellerId })) }, { error: "delivered" });
+    assert.equal(calls.length, 2);
+
+    // Another seller cannot retry it.
+    assert.deepEqual({ ...(await lib.retryNow(prisma, { deliveryId: claimed.id, sellerId: "user_someone_else" })) }, { error: "not_found" });
+  } finally {
+    await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
+    await prisma.$disconnect();
+  }
+});
+
+test("retries use the website's current address and give up when it was removed", { skip }, async () => {
+  const { prisma, sellerId, websiteId } = await scratch();
+  try {
+    const { lib, calls } = await deliveries({ prisma, attempt: (n) => (n === 1 ? { ok: false, reason: "timeout" } : { ok: true, status: 200 }) });
+    const first = await lib.recordAndSend({ url: "https://old.example.com/hook", secret: "whsec_old", event: "payment.completed", data: { sale_id: "s3" }, websiteId, sellerId, dedupeKey: "payment.completed:s3", db: prisma });
+    await prisma.website.update({ where: { id: websiteId }, data: { webhookUrl: "https://new.example.com/hook", webhookSecret: "whsec_new" } });
+    const [due] = await lib.claimDue(prisma, { now: new Date(Date.now() + 10 * 60_000) });
+    await lib.sendClaimed(prisma, due);
+    assert.equal(calls[1].url, "https://new.example.com/hook");
+    assert.equal(calls[1].secret, "whsec_new");
+
+    const second = await lib.recordAndSend({ url: "https://new.example.com/hook", secret: "whsec_new", event: "payment.completed", data: { sale_id: "s4" }, websiteId, sellerId, dedupeKey: "payment.completed:s4", db: prisma });
+    assert.ok(second.deliveryId && first.deliveryId);
+    await prisma.webhookDelivery.update({ where: { id: second.deliveryId }, data: { status: "retrying", nextAttemptAt: new Date(Date.now() - 1000) } });
+    await prisma.website.update({ where: { id: websiteId }, data: { webhookUrl: null } });
+    const [again] = await lib.claimDue(prisma, { now: new Date() });
+    const result = await lib.sendClaimed(prisma, again);
+    assert.equal(result.reason, "not_configured");
+    const row = await prisma.webhookDelivery.findUnique({ where: { id: again.id } });
+    assert.equal(row.status, "failed");
+    // Calls: the first event, its retry, the second event's own first attempt. Nothing once the address is gone.
+    assert.equal(calls.length, 3, "nothing is sent without an address");
+  } finally {
+    await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
+    await prisma.$disconnect();
+  }
+});
+
+test("history is bounded: delivered bodies go after 3 days, rows after the plan's window", { skip }, async () => {
+  const { prisma, sellerId, websiteId } = await scratch();
+  try {
+    const { lib } = await deliveries({ prisma });
+    const day = 86_400_000;
+    const make = (ageDays, status) =>
+      prisma.webhookDelivery.create({
+        data: { websiteId, sellerId, eventId: `evt_${randomBytes(8).toString("hex")}`, event: "payment.completed", status, payload: "box1:sealed", createdAt: new Date(Date.now() - ageDays * day) },
+        select: { id: true },
+      });
+    const fresh = await make(1, "delivered");
+    const settled = await make(4, "delivered");
+    const old = await make(8, "failed");
+    const waiting = await make(8, "retrying");
+    await lib.pruneDeliveries(prisma);
+    const rows = new Map((await prisma.webhookDelivery.findMany({ where: { websiteId } })).map((row) => [row.id, row]));
+    assert.equal(rows.get(fresh.id).payload, "box1:sealed");
+    assert.equal(rows.get(settled.id).payload, null, "a delivered body is cleared after 3 days");
+    assert.equal(rows.has(old.id), false, "Free keeps 7 days");
+    assert.equal(rows.has(waiting.id), true, "a delivery still being retried is kept");
+
+    // Deleting the account removes its delivery history with it.
+    await prisma.user.update({ where: { id: sellerId }, data: { deletedAt: new Date() } });
+    assert.equal(await prisma.webhookDelivery.count({ where: { sellerId } }), 0);
+  } finally {
+    await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
+    await prisma.$disconnect();
+  }
+});

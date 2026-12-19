@@ -7,6 +7,7 @@ import { normaliseOrigin } from "@/lib/origin";
 import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies";
 import { buyerLegalLinks } from "@/lib/buyer-legal";
 import { stripeBranding } from "@/lib/checkout-theme";
+import { checkoutIdentityParams } from "@/lib/checkout-identity";
 import { stripeLocale } from "@/lib/locales";
 import { chargesEnabled } from "@/lib/guilds";
 import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
@@ -142,6 +143,10 @@ export async function POST(request) {
           domain: true,
           redirectUrl: true,
           checkoutTheme: true,
+          checkoutDisplayName: true,
+          checkoutLogoUrl: true,
+          checkoutIconUrl: true,
+          checkoutMessage: true,
           locale: true,
           linkOnly: true,
           owner: {
@@ -295,12 +300,21 @@ export async function POST(request) {
         ...(hold ? { expires_at: Math.floor(Date.now() / 1000) + HOLD_SECONDS } : {}),
         return_url: paidReturnUrl(destination),
       };
-    const branding = stripeBranding(button.website.checkoutTheme);
+    // Theme colours for every plan, plus the website's own name, logo, icon and note where the plan has them.
+    const identity = checkoutIdentityParams(button.website, button.website.owner);
+    const themed = { ...(stripeBranding(button.website.checkoutTheme) ?? {}), ...identity.branding };
+    const branding = Object.keys(themed).length ? themed : null;
+    const styled = { ...params };
+    if (branding) styled.branding_settings = branding;
+    if (identity.customText) styled.custom_text = { ...(params.custom_text ?? {}), ...identity.customText };
     let session;
     try {
-      session = await getStripe().checkout.sessions.create(branding ? { ...params, branding_settings: branding } : params, { stripeAccount: sellerAccount });
+      session = await getStripe().checkout.sessions.create(styled, { stripeAccount: sellerAccount });
     } catch (error) {
-      if (!branding || error?.type !== "StripeInvalidRequestError" || !String(error?.param ?? "").startsWith("branding_settings")) throw error;
+      // An image Stripe cannot fetch or a value it refuses never blocks the sale: retry plain.
+      const param = String(error?.param ?? "");
+      const cosmetic = param.startsWith("branding_settings") || (identity.customText && param.startsWith("custom_text"));
+      if (!(branding || identity.customText) || error?.type !== "StripeInvalidRequestError" || !cosmetic) throw error;
       console.error("checkout branding refused, retrying without it:", error?.code ?? null, error?.param ?? null);
       session = await getStripe().checkout.sessions.create(params, { stripeAccount: sellerAccount });
     }

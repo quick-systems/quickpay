@@ -178,6 +178,7 @@ async function world({ product = {}, guild = {}, users = [] } = {}) {
     "@/lib/subscription": { isQuickpayPro: () => false },
   });
   const queue = await loadModule("src/app/api/bot/deliveries/route.js", {
+    "@/lib/jobs": { kickJobs: () => false },
     "@/lib/prisma": { prisma },
     "@/lib/bot-auth": { checkBotSecret: () => true },
     "@/lib/deliveries": deliveries,

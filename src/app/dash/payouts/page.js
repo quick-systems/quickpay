@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/session";
+import { requireOwnWorkspace } from "@/lib/workspace";
 import { feePercentForUser, planCatalog, planStatus } from "@/lib/plans";
 import { grantLabelText } from "@/lib/plan-view";
 import { getT } from "@/lib/i18n-server";
@@ -23,7 +23,7 @@ const withdrawalStatus = (t) => ({
 });
 
 export default async function PayoutsPage() {
-  const user = await requireUser();
+  const user = await requireOwnWorkspace();
   const t = await getT();
 
   const withdrawals = await prisma.withdrawal.findMany({
