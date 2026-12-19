@@ -6,9 +6,10 @@ import GuildCard from "@/components/dash/GuildCard";
 import { inputClass, panelClass, textLinkClass } from "@/components/ui/styles";
 import { useT } from "@/components/i18n/I18nProvider";
 
-export default function GuildList({ guilds }) {
+export default function GuildList({ guilds, limit = null }) {
   const t = useT();
   const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -18,7 +19,7 @@ export default function GuildList({ guilds }) {
 
   return (
     <div>
-      {guilds.length > 5 && (
+      {guilds.length > 5 && (!limit || expanded || query) && (
         <div className="relative mb-3">
           <input
             type="search"
@@ -51,13 +52,28 @@ export default function GuildList({ guilds }) {
           </button>
         </div>
       ) : (
-        <ul className={`qp-scroll max-h-[26rem] divide-y divide-white/[0.05] overflow-y-auto ${panelClass}`}>
-          {filtered.map((guild) => (
-            <li key={guild.id}>
-              <GuildCard guild={guild} inviteUrl={guild.inviteUrl} t={t} />
-            </li>
-          ))}
-        </ul>
+        <div className={`${panelClass} overflow-hidden`}>
+          <ul className="divide-y divide-white/[0.05]">
+            {(limit && !expanded && !query ? filtered.slice(0, limit) : filtered).map((guild) => (
+              <li key={guild.id}>
+                <GuildCard guild={guild} inviteUrl={guild.inviteUrl} t={t} />
+              </li>
+            ))}
+          </ul>
+          {limit && !query && filtered.length > limit && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+              className="flex w-full cursor-pointer items-center justify-between border-t border-qp-line px-4 py-3 text-sm text-white/60 outline-none transition-colors duration-150 hover:bg-white/[0.025] hover:text-white focus-visible:bg-white/[0.04]"
+            >
+              {expanded ? t("Show fewer") : t("View all {count} servers", { count: filtered.length })}
+              <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 transition-transform duration-150 ${expanded ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
       )}
 
       {query && filtered.length > 0 && (

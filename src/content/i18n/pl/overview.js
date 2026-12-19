@@ -358,6 +358,9 @@ const pl = {
   "A code with a limit and a last day.": "Kod z limitem i ostatnim dniem.",
   "Partners bring buyers with a link and a code.": "Partnerzy przyprowadzają kupujących przez link i kod.",
   "Choose where": "Wybierz miejsce",
+  "View all {count} websites": "Zobacz wszystkie strony ({count})",
+  "View all {count} servers": "Zobacz wszystkie serwery ({count})",
+  "Show fewer": "Pokaż mniej",
 };
 
 export default pl;

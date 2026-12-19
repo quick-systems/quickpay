@@ -30,6 +30,7 @@ export async function generateMetadata() {
 }
 
 const SERIES_CAP = 5000;
+const PLACES_SHOWN = 5;
 
 const RECENT_SELECT = {
   id: true,
@@ -438,8 +439,10 @@ export default async function DashOverview() {
 
       {isLegacyAccount(user) && <MigrationNotice />}
 
-      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className={`flex min-w-0 flex-col gap-4 sm:gap-6 ${checklist.complete ? "" : "order-2 lg:order-none"}`}>
+      <SetupChecklist checklist={checklist} items={checklistItems} />
+
+      <div className={`grid grid-cols-1 gap-4 sm:gap-6 ${nextUp.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
           <MoneyPanel data={data} primary={data.primary} days={data.days} period={data.period} allTime={data.allTime} totalSales={totalSales} places={places} t={t} />
           <Section
             id="recent"
@@ -456,49 +459,58 @@ export default async function DashOverview() {
           </Section>
         </div>
 
-        <aside aria-label={t("Next actions")} className={`flex min-w-0 flex-col gap-4 sm:gap-6 ${checklist.complete ? "" : "order-1 lg:order-none"}`}>
-          <SetupChecklist checklist={checklist} items={checklistItems} compact />
-          <NextUp items={nextUp} t={t} />
-          <Section
-            id="servers"
-            title={t("Your servers")}
-            action={
-              guilds.length > 0 && (
-                <span className="text-xs text-white/45">{t("{live}/{total} with bot", { live: withBot, total: guilds.length })}</span>
-              )
-            }
-          >
-            {reauthorise ? (
-              <Notice tone="accent" title={t("Discord needs permission again")} action={<ReconnectButton />}>
-                {t("We could not read your server list. Signing in again restores it.")}
-              </Notice>
-            ) : guilds.length === 0 ? (
-              <Empty title={t("No servers to manage")}>{t("You need the Manage Server permission in a Discord server to sell there.")}</Empty>
-            ) : (
-              <GuildList guilds={guildsWithInvites} />
-            )}
-          </Section>
-          <Section
-            id="websites"
-            title={t("Your websites")}
-            action={
-              <Link href={setupHref("/dash/websites", "embed")} className={`text-sm ${textLinkClass}`}>
-                {t("Add website")}
-              </Link>
-            }
-          >
-            {websites.length === 0 ? (
-              <Empty title={t("No websites yet")}>{t("Add a domain, create a checkout button, then paste one snippet into your page.")}</Empty>
-            ) : (
-              <ul className={`${panelClass} divide-y divide-white/[0.05] overflow-hidden`}>
-                {websites.map((website) => {
+        {nextUp.length > 0 && (
+          <aside aria-label={t("Next actions")} className="min-w-0 lg:self-start">
+            <NextUp items={nextUp} t={t} />
+          </aside>
+        )}
+      </div>
+
+      <GuidedSetup
+        t={t}
+        complete={checklist.complete}
+        guilds={liveGuilds.map((guild) => ({ id: guild.id, label: guild.name }))}
+        websites={websites.map((website) => ({ id: website.id, label: websiteLabel(website, t) }))}
+      />
+
+      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-2">
+        <Section
+          id="servers"
+          title={t("Your servers")}
+          action={guilds.length > 0 && <span className="text-xs text-white/45">{t("{live}/{total} with bot", { live: withBot, total: guilds.length })}</span>}
+        >
+          {reauthorise ? (
+            <Notice tone="accent" title={t("Discord needs permission again")} action={<ReconnectButton />}>
+              {t("We could not read your server list. Signing in again restores it.")}
+            </Notice>
+          ) : guilds.length === 0 ? (
+            <Empty title={t("No servers to manage")}>{t("You need the Manage Server permission in a Discord server to sell there.")}</Empty>
+          ) : (
+            <GuildList guilds={guildsWithInvites} limit={PLACES_SHOWN} />
+          )}
+        </Section>
+        <Section
+          id="websites"
+          title={t("Your websites")}
+          action={
+            <Link href={setupHref("/dash/websites", "embed")} className={`text-sm ${textLinkClass}`}>
+              {t("Add website")}
+            </Link>
+          }
+        >
+          {websites.length === 0 ? (
+            <Empty title={t("No websites yet")}>{t("Add a domain, create a checkout button, then paste one snippet into your page.")}</Empty>
+          ) : (
+            <div className={`${panelClass} overflow-hidden`}>
+              <ul className="divide-y divide-white/[0.05]">
+                {websites.slice(0, PLACES_SHOWN).map((website) => {
                   const live = website._count.buttons > 0;
                   const sold = data.websiteSales.get(website.id) ?? 0;
                   return (
                     <li key={website.id}>
                       <Link
                         href={`/dash/websites/${website.id}`}
-                        className="flex items-center justify-between gap-3 px-4 py-3 outline-none transition-colors duration-150 hover:bg-white/[0.03] focus-visible:bg-white/[0.04]"
+                        className="flex items-center justify-between gap-3 px-4 py-3 outline-none transition-colors duration-150 hover:bg-white/[0.025] focus-visible:bg-white/[0.04]"
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium text-white">{websiteLabel(website, t)}</span>
@@ -516,17 +528,19 @@ export default async function DashOverview() {
                   );
                 })}
               </ul>
-            )}
-          </Section>
-        </aside>
+              {websites.length > PLACES_SHOWN && (
+                <Link
+                  href="/dash/websites"
+                  className="flex items-center justify-between border-t border-qp-line px-4 py-3 text-sm text-white/60 outline-none transition-colors duration-150 hover:bg-white/[0.025] hover:text-white focus-visible:bg-white/[0.04]"
+                >
+                  {t("View all {count} websites", { count: websites.length })}
+                  <span aria-hidden="true">&rarr;</span>
+                </Link>
+              )}
+            </div>
+          )}
+        </Section>
       </div>
-
-      <GuidedSetup
-        t={t}
-        complete={checklist.complete}
-        guilds={liveGuilds.map((guild) => ({ id: guild.id, label: guild.name }))}
-        websites={websites.map((website) => ({ id: website.id, label: websiteLabel(website, t) }))}
-      />
     </div>
   );
 }
