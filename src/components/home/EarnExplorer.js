@@ -4,71 +4,69 @@ import { useId, useState } from "react";
 import Link from "next/link";
 
 import { useT } from "@/components/i18n/I18nProvider";
-import { CURRENCIES } from "@/lib/currencies";
+import { useReducedMotion } from "@/lib/browser-state";
 import { msg } from "@/lib/i18n";
-import { AppTag, ArrowIcon, BotAvatar, CheckIcon, FakeQr, StatusPill } from "@/components/home/ui";
+import { useInView, useSequence } from "@/components/home/hooks";
+import { AppTag, ArrowIcon, BotAvatar, CheckIcon, FakeQr, Spinner, StatusPill } from "@/components/home/ui";
+
+const ROTATE_MS = 7000;
 
 const TABS = [
-  {
-    id: "pages",
-    label: msg("Product pages"),
-    title: msg("A shop without a website"),
-    text: msg("Every product can get its own page with a link and a QR code. Share it in a bio, a stream or a chat."),
-    doc: "product-pages",
-  },
-  {
-    id: "subs",
-    label: msg("Subscriptions"),
-    title: msg("Monthly or yearly Discord roles"),
-    text: msg("Stripe bills members on your account. The role follows the subscription, and members manage it themselves."),
-    doc: "role-subscriptions",
-  },
-  {
-    id: "affiliates",
-    label: msg("Affiliates"),
-    title: msg("Partners who bring buyers"),
-    text: msg("Give partners a referral link or code. quickpay tracks their commission after refunds, and you pay them yourself."),
-    doc: "affiliates",
-  },
-  {
-    id: "tips",
-    label: msg("Tips and goals"),
-    title: msg("Donations and fundraising"),
-    text: msg("Pay what you want with suggested amounts, supporter names and messages, and a goal that fills up with every sale."),
-    doc: "tips",
-  },
-  {
-    id: "obs",
-    label: msg("OBS alerts"),
-    title: msg("Alerts on your stream"),
-    text: msg("Tip alerts and a goal bar as browser sources for OBS and Streamlabs, with links and invites filtered out."),
-    doc: "stream-overlays",
-  },
+  { id: "pages", label: msg("Product pages"), text: msg("A page, a link and a QR code for every product. No website needed."), doc: "product-pages" },
+  { id: "subs", label: msg("Subscriptions"), text: msg("Monthly or yearly roles. The role leaves when the subscription ends."), doc: "role-subscriptions" },
+  { id: "affiliates", label: msg("Affiliates"), text: msg("Referral links and codes, with commission counted after refunds. You pay partners yourself."), doc: "affiliates" },
+  { id: "tips", label: msg("Tips and goals"), text: msg("Pay what you want, with a goal that fills up with every tip."), doc: "tips" },
+  { id: "obs", label: msg("Stream alerts"), text: msg("Tip alerts and a goal bar as browser sources for OBS and Streamlabs."), doc: "stream-overlays" },
+  { id: "codes", label: msg("Discount codes"), text: msg("Percent or fixed amount off, with an expiry date and a use limit."), doc: "discount-codes" },
 ];
 
+const button =
+  "outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#b66dff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0a12]";
+
 function PagesVisual({ t }) {
+  const run = useSequence();
+  const [state, setState] = useState("idle");
+  const buy = () => {
+    setState("busy");
+    run([
+      [900, () => setState("paid")],
+      [3200, () => setState("idle")],
+    ]);
+  };
   return (
-    <div className="flex w-full items-center justify-center gap-6">
-      <div className="w-[210px] shrink-0 rounded-[2rem] border border-white/15 bg-[#060608] p-2 shadow-[0_30px_80px_-30px_rgba(139,61,255,0.6)]">
-        <div className="overflow-hidden rounded-[1.6rem] bg-[#0d0a12]">
-          <div className="h-28" style={{ background: "radial-gradient(circle at 30% 30%,#f9a8d4,transparent 55%),radial-gradient(circle at 70% 60%,#b66dff,transparent 55%),#2a1640" }} />
+    <div className="flex w-full items-center justify-center gap-6 sm:gap-8">
+      <div className="w-[230px] shrink-0 rounded-[2.2rem] border border-white/15 bg-[#060608] p-2 shadow-[0_40px_90px_-30px_rgba(139,61,255,0.7)]">
+        <div className="overflow-hidden rounded-[1.8rem] bg-[#0d0a12]">
+          <div className="h-32" style={{ background: "radial-gradient(circle at 30% 30%, #f9a8d4, transparent 55%), radial-gradient(circle at 70% 60%, #b66dff, transparent 55%), #2a1640" }} />
           <div className="space-y-2 p-4">
+            {state === "paid" && (
+              <p className="lp-pop-in flex items-center gap-1.5 rounded-lg border border-[#2dd4a7]/40 bg-[#2dd4a7]/10 px-2 py-1.5 text-[11px] font-semibold text-[#5ef0c6]">
+                <CheckIcon className="h-3.5 w-3.5" /> {t("Payment received")}
+              </p>
+            )}
             <p className="text-[10px] text-[#a59bb3]">Kasia Draws</p>
             <p className="text-sm font-semibold text-white">{t("Sticker pack")}</p>
-            <p className="text-[11px] leading-snug text-[#a59bb3]">{t("Twelve holographic stickers, shipped as a download.")}</p>
-            <p className="pt-1 text-lg font-semibold text-white">{t.money(49, "PLN")}</p>
-            <div className="rounded-lg bg-[#611aa8] py-2 text-center text-[11px] font-semibold text-white">{t("Buy")}</div>
+            <p className="text-lg font-semibold text-white">{t.money(49, "PLN")}</p>
+            <button
+              type="button"
+              onClick={buy}
+              disabled={state !== "idle"}
+              className={`flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#611aa8] py-2 text-[12px] font-semibold text-white hover:bg-[#7a2bcc] disabled:cursor-default ${button}`}
+            >
+              {state === "busy" ? <Spinner className="h-3.5 w-3.5" /> : null}
+              {state === "paid" ? t("Paid") : t("Buy now")}
+            </button>
           </div>
         </div>
       </div>
-      <div className="hidden w-48 space-y-3 sm:block">
-        <div className="rounded-xl border border-white/10 bg-[#0b0b0f] p-3">
-          <p className="text-[10px] uppercase tracking-wider text-white/35">{t("Link")}</p>
+      <div className="hidden w-44 space-y-3 sm:block">
+        <div className="lp-float p-3">
+          <p className="text-[10px] uppercase tracking-wider text-white/40">{t("Link")}</p>
           <p className="mt-1 break-all font-mono text-[11px] text-white/80">quickpay.kotelek.dev/p/sticker-pack</p>
         </div>
-        <div className="rounded-xl border border-white/10 bg-[#0b0b0f] p-3">
+        <div className="lp-float p-3">
           <FakeQr seed={3} className="w-full" />
-          <p className="mt-2 text-center text-[10px] text-white/40">{t("QR code as a PNG")}</p>
+          <p className="mt-2 text-center text-[10px] text-white/45">{t("QR code as a PNG")}</p>
         </div>
       </div>
     </div>
@@ -76,9 +74,11 @@ function PagesVisual({ t }) {
 }
 
 function SubsVisual({ t }) {
+  const [yearly, setYearly] = useState(false);
+  const date = t.date(yearly ? "2027-12-19T12:00:00Z" : "2027-01-19T12:00:00Z", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   return (
-    <div className="w-full max-w-md space-y-3">
-      <div className="lp-discord rounded-xl p-4">
+    <div className="w-full max-w-md">
+      <div className="lp-discord rounded-2xl p-4 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)]">
         <p className="mb-3 flex items-center gap-1.5 pl-11 text-[12px] text-[#949ba4]">
           <span className="font-semibold text-[#dbdee1]">mira</span> {t("used")} <span className="rounded bg-[#5865f2]/30 px-1 text-[#c9cdfb]">/subscriptions</span>
         </p>
@@ -88,46 +88,70 @@ function SubsVisual({ t }) {
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-white">
               quickpay <AppTag />
             </p>
-            <div className="lp-dc-card mt-1.5 space-y-2.5 p-3">
-              {[
-                { name: t("VIP monthly"), price: t("{price} a month", { price: t.money(4.99, "USD") }), when: t("Next payment on {date}", { date: t.date("2027-01-12T12:00:00Z", { day: "numeric", month: "short", timeZone: "UTC" }) }) },
-                { name: t("Supporter yearly"), price: t("{price} a year", { price: t.money(39, "USD") }), when: t("Next payment on {date}", { date: t.date("2027-06-03T12:00:00Z", { day: "numeric", month: "short", timeZone: "UTC" }) }) },
-              ].map((item) => (
-                <div key={item.name} className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-white">{item.name}</p>
-                    <p className="text-[11px] text-[#949ba4]">
-                      {item.price} · {item.when}
-                    </p>
-                  </div>
-                  <StatusPill tone="green">{t("subscription::Active")}</StatusPill>
+            <div className="lp-dc-card mt-1.5 p-3">
+              <p className="text-[14px] font-semibold text-white">{t("Your subscriptions")}</p>
+              <div className="mt-2.5 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-white">{t("VIP membership")}</p>
+                  <p key={String(yearly)} className="lp-pop-in text-[11px] text-[#949ba4]">
+                    {yearly ? t("{price} a year", { price: t.money(49.9, "USD") }) : t("{price} a month", { price: t.money(4.99, "USD") })} ·{" "}
+                    {t("Next payment on {date}", { date })}
+                  </p>
                 </div>
-              ))}
-              <span className="inline-flex rounded-[4px] bg-[#4e5058] px-3 py-1.5 text-[12px] font-medium text-white">{t("Manage subscription")}</span>
+                <StatusPill tone="green">{t("subscription::Active")}</StatusPill>
+              </div>
+              <span className="mt-3 inline-flex rounded-[4px] bg-[#4e5058] px-3 py-1.5 text-[12px] font-medium text-white">{t("Manage subscription")}</span>
             </div>
           </div>
         </div>
       </div>
-      <p className="flex items-center justify-center gap-2 text-[11px] text-white/40">
-        <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Role removed automatically when a subscription ends")}
-      </p>
+      <div className="mt-4 flex items-center justify-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1 text-[12px] font-semibold" role="group" aria-label={t("Billing period")}>
+        {[
+          [false, t("Monthly")],
+          [true, t("Yearly")],
+        ].map(([value, label]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={yearly === value}
+            onClick={() => setYearly(value)}
+            className={`flex-1 rounded-full px-4 py-1.5 ${yearly === value ? "bg-white/10 text-white" : "text-white/50 hover:text-white"} ${button}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
 function AffiliatesVisual({ t }) {
+  const run = useSequence();
+  const [paid, setPaid] = useState(false);
   const rows = [
     { name: "Alex", code: "ALEX", rate: "10%", sales: 14, owed: 18.4 },
     { name: "Maja", code: "MAJA", rate: "15%", sales: 9, owed: 23.9 },
   ];
+  const markPaid = () => {
+    setPaid(true);
+    run([[3500, () => setPaid(false)]]);
+  };
   return (
-    <div className="qp-dash w-full max-w-md overflow-hidden rounded-xl border border-white/[0.08]">
-      <div className="flex items-end justify-between border-b border-white/[0.06] p-4">
+    <div className="qp-dash w-full max-w-md overflow-hidden rounded-2xl border border-white/[0.08] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)]">
+      <div className="flex items-end justify-between gap-3 border-b border-white/[0.06] p-4">
         <div>
           <p className="qp-label">{t("OWED NOW")}</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{t.money(42.3, "EUR")}</p>
+          <p key={String(paid)} className="lp-pop-in mt-1 text-2xl font-semibold tabular-nums text-white">{t.money(paid ? 0 : 42.3, "EUR")}</p>
         </div>
-        <span className="rounded-md bg-[#7c3aed] px-3 py-1.5 text-[12px] font-semibold text-white">{t("Mark as paid")}</span>
+        <button
+          type="button"
+          onClick={markPaid}
+          disabled={paid}
+          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-semibold ${paid ? "bg-emerald-500/15 text-emerald-300" : "bg-[#7c3aed] text-white hover:bg-[#8b4cf5]"} ${button}`}
+        >
+          {paid && <CheckIcon className="h-3.5 w-3.5" />}
+          {paid ? t("Marked as paid") : t("Mark as paid")}
+        </button>
       </div>
       <ul>
         {rows.map((row) => (
@@ -137,7 +161,7 @@ function AffiliatesVisual({ t }) {
               <span className="block font-mono text-[11px] text-white/40">pixelforge.dev/?ref={row.code}</span>
             </span>
             <span className="text-right text-[12px]">
-              <span className="block tabular-nums text-white/80">{t.money(row.owed, "EUR")}</span>
+              <span className="block tabular-nums text-white/80">{t.money(paid ? 0 : row.owed, "EUR")}</span>
               <span className="block text-white/40">
                 {row.rate} · {t.n(row.sales, "{count} sale", "{count} sales")}
               </span>
@@ -150,183 +174,228 @@ function AffiliatesVisual({ t }) {
 }
 
 function TipsVisual({ t }) {
-  const raised = 1240;
   const target = 2000;
+  const [raised, setRaised] = useState(1240);
+  const [last, setLast] = useState(null);
+  const percent = Math.min(100, Math.round((raised / target) * 100));
+  const tip = (value) => {
+    setRaised((current) => (current + value > target ? 1240 : current + value));
+    setLast((previous) => ({ value, id: (previous?.id ?? 0) + 1 }));
+  };
   return (
     <div className="w-full max-w-md space-y-3">
-      <div className="rounded-xl border border-white/[0.08] bg-[#0b0b0f] p-4">
+      <div className="lp-float p-4">
         <div className="flex items-baseline justify-between">
           <p className="text-[13px] font-semibold text-white">{t("New stream PC")}</p>
-          <p className="text-[12px] tabular-nums text-white/50">62%</p>
+          <p className="text-[12px] tabular-nums text-white/50">{percent}%</p>
         </div>
         <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-white/[0.06]">
-          <div className="h-full w-[62%] rounded-full bg-gradient-to-r from-[#611aa8] via-[#b66dff] to-[#e3cfff]" />
+          <div className="h-full rounded-full bg-gradient-to-r from-[#611aa8] via-[#b66dff] to-[#e3cfff] transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ width: `${percent}%` }} />
         </div>
         <p className="mt-2 text-[12px] tabular-nums text-white/50">
           {t("{raised} of {target}", { raised: t.money(raised, "PLN"), target: t.money(target, "PLN") })}
         </p>
       </div>
-      <div className="rounded-xl border border-[#2a2233] bg-[#0d0a12] p-4">
+      <div className="rounded-2xl border border-[#2a2233] bg-[#0d0a12] p-4">
         <p className="text-[12px] text-[#a59bb3]">{t("Choose an amount")}</p>
-        <div className="mt-2 grid grid-cols-4 gap-2">
+        <div className="mt-2 grid grid-cols-3 gap-2">
           {[10, 20, 50].map((value) => (
-            <span key={value} className={`rounded-lg border py-1.5 text-center text-[12px] font-semibold ${value === 20 ? "border-[#b66dff] bg-[#b66dff]/15 text-white" : "border-[#2a2233] text-white/70"}`}>
+            <button
+              key={value}
+              type="button"
+              onClick={() => tip(value)}
+              className={`rounded-lg border border-[#2a2233] py-2 text-center text-[13px] font-semibold text-white/80 hover:border-[#b66dff]/60 hover:bg-[#b66dff]/10 hover:text-white ${button}`}
+            >
               {t.money(value, "PLN")}
-            </span>
+            </button>
           ))}
-          <span className="rounded-lg border border-[#2a2233] py-1.5 text-center text-[11px] text-white/50">{t("Other")}</span>
         </div>
-        <div className="mt-3 space-y-2 text-[12px]">
-          <p className="rounded-lg border border-[#2a2233] bg-[#17121f] px-3 py-2 text-white/80">Kasia</p>
-          <p className="rounded-lg border border-[#2a2233] bg-[#17121f] px-3 py-2 text-white/80">{t("gg, great stream!")}</p>
-        </div>
+        <p className="mt-3 h-5 text-[12px] text-[#5ef0c6]" aria-live="polite">
+          {last && (
+            <span key={last.id} className="lp-pop-in inline-flex items-center gap-1.5">
+              <CheckIcon className="h-3.5 w-3.5" /> {t("{amount} added to the goal", { amount: t.money(last.value, "PLN") })}
+            </span>
+          )}
+        </p>
       </div>
     </div>
   );
 }
 
 function ObsVisual({ t }) {
+  const [alert, setAlert] = useState(0);
   return (
-    <div className="relative aspect-video w-full max-w-lg overflow-hidden rounded-xl border border-white/10" style={{ background: "radial-gradient(ellipse at 20% 80%,#1d3b2a,transparent 60%),radial-gradient(ellipse at 80% 20%,#2a1a4a,transparent 60%),#0a0d12" }}>
-      <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-        <span className="h-1.5 w-1.5 rounded-full bg-white" /> LIVE
-      </div>
-      <div className="lp-pop-in absolute left-1/2 top-[16%] w-[62%] -translate-x-1/2 overflow-hidden rounded-xl border border-[#b66dff]/40 bg-[#0d0a12]/90 p-3 text-center shadow-[0_20px_60px_-20px_rgba(182,109,255,0.7)]">
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c99bff]">{t("New tip")}</p>
-        <p className="mt-1 text-sm font-semibold text-white">
-          Kasia · <span className="text-[#c99bff]">{t.money(20, "PLN")}</span>
-        </p>
-        <p className="mt-0.5 text-[11px] text-white/60">{t("gg, great stream!")}</p>
-        <div className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[#b66dff]" />
-      </div>
-      <div className="absolute inset-x-[8%] bottom-[9%] rounded-lg bg-black/60 p-2 backdrop-blur">
-        <div className="flex justify-between text-[10px] text-white/70">
-          <span>{t("New stream PC")}</span>
-          <span className="tabular-nums">62%</span>
+    <div className="w-full max-w-lg">
+      <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)]" style={{ background: "radial-gradient(ellipse at 20% 80%, #1d3b2a, transparent 60%), radial-gradient(ellipse at 80% 20%, #2a1a4a, transparent 60%), #0a0d12" }}>
+        <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+          <span className="h-1.5 w-1.5 rounded-full bg-white" /> LIVE
         </div>
-        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full w-[62%] rounded-full bg-[#b66dff]" />
+        <div key={alert} className="lp-pop-in absolute left-1/2 top-[16%] w-[62%] -translate-x-1/2 overflow-hidden rounded-xl border border-[#b66dff]/40 bg-[#0d0a12]/90 p-3 text-center shadow-[0_20px_60px_-20px_rgba(182,109,255,0.7)]">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c99bff]">{t("New tip")}</p>
+          <p className="mt-1 text-sm font-semibold text-white">
+            Kasia · <span className="text-[#c99bff]">{t.money(20, "PLN")}</span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-white/60">{t("gg, great stream!")}</p>
         </div>
-      </div>
-    </div>
-  );
-}
-
-const VISUALS = { pages: PagesVisual, subs: SubsVisual, affiliates: AffiliatesVisual, tips: TipsVisual, obs: ObsVisual };
-
-function Tiles({ t }) {
-  return (
-    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="lp-panel p-6">
-        <div className="flex items-center gap-2">
-          <span className="rounded-lg border border-dashed border-[#b66dff]/50 bg-[#b66dff]/10 px-2.5 py-1 font-mono text-[12px] font-semibold text-[#e3cfff]">SUMMER20</span>
-          <span className="text-[13px] font-semibold text-emerald-300">-20%</span>
-        </div>
-        <p className="mt-1.5 font-mono text-[11px] text-white/35">{t("{used} of {max} uses", { used: 12, max: 50 })}</p>
-        <h3 className="mt-5 text-[15px] font-semibold text-white">{t("Discount codes")}</h3>
-        <p className="mt-1 text-[13px] leading-relaxed text-white/50">{t("Percentage or fixed amount, with usage limits. The last use can never be spent twice.")}</p>
-      </div>
-      <div className="lp-panel p-6">
-        <div className="flex flex-wrap gap-1.5">
-          {["BLIK", "Przelewy24", "Apple Pay", "Google Pay", t("Card")].map((name) => (
-            <span key={name} className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] font-medium text-white/75">
-              {name}
-            </span>
-          ))}
-        </div>
-        <h3 className="mt-5 text-[15px] font-semibold text-white">{t("Local payment methods")}</h3>
-        <p className="mt-1 text-[13px] leading-relaxed text-white/50">{t("Buyers see the methods you turn on in Stripe that fit their country and currency.")}</p>
-      </div>
-      <div className="lp-panel overflow-hidden p-6">
-        <div className="lp-marquee -mx-6">
-          <div className="ticker-track gap-1.5">
-            {[0, 1].map((half) => (
-              <div key={half} className="flex shrink-0 gap-1.5 pr-1.5" aria-hidden={half === 1}>
-                {CURRENCIES.map((currency) => (
-                  <span key={currency.code} className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 font-mono text-[11px] font-semibold text-white/60">
-                    {currency.code}
-                  </span>
-                ))}
-              </div>
-            ))}
+        <div className="absolute inset-x-[8%] bottom-[9%] rounded-lg bg-black/60 p-2 backdrop-blur">
+          <div className="flex justify-between text-[10px] text-white/70">
+            <span>{t("New stream PC")}</span>
+            <span className="tabular-nums">62%</span>
+          </div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full w-[62%] rounded-full bg-[#b66dff]" />
           </div>
         </div>
-        <h3 className="mt-5 text-[15px] font-semibold text-white">{t.n(CURRENCIES.length, "{count} currency", "{count} currencies")}</h3>
-        <p className="mt-1 text-[13px] leading-relaxed text-white/50">{t("Price each product in its own currency. Stripe settles each one in its own.")}</p>
       </div>
-      <div className="lp-panel p-6">
-        <p className="flex items-center gap-2 font-mono text-[12px] text-white/80">
-          QP-7F3K-<span className="rounded bg-white/10 px-1 text-transparent">X9X9</span>
-        </p>
-        <p className="mt-1.5 font-mono text-[11px] text-white/35">{t.n(214, "{count} codes left", "{count} codes left")}</p>
-        <h3 className="mt-5 text-[15px] font-semibold text-white">{t("Unique codes")}</h3>
-        <p className="mt-1 text-[13px] leading-relaxed text-white/50">{t("Upload license keys or gift codes. Each buyer gets one, and no code is sent twice.")}</p>
+      <div className="mt-4 flex justify-center">
+        <button type="button" onClick={() => setAlert((value) => value + 1)} className={`lp-btn lp-btn-ghost lp-btn-sm`}>
+          {t("Send test alert")}
+        </button>
       </div>
     </div>
   );
 }
+
+function CodesVisual({ t }) {
+  const [applied, setApplied] = useState(false);
+  const base = 24;
+  return (
+    <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-[#2a2233] bg-[#0d0a12] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)]">
+      <div className="flex items-center gap-2.5 border-b border-[#2a2233] px-4 py-3">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#b66dff] to-[#611aa8] text-[11px] font-bold text-white">P</span>
+        <span className="text-sm font-semibold text-white">Pixelforge</span>
+      </div>
+      <div className="space-y-3 p-4">
+        <div className="flex items-baseline justify-between">
+          <p className="text-sm font-semibold text-white">{t("Pro license")}</p>
+          <p className="text-right">
+            {applied && <span className="mr-2 text-[11px] text-[#a59bb3] line-through">{t.money(base, "EUR")}</span>}
+            <span key={String(applied)} className="lp-pop-in inline-block text-lg font-semibold tabular-nums text-white">{t.money(applied ? base * 0.8 : base, "EUR")}</span>
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <span className="flex-1 rounded-lg border border-[#2a2233] bg-[#17121f] px-3 py-2 font-mono text-[12px] text-white">SUMMER20</span>
+          <button
+            type="button"
+            onClick={() => setApplied((value) => !value)}
+            aria-pressed={applied}
+            className={`rounded-lg px-3 text-[12px] font-semibold ring-1 ${applied ? "bg-[#2dd4a7]/10 text-[#5ef0c6] ring-[#2dd4a7]/40" : "bg-[#17121f] text-white ring-[#2a2233] hover:ring-[#b66dff]/50"} ${button}`}
+          >
+            {applied ? t("Remove") : t("Apply")}
+          </button>
+        </div>
+        <p className="h-4 text-[12px] font-medium text-[#5ef0c6]">{applied && t("{code} applied", { code: "SUMMER20" })}</p>
+        <div className="grid grid-cols-3 gap-2 border-t border-[#2a2233] pt-3 text-center text-[11px]">
+          <div>
+            <p className="font-semibold text-white">20%</p>
+            <p className="text-[#a59bb3]">{t("off")}</p>
+          </div>
+          <div>
+            <p className="font-semibold text-white">{t.date("2027-08-31T12:00:00Z", { day: "numeric", month: "short", timeZone: "UTC" })}</p>
+            <p className="text-[#a59bb3]">{t("expires")}</p>
+          </div>
+          <div>
+            <p className="font-semibold tabular-nums text-white">37 / 100</p>
+            <p className="text-[#a59bb3]">{t("uses")}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const VISUALS = { pages: PagesVisual, subs: SubsVisual, affiliates: AffiliatesVisual, tips: TipsVisual, obs: ObsVisual, codes: CodesVisual };
 
 export default function EarnExplorer() {
   const t = useT();
-  const [active, setActive] = useState(TABS[0].id);
-  const base = useId();
-  const tab = TABS.find((item) => item.id === active);
+  const id = useId();
+  const reduced = useReducedMotion();
+  const [ref, inView] = useInView({ threshold: 0.3 });
+  const [active, setActive] = useState("pages");
+  const [manual, setManual] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const index = TABS.findIndex((tab) => tab.id === active);
+  const current = TABS[index];
   const Visual = VISUALS[active];
+  const rotating = !reduced && !manual;
 
+  const choose = (next) => {
+    setManual(true);
+    setActive(next);
+  };
+  const advance = () => setActive(TABS[(index + 1) % TABS.length].id);
   const onKeyDown = (event) => {
-    const index = TABS.findIndex((item) => item.id === active);
-    const step = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 0;
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
     const next = TABS[(index + step + TABS.length) % TABS.length];
-    setActive(next.id);
-    document.getElementById(`${base}-tab-${next.id}`)?.focus();
+    choose(next.id);
+    document.getElementById(`${id}-tab-${next.id}`)?.focus();
   };
 
   return (
-    <>
-      <div className="lp-panel grid grid-cols-1 overflow-hidden lg:grid-cols-[0.8fr_1.2fr]">
-        <div className="min-w-0 border-b border-white/[0.06] p-3 lg:border-b-0 lg:border-r lg:p-4">
-          <div role="tablist" aria-label={t("More ways to earn")} aria-orientation="vertical" onKeyDown={onKeyDown} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
-            {TABS.map((item) => {
-              const selected = item.id === active;
-              return (
-                <button
-                  key={item.id}
-                  id={`${base}-tab-${item.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={`${base}-panel`}
-                  tabIndex={selected ? 0 : -1}
-                  onClick={() => setActive(item.id)}
-                  className={`shrink-0 rounded-xl px-4 py-3 text-left outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#b66dff]/70 lg:py-4 ${
-                    selected ? "bg-white/[0.06] text-white" : "text-white/50 hover:bg-white/[0.03] hover:text-white/80"
-                  }`}
-                >
-                  <span className="block whitespace-nowrap text-sm font-semibold">{t(item.label)}</span>
-                  <span className={`mt-1 hidden text-[13px] leading-relaxed text-white/50 ${selected ? "lg:block" : ""}`}>{t(item.text)}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+    <div ref={ref} className="grid items-center gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+      <div
+        role="tablist"
+        aria-label={t("More ways to earn")}
+        aria-orientation="vertical"
+        onKeyDown={onKeyDown}
+        className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0"
+      >
+        {TABS.map((tab) => {
+          const selected = tab.id === active;
+          return (
+            <button
+              key={tab.id}
+              id={`${id}-tab-${tab.id}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={`${id}-panel`}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => choose(tab.id)}
+              className={`group relative shrink-0 rounded-full border px-4 py-2 text-left text-sm font-semibold outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-[#b66dff]/70 lg:rounded-none lg:border-0 lg:px-0 lg:py-3 lg:text-[2.6rem] lg:leading-[1.05] lg:tracking-[-0.04em] ${
+                selected ? "border-white/20 bg-white/10 text-white lg:bg-transparent" : "border-white/10 text-white/45 hover:text-white/80 lg:text-white/20"
+              }`}
+            >
+              {t(tab.label)}
+              {selected && rotating && (
+                <span className="absolute bottom-1 left-0 hidden h-px w-24 overflow-hidden bg-white/10 lg:block" aria-hidden="true">
+                  <span
+                    key={tab.id}
+                    className="lp-progress block h-full bg-gradient-to-r from-[#8b3dff] to-[#e879f9]"
+                    data-paused={!inView || hovered}
+                    style={{ "--dur": `${ROTATE_MS}ms` }}
+                    onAnimationEnd={advance}
+                  />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
 
-        <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${active}`} className="relative flex min-h-[460px] min-w-0 flex-col p-6 sm:p-8">
-          <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(36rem 20rem at 60% 40%,rgba(139,61,255,0.13),transparent)" }} aria-hidden="true" />
-          <div className="relative">
-            <h3 className="lp-h3 text-white">{t(tab.title)}</h3>
-            <p className="mt-2 max-w-lg text-[15px] leading-relaxed text-white/55 lg:hidden">{t(tab.text)}</p>
-          </div>
-          <div key={active} className="lp-pop-in relative mt-8 flex flex-1 items-center justify-center">
+      <div
+        id={`${id}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${id}-tab-${active}`}
+        className="relative overflow-hidden rounded-[2rem] border border-white/[0.08] bg-[#08070b]"
+        onPointerDown={() => setManual(true)}
+      >
+        <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(70% 60% at 50% 30%, rgb(139 61 255 / 0.22), transparent 70%), radial-gradient(50% 40% at 80% 100%, rgb(232 121 249 / 0.1), transparent 70%)" }} aria-hidden="true" />
+        <div className="lp-noise" aria-hidden="true" />
+        <div className="relative flex min-h-[460px] items-center justify-center px-5 py-10 sm:min-h-[500px] sm:px-10">
+          <div key={active} className="lp-pop-in flex w-full justify-center">
             <Visual t={t} />
           </div>
-          <Link href={`/docs#${tab.doc}`} className="relative mt-8 inline-flex w-fit items-center gap-1.5 rounded text-sm font-medium text-[#c99bff] outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
+        </div>
+        <div className="relative flex flex-col gap-3 border-t border-white/[0.06] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <p key={active} className="lp-pop-in max-w-md text-[15px] leading-snug text-white/65">{t(current.text)}</p>
+          <Link href={`/docs#${current.doc}`} className="lp-link shrink-0 text-sm">
             {t("Read how it works")} <ArrowIcon />
           </Link>
         </div>
       </div>
-      <Tiles t={t} />
-    </>
+    </div>
   );
 }

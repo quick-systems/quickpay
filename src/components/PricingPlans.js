@@ -1,12 +1,90 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
 import PlanCurrencySwitch, { usePlanCurrency } from "@/components/PlanCurrencySwitch";
+import Segmented from "@/components/home/Segmented";
 import { ArrowIcon, CheckIcon } from "@/components/home/ui";
 import { formatPlanAmount } from "@/lib/plans";
 import { useT } from "@/components/i18n/I18nProvider";
+
+// Sale amounts for the fee example, per plan currency.
+const AMOUNTS = { PLN: [20, 50, 100, 250], EUR: [10, 25, 50, 100], USD: [10, 25, 50, 100] };
+
+// The same rounding as applicationFee() in src/lib/fees.js: whole minor units, rounded half up.
+const platformFee = (amount, percent) => Math.round((Math.round(amount * 100) * percent) / 100) / 100;
+
+function FeeExample({ cards, currency, t }) {
+  const amounts = AMOUNTS[currency] ?? AMOUNTS.USD;
+  const [planId, setPlanId] = useState(cards[0].id);
+  const [pick, setPick] = useState(1);
+  const card = cards.find((item) => item.id === planId) ?? cards[0];
+  const amount = amounts[pick];
+  const fee = platformFee(amount, card.feePercent);
+  const kept = amount - fee;
+  const feeShare = amount > 0 ? (fee / amount) * 100 : 0;
+
+  return (
+    <div className="lp-reveal mt-6 overflow-hidden rounded-[1.75rem] border border-white/[0.08] bg-[#08070b]">
+      <div className="flex flex-col gap-4 border-b border-white/[0.06] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <div>
+          <p className="text-lg font-semibold tracking-tight text-white">{t("What one sale looks like")}</p>
+          <p className="mt-1 text-[13px] text-white/45">{t("Pick a plan and a price.")}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented label={t("Plan")} value={planId} onChange={setPlanId} items={cards.map((item) => ({ id: item.id, label: item.name }))} />
+          <Segmented
+            label={t("Sale amount")}
+            value={String(pick)}
+            onChange={(value) => setPick(Number(value))}
+            items={amounts.map((value, index) => ({ id: String(index), label: formatPlanAmount(value, currency) }))}
+          />
+        </div>
+      </div>
+
+      <div className="p-6 sm:p-8">
+        <div className="flex h-14 overflow-hidden rounded-2xl" aria-hidden="true">
+          <div className="flex items-center rounded-l-2xl bg-gradient-to-r from-[#2dd4a7]/25 to-[#2dd4a7]/45 px-4 text-[13px] font-semibold text-[#c8fff0] transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ width: `${100 - feeShare}%` }}>
+            {t("You")}
+          </div>
+          <div className="bg-[#b66dff] transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ width: `${feeShare}%`, minWidth: fee > 0 ? 6 : 0 }} />
+        </div>
+
+        <dl className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.06] text-[14px] sm:grid-cols-4" aria-live="polite">
+          <div className="bg-[#08070b] p-4">
+            <dt className="text-white/45">{t("Sale")}</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums text-white">{t.money(amount, currency)}</dd>
+          </div>
+          <div className="bg-[#08070b] p-4">
+            <dt className="flex items-center gap-2 text-white/45">
+              <span className="h-2 w-2 rounded-full bg-[#b66dff]" aria-hidden="true" /> {t("Platform fee")} ({t.percent(card.feePercent)})
+            </dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums text-white">{fee > 0 ? `-${t.money(fee, currency)}` : t.money(0, currency)}</dd>
+          </div>
+          <div className="bg-[#08070b] p-4">
+            <dt className="flex items-center gap-2 text-white/45">
+              <span className="h-2 w-2 rounded-full border border-white/40" aria-hidden="true" /> {t("Stripe processing fee")}
+            </dt>
+            <dd className="mt-1 text-[13px] leading-snug text-white/70">{t("Set by Stripe, the same on every plan")}</dd>
+          </div>
+          <div className="bg-[#08070b] p-4">
+            <dt className="flex items-center gap-2 text-white/45">
+              <span className="h-2 w-2 rounded-full bg-[#2dd4a7]" aria-hidden="true" /> {t("You receive")}
+            </dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums text-[#5ef0c6]">{t.money(kept, currency)}</dd>
+            <dd className="text-[12px] text-white/40">{t("minus Stripe's fee")}</dd>
+          </div>
+        </dl>
+        <p className="mt-4 text-[12px] leading-relaxed text-white/40">
+          {t("quickpay's share of each sale, set by your plan. Taken from the sale through Stripe, never billed separately.")}{" "}
+          {t("Charged by Stripe on your own account, the same on every plan. Your rate is shown on Payouts.")}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 // The fee is shown as plain text, not an animated counter, so it reads the same with or without scripts.
 export default function PricingPlans({ cards }) {
@@ -23,25 +101,23 @@ export default function PricingPlans({ cards }) {
         <PlanCurrencySwitch value={currency} onChange={setCurrency} label={t("Show prices in")} />
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {cards.map((card) => {
+      <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {cards.map((card, index) => {
           const free = card.id === "BASIC";
-          const features = [
-            t("Unlimited servers, websites and products"),
-            t("Payments go to your own Stripe account"),
-            card.quickshop,
-          ];
+          const features = [card.quickshop];
           if (card.prioritySupport) features.push(t("Priority support"));
 
           return (
             <div
               key={card.id}
-              className={`relative flex flex-col rounded-[1.4rem] p-px ${
-                free ? "bg-gradient-to-b from-[#b66dff]/70 via-[#611aa8]/40 to-white/[0.06]" : "bg-white/[0.08]"
+              className={`lp-reveal lp-lift relative flex flex-col rounded-[1.75rem] p-px ${
+                free ? "bg-gradient-to-b from-[#c084fc] via-[#611aa8]/50 to-white/[0.06]" : "bg-white/[0.08] hover:bg-white/[0.14]"
               }`}
+              style={{ animationRangeStart: `entry ${index * 8}%` }}
             >
-              <div className={`flex h-full flex-col rounded-[calc(1.4rem-1px)] p-7 sm:p-8 ${free ? "bg-[#0d0916]" : "bg-[#09090c]"}`}>
-                <div className="flex items-center justify-between gap-3">
+              <div className={`relative flex h-full flex-col overflow-hidden rounded-[calc(1.75rem-1px)] p-7 sm:p-8 ${free ? "bg-[#0e0918]" : "bg-[#09090c]"}`}>
+                {free && <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-[#8b3dff]/30 blur-3xl" aria-hidden="true" />}
+                <div className="relative flex items-center justify-between gap-3">
                   <h3 className="text-lg font-semibold text-white">{card.name}</h3>
                   {free && (
                     <span className="rounded-full border border-[#b66dff]/40 bg-[#b66dff]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#e3cfff]">
@@ -50,12 +126,10 @@ export default function PricingPlans({ cards }) {
                   )}
                 </div>
 
-                <p className="mt-6 flex items-baseline gap-2">
-                  <span className="text-6xl font-semibold tabular-nums tracking-[-0.04em] text-white">{t.percent(card.feePercent)}</span>
-                </p>
-                <p className="mt-1 text-sm text-white/50">{card.feePercent === 0 ? t("No platform fee") : t("platform fee per sale")}</p>
+                <p className="relative mt-8 text-[5.5rem] font-semibold leading-[0.85] tabular-nums tracking-[-0.06em] text-white">{t.percent(card.feePercent)}</p>
+                <p className="relative mt-3 text-sm text-white/50">{card.feePercent === 0 ? t("No platform fee") : t("platform fee per sale")}</p>
 
-                <div className="mt-6 flex items-baseline gap-1.5 border-t border-white/[0.07] pt-5">
+                <div className="relative mt-7 flex items-baseline gap-1.5 border-t border-white/[0.07] pt-5">
                   {free ? (
                     <>
                       <span className="text-xl font-semibold text-white">{formatPlanAmount(0, currency)}</span>
@@ -69,16 +143,16 @@ export default function PricingPlans({ cards }) {
                   )}
                 </div>
 
-                <ul className="mt-6 flex-1 space-y-3">
+                <ul className="relative mt-5 flex-1 space-y-2.5">
                   {features.map((line) => (
-                    <li key={line} className="flex gap-2.5 text-sm leading-relaxed text-white/65">
+                    <li key={line} className="flex gap-2.5 text-[13px] leading-relaxed text-white/60">
                       <CheckIcon className="mt-1 h-3.5 w-3.5 shrink-0 text-[#c99bff]" />
                       <span>{line}</span>
                     </li>
                   ))}
                 </ul>
 
-                <div className="mt-8">
+                <div className="relative mt-8">
                   {free ? (
                     <Link href={signedIn ? "/dash" : "/auth"} className="lp-btn lp-btn-primary lp-btn-md w-full">
                       {signedIn ? t("Go to dashboard") : t("Start selling for free")}
@@ -96,16 +170,17 @@ export default function PricingPlans({ cards }) {
         })}
       </div>
 
-      <div className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.08] sm:grid-cols-2">
-        <div className="bg-[#09090c] p-5 sm:p-6">
-          <p className="text-sm font-semibold text-white">{t("Platform fee")}</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-white/50">{t("quickpay's share of each sale, set by your plan. Taken from the sale through Stripe, never billed separately.")}</p>
-        </div>
-        <div className="bg-[#09090c] p-5 sm:p-6">
-          <p className="text-sm font-semibold text-white">{t("Stripe processing fee")}</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-white/50">{t("Charged by Stripe on your own account, the same on every plan. Your rate is shown on Payouts.")}</p>
-        </div>
-      </div>
+      <p className="lp-reveal mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-white/50">
+        <span className="text-white/35">{t("Every plan")}:</span>
+        <span className="flex items-center gap-1.5">
+          <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Unlimited servers, websites and products")}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Payments go to your own Stripe account")}
+        </span>
+      </p>
+
+      <FeeExample cards={cards} currency={currency} t={t} />
     </div>
   );
 }

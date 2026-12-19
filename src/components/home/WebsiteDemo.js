@@ -39,10 +39,10 @@ export default function WebsiteDemo() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="relative">
       <div className="lp-frame overflow-hidden p-1.5">
         <BrowserChrome url="pixelforge.dev/pricing" tone="light" className="!rounded-[0.7rem] border-0">
-          <div className="relative h-[430px] overflow-hidden bg-[#f6f5f9] text-[#16121d] sm:h-[440px]">
+          <div className="relative h-[440px] overflow-hidden bg-[#f6f5f9] text-[#16121d] sm:h-[500px]">
             <div className="flex items-center justify-between border-b border-black/[0.06] bg-white px-5 py-3">
               <span className="text-sm font-bold tracking-tight">Pixelforge</span>
               <span className="hidden gap-4 text-[12px] text-black/45 sm:flex" aria-hidden="true">
@@ -51,10 +51,10 @@ export default function WebsiteDemo() {
                 <span>{t("Docs")}</span>
               </span>
             </div>
-            <div className="grid gap-5 p-5 sm:grid-cols-[1fr_1.1fr] sm:p-7">
+            <div className="grid gap-5 p-5 sm:grid-cols-[1fr_1.1fr] sm:p-10 lg:grid-cols-[1.2fr_0.8fr] lg:px-16">
               <div className="hidden flex-col justify-center sm:flex">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7c3aed]">{t("nav::Pricing")}</p>
-                <p className="mt-2 text-2xl font-bold leading-tight tracking-tight">{t("Ship pixel-perfect sprites, faster.")}</p>
+                <p className="mt-2 text-2xl font-bold leading-tight tracking-tight lg:text-4xl">{t("Ship pixel-perfect sprites, faster.")}</p>
                 <p className="mt-2 text-[13px] text-black/50">{t("One payment, lifetime updates.")}</p>
               </div>
               <div className="rounded-2xl border border-black/[0.07] bg-white p-5 shadow-[0_12px_40px_-20px_rgba(20,10,40,0.35)]">
@@ -155,7 +155,7 @@ export default function WebsiteDemo() {
         </BrowserChrome>
       </div>
 
-      <div className="rounded-xl border border-white/[0.08] bg-[#09090c] font-mono text-[11.5px]" aria-live="polite">
+      <div className="relative z-10 mt-4 rounded-xl border border-white/[0.1] bg-[#09090c]/95 font-mono text-[11.5px] shadow-[0_30px_70px_-20px_rgba(0,0,0,0.9)] backdrop-blur lg:absolute lg:-bottom-10 lg:-right-8 lg:mt-0 lg:w-[420px]" aria-live="polite">
         <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2 text-white/40">
           <span>{t("Your backend")} · POST /api/quickpay</span>
           <span className="flex items-center gap-1.5">
@@ -179,7 +179,7 @@ export default function WebsiteDemo() {
           )}
         </div>
       </div>
-      <p className="text-center text-[11px] text-white/35">{t("Interactive demo. No payment is made.")}</p>
+      <p className="mt-3 text-center text-[11px] text-white/35 lg:text-left">{t("Interactive demo. No payment is made.")}</p>
     </div>
   );
 }

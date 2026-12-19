@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -10,11 +10,13 @@ import { useT } from "@/components/i18n/I18nProvider";
 import { msg } from "@/lib/i18n";
 
 const LINKS = [
-  { href: "#features", label: msg("Features") },
-  { href: "#how", label: msg("How it works") },
+  { href: "#product", label: msg("Features") },
+  { href: "#journey", label: msg("How it works") },
   { href: "#pricing", label: msg("nav::Pricing") },
   { href: "/docs", label: msg("Docs") },
 ];
+
+const SPIED = LINKS.filter((link) => link.href.startsWith("#"));
 
 function AuthActions({ compact = false, onNavigate }) {
   const t = useT();
@@ -52,12 +54,21 @@ export default function SiteNav() {
   const t = useT();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState(null);
+  const [pill, setPill] = useState(null);
+  const linksRef = useRef(null);
 
   useEffect(() => {
     let frame = 0;
     const read = () => {
       frame = 0;
       setScrolled(window.scrollY > 12);
+      const line = window.innerHeight * 0.35;
+      const hit = SPIED.find((link) => {
+        const rect = document.getElementById(link.href.slice(1))?.getBoundingClientRect();
+        return rect && rect.top <= line && rect.bottom > line;
+      });
+      setCurrent(hit?.href ?? null);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(read);
@@ -69,6 +80,12 @@ export default function SiteNav() {
       cancelAnimationFrame(frame);
     };
   }, []);
+
+  // The pill that slides under the link of the section on screen.
+  useEffect(() => {
+    const element = current ? linksRef.current?.querySelector(`a[href="${current}"]`) : null;
+    setPill((previous) => (element ? { x: element.offsetLeft, w: element.offsetWidth } : previous && { ...previous, hidden: true }));
+  }, [current]);
 
   useEffect(() => {
     if (!open) return;
@@ -82,10 +99,10 @@ export default function SiteNav() {
   return (
     <header
       className={`lp-nav fixed inset-x-0 top-0 z-50 border-b ${
-        solid ? "border-white/[0.08] bg-black/70 backdrop-blur-xl backdrop-saturate-150" : "border-transparent bg-transparent"
+        solid ? "border-white/[0.08] bg-[#050507]/85 backdrop-blur-xl backdrop-saturate-150" : "border-transparent bg-transparent"
       }`}
     >
-      <nav aria-label={t("Main")} className={`mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 transition-[padding] duration-300 sm:px-6 ${scrolled ? "py-2.5" : "py-4"}`}>
+      <nav aria-label={t("Main")} className={`mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 transition-[padding] duration-500 sm:px-6 ${scrolled ? "py-2.5" : "py-5"}`}>
         <Link href="/" className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
           <Image src="/logo.webp" width={28} height={28} alt={t("quickpay logo")} priority />
           <span className="font-mono text-[13px] font-bold tracking-[0.2em] text-white">
@@ -93,9 +110,16 @@ export default function SiteNav() {
           </span>
         </Link>
 
-        <div className="hidden items-center gap-0.5 md:flex">
+        <div ref={linksRef} className="relative hidden items-center gap-0.5 md:flex">
+          {pill && (
+            <span
+              className="lp-nav-pill"
+              style={{ width: pill.w, transform: `translateX(${pill.x}px)`, opacity: pill.hidden ? 0 : 1 }}
+              aria-hidden="true"
+            />
+          )}
           {LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="lp-nav-link">
+            <Link key={link.href} href={link.href} className="lp-nav-link" aria-current={current === link.href ? "true" : undefined}>
               {t(link.label)}
             </Link>
           ))}

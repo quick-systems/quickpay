@@ -35,14 +35,14 @@ function Row({ items, t }) {
   };
 
   return (
-    <dl className={`grid grid-cols-2 gap-px ${COLUMNS[items.length] ?? COLUMNS[4]}`}>
+    <dl className={`grid grid-cols-2 gap-x-6 gap-y-10 ${COLUMNS[items.length] ?? COLUMNS[4]}`}>
       {items.map((item, index) => (
         <div
           key={item.key}
-          className={`flex flex-col-reverse justify-end gap-2 bg-black px-5 py-7 sm:px-7 sm:py-8 ${items.length % 2 === 1 && index === items.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}
+          className={`flex flex-col-reverse justify-end gap-2 ${items.length % 2 === 1 && index === items.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}
         >
           <dt className="text-sm font-medium text-white/45">{t(LABELS[item.key])}</dt>
-          <dd className="whitespace-nowrap text-3xl font-semibold tracking-tight text-white sm:text-4xl lg:text-5xl">
+          <dd className="whitespace-nowrap text-4xl font-semibold tracking-[-0.05em] text-white sm:text-5xl lg:text-6xl">
             <CountUp value={item.value} format={format(item)} duration={1200} />
             {item.suffix && <span className="text-[#b66dff]">{item.suffix}</span>}
           </dd>
@@ -57,15 +57,14 @@ export default function StatsStrip({ facts, usage }) {
   const shown = usage.map((item) => ({ ...item, suffix: "+" }));
 
   return (
-    <section aria-labelledby="stats-title" className="py-8">
+    <section aria-labelledby="stats-title" className="py-10">
       <h2 id="stats-title" className="text-center font-mono text-xs tracking-[0.3em] text-[#b66dff]">
         {t("BY THE NUMBERS")}
       </h2>
-      <div className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-white/10">
-        <div className="flex flex-col gap-px">
-          {shown.length > 0 && <Row items={shown} t={t} />}
-          <Row items={facts} t={t} />
-        </div>
+      <div className="mt-12 flex flex-col gap-12">
+        {shown.length > 0 && <Row items={shown} t={t} />}
+        <div className="h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" aria-hidden="true" />
+        <Row items={facts} t={t} />
       </div>
     </section>
   );

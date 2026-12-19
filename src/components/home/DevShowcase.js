@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 import { useT } from "@/components/i18n/I18nProvider";
 import { msg } from "@/lib/i18n";
-import { CheckIcon, StatusPill, WindowDots } from "@/components/home/ui";
+import { useSequence } from "@/components/home/hooks";
+import { ArrowIcon, Spinner, StatusPill, WindowDots } from "@/components/home/ui";
 
 const FILES = [
   {
@@ -69,6 +71,8 @@ const EVENTS = [
   { name: "test", text: msg("Sent from the dashboard") },
 ];
 
+const BUILT_IN = [msg("Signed webhooks"), msg("Refunds"), msg("Sale notifications"), msg("Sales export"), msg("Invoices for buyers"), msg("Dispute holds")];
+
 const TOKEN = /(<!--.*?-->|\/\/.*$|"(?:[^"\\]|\\.)*"|`[^`]*`|\b(?:import|from|export|async|function|const|await|return|if|new)\b|<\/?[\w-]+|\b\d+\b)/g;
 
 function tokenClass(token) {
@@ -102,68 +106,134 @@ function Highlighted({ code }) {
   });
 }
 
+function time(t) {
+  return t.date(new Date(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
 export default function DevShowcase() {
   const t = useT();
+  const run = useSequence();
   const [file, setFile] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [log, setLog] = useState([]);
+
+  const send = (event) => {
+    setBusy(true);
+    run([
+      [event === "test" ? 300 : 1100, () => {
+        setBusy(false);
+        setLog((items) => [{ id: Date.now(), event, at: time(t) }, ...items].slice(0, 4));
+      }],
+    ]);
+  };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
-      <div className="lp-frame flex min-w-0 flex-col overflow-hidden">
-        <div className="flex items-center gap-4 border-b border-white/[0.07] px-4">
-          <WindowDots />
-          <div role="tablist" aria-label={t("Code examples")} className="-mb-px flex min-w-0 overflow-x-auto">
-            {FILES.map((item, index) => (
+    <div>
+      <div className="grid gap-5 lg:grid-cols-[1.3fr_0.7fr]">
+        <div className="lp-frame lp-reveal flex min-w-0 flex-col overflow-hidden">
+          <div className="flex items-center gap-4 border-b border-white/[0.07] bg-white/[0.015] px-4">
+            <WindowDots />
+            <div role="tablist" aria-label={t("Code examples")} className="-mb-px flex min-w-0 overflow-x-auto [scrollbar-width:none]">
+              {FILES.map((item, index) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === file}
+                  onClick={() => setFile(index)}
+                  className={`shrink-0 border-b-2 px-3 py-3 font-mono text-[12px] outline-none transition-colors focus-visible:bg-white/5 ${
+                    index === file ? "border-[#b66dff] text-white" : "border-transparent text-white/40 hover:text-white/70"
+                  }`}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <pre
+            key={file}
+            className="lp-pop-in qp-scroll min-h-[420px] flex-1 overflow-x-auto p-5 font-mono text-[12.5px] leading-[1.75] text-white/75 sm:p-6"
+            tabIndex={0}
+            aria-label={FILES[file].name}
+          >
+            <code className="table">
+              <Highlighted code={FILES[file].code} />
+            </code>
+          </pre>
+          <div className="flex items-center justify-between border-t border-white/[0.06] px-4 py-2 font-mono text-[10.5px] text-white/35">
+            <span>{FILES[file].name}</span>
+            <span>{t("No SDK to install")}</span>
+          </div>
+        </div>
+
+        <div className="lp-reveal flex min-w-0 flex-col gap-5">
+          <div className="lp-panel overflow-hidden">
+            <p className="border-b border-white/[0.06] px-5 py-3 font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Renders as")}</p>
+            <div className="flex flex-col items-start bg-[#050507] p-5">
+              <div className="h-2.5 w-28 rounded bg-white/10" />
+              <div className="mt-2 h-2 w-40 rounded bg-white/[0.06]" />
               <button
-                key={item.name}
                 type="button"
-                role="tab"
-                aria-selected={index === file}
-                onClick={() => setFile(index)}
-                className={`shrink-0 border-b px-3 py-3 font-mono text-[12px] outline-none transition-colors focus-visible:bg-white/5 ${
-                  index === file ? "border-[#b66dff] text-white" : "border-transparent text-white/40 hover:text-white/70"
-                }`}
+                onClick={() => send("payment.completed")}
+                disabled={busy}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#611aa8] px-4 py-2.5 text-[13px] font-semibold text-white shadow-[0_8px_24px_-10px_rgba(139,61,255,0.9)] outline-none transition-colors hover:bg-[#7a2bcc] focus-visible:ring-2 focus-visible:ring-[#b66dff] disabled:cursor-default"
               >
-                {item.name}
+                {busy && <Spinner className="h-3.5 w-3.5" />} Get Pro
               </button>
-            ))}
+              <p className="mt-3 text-[11px] leading-relaxed text-white/35">{t("Shadow DOM, so your CSS cannot break it. Style it with ::part(button).")}</p>
+            </div>
+          </div>
+
+          <div className="lp-panel flex flex-1 flex-col overflow-hidden">
+            <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-3">
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Your backend")}</p>
+              <StatusPill tone="violet">HMAC-SHA256</StatusPill>
+            </div>
+            <div className="min-h-[150px] flex-1 space-y-2 bg-[#050507] px-5 py-4 font-mono text-[11.5px]" aria-live="polite">
+              {log.length === 0 ? (
+                <p className="text-white/30">{t("Click Get Pro or send a test event.")}</p>
+              ) : (
+                log.map((entry) => (
+                  <div key={entry.id} className="lp-pop-in">
+                    <p className="text-white/35">
+                      {entry.at} POST /api/quickpay
+                    </p>
+                    <p>
+                      <span className="text-[#c99bff]">{entry.event}</span> <span className="text-white/30">sha256=9f2c…</span>{" "}
+                      <span className="text-emerald-300">200</span>
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-3">
+              <button type="button" onClick={() => send("test")} disabled={busy} className="lp-btn lp-btn-ghost lp-btn-sm disabled:opacity-60">
+                {t("Send test event")}
+              </button>
+              <Link href="/docs#payment-webhooks" className="lp-link text-[13px]">
+                {t("Webhook docs")} <ArrowIcon />
+              </Link>
+            </div>
           </div>
         </div>
-        <pre className="qp-scroll min-h-[380px] flex-1 overflow-x-auto p-5 font-mono text-[12.5px] leading-[1.7] text-white/75" tabIndex={0} aria-label={FILES[file].name}>
-          <code className="table">
-            <Highlighted code={FILES[file].code} />
-          </code>
-        </pre>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-4">
-        <div className="lp-panel p-5">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Renders as")}</p>
-          <div className="mt-4 rounded-xl border border-white/[0.06] bg-[#050507] p-5">
-            <div className="h-2.5 w-28 rounded bg-white/10" />
-            <div className="mt-2 h-2 w-40 rounded bg-white/[0.06]" />
-            <span className="mt-4 inline-flex rounded-xl bg-[#611aa8] px-4 py-2.5 text-[13px] font-semibold text-white shadow-[0_8px_24px_-10px_rgba(139,61,255,0.9)]">Get Pro</span>
-            <p className="mt-3 text-[11px] text-white/35">{t("Shadow DOM, so your CSS cannot break it. Style it with ::part(button).")}</p>
+      <div className="lp-reveal mt-10 grid gap-x-8 gap-y-3 border-t border-white/[0.06] pt-8 sm:grid-cols-2 lg:grid-cols-5">
+        {EVENTS.map((event) => (
+          <div key={event.name}>
+            <p className="font-mono text-[12px] text-white/85">{event.name}</p>
+            <p className="mt-0.5 text-[12px] text-white/40">{t(event.text)}</p>
           </div>
-        </div>
-
-        <div className="lp-panel flex-1 p-5">
-          <div className="flex items-center justify-between">
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Webhook events")}</p>
-            <StatusPill tone="violet">HMAC-SHA256</StatusPill>
-          </div>
-          <ul className="mt-4 space-y-2.5">
-            {EVENTS.map((event) => (
-              <li key={event.name} className="flex items-start gap-2.5">
-                <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c99bff]" />
-                <span className="min-w-0">
-                  <span className="block font-mono text-[12px] text-white/85">{event.name}</span>
-                  <span className="block text-[12px] text-white/40">{t(event.text)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        ))}
       </div>
+
+      <ul className="lp-reveal mt-10 flex flex-wrap gap-2">
+        {BUILT_IN.map((item) => (
+          <li key={item} className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-[13px] font-medium text-white/65">
+            {t(item)}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

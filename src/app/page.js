@@ -5,14 +5,13 @@ import GetStartedButton from "@/components/GetStartedButton";
 import PricingPlans from "@/components/PricingPlans";
 import StatsStrip from "@/components/StatsStrip";
 import SiteNav from "@/components/home/SiteNav";
-import HeroVisual from "@/components/home/HeroVisual";
-import DiscordDemo from "@/components/home/DiscordDemo";
-import WebsiteDemo from "@/components/home/WebsiteDemo";
-import SaleJourney from "@/components/home/SaleJourney";
+import HeroStage from "@/components/home/HeroStage";
+import ProductShowcase from "@/components/home/ProductShowcase";
+import Journey from "@/components/home/Journey";
 import EarnExplorer from "@/components/home/EarnExplorer";
 import DevShowcase from "@/components/home/DevShowcase";
-import { BuiltIn, FinalCta, FirstSale, MoneyFlow, QuickshopBand, SectionHeading } from "@/components/home/Sections";
-import { ArrowIcon, CheckIcon } from "@/components/home/ui";
+import QuickshopShowcase from "@/components/home/QuickshopShowcase";
+import { FinalCta, FirstSale, MethodsBand, MoneyFlow, SectionHeading } from "@/components/home/Sections";
 import { facts } from "@/content/stats";
 import { usageStats } from "@/lib/usage-stats";
 import LanguageSwitch from "@/components/i18n/LanguageSwitch";
@@ -20,7 +19,6 @@ import { I18nProvider } from "@/components/i18n/I18nProvider";
 import PolishProvider from "@/components/i18n/PolishProvider";
 import { planCatalog } from "@/lib/plans";
 import { planCards } from "@/lib/plan-view";
-import { msg } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n-server";
 
 const SUPPORT_URL = "https://discord.gg/HJJtYx3jJT";
@@ -29,35 +27,6 @@ const PLANS = planCatalog();
 
 const footerLinkClass =
   "rounded text-sm font-medium text-white/40 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60";
-
-const DISCORD_POINTS = [
-  msg("Roles for a set time or for good"),
-  msg("Unique codes, stock and buyer limits"),
-  msg("Receipts, and invoices when you turn them on"),
-  msg("Speaks your server's language"),
-];
-
-const WEBSITE_POINTS = [
-  msg("Works on any site, including WordPress, Wix and Webflow"),
-  msg("Discount and referral codes at checkout"),
-  msg("A popup designed to match your brand"),
-  msg("A signed webhook tells your backend to deliver"),
-];
-
-function Points({ items, t }) {
-  return (
-    <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-      {items.map((item) => (
-        <li key={item} className="flex gap-3 text-[15px] text-white/70">
-          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#b66dff]/15 text-[#d9c2ff]">
-            <CheckIcon className="h-3 w-3" />
-          </span>
-          {t(item)}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export async function generateMetadata() {
   const t = await getT();
@@ -78,49 +47,44 @@ export default async function Home() {
         <SiteNav />
 
         <main>
-          {/* Hero */}
-          <section className="relative overflow-hidden pb-20 pt-28 sm:pt-36 lg:pb-28">
-            <div className="lp-hero-light" aria-hidden="true" />
-            <div className="grid-fade" aria-hidden="true" />
-            <div className="lp-horizon" aria-hidden="true" />
+          {/* Hero: two lines, one action, and the product doing the talking. */}
+          <section className="relative overflow-hidden pb-10 pt-28 sm:pt-32 lg:pb-14">
+            <div className="lp-aurora" aria-hidden="true">
+              <span className="left-[18%] top-[-12%] h-[30rem] w-[40rem] bg-[#8b3dff]/45" />
+              <span className="right-[6%] top-[22%] h-[24rem] w-[26rem] bg-[#6d6cff]/25" />
+              <span className="left-[2%] top-[40%] h-[20rem] w-[24rem] bg-[#e879f9]/15" />
+            </div>
+            <div className="lp-grid" aria-hidden="true" />
+            <div className="lp-horizon top-[58%]" aria-hidden="true" />
 
-            <div className="lp-parallax-fade relative mx-auto flex max-w-6xl flex-col items-center px-5 text-center sm:px-6">
-              <Link
-                href="#features"
-                className="qp-rise group inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3 text-[12px] font-medium text-white/65 outline-none backdrop-blur transition-colors hover:border-[#b66dff]/40 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60"
-              >
-                <span className="rounded-full bg-[#b66dff]/20 px-2 py-0.5 text-[11px] text-[#e3cfff]">{t("One account")}</span>
-                <span className="hidden sm:inline">{t("Discord, websites, product pages and subscriptions")}</span>
-                <ArrowIcon className="h-3 w-3" />
-              </Link>
-
-              <h1 className="lp-h1 qp-rise mt-7 max-w-5xl" style={{ "--i": 1 }}>
-                <span className="lp-ink block">{t("Sell everywhere.")}</span>
-                <span className="lp-ink-violet block pb-2">{t("Get paid directly.")}</span>
+            <div className="lp-hero-out relative mx-auto flex max-w-6xl flex-col items-center px-5 text-center sm:px-6">
+              <h1 className="lp-h1">
+                <span className="lp-line">
+                  <span className="lp-ink" style={{ "--i": 0 }}>
+                    {t("Sell everywhere.")}
+                  </span>
+                </span>
+                <span className="lp-line">
+                  <span className="lp-ink-violet" style={{ "--i": 1 }}>
+                    {t("Get paid directly.")}
+                  </span>
+                </span>
               </h1>
-
-              <p className="lp-lead qp-rise mt-6 max-w-2xl" style={{ "--i": 2 }}>
-                {t("Discord shops, website checkout buttons and product pages, all paid straight into your own Stripe account. Roles, codes and webhooks go out on their own.")}
+              <p className="lp-lead lp-fade-up mt-6 max-w-xl" style={{ "--i": 2 }}>
+                {t("Discord, websites and product pages. Paid straight into your own Stripe account.")}
               </p>
-
-              <div className="qp-rise mt-9 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row" style={{ "--i": 3 }}>
+              <div className="lp-fade-up mt-8 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row" style={{ "--i": 3 }}>
                 <GetStartedButton className="w-full sm:w-auto" />
-                <Link href="#features" className="lp-btn lp-btn-ghost lp-btn-lg w-full sm:w-auto">
+                <Link href="#product" className="lp-btn lp-btn-ghost lp-btn-lg w-full sm:w-auto">
                   {t("Explore quickpay")}
                 </Link>
               </div>
-
-              <p className="qp-rise mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12px] text-white/40" style={{ "--i": 4 }}>
-                <span>{t("Sign in with Discord")}</span>
-                <span className="h-1 w-1 rounded-full bg-white/20" aria-hidden="true" />
-                <span>{t("No monthly fee to start")}</span>
-                <span className="h-1 w-1 rounded-full bg-white/20" aria-hidden="true" />
-                <span>{t("Built on Stripe Connect")}</span>
-              </p>
             </div>
 
-            <div className="qp-rise relative mt-14 px-5 sm:mt-16 sm:px-6" style={{ "--i": 5 }}>
-              <HeroVisual />
+            <div className="lp-stage-in relative mt-10 px-5 sm:mt-12 sm:px-6">
+              <div className="lp-tilt">
+                <HeroStage />
+              </div>
             </div>
           </section>
 
@@ -128,121 +92,57 @@ export default async function Home() {
             <StatsStrip facts={facts} usage={usage} />
           </div>
 
-          {/* Selling channels */}
-          <section id="features" className="lp-section scroll-mt-16">
-            <div className="lp-glow left-[-10%] top-40 h-96 w-96 bg-[#5865f2]/20" aria-hidden="true" />
-            <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
-              <SectionHeading
-                eyebrow={t("Two ways to sell")}
-                title={t("Sell where your buyers already are")}
-                lead={t("One account, one Stripe connection, two ways to take money. Use either, or both.")}
-              />
-
-              <div className="mt-20 grid items-center gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-                <div>
-                  <p className="font-mono text-xs tracking-[0.2em] text-[#c9cdfb]">{t("IN DISCORD")}</p>
-                  <h3 className="lp-h3 mt-4 text-white">{t("A shop inside your server")}</h3>
-                  <p className="mt-4 text-base leading-relaxed text-white/55">
-                    {t("Members run {command}, pick a product and pay. The bot grants the role and DMs the delivery message itself.", {
-                      command: <code className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-sm text-[#d9c2ff]">/buy</code>,
-                    })}
-                  </p>
-                  <Points items={DISCORD_POINTS} t={t} />
-                </div>
-                <DiscordDemo />
-              </div>
-
-              <div className="mt-28 grid items-center gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
-                <div className="lg:order-2">
-                  <p className="font-mono text-xs tracking-[0.2em] text-[#d9c2ff]">{t("ON YOUR SITE")}</p>
-                  <h3 className="lp-h3 mt-4 text-white">{t("One tag, embedded checkout")}</h3>
-                  <p className="mt-4 text-base leading-relaxed text-white/55">
-                    {t("Drop the element anywhere in your HTML. Stripe checkout opens in a modal, and a signed webhook tells your backend to unlock the purchase.")}
-                  </p>
-                  <Points items={WEBSITE_POINTS} t={t} />
-                </div>
-                <div className="lg:order-1">
-                  <WebsiteDemo />
-                </div>
-              </div>
-
-              <div className="mt-20 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <GetStartedButton />
-                <Link href="#how" className="lp-btn lp-btn-ghost lp-btn-lg">
-                  {t("See how a sale works")}
-                </Link>
-              </div>
+          {/* The product, hands on. */}
+          <section id="product" className="lp-section scroll-mt-16">
+            <SectionHeading eyebrow={t("Try it")} title={t("Checkout, right where they are.")} lead={t("Two real flows. Click through them, nothing is charged.")} className="px-5 sm:px-6" />
+            <div className="mx-auto mt-14 max-w-6xl px-5 sm:px-6">
+              <ProductShowcase />
             </div>
           </section>
 
-          {/* The life of a sale, told by scrolling */}
-          <section id="how" className="lp-section scroll-mt-16 border-t border-white/[0.06]">
-            <div className="lp-glow right-[-5%] top-1/3 h-[30rem] w-[30rem] bg-[#8b3dff]/15" aria-hidden="true" />
-            <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
-              <SectionHeading eyebrow={t("How it works")} title={t("The life of a sale")} lead={t("One payment, from the first click to your bank. Scroll to follow it.")} />
-              <SaleJourney />
+          {/* The life of a sale, told by scrolling. */}
+          <section id="journey" className="relative scroll-mt-16 border-t border-white/[0.06] pt-[clamp(6rem,13vw,10.5rem)] pb-[clamp(4rem,8vw,6rem)] lg:pb-0">
+            <SectionHeading eyebrow={t("How it works")} title={t("The life of a sale")} lead={t("One payment, from the first click to your bank. Scroll to follow it.")} className="px-5 sm:px-6" />
+            <div className="mt-16 lg:mt-0">
+              <Journey />
             </div>
           </section>
 
-          {/* More ways to earn */}
-          <section id="more" className="lp-section scroll-mt-16">
-            <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
-              <SectionHeading
-                eyebrow={t("More ways to earn")}
-                title={t("One platform, more ways to get paid")}
-                lead={t("Sell without a website, bill monthly, reward partners and let fans support you live.")}
-              />
-              <div className="mt-16">
+          {/* More ways to earn. */}
+          <section id="earn" className="lp-section scroll-mt-16">
+            <div className="mx-auto max-w-6xl px-5 sm:px-6">
+              <SectionHeading align="left" eyebrow={t("More ways to earn")} title={t("Not just one checkout.")} />
+              <div className="mt-14">
                 <EarnExplorer />
               </div>
             </div>
+            <MethodsBand />
           </section>
 
-          {/* Direct charges */}
-          <section id="payouts" className="lp-section scroll-mt-16 border-t border-white/[0.06]">
-            <div className="lp-glow left-1/2 top-24 h-80 w-[40rem] -translate-x-1/2 bg-[#6d6cff]/15" aria-hidden="true" />
-            <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
-              <SectionHeading
-                eyebrow={t("Your money")}
-                title={t("Payments that belong to you")}
-                lead={t("Every payment is created on your own Stripe account. quickpay never holds your money, so there is nothing to withdraw and nothing to wait for.")}
-              />
-              <MoneyFlow />
-            </div>
-          </section>
+          {/* Direct charges, on a light sheet. */}
+          <MoneyFlow />
 
-          {/* Onboarding */}
+          {/* Onboarding. */}
           <section id="start" className="lp-section scroll-mt-16">
-            <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
+            <div className="mx-auto max-w-6xl px-5 sm:px-6">
               <SectionHeading eyebrow={t("Getting started")} title={t("From zero to your first sale")} lead={t("Your first product can be live in a few minutes.")} />
               <FirstSale />
             </div>
           </section>
 
-          {/* Developers */}
+          {/* Developers. */}
           <section id="developers" className="lp-section scroll-mt-16 border-t border-white/[0.06]">
             <div className="lp-noise" aria-hidden="true" />
             <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
-              <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-                <SectionHeading
-                  align="left"
-                  eyebrow={t("For developers")}
-                  title={t("Fits the stack you already have")}
-                  lead={t("One custom element for checkout and signed webhooks for fulfilment. No SDK to install, no payment code to maintain.")}
-                />
-                <Link href="/docs#payment-webhooks" className="lp-btn lp-btn-ghost lp-btn-md shrink-0 self-start lg:self-auto">
-                  {t("Read the webhook docs")} <ArrowIcon />
-                </Link>
-              </div>
+              <SectionHeading align="left" eyebrow={t("For developers")} title={t("One tag. One webhook.")} lead={t("No SDK to install, no payment code to maintain.")} />
               <div className="mt-14">
                 <DevShowcase />
-                <BuiltIn />
               </div>
             </div>
           </section>
 
-          {/* Pricing */}
-          <section id="pricing" className="lp-section scroll-mt-16">
+          {/* Pricing. */}
+          <section id="pricing" className="lp-section scroll-mt-16 border-t border-white/[0.06]">
             <div className="lp-glow left-1/2 top-40 h-96 w-[44rem] -translate-x-1/2 bg-[#8b3dff]/15" aria-hidden="true" />
             <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
               <SectionHeading
@@ -254,19 +154,15 @@ export default async function Home() {
             </div>
           </section>
 
-          {/* quickshop */}
-          <section className="relative pb-[clamp(5rem,11vw,9rem)]">
+          {/* quickshop. */}
+          <section className="lp-section overflow-hidden border-t border-white/[0.06]">
             <div className="mx-auto max-w-6xl px-5 sm:px-6">
-              <QuickshopBand />
+              <QuickshopShowcase />
             </div>
           </section>
 
-          {/* Final call to action */}
-          <section className="relative pb-24">
-            <div className="mx-auto max-w-6xl px-5 sm:px-6">
-              <FinalCta />
-            </div>
-          </section>
+          {/* The last checkout on the page. */}
+          <FinalCta feePercent={PLANS.BASIC.feePercent} />
         </main>
 
         <footer className="relative border-t border-white/[0.08]">

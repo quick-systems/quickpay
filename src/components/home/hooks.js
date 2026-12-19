@@ -63,3 +63,60 @@ export function useSequence() {
     }
   };
 }
+
+/**
+ * Progress through a tall, pinned section: 0 when its top reaches the top of the viewport, 1 when its bottom
+ * reaches the bottom of the viewport. Calls onFrame(p, node) at most once per animation frame.
+ */
+export function usePinnedProgress(onFrame) {
+  const ref = useRef(null);
+  const frameRef = useRef(onFrame);
+  useEffect(() => {
+    frameRef.current = onFrame;
+  });
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const rect = node.getBoundingClientRect();
+      const total = rect.height - window.innerHeight;
+      const p = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 0;
+      frameRef.current?.(p, node);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return ref;
+}
+
+/** Position and width of the pressed button in a segmented control, for the sliding thumb. */
+export function useThumb(active) {
+  const ref = useRef(null);
+  const [box, setBox] = useState(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const measure = () => {
+      const button = node.querySelector('[aria-pressed="true"], [aria-selected="true"]');
+      if (button) setBox({ x: button.offsetLeft, w: button.offsetWidth });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [active]);
+  return [ref, box];
+}
