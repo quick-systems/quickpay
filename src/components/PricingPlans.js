@@ -86,6 +86,56 @@ function FeeExample({ cards, currency, t }) {
   );
 }
 
+function Mark({ on, t }) {
+  return on ? (
+    <span className="inline-flex text-[#c99bff]">
+      <CheckIcon className="h-4 w-4" />
+      <span className="sr-only">{t("Included")}</span>
+    </span>
+  ) : (
+    <span className="inline-flex h-4 items-center">
+      <span className="block h-px w-3 bg-white/25" aria-hidden="true" />
+      <span className="sr-only">{t("Not included")}</span>
+    </span>
+  );
+}
+
+// One table for what differs, in the same columns as the plan cards above it.
+function Compare({ cards, t }) {
+  const rows = [
+    { label: t("Servers, websites and products"), values: cards.map(() => t("Unlimited")) },
+    { label: t("Shops in quickshop"), values: cards.map((card) => (card.limits.shops == null ? t("Unlimited") : t("Up to {count}", { count: card.limits.shops }))) },
+    { label: t("Sales history in quickshop"), values: cards.map((card) => t.n(card.limits.historyDays, "{count} day", "{count} days")) },
+    { label: t("Pro themes and a custom domain"), values: cards.map((card) => card.limits.proThemes && card.limits.customDomain) },
+    { label: t("Priority support"), values: cards.map((card) => card.prioritySupport) },
+  ];
+  return (
+    <div className="lp-reveal mt-4 overflow-hidden rounded-[1.75rem] border border-white/[0.08] bg-[#08070b]">
+      <div className="grid grid-cols-3 gap-4 border-b border-white/[0.06] py-4 text-[13px] font-semibold text-white lg:hidden">
+        {cards.map((card) => (
+          <span key={card.id} className="px-4 sm:px-7">
+            {card.name}
+          </span>
+        ))}
+      </div>
+      <dl>
+        {rows.map((row) => (
+          <div key={row.label} className="border-b border-white/[0.06] py-4 last:border-0">
+            <dt className="px-4 text-[12px] font-medium text-white/40 sm:px-7 lg:px-8">{row.label}</dt>
+            <dd className="mt-1.5 grid grid-cols-3 gap-4">
+              {row.values.map((value, index) => (
+                <span key={cards[index].id} className="px-4 text-[14px] font-medium text-white/85 sm:px-7 lg:px-8">
+                  {typeof value === "boolean" ? <Mark on={value} t={t} /> : value}
+                </span>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 // The fee is shown as plain text, not an animated counter, so it reads the same with or without scripts.
 export default function PricingPlans({ cards }) {
   const t = useT();
@@ -104,8 +154,6 @@ export default function PricingPlans({ cards }) {
       <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-3">
         {cards.map((card, index) => {
           const free = card.id === "BASIC";
-          const features = [card.quickshop];
-          if (card.prioritySupport) features.push(t("Priority support"));
 
           return (
             <div
@@ -143,16 +191,7 @@ export default function PricingPlans({ cards }) {
                   )}
                 </div>
 
-                <ul className="relative mt-5 flex-1 space-y-2.5">
-                  {features.map((line) => (
-                    <li key={line} className="flex gap-2.5 text-[13px] leading-relaxed text-white/60">
-                      <CheckIcon className="mt-1 h-3.5 w-3.5 shrink-0 text-[#c99bff]" />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="relative mt-8">
+                <div className="relative mt-auto pt-7">
                   {free ? (
                     <Link href={signedIn ? "/dash" : "/auth"} className="lp-btn lp-btn-primary lp-btn-md w-full">
                       {signedIn ? t("Go to dashboard") : t("Start selling for free")}
@@ -170,15 +209,7 @@ export default function PricingPlans({ cards }) {
         })}
       </div>
 
-      <p className="lp-reveal mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-white/50">
-        <span className="text-white/35">{t("Every plan")}:</span>
-        <span className="flex items-center gap-1.5">
-          <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Unlimited servers, websites and products")}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Payments go to your own Stripe account")}
-        </span>
-      </p>
+      <Compare cards={cards} t={t} />
 
       <FeeExample cards={cards} currency={currency} t={t} />
     </div>

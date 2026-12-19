@@ -12,8 +12,6 @@ import EarnExplorer from "@/components/home/EarnExplorer";
 import DevShowcase from "@/components/home/DevShowcase";
 import QuickshopShowcase from "@/components/home/QuickshopShowcase";
 import { FinalCta, FirstSale, MethodsBand, MoneyFlow, SectionHeading } from "@/components/home/Sections";
-import { facts } from "@/content/stats";
-import { usageStats } from "@/lib/usage-stats";
 import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
 import PolishProvider from "@/components/i18n/PolishProvider";
@@ -38,7 +36,7 @@ export async function generateMetadata() {
 }
 
 export default async function Home() {
-  const [lang, t, usage] = await Promise.all([getLang(), getT(), usageStats()]);
+  const [lang, t] = await Promise.all([getLang(), getT()]);
   const Provider = lang === "pl" ? PolishProvider : I18nProvider;
 
   return (
@@ -48,7 +46,7 @@ export default async function Home() {
 
         <main>
           {/* Hero: two lines, one action, and the product doing the talking. */}
-          <section className="relative overflow-hidden pb-10 pt-28 sm:pt-32 lg:pb-14">
+          <section className="relative overflow-hidden pb-12 pt-24 sm:pt-28 lg:pb-16">
             <div className="lp-aurora" aria-hidden="true">
               <span className="left-[18%] top-[-12%] h-[30rem] w-[40rem] bg-[#8b3dff]/45" />
               <span className="right-[6%] top-[22%] h-[24rem] w-[26rem] bg-[#6d6cff]/25" />
@@ -58,7 +56,7 @@ export default async function Home() {
             <div className="lp-horizon top-[58%]" aria-hidden="true" />
 
             <div className="lp-hero-out relative mx-auto flex max-w-6xl flex-col items-center px-5 text-center sm:px-6">
-              <h1 className="lp-h1">
+              <h1 className="lp-h1 lp-h1-hero">
                 <span className="lp-line">
                   <span className="lp-ink" style={{ "--i": 0 }}>
                     {t("Sell everywhere.")}
@@ -70,10 +68,10 @@ export default async function Home() {
                   </span>
                 </span>
               </h1>
-              <p className="lp-lead lp-fade-up mt-6 max-w-xl" style={{ "--i": 2 }}>
-                {t("Discord, websites and product pages. Paid straight into your own Stripe account.")}
+              <p className="lp-lead lp-fade-up mt-5 max-w-2xl" style={{ "--i": 2 }}>
+                {t("Discord stores, website checkout and product pages. Paid into your Stripe account, delivered automatically.")}
               </p>
-              <div className="lp-fade-up mt-8 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row" style={{ "--i": 3 }}>
+              <div className="lp-fade-up mt-7 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row" style={{ "--i": 3 }}>
                 <GetStartedButton className="w-full sm:w-auto" />
                 <Link href="#product" className="lp-btn lp-btn-ghost lp-btn-lg w-full sm:w-auto">
                   {t("Explore quickpay")}
@@ -81,7 +79,7 @@ export default async function Home() {
               </div>
             </div>
 
-            <div className="lp-stage-in relative mt-10 px-5 sm:mt-12 sm:px-6">
+            <div className="lp-stage-in relative mt-8 px-5 sm:mt-8 sm:px-6">
               <div className="lp-tilt">
                 <HeroStage />
               </div>
@@ -89,7 +87,7 @@ export default async function Home() {
           </section>
 
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <StatsStrip facts={facts} usage={usage} />
+            <StatsStrip />
           </div>
 
           {/* The product, hands on. */}
@@ -102,7 +100,7 @@ export default async function Home() {
 
           {/* The life of a sale, told by scrolling. */}
           <section id="journey" className="relative scroll-mt-16 border-t border-white/[0.06] pt-[clamp(6rem,13vw,10.5rem)] pb-[clamp(4rem,8vw,6rem)] lg:pb-0">
-            <SectionHeading eyebrow={t("How it works")} title={t("The life of a sale")} lead={t("One payment, from the first click to your bank. Scroll to follow it.")} className="px-5 sm:px-6" />
+            <SectionHeading eyebrow={t("How it works")} title={t("The life of a sale")} lead={t("Follow one sale from the first click to delivery.")} className="px-5 sm:px-6" />
             <div className="mt-16 lg:mt-0">
               <Journey />
             </div>

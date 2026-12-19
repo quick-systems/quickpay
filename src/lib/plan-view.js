@@ -24,6 +24,7 @@ export function planCards(catalog = planCatalog(), t = englishT) {
       prices: plan.prices,
       quickshop: t("In quickshop: {list}", { list: listText(quickshop, t) }),
       prioritySupport: plan.prioritySupport,
+      limits: { shops: plan.maxShops, historyDays: plan.analyticsDays, proThemes: plan.proThemes, customDomain: plan.customDomain },
     };
   });
 }

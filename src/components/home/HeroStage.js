@@ -222,11 +222,9 @@ function DeliveryCard({ channel, phase, t }) {
     );
   } else if (channel.id === "website") {
     body = (
-      <div className="font-mono text-[11px] leading-relaxed">
-        <p className="text-white/45">POST /api/quickpay</p>
-        <p>
-          <span className="text-[#c99bff]">payment.completed</span> <span className="text-emerald-300">200</span>
-        </p>
+      <div className="text-[12px]">
+        <p className="font-semibold text-white">{t("Order sent to {site}", { site: "pixelforge.dev" })}</p>
+        <p className="text-white/45">{t("Stripe emails the receipt")}</p>
       </div>
     );
   } else {
@@ -305,25 +303,25 @@ export default function HeroStage() {
         )}
       </div>
 
-      <div className="relative mt-6 sm:mt-8 lg:h-[440px]" aria-live="polite">
+      <div className="relative mt-6 sm:mt-6 lg:h-[400px]" aria-live="polite">
         <div className="pointer-events-none absolute left-[42%] top-[40%] hidden h-72 w-[36%] rounded-full bg-[#8b3dff]/30 blur-[90px] lg:block" aria-hidden="true" />
 
-        <div key={`source-${channel.id}`} className="lp-pop-in relative h-[240px] overflow-hidden rounded-2xl border border-white/10 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.95)] sm:h-[300px] lg:absolute lg:left-0 lg:top-0 lg:h-[410px] lg:w-[54%]">
+        <div key={`source-${channel.id}`} className="lp-pop-in relative h-[240px] overflow-hidden rounded-2xl border border-white/10 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.95)] sm:h-[300px] lg:absolute lg:left-0 lg:top-0 lg:h-[360px] lg:w-[54%]">
           <Source phase={phase} t={t} />
         </div>
 
         <div
           data-on={phase >= 2}
-          className="lp-swap relative z-20 mx-auto -mt-8 w-[88%] max-lg:data-[on=false]:transform-none max-lg:data-[on=false]:opacity-40 max-lg:data-[on=false]:blur-none max-w-[360px] sm:-mt-28 lg:absolute lg:left-[44%] lg:top-[56px] lg:mt-0 lg:w-[30%] lg:max-w-none"
+          className="lp-swap relative z-20 mx-auto -mt-8 w-[88%] max-lg:data-[on=false]:transform-none max-lg:data-[on=false]:opacity-40 max-lg:data-[on=false]:blur-none max-w-[360px] sm:-mt-28 lg:absolute lg:left-[44%] lg:top-[44px] lg:mt-0 lg:w-[30%] lg:max-w-none"
         >
           <Checkout channel={channel} phase={phase} t={t} />
         </div>
 
         <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:contents">
-          <div className="relative z-20 lg:absolute lg:right-0 lg:top-[6px] lg:w-[24%]">
+          <div className="relative z-20 lg:absolute lg:right-0 lg:top-0 lg:w-[24%]">
             <StripeCard channel={channel} phase={phase} t={t} />
           </div>
-          <div className="relative z-30 lg:absolute lg:right-[1%] lg:top-[300px] lg:w-[31%]">
+          <div className="relative z-30 lg:absolute lg:right-[1%] lg:top-[244px] lg:w-[31%]">
             <DeliveryCard channel={channel} phase={phase} t={t} />
           </div>
         </div>

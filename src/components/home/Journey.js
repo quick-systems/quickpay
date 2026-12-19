@@ -9,16 +9,16 @@ import { AppTag, BotAvatar, ChannelIcon, CheckIcon, LockIcon, MockField, PopupSh
 
 const STEPS = [
   {
-    short: msg("journey::Pay"),
+    short: msg("journey::Checkout"),
     icon: "user",
-    title: msg("The buyer pays."),
-    text: msg("Card, wallet or a local method like BLIK, whichever you turn on in Stripe."),
+    title: msg("The buyer checks out."),
+    text: msg("From Discord, your website or a product page, into one checkout."),
   },
   {
     short: msg("Stripe"),
     icon: "stripe",
     title: msg("Stripe confirms."),
-    text: msg("The charge is created on your own Stripe account. quickpay only takes its platform fee."),
+    text: msg("A direct charge on your Stripe account."),
   },
   {
     short: msg("Record"),
@@ -30,21 +30,42 @@ const STEPS = [
     short: msg("Deliver"),
     icon: "code",
     title: msg("Delivery runs itself."),
-    text: msg("Discord buyers get their role and a DM. Your website gets a signed payment.completed event."),
+    text: msg("Roles and DMs in Discord, a signed event to your website."),
   },
   {
     short: msg("Alert"),
     icon: "bell",
     title: msg("You hear about it."),
-    text: msg("A sale alert lands in your Discord channel. Stripe pays out to your bank on its own schedule."),
+    text: msg("A sale alert lands in your Discord channel."),
   },
 ];
 
 const METHODS = ["Card", "Apple Pay", "Google Pay", "BLIK", "Przelewy24"];
 
+const ORIGINS = [
+  { kind: "discord", label: "/buy" },
+  { kind: "website", label: msg("Website button") },
+  { kind: "page", label: msg("Product page") },
+];
+
 function PayStage({ t }) {
   return (
-    <PopupShell shop="Blockhaven" className="w-full max-w-sm text-left">
+    <div className="flex w-full max-w-sm flex-col items-center">
+      <div className="flex w-full justify-between gap-1.5">
+        {ORIGINS.map((origin, index) => (
+          <span
+            key={origin.kind}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 text-[11px] font-medium ${
+              index === 0 ? "border-[#5865f2]/50 bg-[#5865f2]/15 text-[#c9cdfb]" : "border-white/10 bg-white/[0.03] text-white/50"
+            }`}
+          >
+            <ChannelIcon kind={origin.kind} className="h-3.5 w-3.5" />
+            <span className="truncate">{index === 0 ? origin.label : t(origin.label)}</span>
+          </span>
+        ))}
+      </div>
+      <span className="my-2 h-5 w-px bg-gradient-to-b from-[#5865f2]/60 to-[#b66dff]/60" aria-hidden="true" />
+    <PopupShell shop="Blockhaven" className="w-full text-left">
       <div className="space-y-3 p-4">
         <div className="flex items-baseline justify-between">
           <p className="text-sm font-semibold">{t("VIP rank")}</p>
@@ -70,6 +91,7 @@ function PayStage({ t }) {
         </div>
       </div>
     </PopupShell>
+    </div>
   );
 }
 
@@ -151,16 +173,18 @@ function DeliveryStage({ t }) {
           </li>
         </ul>
       </div>
-      <div className="rounded-xl border border-white/[0.08] bg-[#09090c] p-4 font-mono text-[11.5px] leading-relaxed">
-        <p className="mb-2 flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-wider text-white/40">
+      <div className="rounded-xl border border-white/[0.08] bg-[#0c0b10] p-4">
+        <p className="mb-2 flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-white/40">
           <ChannelIcon kind="website" className="h-3.5 w-3.5" /> {t("Your website")}
         </p>
-        <p className="text-white/50">POST https://pixelforge.dev/api/quickpay</p>
-        <p className="text-white/50">
-          X-Quickpay-Event: <span className="text-[#c99bff]">payment.completed</span>
-        </p>
-        <p className="text-white/50">X-Quickpay-Signature: sha256=9f2c…</p>
-        <p className="mt-1 text-emerald-300">200 OK</p>
+        <ul className="space-y-1.5 text-[13px] text-white/85">
+          <li className="flex items-center gap-2">
+            <CheckIcon className="h-4 w-4 text-emerald-300" /> {t("Order sent to {site}", { site: "pixelforge.dev" })}
+          </li>
+          <li className="flex items-center gap-2">
+            <CheckIcon className="h-4 w-4 text-emerald-300" /> {t("Stripe emailed the receipt")}
+          </li>
+        </ul>
       </div>
     </div>
   );

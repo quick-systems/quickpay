@@ -7,7 +7,7 @@ import { useT } from "@/components/i18n/I18nProvider";
 import { useReducedMotion } from "@/lib/browser-state";
 import { msg } from "@/lib/i18n";
 import { useInView, useSequence } from "@/components/home/hooks";
-import { AppTag, ArrowIcon, BotAvatar, CheckIcon, FakeQr, Spinner, StatusPill } from "@/components/home/ui";
+import { AppTag, ArrowIcon, BotAvatar, CheckIcon, FakeQr, MockField, Spinner, StatusPill } from "@/components/home/ui";
 
 const ROTATE_MS = 7000;
 
@@ -15,7 +15,8 @@ const TABS = [
   { id: "pages", label: msg("Product pages"), text: msg("A page, a link and a QR code for every product. No website needed."), doc: "product-pages" },
   { id: "subs", label: msg("Subscriptions"), text: msg("Monthly or yearly roles. The role leaves when the subscription ends."), doc: "role-subscriptions" },
   { id: "affiliates", label: msg("Affiliates"), text: msg("Referral links and codes, with commission counted after refunds. You pay partners yourself."), doc: "affiliates" },
-  { id: "tips", label: msg("Tips and goals"), text: msg("Pay what you want, with a goal that fills up with every tip."), doc: "tips" },
+  { id: "tips", label: msg("Tips"), text: msg("Pay what you want, with suggested amounts, supporter names and messages."), doc: "tips" },
+  { id: "goals", label: msg("Fundraising"), text: msg("A goal that fills up with every tip."), doc: "tips" },
   { id: "obs", label: msg("Stream alerts"), text: msg("Tip alerts and a goal bar as browser sources for OBS and Streamlabs."), doc: "stream-overlays" },
   { id: "codes", label: msg("Discount codes"), text: msg("Percent or fixed amount off, with an expiry date and a use limit."), doc: "discount-codes" },
 ];
@@ -174,6 +175,49 @@ function AffiliatesVisual({ t }) {
 }
 
 function TipsVisual({ t }) {
+  const amounts = [10, 20, 50];
+  const [pick, setPick] = useState(1);
+  const [sent, setSent] = useState(null);
+  const send = () => setSent((previous) => ({ amount: amounts[pick], id: (previous?.id ?? 0) + 1 }));
+  return (
+    <div className="w-full max-w-md space-y-3">
+      <div className="rounded-2xl border border-[#2a2233] bg-[#0d0a12] p-4">
+        <p className="text-[13px] font-semibold text-white">{t("Support {name}", { name: "Mira" })}</p>
+        <div role="group" aria-label={t("Choose an amount")} className="mt-3 grid grid-cols-3 gap-2">
+          {amounts.map((value, index) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={pick === index}
+              onClick={() => setPick(index)}
+              className={`rounded-lg border py-2 text-center text-[13px] font-semibold ${pick === index ? "border-[#b66dff]/70 bg-[#b66dff]/15 text-white" : "border-[#2a2233] text-white/70 hover:border-[#b66dff]/40"} ${button}`}
+            >
+              {t.money(value, "PLN")}
+            </button>
+          ))}
+        </div>
+        <MockField className="mt-2.5">Alex</MockField>
+        <MockField className="mt-2">{t("Great stream, thank you!")}</MockField>
+        <button type="button" onClick={send} className={`mt-3 flex h-10 w-full items-center justify-center rounded-lg bg-[#611aa8] text-[13px] font-semibold text-white hover:bg-[#7a2bcc] ${button}`}>
+          {t("Send {amount}", { amount: t.money(amounts[pick], "PLN") })}
+        </button>
+      </div>
+      <div className="h-[4.25rem]" aria-live="polite">
+        {sent && (
+          <div key={sent.id} className="lp-pop-in flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#b66dff] to-[#611aa8] text-[13px] font-bold text-white">A</span>
+            <span className="min-w-0 text-[13px]">
+              <span className="block font-semibold text-white">{t("{name} tipped {amount}", { name: "Alex", amount: t.money(sent.amount, "PLN") })}</span>
+              <span className="block truncate text-white/50">{t("Great stream, thank you!")}</span>
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function GoalsVisual({ t }) {
   const target = 2000;
   const [raised, setRaised] = useState(1240);
   const [last, setLast] = useState(null);
@@ -237,7 +281,7 @@ function ObsVisual({ t }) {
           </p>
           <p className="mt-0.5 text-[11px] text-white/60">{t("gg, great stream!")}</p>
         </div>
-        <div className="absolute inset-x-[8%] bottom-[9%] rounded-lg bg-black/60 p-2 backdrop-blur">
+        <div className="absolute inset-x-[8%] bottom-[9%] rounded-lg bg-black/75 p-2">
           <div className="flex justify-between text-[10px] text-white/70">
             <span>{t("New stream PC")}</span>
             <span className="tabular-nums">62%</span>
@@ -304,7 +348,7 @@ function CodesVisual({ t }) {
   );
 }
 
-const VISUALS = { pages: PagesVisual, subs: SubsVisual, affiliates: AffiliatesVisual, tips: TipsVisual, obs: ObsVisual, codes: CodesVisual };
+const VISUALS = { pages: PagesVisual, subs: SubsVisual, affiliates: AffiliatesVisual, tips: TipsVisual, goals: GoalsVisual, obs: ObsVisual, codes: CodesVisual };
 
 export default function EarnExplorer() {
   const t = useT();
@@ -354,7 +398,7 @@ export default function EarnExplorer() {
               aria-controls={`${id}-panel`}
               tabIndex={selected ? 0 : -1}
               onClick={() => choose(tab.id)}
-              className={`group relative shrink-0 rounded-full border px-4 py-2 text-left text-sm font-semibold outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-[#b66dff]/70 lg:rounded-none lg:border-0 lg:px-0 lg:py-3 lg:text-[2.6rem] lg:leading-[1.05] lg:tracking-[-0.04em] ${
+              className={`group relative shrink-0 rounded-full border px-4 py-2 text-left text-sm font-semibold outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-[#b66dff]/70 lg:rounded-none lg:border-0 lg:px-0 lg:py-2.5 lg:text-[2.3rem] lg:leading-[1.05] lg:tracking-[-0.04em] ${
                 selected ? "border-white/20 bg-white/10 text-white lg:bg-transparent" : "border-white/10 text-white/45 hover:text-white/80 lg:text-white/20"
               }`}
             >

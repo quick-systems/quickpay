@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useT } from "@/components/i18n/I18nProvider";
 import { msg } from "@/lib/i18n";
@@ -32,7 +32,7 @@ function Message({ children, author, app = false, ephemeral = false, t }) {
   );
 }
 
-function DiscordButton({ children, onClick, tone = "blurple", disabled }) {
+function DiscordButton({ children, onClick, tone = "blurple", disabled, ref }) {
   const tones = {
     blurple: "bg-[#5865f2] hover:bg-[#4752c4] text-white",
     gray: "bg-[#4e5058] hover:bg-[#6d6f78] text-white",
@@ -40,6 +40,7 @@ function DiscordButton({ children, onClick, tone = "blurple", disabled }) {
   };
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
       disabled={disabled}
@@ -57,12 +58,25 @@ export default function DiscordDemo() {
   const [picked, setPicked] = useState(null);
   const product = PRODUCTS.find((item) => item.id === picked) ?? PRODUCTS[0];
   const price = t.money(product.amount, "USD");
+  const payRef = useRef(null);
+  const againRef = useRef(null);
+  const previous = useRef(stage);
+
+  // Keyboard focus follows the flow: onto Pay now when a product is picked, onto Run /buy again when it is delivered.
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = stage;
+    if (before === stage) return;
+    if (stage === "almost") payRef.current?.focus({ preventScroll: true });
+    if (stage === "complete") againRef.current?.focus({ preventScroll: true });
+  }, [stage]);
 
   const pick = (id) => {
     setPicked(id);
     setStage("almost");
   };
   const pay = () => {
+    if (stage !== "almost") return;
     setStage("processing");
     run([
       [1100, () => setStage("received")],
@@ -78,7 +92,7 @@ export default function DiscordDemo() {
   const delivered = stage === "complete";
 
   return (
-    <div className="relative">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
       <div className="lp-frame overflow-hidden p-0">
         <div className="lp-discord flex h-[500px] text-left sm:h-[560px]">
           <div className="hidden w-[68px] shrink-0 flex-col items-center gap-2 bg-[var(--dc-rail)] py-3 sm:flex" aria-hidden="true">
@@ -162,7 +176,7 @@ export default function DiscordDemo() {
                     </p>
                     <p className="mt-2 text-[11px] text-[#949ba4]">{t("You are buying from this server's seller. quickpay runs the checkout.")}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <DiscordButton onClick={pay}>
+                      <DiscordButton ref={payRef} onClick={pay}>
                         <LockIcon /> {t("Pay now")}
                       </DiscordButton>
                       <DiscordButton tone="gray" onClick={reset}>
@@ -206,8 +220,8 @@ export default function DiscordDemo() {
             </div>
 
             {stage === "processing" && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
-                <div className="lp-pop-in w-full max-w-[300px] rounded-xl bg-white p-4 text-[#1a1f36] shadow-2xl">
+              <div className="lp-scrim absolute inset-0 flex items-center justify-center bg-black/60 p-4">
+                <div className="lp-dialog w-full max-w-[300px] rounded-xl bg-white p-4 text-[#1a1f36] shadow-2xl">
                   <p className="text-[11px] font-medium text-[#697386]">Blockhaven</p>
                   <p className="mt-1 text-sm font-semibold">{t(product.name)}</p>
                   <p className="text-2xl font-semibold tabular-nums">{price}</p>
@@ -225,6 +239,7 @@ export default function DiscordDemo() {
             <div className="flex items-center justify-between gap-3 border-t border-black/20 px-4 py-2.5">
               <p className="text-[11px] text-[#949ba4]">{t("Interactive demo. No payment is made.")}</p>
               <button
+                ref={againRef}
                 type="button"
                 onClick={reset}
                 className="shrink-0 whitespace-nowrap rounded px-2 py-1 text-[12px] font-medium text-[#dbdee1] outline-none transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-[#5865f2]"
@@ -240,17 +255,18 @@ export default function DiscordDemo() {
   );
 }
 
-// What the seller sees: the bot posts every sale to the server's sale alert channel. Alerts are sent in English.
+// What the seller sees: the bot posts every sale to the server's sale alert channel, then the role is granted.
+// Alerts are sent in English, as the Stripe webhook route writes them.
 function SellerView({ product, t }) {
   return (
-    <div className="relative z-10 mt-4 lg:absolute lg:right-6 lg:top-20 lg:mt-0 lg:w-[300px]">
-      <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#d9c2ff]">{t("What you see")}</p>
-      <div className="lp-discord rounded-xl border border-white/10 p-3.5 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.9)]">
-        <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[#949ba4]">
-          <span className="text-base leading-none text-[#80848e]">#</span> sales
+    <aside aria-live="polite">
+      <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#d9c2ff]">{t("What you see")}</p>
+      <div className="lp-discord rounded-2xl border border-white/10 p-4 shadow-[0_30px_70px_-24px_rgba(0,0,0,0.9)]">
+        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#dbdee1]">
+          <span className="text-lg leading-none text-[#80848e]">#</span> sales
         </p>
         {product ? (
-          <div key={product.id} className="lp-slide-in mt-2.5 flex gap-2.5">
+          <div key={product.id} className="lp-slide-in mt-3 flex gap-2.5">
             <BotAvatar className="h-8 w-8" />
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5 text-[12px]">
@@ -266,9 +282,22 @@ function SellerView({ product, t }) {
             </div>
           </div>
         ) : (
-          <p className="mt-2.5 rounded-lg border border-dashed border-white/10 px-3 py-4 text-center text-[12px] text-[#949ba4]">{t("Sale alerts land here.")}</p>
+          <p className="mt-3 rounded-lg border border-dashed border-white/10 px-3 py-4 text-center text-[12px] text-[#949ba4]">{t("Sale alerts land here.")}</p>
         )}
       </div>
-    </div>
+      <ul className="mt-3 space-y-2 text-[13px]">
+        {[t("Role {role} granted", { role: `@${product?.role ?? "VIP"}` }), t("DM sent with the order")].map((line) => (
+          <li
+            key={line}
+            className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 transition-colors duration-500 ${product ? "border-emerald-400/20 bg-emerald-400/[0.06] text-white/85" : "border-white/[0.06] text-white/35"}`}
+          >
+            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${product ? "bg-emerald-400/15 text-emerald-300" : "bg-white/5 text-white/25"}`}>
+              <CheckIcon className="h-3 w-3" />
+            </span>
+            {line}
+          </li>
+        ))}
+      </ul>
+    </aside>
   );
 }
