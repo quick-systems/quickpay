@@ -196,6 +196,8 @@ model Shop {
   logo     String?
   theme    String?
   themePalette String?
+  // Look settings quickshop layers on top of the theme; validated by quickshop, NULL means the theme as it is.
+  appearance   Json?
   currency Currency @default(PLN)
   locale   String   @default("en")
   game     Game     @default(MINECRAFT)
