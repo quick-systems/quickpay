@@ -111,6 +111,9 @@ test("a replayed Stripe event records and sends its webhook once", { skip }, asy
     // The event id is the same in the body and the header.
     assert.equal(calls[0].eventId, rows[0].eventId);
   } finally {
+    // Users are never deleted (a trigger sends that through the deletion flow), so the deliveries go explicitly:
+    // left behind, their due retries would be claimed by the next run's workers.
+    await prisma.webhookDelivery.deleteMany({ where: { sellerId } }).catch(() => {});
     await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
     await prisma.$disconnect();
   }
@@ -128,13 +131,15 @@ test("a failing endpoint is retried by one worker at a time until it answers, th
     assert.equal(row.attempts, 1);
     assert.equal(row.lastStatus, 500);
     assert.ok(row.nextAttemptAt > new Date(), "the next attempt waits for the backoff");
-    assert.deepEqual(await lib.claimDue(prisma, { now: new Date() }), [], "nothing is due before the backoff ends");
+    assert.deepEqual((await lib.claimDue(prisma, { now: new Date() })).filter((row) => row.id === first.deliveryId), [], "nothing is due before the backoff ends");
 
     // Two workers at the same moment: SKIP LOCKED gives the row to one of them.
     const later = new Date(Date.now() + 10 * 60_000);
     const [a, b] = await Promise.all([lib.claimDue(prisma, { now: later }), lib.claimDue(prisma, { now: later })]);
-    assert.equal(a.length + b.length, 1);
-    const claimed = [...a, ...b][0];
+    // Only this test's row counts: the scratch database may hold other sellers' due rows.
+    const mine = [...a, ...b].filter((row) => row.id === first.deliveryId);
+    assert.equal(mine.length, 1);
+    const claimed = mine[0];
     // While claimed, a manual retry is refused instead of sending in parallel.
     assert.deepEqual({ ...(await lib.retryNow(prisma, { deliveryId: claimed.id, sellerId })) }, { error: "busy" });
 
@@ -152,6 +157,9 @@ test("a failing endpoint is retried by one worker at a time until it answers, th
     // Another seller cannot retry it.
     assert.deepEqual({ ...(await lib.retryNow(prisma, { deliveryId: claimed.id, sellerId: "user_someone_else" })) }, { error: "not_found" });
   } finally {
+    // Users are never deleted (a trigger sends that through the deletion flow), so the deliveries go explicitly:
+    // left behind, their due retries would be claimed by the next run's workers.
+    await prisma.webhookDelivery.deleteMany({ where: { sellerId } }).catch(() => {});
     await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
     await prisma.$disconnect();
   }
@@ -182,6 +190,9 @@ test("a manual retry numbers its attempt after one a worker finished between the
     const log = await prisma.webhookDeliveryAttempt.findMany({ where: { deliveryId: first.deliveryId }, orderBy: { number: "asc" } });
     assert.deepEqual(log.map((attempt) => [attempt.number, attempt.manual]), [[1, false], [2, false], [3, true]]);
   } finally {
+    // Users are never deleted (a trigger sends that through the deletion flow), so the deliveries go explicitly:
+    // left behind, their due retries would be claimed by the next run's workers.
+    await prisma.webhookDelivery.deleteMany({ where: { sellerId } }).catch(() => {});
     await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
     await prisma.$disconnect();
   }
@@ -193,7 +204,7 @@ test("retries use the website's current address and give up when it was removed"
     const { lib, calls } = await deliveries({ prisma, attempt: (n) => (n === 1 ? { ok: false, reason: "timeout" } : { ok: true, status: 200 }) });
     const first = await lib.recordAndSend({ url: "https://old.example.com/hook", secret: "whsec_old", event: "payment.completed", data: { sale_id: "s3" }, websiteId, sellerId, dedupeKey: "payment.completed:s3", db: prisma });
     await prisma.website.update({ where: { id: websiteId }, data: { webhookUrl: "https://new.example.com/hook", webhookSecret: "whsec_new" } });
-    const [due] = await lib.claimDue(prisma, { now: new Date(Date.now() + 10 * 60_000) });
+    const due = (await lib.claimDue(prisma, { now: new Date(Date.now() + 10 * 60_000) })).find((row) => row.id === first.deliveryId);
     await lib.sendClaimed(prisma, due);
     assert.equal(calls[1].url, "https://new.example.com/hook");
     assert.equal(calls[1].secret, "whsec_new");
@@ -202,7 +213,7 @@ test("retries use the website's current address and give up when it was removed"
     assert.ok(second.deliveryId && first.deliveryId);
     await prisma.webhookDelivery.update({ where: { id: second.deliveryId }, data: { status: "retrying", nextAttemptAt: new Date(Date.now() - 1000) } });
     await prisma.website.update({ where: { id: websiteId }, data: { webhookUrl: null } });
-    const [again] = await lib.claimDue(prisma, { now: new Date() });
+    const again = (await lib.claimDue(prisma, { now: new Date() })).find((row) => row.id === second.deliveryId);
     const result = await lib.sendClaimed(prisma, again);
     assert.equal(result.reason, "not_configured");
     const row = await prisma.webhookDelivery.findUnique({ where: { id: again.id } });
@@ -210,6 +221,9 @@ test("retries use the website's current address and give up when it was removed"
     // Calls: the first event, its retry, the second event's own first attempt. Nothing once the address is gone.
     assert.equal(calls.length, 3, "nothing is sent without an address");
   } finally {
+    // Users are never deleted (a trigger sends that through the deletion flow), so the deliveries go explicitly:
+    // left behind, their due retries would be claimed by the next run's workers.
+    await prisma.webhookDelivery.deleteMany({ where: { sellerId } }).catch(() => {});
     await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
     await prisma.$disconnect();
   }
@@ -240,6 +254,9 @@ test("history is bounded: delivered bodies go after 3 days, rows after the plan'
     await prisma.user.update({ where: { id: sellerId }, data: { deletedAt: new Date() } });
     assert.equal(await prisma.webhookDelivery.count({ where: { sellerId } }), 0);
   } finally {
+    // Users are never deleted (a trigger sends that through the deletion flow), so the deliveries go explicitly:
+    // left behind, their due retries would be claimed by the next run's workers.
+    await prisma.webhookDelivery.deleteMany({ where: { sellerId } }).catch(() => {});
     await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
     await prisma.$disconnect();
   }
