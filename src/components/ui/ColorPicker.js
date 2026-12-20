@@ -399,7 +399,7 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
                   if (!alpha) next.a = 1;
                   emit(next);
                 }}
-                className="h-6 w-6 cursor-pointer rounded-md outline-none ring-1 ring-white/15 transition-transform duration-150 hover:scale-110 focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)] motion-reduce:transition-none"
+                className="h-6 w-6 cursor-pointer rounded-md outline-none ring-1 ring-white/15 transition-transform [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:w-8 duration-150 hover:scale-110 focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)] motion-reduce:transition-none"
               >
                 <Swatch color={item} className="h-full w-full rounded-md" />
               </button>
@@ -508,7 +508,8 @@ export default function ColorPicker({
             open ? "ring-2 ring-[var(--picker-accent,#a855f7)]" : ""
           }`}
         >
-          <Swatch color={effective || "transparent"} className={`${compact ? "h-7 w-7" : "h-8 w-8"} rounded-md`} />
+          {/* 36px with a mouse, 44px on a touch screen (40px here plus the padding), the size of the field beside it. */}
+          <Swatch color={effective || "transparent"} className={`${compact ? "h-7 w-7" : "h-8 w-8"} rounded-md [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10`} />
         </button>
         <input
           id={id}
