@@ -22,11 +22,7 @@ function AuthActions({ compact = false, onNavigate }) {
   const t = useT();
   const { data: session, status } = useSession();
 
-  if (status === "loading") {
-    return <span className="h-9 w-40 animate-pulse rounded-xl bg-white/5 motion-reduce:animate-none" aria-hidden="true" />;
-  }
-
-  if (session?.user) {
+  if (session?.user && status !== "loading") {
     const { name, email, image } = session.user;
     return (
       <div className={`flex items-center gap-2 ${compact ? "w-full flex-col items-stretch" : ""}`}>
@@ -38,8 +34,15 @@ function AuthActions({ compact = false, onNavigate }) {
     );
   }
 
+  // While the session loads, the signed-out buttons hold their place invisibly, so the bar is laid out at its usual
+  // width from the start and nothing beside it moves when they appear (most visitors here are signed out).
+  const loading = status === "loading";
   return (
-    <div className={`flex items-center gap-1.5 ${compact ? "w-full flex-col-reverse items-stretch gap-2" : ""}`}>
+    <div
+      aria-hidden={loading || undefined}
+      inert={loading || undefined}
+      className={`flex items-center gap-1.5 ${compact ? "w-full flex-col-reverse items-stretch gap-2" : ""} ${loading ? "invisible" : ""}`}
+    >
       {/* In the phone menu both actions are full-width, touch-sized buttons. */}
       <Link href="/auth" onClick={onNavigate} className={`lp-btn ${compact ? "lp-btn-ghost lp-btn-lg" : "lp-btn-plain lp-btn-sm"}`}>
         {t("Sign in")}
