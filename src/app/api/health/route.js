@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 const TIMEOUT_MS = 2000;
-const HEADERS = { "Cache-Control": "no-store" };
+// status.kotelek.dev checks this from the visitor's browser between its scheduled runs.
+const HEADERS = { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "https://status.kotelek.dev" };
 
 function withTimeout(promise, ms) {
   let timer;

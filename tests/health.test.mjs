@@ -25,6 +25,7 @@ test("health answers ok when the database answers a trivial query", async () => 
   assert.equal(response.status, 200);
   assert.deepEqual(body, { status: "ok" });
   assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://status.kotelek.dev", "the status page may read it from the browser");
   assert.deepEqual(sql, ["SELECT 1"]);
   assert.equal(dynamic, "force-dynamic");
 });
@@ -35,6 +36,7 @@ test("health answers degraded without details when the database fails or hangs",
   assert.equal(failed.response.status, 503);
   assert.deepEqual(failed.body, { status: "degraded" });
   assert.equal(failed.response.headers.get("cache-control"), "no-store");
+  assert.equal(failed.response.headers.get("access-control-allow-origin"), "https://status.kotelek.dev");
   assert.deepEqual(failed.logs, ["health check failed: P1001"]);
 
   const hung = await health(() => new Promise(() => {}), { instantTimeout: true });
