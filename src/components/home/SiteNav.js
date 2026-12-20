@@ -103,7 +103,7 @@ export default function SiteNav() {
         solid ? "border-white/[0.08] bg-[#050507]/85 backdrop-blur-xl backdrop-saturate-150" : "border-transparent bg-transparent"
       }`}
     >
-      <nav aria-label={t("Main")} className={`mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 transition-[padding] duration-500 sm:px-6 ${scrolled ? "py-2.5" : "py-5"}`}>
+      <nav aria-label={t("Main")} className={`relative mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 transition-[padding] duration-500 sm:px-6 ${scrolled ? "py-2.5" : "py-5"}`}>
         <Link href="/" className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
           <Image src="/logo.webp" width={28} height={28} alt={t("quickpay logo")} priority />
           <span className="font-mono text-[13px] font-bold tracking-[0.2em] text-white">
@@ -111,7 +111,9 @@ export default function SiteNav() {
           </span>
         </Link>
 
-        <div ref={linksRef} className="relative hidden items-center gap-0.5 md:flex">
+        {/* From 1024px the links are centred on the bar itself, so they stay put when the account buttons replace
+            their placeholder. Narrower bars have no room for that and keep the links in the row. */}
+        <div ref={linksRef} className="relative hidden items-center gap-0.5 md:flex lg:absolute lg:left-1/2 lg:-translate-x-1/2">
           {pill && (
             <span
               className="lp-nav-pill"

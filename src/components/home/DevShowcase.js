@@ -298,7 +298,9 @@ export default function DevShowcase() {
             <div className="flex-1 px-4 py-4 sm:px-5 sm:py-5">
               <Pipeline run={run} t={t} />
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-white/[0.06] px-4 py-3 sm:px-5">
+            {/* From 1024px the steps share the card's height, so the footer keeps one row: a longer status (the Polish
+                one at the end of a run) wraps inside its own column instead of pushing the button to a new line. */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-white/[0.06] px-4 py-3 sm:px-5 lg:grid lg:min-h-[4.75rem] lg:grid-cols-[minmax(0,1fr)_auto]">
               {/* Only this line is announced: one short status per run, not the whole list at every step. */}
               <p aria-live="polite" className={`flex min-w-0 items-center gap-2 text-[12px] leading-snug transition-colors duration-300 ${run?.done ? "text-emerald-300" : "text-white/45"}`}>
                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${run?.done ? "bg-emerald-300" : busy ? "bg-[#b66dff]" : "bg-white/25"}`} aria-hidden="true" />
