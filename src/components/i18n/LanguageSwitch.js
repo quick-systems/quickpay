@@ -20,7 +20,8 @@ export function saveLang(lang) {
   document.cookie = `${LANG_COOKIE}=${lang}; Path=/; Max-Age=${LANG_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
 }
 
-export default function LanguageSwitch({ value, label = "Language", className = "" }) {
+// onPick replaces the default refresh, for pages whose address carries the language (the docs).
+export default function LanguageSwitch({ value, label = "Language", className = "", onPick }) {
   const router = useRouter();
   const detected = useSyncExternalStore(subscribeNothing, browserLang, () => null);
   const [picked, setPicked] = useState(null);
@@ -31,7 +32,7 @@ export default function LanguageSwitch({ value, label = "Language", className = 
     if (lang === current && picked) return;
     saveLang(lang);
     setPicked(lang);
-    startTransition(() => router.refresh());
+    startTransition(() => (onPick ? onPick(lang) : router.refresh()));
   };
 
   return (

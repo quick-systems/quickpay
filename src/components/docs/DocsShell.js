@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { buttonClass, inputClass, labelClass } from "@/components/ui/styles";
 import LanguageSwitch from "@/components/i18n/LanguageSwitch";
+import { DOCS_UI, docsHref } from "@/lib/docs-lang";
 
 const ringClass = "outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60";
 
@@ -133,10 +135,14 @@ function Block({ block, accent }) {
   }
 }
 
-export default function DocsShell({ docs, accent = "#b66dff", name = "docs", homeHref = "/", logo }) {
+export default function DocsShell({ docs, lang = "en", ui = DOCS_UI.en, accent = "#b66dff", name = "docs", homeHref = "/", logo }) {
+  const router = useRouter();
   const hash = useSyncExternalStore(subscribeToHash, readHash, () => "");
   const [query, setQuery] = useState("");
   const [navOpen, setNavOpen] = useState(false);
+
+  // Picking a language keeps the open article: the address names the language, so a shared link opens in it too.
+  const pickLanguage = (next) => router.replace(`${docsHref(next)}${window.location.hash}`, { scroll: false });
 
   const sections = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -164,16 +170,14 @@ export default function DocsShell({ docs, accent = "#b66dff", name = "docs", hom
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search docs"
-          aria-label="Search docs"
+          placeholder={ui.search}
+          aria-label={ui.search}
           className={inputClass}
         />
       </div>
 
-      <nav className="mt-6 flex flex-col gap-6">
-        {sections.length === 0 && (
-          <p className="text-sm font-medium text-white/45">No pages match &quot;{query}&quot;.</p>
-        )}
+      <nav aria-label={ui.nav} className="mt-6 flex flex-col gap-6">
+        {sections.length === 0 && <p className="text-sm font-medium text-white/45">{ui.noMatch.replace("{query}", query)}</p>}
         {sections.map(([section, articles]) => (
           <div key={section}>
             <p className={`px-3 ${labelClass}`}>{section.toUpperCase()}</p>
@@ -203,7 +207,7 @@ export default function DocsShell({ docs, accent = "#b66dff", name = "docs", hom
   );
 
   return (
-    <div className="min-h-screen">
+    <div lang={lang} className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-black/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
           <Link href={homeHref} className={`flex items-center gap-3 rounded-lg ${ringClass}`}>
@@ -220,11 +224,11 @@ export default function DocsShell({ docs, accent = "#b66dff", name = "docs", hom
             aria-controls="docs-nav"
             className={`${buttonClass("secondary", "sm")} lg:hidden`}
           >
-            {navOpen ? "Close" : "Menu"}
+            {navOpen ? ui.close : ui.menu}
           </button>
 
           <Link href={homeHref} className={`${buttonClass("secondary")} max-lg:hidden`}>
-            Back to site
+            {ui.back}
           </Link>
         </div>
       </header>
@@ -257,14 +261,14 @@ export default function DocsShell({ docs, accent = "#b66dff", name = "docs", hom
                 ))}
               </div>
 
-              <DocsPager docs={docs} active={active} onGo={open} />
+              <DocsPager docs={docs} active={active} onGo={open} ui={ui} />
             </article>
           )}
 
           <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-8">
-            <LanguageSwitch />
+            <LanguageSwitch value={lang} label={ui.language} onPick={pickLanguage} />
             <p className="text-sm font-medium text-white/40">
-              Copyright &copy; 2024-{new Date().getFullYear()}{" "}
+              {ui.copyright} 2024-{new Date().getFullYear()}{" "}
               <a href="https://kotelek.dev" target="_blank" rel="noreferrer" className={`rounded font-bold ${ringClass}`} style={{ color: accent }}>
                 xKotelek
               </a>
@@ -276,7 +280,7 @@ export default function DocsShell({ docs, accent = "#b66dff", name = "docs", hom
   );
 }
 
-function DocsPager({ docs, active, onGo }) {
+function DocsPager({ docs, active, onGo, ui }) {
   const index = docs.findIndex((a) => a.slug === active.slug);
   const prev = docs[index - 1];
   const next = docs[index + 1];
@@ -289,7 +293,7 @@ function DocsPager({ docs, active, onGo }) {
           onClick={() => onGo(prev.slug)}
           className={`cursor-pointer rounded-2xl border border-white/10 bg-[#0d0d0f] p-4 text-left transition-colors duration-200 hover:border-[#b66dff]/40 ${ringClass}`}
         >
-          <span className="text-xs font-medium text-white/45">Previous</span>
+          <span className="text-xs font-medium text-white/45">{ui.previous}</span>
           <span className="mt-1 block font-bold text-white">{prev.title}</span>
         </button>
       ) : (
@@ -301,7 +305,7 @@ function DocsPager({ docs, active, onGo }) {
           onClick={() => onGo(next.slug)}
           className={`cursor-pointer rounded-2xl border border-white/10 bg-[#0d0d0f] p-4 text-right transition-colors duration-200 hover:border-[#b66dff]/40 sm:col-start-2 ${ringClass}`}
         >
-          <span className="text-xs font-medium text-white/45">Next</span>
+          <span className="text-xs font-medium text-white/45">{ui.next}</span>
           <span className="mt-1 block font-bold text-white">{next.title}</span>
         </button>
       )}

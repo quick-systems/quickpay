@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { askedPageLang, PAGE_LANG_HEADER, PAGE_LANG_PATHS } from "@/lib/page-lang";
+
 const SESSION_COOKIES = [
   "next-auth.session-token",
   "__Secure-next-auth.session-token",
@@ -27,6 +29,15 @@ export function proxy(request) {
   const hasSession = SESSION_COOKIES.some((name) => request.cookies.has(name));
   const { pathname } = request.nextUrl;
 
+  // The docs take ?lang=: pass it on to the root layout (and never a value the client sent itself).
+  if (PAGE_LANG_PATHS.includes(pathname)) {
+    const headers = new Headers(request.headers);
+    headers.delete(PAGE_LANG_HEADER);
+    const asked = askedPageLang(request.nextUrl.searchParams.get("lang"));
+    if (asked) headers.set(PAGE_LANG_HEADER, asked);
+    return NextResponse.next({ request: { headers } });
+  }
+
   if (pathname.startsWith("/api/")) {
     const exempt = CROSS_SITE_ROUTES.some((prefix) => pathname.startsWith(prefix));
     if (hasSession && !exempt && UNSAFE_METHODS.has(request.method) && !sameSite(request)) {
@@ -43,5 +54,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ["/dash/:path*", "/api/:path*"],
+  matcher: ["/dash/:path*", "/api/:path*", "/docs"],
 };
