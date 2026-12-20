@@ -43,7 +43,10 @@ export default function CountUp({ value, decimals = 0, suffix = "", currency, fo
     if (format) return format(amount);
     if (currency) return t.money(amount, currency);
     const fixed = Number(amount).toFixed(decimals);
-    return `${t.lang === "pl" ? fixed.replace(".", ",") : fixed}${suffix}`;
+    if (t.lang === "en") return `${fixed}${suffix}`;
+    // Other languages write the decimal separator their own way (9,5 in Polish and German).
+    const options = { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false };
+    return `${t.number(Number(fixed), options)}${suffix}`;
   };
 
   return (

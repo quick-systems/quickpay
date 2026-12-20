@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { askedPageLang, PAGE_LANG_HEADER, PAGE_LANG_PATHS } from "@/lib/page-lang";
+import { askedPageLang, PAGE_LANG_HEADER, PAGE_LANG_PATHS, SITE_LANG_PATHS, sitePageLang } from "@/lib/page-lang";
 
 const SESSION_COOKIES = [
   "next-auth.session-token",
@@ -29,6 +29,14 @@ export function proxy(request) {
   const hasSession = SESSION_COOKIES.some((name) => request.cookies.has(name));
   const { pathname } = request.nextUrl;
 
+  // The homepage speaks the site's 19 languages: name the one for this request to the root layout and the page
+  // (and never pass on a value the client sent itself).
+  if (SITE_LANG_PATHS.includes(pathname)) {
+    const headers = new Headers(request.headers);
+    headers.set(PAGE_LANG_HEADER, sitePageLang(request));
+    return NextResponse.next({ request: { headers } });
+  }
+
   // The docs take ?lang=: pass it on to the root layout (and never a value the client sent itself).
   if (PAGE_LANG_PATHS.includes(pathname)) {
     const headers = new Headers(request.headers);
@@ -54,5 +62,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ["/dash/:path*", "/api/:path*", "/docs"],
+  matcher: ["/", "/dash/:path*", "/api/:path*", "/docs"],
 };

@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { createT, englishT } from "@/lib/i18n";
+import { htmlLang } from "@/lib/locales";
 
 const I18nContext = createContext(null);
 
@@ -27,7 +28,7 @@ export function I18nProvider({ lang = "en", messages = null, api = null, childre
     // The server already sends the visitor's language on <html>; leaving a translated page puts back whatever was
     // there before, since the root layout does not render again on a client-side navigation.
     const before = document.documentElement.lang;
-    document.documentElement.lang = t.lang;
+    document.documentElement.lang = htmlLang(t.lang);
     return () => {
       publish(englishT);
       document.documentElement.lang = before || "en";

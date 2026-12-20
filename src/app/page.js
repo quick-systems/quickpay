@@ -16,9 +16,12 @@ import { FinalCta, FirstSale, MethodsBand, MoneyFlow, SectionHeading } from "@/c
 import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
 import PolishProvider from "@/components/i18n/PolishProvider";
+import SiteProvider from "@/components/i18n/SiteProvider";
 import { planCatalog } from "@/lib/plans";
 import { planCards } from "@/lib/plan-view";
-import { getLang, getT } from "@/lib/i18n-server";
+import { getSiteLang, getT } from "@/lib/i18n-server";
+import { normaliseSiteLang, SITE_LANGS } from "@/lib/site-lang";
+import { htmlLang } from "@/lib/locales";
 
 const SUPPORT_URL = "https://discord.gg/HJJtYx3jJT";
 
@@ -27,21 +30,29 @@ const PLANS = planCatalog();
 const footerLinkClass =
   "rounded text-sm font-medium text-white/40 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60";
 
-export async function generateMetadata() {
-  const t = await getT();
-  if (t.lang !== "pl") return {};
+// Every language has its own address, /?lang=xx, so search engines can list each one; plain / follows the visitor.
+const LANGUAGE_ALTERNATES = Object.freeze({ ...Object.fromEntries(SITE_LANGS.map((code) => [htmlLang(code), `/?lang=${code}`])), "x-default": "/" });
+
+export async function generateMetadata({ searchParams }) {
+  const [t, query] = await Promise.all([getT(), searchParams]);
+  const asked = normaliseSiteLang(Array.isArray(query?.lang) ? query.lang[0] : query?.lang);
+  const alternates = { canonical: asked ? `/?lang=${asked}` : "/", languages: LANGUAGE_ALTERNATES };
+  if (t.lang === "en") return { alternates };
   return {
+    alternates,
     title: { absolute: t("quickpay - payments for Discord servers and websites") },
     description: t("quickpay is the payment layer for Discord servers and websites. Sellers connect their own Stripe account, take payments through website checkout buttons or the Discord bot, and get paid out automatically. Free to start, a small fee per sale."),
   };
 }
 
 export default async function Home() {
-  const [lang, t] = await Promise.all([getLang(), getT()]);
-  const Provider = lang === "pl" ? PolishProvider : I18nProvider;
+  const [lang, t] = await Promise.all([getSiteLang(), getT()]);
+  // The legal documents are in English and Polish; every other language links to the English ones.
+  const legalLang = lang === "pl" ? "pl" : "en";
+  const Provider = lang === "pl" ? PolishProvider : lang === "en" ? I18nProvider : SiteProvider;
 
   return (
-    <Provider>
+    <Provider key={lang} lang={lang}>
       <div className="lp relative min-h-screen overflow-x-clip bg-black">
         <SiteNav />
         <ScrollReveal />
@@ -187,19 +198,19 @@ export default async function Home() {
                 <Link href="/docs" className={footerLinkClass}>
                   {t("Docs")}
                 </Link>
-                <Link href={`/terms?lang=${t.lang}`} className={footerLinkClass}>
+                <Link href={`/terms?lang=${legalLang}`} className={footerLinkClass}>
                   {t("Terms")}
                 </Link>
-                <Link href={`/privacy?lang=${t.lang}`} className={footerLinkClass}>
+                <Link href={`/privacy?lang=${legalLang}`} className={footerLinkClass}>
                   {t("Privacy")}
                 </Link>
-                <Link href={`/seller-terms?lang=${t.lang}`} className={footerLinkClass}>
+                <Link href={`/seller-terms?lang=${legalLang}`} className={footerLinkClass}>
                   {t("Seller terms")}
                 </Link>
-                <Link href={`/cookies?lang=${t.lang}`} className={footerLinkClass}>
+                <Link href={`/cookies?lang=${legalLang}`} className={footerLinkClass}>
                   {t("Cookies")}
                 </Link>
-                <Link href={`/dpa?lang=${t.lang}`} className={footerLinkClass}>
+                <Link href={`/dpa?lang=${legalLang}`} className={footerLinkClass}>
                   {t("Data processing")}
                 </Link>
                 <Link href={SUPPORT_URL} target="_blank" className={footerLinkClass}>
@@ -207,7 +218,7 @@ export default async function Home() {
                 </Link>
               </div>
               <div className="flex flex-wrap items-center gap-4">
-                <LanguageSwitch value={lang} label={t("Language")} />
+                <LanguageSwitch value={lang} langs={SITE_LANGS} label={t("Language")} />
                 <p className="text-sm font-medium text-white/40">
                   Copyright &copy; 2024-{new Date().getFullYear()}{" "}
                   <Link href="https://kotelek.dev" target="_blank" className="rounded font-bold text-[#c99bff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">

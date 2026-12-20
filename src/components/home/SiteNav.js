@@ -18,7 +18,7 @@ const LINKS = [
 
 const SPIED = LINKS.filter((link) => link.href.startsWith("#"));
 
-function AuthActions({ compact = false, onNavigate }) {
+function AuthActions({ compact = false, onNavigate, hideSignIn = false }) {
   const t = useT();
   const { data: session, status } = useSession();
 
@@ -44,7 +44,12 @@ function AuthActions({ compact = false, onNavigate }) {
       className={`flex items-center gap-1.5 ${compact ? "w-full flex-col-reverse items-stretch gap-2" : ""} ${loading ? "invisible" : ""}`}
     >
       {/* In the phone menu both actions are full-width, touch-sized buttons. */}
-      <Link href="/auth" onClick={onNavigate} className={`lp-btn ${compact ? "lp-btn-ghost lp-btn-lg" : "lp-btn-plain lp-btn-sm"}`}>
+      <Link
+        href="/auth"
+        onClick={onNavigate}
+        data-sign-in=""
+        className={`lp-btn ${compact ? "lp-btn-ghost lp-btn-lg" : "lp-btn-plain lp-btn-sm"} ${hideSignIn && !compact ? "hidden" : ""}`}
+      >
         {t("Sign in")}
       </Link>
       <Link href="/auth" onClick={onNavigate} className={`lp-btn lp-btn-primary ${compact ? "lp-btn-lg" : "lp-btn-sm"}`}>
@@ -60,7 +65,11 @@ export default function SiteNav() {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState(null);
   const [pill, setPill] = useState(null);
+  const [tight, setTight] = useState(false);
+  const navRef = useRef(null);
   const linksRef = useRef(null);
+  const actionsRef = useRef(null);
+  const signInSpace = useRef(0);
 
   useEffect(() => {
     let frame = 0;
@@ -91,6 +100,43 @@ export default function SiteNav() {
     setPill((previous) => (element ? { x: element.offsetLeft, w: element.offsetWidth } : previous && { ...previous, hidden: true }));
   }, [current]);
 
+  // In English the bar holds the logo, the links and both account buttons; a longer language can run out of room on a
+  // tablet or a small laptop. Then the plain "Sign in" steps aside: "Start for free" opens the same sign-in page.
+  useEffect(() => {
+    const nav = navRef.current;
+    const links = linksRef.current;
+    const actions = actionsRef.current;
+    if (!nav || !links || !actions) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      if (!links.offsetWidth) return setTight(false);
+      const signIn = actions.querySelector("[data-sign-in]");
+      if (signIn?.offsetWidth) signInSpace.current = signIn.offsetWidth + 6;
+      const actionsWidth = actions.offsetWidth + (signIn && !signIn.offsetWidth ? signInSpace.current : 0);
+      const style = getComputedStyle(nav);
+      const left = parseFloat(style.paddingLeft);
+      const right = nav.clientWidth - parseFloat(style.paddingRight);
+      const logo = nav.firstElementChild.offsetWidth;
+      const gap = 16;
+      const fits =
+        getComputedStyle(links).position === "absolute"
+          ? nav.clientWidth / 2 - links.scrollWidth / 2 - gap >= left + logo && nav.clientWidth / 2 + links.scrollWidth / 2 + gap <= right - actionsWidth
+          : logo + links.scrollWidth + actionsWidth + 2 * gap <= right - left;
+      setTight(!fits);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    const observer = new ResizeObserver(schedule);
+    for (const element of [nav, links, actions]) observer.observe(element);
+    schedule();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event) => event.key === "Escape" && setOpen(false);
@@ -106,7 +152,7 @@ export default function SiteNav() {
         solid ? "border-white/[0.08] bg-[#050507]/85 backdrop-blur-xl backdrop-saturate-150" : "border-transparent bg-transparent"
       }`}
     >
-      <nav aria-label={t("Main")} className={`relative mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 transition-[padding] duration-500 sm:px-6 ${scrolled ? "py-2.5" : "py-5"}`}>
+      <nav ref={navRef} aria-label={t("Main")} className={`relative mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 transition-[padding] duration-500 sm:px-6 ${scrolled ? "py-2.5" : "py-5"}`}>
         <Link href="/" className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
           <Image src="/logo.webp" width={28} height={28} alt={t("quickpay logo")} priority />
           <span className="font-mono text-[13px] font-bold tracking-[0.2em] text-white">
@@ -131,8 +177,8 @@ export default function SiteNav() {
           ))}
         </div>
 
-        <div className="hidden md:block">
-          <AuthActions />
+        <div ref={actionsRef} className="hidden md:block">
+          <AuthActions hideSignIn={tight} />
         </div>
 
         <button

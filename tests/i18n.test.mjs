@@ -107,7 +107,10 @@ const used = await collectKeys();
 test("the language comes from the cookie, then the country, then the browser, then English", () => {
   assert.equal(i18n.pickLang({ cookie: "en", country: "PL", acceptLanguage: "pl-PL,pl;q=0.9" }), "en");
   assert.equal(i18n.pickLang({ cookie: "pl", country: "US", acceptLanguage: "en-US" }), "pl");
-  for (const cookie of ["de", "PL", "", "pl-PL", undefined, null]) {
+  // German is one of the public site's languages: a visitor who picked it gets the English dashboard, wherever they are.
+  assert.equal(i18n.pickLang({ cookie: "de", country: "PL", acceptLanguage: "pl-PL" }), "en");
+  assert.equal(i18n.pickLang({ cookie: "ja", country: "PL" }), "en");
+  for (const cookie of ["xx", "PL", "", "pl-PL", undefined, null]) {
     assert.equal(i18n.pickLang({ cookie, country: "PL" }), "pl", String(cookie));
     assert.equal(i18n.pickLang({ cookie, country: "DE", acceptLanguage: "en-GB,en;q=0.9" }), "en", String(cookie));
   }

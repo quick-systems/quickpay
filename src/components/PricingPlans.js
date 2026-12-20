@@ -112,8 +112,9 @@ function PlanFeatures({ card, t }) {
       lines: [
         t("Sales charts for {count} days", { count: historyDays }),
         t("Webhook retries, {count} days of history", { count: webhookHistoryDays }),
-        teamMembers > 0 && t("Team access for {count} people", { count: teamMembers }),
-        exportSchedules > 0 && t("{count} scheduled exports, kept {days} days", { count: exportSchedules, days: exportRetentionDays }),
+        teamMembers > 0 && t.n(teamMembers, "Team access for {count} person", "Team access for {count} people"),
+        exportSchedules > 0 &&
+          t.n(exportSchedules, "{count} scheduled export, kept {days} days", "{count} scheduled exports, kept {days} days", { days: exportRetentionDays }),
         checkoutIdentity && t("Checkout name and logo per website"),
       ].filter(Boolean),
     },

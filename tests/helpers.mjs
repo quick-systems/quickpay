@@ -3,6 +3,7 @@ import vm from "node:vm";
 
 export const PURE_MODULES = {
   "@/lib/locales": "src/lib/locales.js",
+  "@/lib/site-lang": "src/lib/site-lang.js",
   "./locales.js": "src/lib/locales.js",
   "@/lib/pay-i18n": "src/lib/pay-i18n.js",
   "@/lib/bot-i18n": "src/lib/bot-i18n.js",

@@ -6,7 +6,8 @@ import SnapDots from "@/components/home/SnapDots";
 import { CURRENCIES } from "@/lib/currencies";
 import { getT } from "@/lib/i18n-server";
 import { paymentMethodName } from "@/lib/payment-methods";
-import { msg } from "@/lib/i18n";
+import { intlLocale, msg } from "@/lib/i18n";
+import { currencyForLocale } from "@/lib/plans";
 import { ArrowIcon, ChannelIcon, CheckIcon, LockIcon, StatusPill } from "@/components/home/ui";
 
 export function SectionHeading({ eyebrow, title, lead, align = "center", tone = "dark", className = "" }) {
@@ -212,7 +213,7 @@ function StepVisual({ index, t }) {
       <div className="space-y-1.5 text-[12px]">
         <p className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-white/85">{t("VIP rank")}</p>
         <p className="flex justify-between rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-white/85">
-          {t.lang === "pl" ? "9,99" : "9.99"} <span className="text-white/40">USD</span>
+          {t.number(9.99, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-white/40">USD</span>
         </p>
         <p className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-white/50">@VIP</p>
       </div>
@@ -276,7 +277,7 @@ export async function FirstSale() {
 
 export async function FinalCta({ feePercent }) {
   const t = await getT();
-  const currency = t.lang === "pl" ? "PLN" : "USD";
+  const currency = currencyForLocale(intlLocale(t.lang));
   const rows = [
     [t("Monthly fee"), t.money(0, currency)],
     [t("Platform fee"), t("{percent} per sale", { percent: t.percent(feePercent) })],

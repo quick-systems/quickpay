@@ -22,7 +22,7 @@ export default function CookieConsent({ version = null }) {
     >
       <p className="text-sm font-medium text-white/70">
         {t("We use essential cookies to keep you signed in. With your consent we also use Vercel Analytics to count visits. Nothing is loaded for analytics until you accept.")}{" "}
-        <Link href={`/cookies?lang=${t.lang}`} className={textLinkClass}>
+        <Link href={`/cookies?lang=${t.lang === "pl" ? "pl" : "en"}`} className={textLinkClass}>
           {t("Cookie policy")}
         </Link>
       </p>

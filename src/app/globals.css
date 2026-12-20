@@ -1007,9 +1007,17 @@ a:hover .lp-arrow {
   padding: 0.45rem 0.85rem;
   font-size: 0.875rem;
   font-weight: 500;
+  white-space: nowrap;
   color: rgb(255 255 255 / 0.6);
   outline: none;
   transition: color 0.25s ease;
+}
+/* On a tablet the links share the bar with the logo and buttons: tighter, so the longer languages fit on one line. */
+@media (max-width: 1023.98px) {
+  .lp-nav-link {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.8125rem;
+  }
 }
 .lp-nav-link:hover,
 .lp-nav-link[aria-current="true"] {
