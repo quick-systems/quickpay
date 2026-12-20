@@ -165,6 +165,43 @@ test("a failing endpoint is retried by one worker at a time until it answers, th
   }
 });
 
+test("a retry claimed by a worker that stopped mid-run (a restart) goes out once its lease ends, exactly once", { skip }, async () => {
+  const { prisma, sellerId, websiteId } = await scratch();
+  try {
+    const { lib, calls } = await deliveries({ prisma, attempt: (n) => (n === 1 ? { ok: false, status: 503, durationMs: 2 } : { ok: true, status: 200, durationMs: 2 }) });
+    const first = await lib.recordAndSend({ url: "https://hooks.example.com/quickpay", secret: "whsec_x", event: "payment.completed", data: { sale_id: "restart" }, websiteId, sellerId, dedupeKey: "payment.completed:restart", db: prisma });
+    assert.equal(first.state, "retrying");
+    const mine = (rows) => rows.filter((row) => row.id === first.deliveryId);
+
+    // A worker claims the due retry, then its process dies before sending.
+    const due = new Date(Date.now() + 10 * 60_000);
+    assert.equal(mine(await lib.claimDue(prisma, { now: due })).length, 1);
+    assert.equal(calls.length, 1);
+
+    // Until the lease ends, no other run takes it, so a slow worker is never doubled.
+    assert.equal(mine(await lib.claimDue(prisma, { now: new Date(due.getTime() + lib.LEASE_MS - 1_000) })).length, 0);
+    assert.deepEqual({ ...(await lib.retryNow(prisma, { deliveryId: first.deliveryId, sellerId })) }, { error: "busy" });
+
+    // After it, the next run (the 5-minute cron or the restarted bot's poll) picks it up and sends it once.
+    const after = new Date(due.getTime() + lib.LEASE_MS + 1_000);
+    const [a, b] = await Promise.all([lib.claimDue(prisma, { now: after }), lib.claimDue(prisma, { now: after })]);
+    const claimed = mine([...a, ...b]);
+    assert.equal(claimed.length, 1);
+    assert.equal((await lib.sendClaimed(prisma, claimed[0])).ok, true);
+    const row = await prisma.webhookDelivery.findUnique({ where: { id: first.deliveryId }, include: { attemptsLog: true } });
+    assert.equal(row.status, "delivered");
+    assert.equal(row.attempts, 2);
+    assert.equal(row.lockedUntil, null);
+    assert.equal(row.attemptsLog.length, 2);
+    assert.equal(calls.length, 2);
+    assert.equal(mine(await lib.claimDue(prisma, { now: new Date(after.getTime() + 86_400_000) })).length, 0, "a delivered event is never claimed again");
+  } finally {
+    await prisma.webhookDelivery.deleteMany({ where: { sellerId } }).catch(() => {});
+    await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
+    await prisma.$disconnect();
+  }
+});
+
 test("a manual retry numbers its attempt after one a worker finished between the read and the claim", { skip }, async () => {
   const { prisma, sellerId, websiteId } = await scratch();
   try {

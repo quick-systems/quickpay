@@ -58,6 +58,11 @@ export default async function Home() {
             <div className="lp-horizon top-[58%]" aria-hidden="true" />
 
             <div className="lp-hero-out relative mx-auto flex max-w-6xl flex-col items-center px-5 text-center sm:px-6">
+              {/* Who it is for, before what it does. */}
+              <p className="lp-fade-up mb-6 inline-flex max-w-full items-center gap-2 rounded-[1.1rem] border border-white/10 bg-white/[0.04] py-1 pl-2.5 pr-3.5 text-left text-[12.5px] font-medium leading-snug text-white/70 backdrop-blur-sm sm:mb-7 sm:rounded-full" style={{ "--i": 0 }}>
+                <span className="lp-live-dot shrink-0" aria-hidden="true" />
+                <span className="min-w-0">{t("For Discord servers, creators and stores")}</span>
+              </p>
               <h1 className="lp-h1 lp-h1-hero">
                 <span className="lp-line">
                   <span className="lp-ink" style={{ "--i": 0 }}>
@@ -95,13 +100,13 @@ export default async function Home() {
           {/* The product, hands on. */}
           <section id="product" className="lp-section scroll-mt-16">
             <SectionHeading eyebrow={t("Try it")} title={t("Checkout, right where they are.")} lead={t("Two real flows. Click through them, nothing is charged.")} className="px-5 sm:px-6" />
-            <div className="mx-auto mt-14 max-w-6xl px-5 sm:px-6">
+            <div className="lp-reveal-scale mx-auto mt-14 max-w-6xl px-5 sm:px-6">
               <ProductShowcase />
             </div>
           </section>
 
           {/* The life of a sale, told by scrolling. */}
-          <section id="journey" className="relative scroll-mt-16 border-t border-white/[0.06] pt-[clamp(4.25rem,13vw,10.5rem)] pb-[clamp(4.25rem,8vw,6rem)] lg:pb-0">
+          <section id="journey" className="relative scroll-mt-16 border-t border-white/[0.06] pt-[clamp(4.25rem,13vw,10.5rem)] pb-[clamp(4.25rem,8vw,6rem)] lg:pb-0 lg:pt-[clamp(5rem,8vw,7.5rem)]">
             <SectionHeading eyebrow={t("How it works")} title={t("The life of a sale")} lead={t("Follow one sale from the first click to delivery.")} className="px-5 sm:px-6" />
             <div className="mt-16 lg:mt-0">
               <Journey />
@@ -109,7 +114,7 @@ export default async function Home() {
           </section>
 
           {/* Where the money goes: straight to the seller's Stripe account. */}
-          <MoneyFlow />
+          <MoneyFlow fees={[PLANS.BASIC.feePercent, PLANS.PRO.feePercent, PLANS.NETWORK.feePercent]} />
 
           {/* More ways to earn. */}
           <section id="earn" className="lp-section scroll-mt-16">
@@ -182,19 +187,19 @@ export default async function Home() {
                 <Link href="/docs" className={footerLinkClass}>
                   {t("Docs")}
                 </Link>
-                <Link href="/terms" className={footerLinkClass}>
+                <Link href={`/terms?lang=${t.lang}`} className={footerLinkClass}>
                   {t("Terms")}
                 </Link>
-                <Link href="/privacy" className={footerLinkClass}>
+                <Link href={`/privacy?lang=${t.lang}`} className={footerLinkClass}>
                   {t("Privacy")}
                 </Link>
-                <Link href="/seller-terms" className={footerLinkClass}>
+                <Link href={`/seller-terms?lang=${t.lang}`} className={footerLinkClass}>
                   {t("Seller terms")}
                 </Link>
-                <Link href="/cookies" className={footerLinkClass}>
+                <Link href={`/cookies?lang=${t.lang}`} className={footerLinkClass}>
                   {t("Cookies")}
                 </Link>
-                <Link href="/dpa" className={footerLinkClass}>
+                <Link href={`/dpa?lang=${t.lang}`} className={footerLinkClass}>
                   {t("Data processing")}
                 </Link>
                 <Link href={SUPPORT_URL} target="_blank" className={footerLinkClass}>

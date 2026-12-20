@@ -91,8 +91,14 @@ function Pipe({ index, children }) {
   );
 }
 
-export async function MoneyFlow() {
+export async function MoneyFlow({ fees = [] }) {
   const t = await getT();
+  // What comes off one payment before it is paid out, and who takes it. Amounts are never invented here: Stripe's
+  // fee is Stripe's own pricing, quickpay's is the plan's percentage, and the calculator in Pricing works one out.
+  const deductions = [
+    { label: t("Stripe processing fee"), value: t("Stripe's own pricing, on your account") },
+    { label: t("quickpay platform fee"), value: t("{fees} by plan", { fees: fees.map((fee) => t.percent(fee)).join(" · ") }) },
+  ];
   const [buyer, stripe, bank] = NODES;
   const side = (node) => (
     <div className="mx-auto flex w-full max-w-sm items-center gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 lg:mx-0 lg:w-auto lg:max-w-none lg:flex-col lg:border-0 lg:bg-transparent lg:p-0 lg:text-center">
@@ -145,6 +151,14 @@ export async function MoneyFlow() {
                 </span>
                 <p className="mt-5 text-2xl font-semibold tracking-tight text-white">{t(stripe.title)}</p>
                 <p className="mt-2 text-[14px] leading-relaxed text-white/60">{t(stripe.text)}</p>
+                <dl className="mt-6 divide-y divide-white/[0.06] border-t border-white/[0.08] text-left text-[12.5px]">
+                  {deductions.map((row) => (
+                    <div key={row.label} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2.5 last:pb-0">
+                      <dt className="text-white/80">{row.label}</dt>
+                      <dd className="text-white/50">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
             </div>
           </div>
@@ -152,7 +166,10 @@ export async function MoneyFlow() {
           {side(bank)}
         </div>
 
-        <div className="lp-reveal mt-20 text-center lg:mt-24">
+        <div className="lp-reveal mt-20 flex flex-wrap items-center justify-center gap-3 lg:mt-24">
+          <Link href="#fees" className="lp-btn lp-btn-ghost lp-btn-sm">
+            {t("Work out one sale")} <ArrowIcon />
+          </Link>
           <Link href="/docs#payouts" className="lp-btn lp-btn-ghost lp-btn-sm">
             {t("How payouts work")} <ArrowIcon />
           </Link>

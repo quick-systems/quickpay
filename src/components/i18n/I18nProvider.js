@@ -24,10 +24,13 @@ export function I18nProvider({ lang = "en", messages = null, api = null, childre
 
   useEffect(() => {
     publish(t);
+    // The server already sends the visitor's language on <html>; leaving a translated page puts back whatever was
+    // there before, since the root layout does not render again on a client-side navigation.
+    const before = document.documentElement.lang;
     document.documentElement.lang = t.lang;
     return () => {
       publish(englishT);
-      document.documentElement.lang = "en";
+      document.documentElement.lang = before || "en";
     };
   }, [t]);
 

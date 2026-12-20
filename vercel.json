@@ -1,6 +1,7 @@
 {
   "crons": [
     { "path": "/api/cron/platform-fees", "schedule": "0 6 2-4 * *" },
-    { "path": "/api/cron/jobs", "schedule": "15 5 * * *" }
+    { "path": "/api/cron/jobs", "schedule": "15 5 * * *" },
+    { "path": "/api/cron/retries", "schedule": "*/5 * * * *" }
   ]
 }

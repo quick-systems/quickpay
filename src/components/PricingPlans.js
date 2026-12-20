@@ -27,7 +27,7 @@ function FeeExample({ cards, currency, planId, setPlanId, t }) {
   const feeShare = amount > 0 ? (fee / amount) * 100 : 0;
 
   return (
-    <div className="lp-reveal mt-6 overflow-hidden rounded-[1.75rem] border border-white/[0.08] bg-[#08070b]">
+    <div id="fees" className="lp-reveal mt-6 scroll-mt-24 overflow-hidden rounded-[1.75rem] border border-white/[0.08] bg-[#08070b]">
       <div className="flex flex-col gap-4 border-b border-white/[0.06] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <div>
           <p className="text-lg font-semibold tracking-tight text-white">{t("What one sale looks like")}</p>
@@ -68,14 +68,14 @@ function FeeExample({ cards, currency, planId, setPlanId, t }) {
         <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.06] text-[14px] sm:mt-6 sm:grid-cols-4" aria-live="polite">
           <div className="bg-[#08070b] p-4">
             <dt className="text-white/45">{t("Sale")}</dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums text-white">{t.money(amount, currency)}</dd>
+            <dd className="mt-1 whitespace-nowrap text-lg font-semibold tabular-nums sm:text-xl text-white">{t.money(amount, currency)}</dd>
           </div>
           <div className="bg-[#08070b] p-4">
             <dt className="flex items-start gap-2 text-white/45">
               <span className="mt-[0.45em] h-2 w-2 shrink-0 rounded-full bg-[#b66dff]" aria-hidden="true" />
               <span>{t("Platform fee")} ({t.percent(card.feePercent)})</span>
             </dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums text-white">{fee > 0 ? `-${t.money(fee, currency)}` : t.money(0, currency)}</dd>
+            <dd className="mt-1 whitespace-nowrap text-lg font-semibold tabular-nums sm:text-xl text-white">{fee > 0 ? `-${t.money(fee, currency)}` : t.money(0, currency)}</dd>
           </div>
           <div className="bg-[#08070b] p-4">
             <dt className="flex items-start gap-2 text-white/45">
@@ -89,7 +89,7 @@ function FeeExample({ cards, currency, planId, setPlanId, t }) {
               <span className="mt-[0.45em] h-2 w-2 shrink-0 rounded-full bg-[#2dd4a7]" aria-hidden="true" />
               <span>{t("You receive")}</span>
             </dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums text-[#5ef0c6]">{t.money(kept, currency)}</dd>
+            <dd className="mt-1 whitespace-nowrap text-lg font-semibold tabular-nums sm:text-xl text-[#5ef0c6]">{t.money(kept, currency)}</dd>
             <dd className="text-[12px] text-white/40">{t("minus Stripe's fee")}</dd>
           </div>
         </dl>
@@ -176,6 +176,8 @@ export default function PricingPlans({ cards }) {
         <Segmented stretch label={t("Plan")} value={shown} onChange={setShown} items={cards.map((item) => ({ id: item.id, label: item.name }))} />
       </div>
 
+      {/* Phones and tablets stack the three cards in one grid cell and show the picked one, so the row is always as
+          tall as the longest card: switching plans here or in the calculator below never moves the page. */}
       <div className="mt-5 grid grid-cols-1 gap-4 sm:mx-auto sm:max-w-xl lg:mt-10 lg:max-w-none lg:grid-cols-3">
         {cards.map((card, index) => {
           const free = card.id === "BASIC";
@@ -183,13 +185,15 @@ export default function PricingPlans({ cards }) {
           return (
             <div
               key={card.id}
-              className={`lp-reveal lp-lift relative flex flex-col rounded-[1.75rem] p-px ${card.id === shown ? "" : "max-lg:hidden"} ${
+              data-shown={card.id === shown}
+              className={`lp-reveal lp-lift group relative flex flex-col rounded-[1.75rem] p-px max-lg:[grid-area:1/1] ${card.id === shown ? "" : "max-lg:invisible"} ${
                 free ? "bg-gradient-to-b from-[#c084fc] via-[#611aa8]/50 to-white/[0.06]" : "bg-white/[0.08] hover:bg-white/[0.14]"
               }`}
               style={{ animationRangeStart: `entry ${index * 8}%` }}
             >
-              {/* Shown again after a switch, the card's content fades up (animations restart when display returns). */}
-              <div className={`relative flex h-full flex-col overflow-hidden rounded-[calc(1.75rem-1px)] p-6 max-lg:animate-[lpXIn_0.45s_cubic-bezier(0.16,1,0.3,1)_backwards] sm:p-8 ${free ? "bg-[#0e0918]" : "bg-[#09090c]"}`}>
+              {/* Picked after a switch, the card's content fades up: the animation is only set on the picked card, so it
+                  starts again each time a card becomes the picked one. */}
+              <div className={`relative flex h-full flex-col overflow-hidden rounded-[calc(1.75rem-1px)] p-6 max-lg:group-data-[shown=true]:animate-[lpXIn_0.45s_cubic-bezier(0.16,1,0.3,1)_backwards] sm:p-8 ${free ? "bg-[#0e0918]" : "bg-[#09090c]"}`}>
                 {free && <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-[#8b3dff]/30 blur-3xl" aria-hidden="true" />}
                 <div className="relative flex items-center justify-between gap-3">
                   <h3 className="text-lg font-semibold text-white">{card.name}</h3>

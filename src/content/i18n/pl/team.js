@@ -77,7 +77,7 @@ const pl = {
   "The address points to a private network": "Adres wskazuje na sieć prywatną",
   "The stored event could not be read": "Nie udało się odczytać zapisanego zdarzenia",
   "Your endpoint answered {status}": "Twój endpoint odpowiedział {status}",
-  "WEBHOOK DELIVERIES": "DOSTARCZENIA WEBHOOKA",
+  "Webhook deliveries": "Dostarczenia webhooka",
   "Every event sent to your endpoint in the last {days} days. Failed deliveries are retried automatically: after 1 minute, 5 and 30 minutes, then 2, 6, 12 and 24 hours.": "Wszystkie zdarzenia wysłane do Twojego endpointu w ostatnich {days} dniach. Nieudane dostarczenia są ponawiane automatycznie: po 1 minucie, 5 i 30 minutach, potem po 2, 6, 12 i 24 godzinach.",
   "Webhook settings": "Ustawienia webhooka",
   "This website has no webhook address, so nothing is sent. Add one in the webhook settings.": "Ta strona nie ma adresu webhooka, więc nic nie jest wysyłane. Dodaj go w ustawieniach webhooka.",

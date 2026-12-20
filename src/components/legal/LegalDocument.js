@@ -26,8 +26,9 @@ function Body({ items }) {
 export default function LegalDocument({ doc }) {
   const ui = UI[doc.lang];
 
+  // The document's own language, which ?lang= picks and may differ from the visitor's (set on <html>).
   return (
-    <div className="min-h-screen">
+    <div lang={doc.lang} className="min-h-screen">
       <header className="sticky top-0 z-50 border-b border-white/10 bg-black/80 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-5">
           <Link href="/" className="flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">

@@ -147,7 +147,7 @@ function PaymentsTable({ sales, now, t }) {
               <tr key={sale.id} className="group relative transition-colors duration-150 hover:bg-white/[0.025]">
                 <td className="px-4 py-3 sm:px-5">
                   <Link href={href} className="block min-w-0 outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-qp-accent/50">
-                    <span className="block truncate font-medium text-white">{sale.itemName}</span>
+                    <span className="line-clamp-2 font-medium leading-snug text-white [overflow-wrap:anywhere] sm:line-clamp-1">{sale.itemName}</span>
                     <span className="block truncate text-xs text-white/45">
                       {source}
                       <span className="sm:hidden">
@@ -224,10 +224,13 @@ function MoneyPanel({ data, primary, days, range, ranges, period, allTime, total
   const best = days.reduce((top, day) => (day.amount > (top?.amount ?? 0) ? day : top), null);
   const others = period.slice(1).filter((line) => line.amount > 0 || line.previousAmount > 0);
   const average = primary?.count > 0 ? primary.amount / primary.count : null;
+  // With nothing kept in the period, zero is shown in the currency the seller sells in (their kept sales, else their
+  // latest sale), so the headline and "All time" agree.
+  const quiet = allTime[0]?.currency ?? data.recent?.[0]?.currency ?? "PLN";
   const facts = [
     { label: t("Payments"), value: <CountUp value={data.countNow} />, hint: t.n(data.countBefore, "{count} in the {days} days before", "{count} in the {days} days before", { days: range }) },
     { label: t("Average sale"), value: average ? t.money(average, primary.currency) : "-" },
-    { label: t("All time"), value: <MoneyLines lines={allTime} t={t} />, hint: t.n(totalSales, "{count} payment kept", "{count} payments kept") },
+    { label: t("All time"), value: <MoneyLines lines={allTime} empty={quiet} t={t} />, hint: t.n(totalSales, "{count} payment kept", "{count} payments kept") },
     {
       label: t("Selling in"),
       value: places.total,
@@ -243,7 +246,7 @@ function MoneyPanel({ data, primary, days, range, ranges, period, allTime, total
             {t("Earned in the last {days} days", { days: range })}
           </h2>
           <p className="mt-2 font-mono text-4xl font-medium tracking-tight text-white tabular-nums sm:text-5xl">
-            {primary ? <CountUp value={primary.amount} currency={primary.currency} /> : t.money(0, "EUR")}
+            {primary ? <CountUp value={primary.amount} currency={primary.currency} /> : t.money(0, quiet)}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
             {primary && <TrendPill trend={primary.trend} period={range === 30 ? undefined : t("vs previous {days} days", { days: range })} t={t} />}

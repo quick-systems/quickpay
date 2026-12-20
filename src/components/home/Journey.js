@@ -241,7 +241,7 @@ function StepText({ step, t, size = "lg" }) {
       <p className="font-mono text-xs tabular-nums tracking-[0.2em] text-[#d9c2ff]">
         {String(STEPS.indexOf(step) + 1).padStart(2, "0")} <span className="text-white/25">/ {String(N).padStart(2, "0")}</span>
       </p>
-      <h3 className={`${size === "lg" ? "lp-h2" : "lp-h3"} lp-ink mt-3`}>{t(step.title)}</h3>
+      <h3 className={`${size === "lg" ? "lp-h2-stage" : "lp-h3"} lp-ink mt-3`}>{t(step.title)}</h3>
       <p className={`mt-3 max-w-xl text-white/55 ${size === "lg" ? "text-lg" : "text-base"}`}>{t(step.text)}</p>
     </>
   );
@@ -277,10 +277,10 @@ export default function Journey() {
     <>
       {/* Wide screens: one pinned stage, the track slides as you scroll. */}
       <div ref={sectionRef} className="relative hidden h-[460vh] lg:motion-safe:block">
-        <div className="sticky top-0 flex h-screen flex-col overflow-hidden pb-10 pt-24">
+        <div className="sticky top-0 flex h-screen flex-col overflow-hidden pb-10 pt-20">
           <div className="lp-glow left-1/2 top-1/2 h-[26rem] w-[44rem] -translate-x-1/2 bg-[#8b3dff]/20" aria-hidden="true" />
           <div className="relative mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto] items-end gap-10 px-6">
-            <div className="relative min-h-[13.5rem]" aria-live="polite">
+            <div className="relative min-h-[11.5rem]" aria-live="polite">
               {STEPS.map((step, index) => (
                 <div key={step.short} data-on={active === index} className="lp-swap absolute inset-x-0 bottom-0" aria-hidden={active !== index}>
                   <StepText step={step} t={t} />

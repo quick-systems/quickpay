@@ -505,6 +505,8 @@ export default function EarnExplorer() {
                     className="lp-feature-tab shrink-0 rounded-full border px-4 py-2 text-left text-sm font-semibold lg:flex lg:h-[3.4rem] lg:items-center lg:rounded-lg lg:border-0 lg:px-0 lg:py-0 lg:text-[2.15rem] lg:leading-none lg:tracking-[-0.04em]"
                   >
                     {t(tab.label)}
+                    {/* Wide screens: a beam from the chosen feature to its demo, so the two read as one. */}
+                    <span className="lp-tab-beam hidden lg:block" aria-hidden="true" />
                   </button>
                 );
               })}
@@ -543,7 +545,7 @@ export default function EarnExplorer() {
             id={`${id}-panel`}
             role="tabpanel"
             aria-labelledby={`${id}-tab-${view.current}`}
-            className="lp-stage-card relative overflow-hidden rounded-[2rem]"
+            className="lp-stage-card lp-reveal-scale relative overflow-hidden rounded-[2rem]"
           >
             <div className="lp-noise" aria-hidden="true" />
             <div className="relative grid min-h-[440px] place-items-center px-5 py-10 sm:min-h-[480px] sm:px-10 lg:min-h-[min(31rem,62vh)]">

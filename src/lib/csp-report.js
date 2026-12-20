@@ -2,7 +2,8 @@
 // the Reporting API batch ([{ type: "csp-violation", body: {...} }], Chromium) and a single report of that kind
 // ({ type: "csp-violation", body: {...} }, Safari's report-uri).
 // Only a small, privacy-safe summary is kept: the directive, where the blocked resource came from and the page
-// path. Query strings and fragments are dropped, so tokens or emails in URLs never reach the logs.
+// route. Query strings and fragments are dropped and tokens or ids in the path are masked, so nothing secret in a
+// URL reaches the logs.
 
 export const MAX_REPORT_BYTES = 16 * 1024;
 
@@ -21,10 +22,35 @@ function source(value) {
   }
 }
 
+// Pages whose address carries a secret or an identifier (an invite token, an overlay token, a checkout id) are
+// logged as their route, and any other long id-like segment is masked too: the route is all a violation needs.
+const ROUTES = [
+  [/^\/dash\/team\/join\/[^/]+/, "/dash/team/join/:token"],
+  [/^\/overlay\/(alerts|goal)\/[^/]+/, "/overlay/$1/:token"],
+  [/^\/pay\/[^/]+/, "/pay/:id"],
+  [/^\/p\/[^/]+/, "/p/:slug"],
+  [/^\/dash\/(websites|guilds)\/(?!new(?:\/|$))[^/]+/, "/dash/$1/:id"],
+];
+const ID_LIKE = /^(?=[^/]*\d)[A-Za-z0-9_-]{16,}$/;
+
+export function routeOf(pathname) {
+  let route = pathname;
+  for (const [pattern, replacement] of ROUTES) {
+    if (pattern.test(route)) {
+      route = route.replace(pattern, replacement);
+      break;
+    }
+  }
+  return route
+    .split("/")
+    .map((segment) => (ID_LIKE.test(segment) ? ":id" : segment))
+    .join("/");
+}
+
 function path(value) {
   if (typeof value !== "string" || !value) return null;
   try {
-    return clip(new URL(value).pathname);
+    return clip(routeOf(new URL(value).pathname));
   } catch {
     return null;
   }

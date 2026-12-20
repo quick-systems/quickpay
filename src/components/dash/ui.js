@@ -18,13 +18,16 @@ const BACK_ARROW = (
 );
 
 export function BackLink({ href, label }) {
+  // Section names come in capitals ("WEBSITES") and read as "Websites"; anything else, such as a site's own name
+  // or address, is shown as written.
+  const shout = typeof label === "string" && label === label.toUpperCase();
   return (
     <Link
       href={href}
       className="inline-flex max-w-full items-center gap-1 rounded-qp-small text-sm font-medium text-white/50 outline-none transition-colors duration-150 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
     >
       {BACK_ARROW}
-      <span className="block truncate lowercase first-letter:uppercase">{label}</span>
+      <span className={`block truncate ${shout ? "lowercase first-letter:uppercase" : ""}`}>{label}</span>
     </Link>
   );
 }

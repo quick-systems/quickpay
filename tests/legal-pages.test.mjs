@@ -126,9 +126,9 @@ test("the old v1 documents, their page component, the preview route and the flag
   }
 });
 
-test("the homepage footer and the sitemap list every legal page", async () => {
+test("the homepage footer and the sitemap list every legal page, the footer in the page's language", async () => {
   const home = await readFile(new URL("../src/app/page.js", import.meta.url), "utf8");
-  for (const slug of SLUGS) assert.match(home, new RegExp(`<Link href="/${slug}" className=\\{footerLinkClass\\}>`), slug);
+  for (const slug of SLUGS) assert.ok(home.includes(`<Link href={\`/${slug}?lang=\${t.lang}\`} className={footerLinkClass}>`), slug);
   const sitemap = (await loadModule("src/app/sitemap.js", {}, { process: { env: {} }, Date, URL })).default().map((entry) => new URL(entry.url).pathname);
   for (const slug of SLUGS) assert.ok(sitemap.includes(`/${slug}`), slug);
 });

@@ -9,6 +9,7 @@ import SessionWrapper from "@/components/SessionWrapper";
 import { ToastProvider } from "@/components/ToastContext";
 import { PopupProvider } from "@/components/PopupContext";
 import CookieConsent from "@/components/CookieConsent";
+import { getLang } from "@/lib/i18n-server";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -70,10 +71,14 @@ export const viewport = {
   themeColor: "#000000",
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
   const cookieVersion = DOCUMENTS.cookies.version;
+  // The visitor's language, picked on the server the same way the pages pick theirs (cookie, then country, then
+  // Accept-Language), so the first HTML already says which language it is in. Pages with content in another
+  // language (checkout, product pages, legal documents in the other language) mark that content with its own lang.
+  const lang = await getLang();
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang={lang} className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="qs-ui antialiased bg-black text-white">
         <SessionWrapper>
           <ToastProvider>

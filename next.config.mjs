@@ -2,12 +2,15 @@ const isDev = process.env.NODE_ENV === "development";
 
 export const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://js.stripe.com https://va.vercel-scripts.com`,
+  // Stripe.js and Embedded Checkout (the popup and embed previews load the same checkout sellers embed), as Stripe's
+  // security guide lists them.
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com https://va.vercel-scripts.com`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://cdn.discordapp.com https://*.stripe.com https://raw.githubusercontent.com",
+  // Product pages show the seller's own logo and product image, which may be hosted anywhere over HTTPS.
+  "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' https://api.stripe.com https://va.vercel-scripts.com${isDev ? " ws: wss:" : ""}`,
-  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
+  `connect-src 'self' https://api.stripe.com https://checkout.stripe.com https://va.vercel-scripts.com${isDev ? " ws: wss:" : ""}`,
+  "frame-src 'self' https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
   "form-action 'self' https://discord.com https://checkout.stripe.com",
   "frame-ancestors 'self'",
   "base-uri 'self'",

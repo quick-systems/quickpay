@@ -319,12 +319,13 @@ test("a seller whose billing customer was deleted is skipped with a log line", a
 
 test("the cron route only answers Vercel Cron's bearer secret", async () => {
   const runs = [];
+  const env = { CRON_SECRET: "s3cret-value" };
   const route = await loadModule("src/app/api/cron/platform-fees/route.js", {
-    "node:crypto": await import("node:crypto"),
+    "@/lib/cron-auth": await loadModule("src/lib/cron-auth.js", { "node:crypto": await import("node:crypto") }, { process: { env } }),
     "@/lib/prisma": { prisma: {} },
     "@/lib/stripe": { getStripe: () => ({}), isStripeConfigured: () => true },
     "@/lib/platform-fees": { issueFeeDocuments: async () => (runs.push(1), { period: "2026-11", documents: 0, issued: 0, skipped: 0, failed: 0, complete: true }) },
-  }, { process: { env: { CRON_SECRET: "s3cret-value" } }, console });
+  }, { process: { env }, console });
   const call = (authorization) =>
     route.GET(new Request("https://quickpay.test/api/cron/platform-fees", { headers: authorization ? { authorization } : {} }));
   assert.equal((await call(null)).status, 401);

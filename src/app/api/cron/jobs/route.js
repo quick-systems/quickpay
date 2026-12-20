@@ -1,22 +1,14 @@
-import { createHash, timingSafeEqual } from "node:crypto";
-
+import { cronAuthorised } from "@/lib/cron-auth";
 import { runJobs } from "@/lib/jobs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-// Vercel Cron sends `Authorization: Bearer $CRON_SECRET`, and only when CRON_SECRET is set.
-function authorised(request) {
-  const secret = process.env.CRON_SECRET;
-  const header = (request.headers.get("authorization") || "").trim();
-  if (!secret || !header.startsWith("Bearer ")) return false;
-  const a = createHash("sha256").update(header.slice(7).trim()).digest();
-  const b = createHash("sha256").update(secret).digest();
-  return timingSafeEqual(a, b);
-}
-
+// Daily (vercel.json): a long run of due work plus the clean-up of old history, exports and team data. Due
+// webhook retries and exports also run every 5 minutes from /api/cron/retries and after the bot's queue polls;
+// this run is the fallback that catches anything those missed.
 export async function GET(request) {
-  if (!authorised(request)) return Response.json({ error: true, message: "Unauthorised" }, { status: 401 });
-  const result = await runJobs({ budgetMs: 240_000, maintain: true });
+  if (!cronAuthorised(request)) return Response.json({ error: true, message: "Unauthorised" }, { status: 401 });
+  const result = await runJobs({ budgetMs: 240_000, maintain: true, source: "cron-daily" });
   return Response.json({ error: false, ...result });
 }

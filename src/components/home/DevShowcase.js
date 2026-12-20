@@ -179,6 +179,39 @@ function Pipeline({ run, t }) {
   );
 }
 
+// Copies the file on screen. The label says when it worked; a browser that refuses the clipboard leaves it as is.
+// Keyed by the file, so switching files starts it fresh.
+function CopyButton({ text, t }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return;
+    }
+    setCopied(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 1600);
+  };
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className="-my-1 inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] text-white/45 outline-none transition-colors duration-150 hover:bg-white/[0.06] hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 active:bg-white/[0.1]"
+    >
+      {copied ? <CheckIcon className="h-3 w-3 text-[#5ef0c6]" /> : (
+        <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <rect x="5" y="5" width="8.5" height="8.5" rx="1.5" />
+          <path d="M10.5 5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5H5" />
+        </svg>
+      )}
+      <span aria-live="polite">{copied ? t("Copied") : t("Copy")}</span>
+    </button>
+  );
+}
+
 export default function DevShowcase() {
   const t = useT();
   const play = useSequence();
@@ -249,7 +282,10 @@ export default function DevShowcase() {
               ))}
             </div>
           </div>
-          <p className="border-b border-white/[0.05] px-5 py-2 font-mono text-[11px] text-white/30">{FILES[activeFile].name}</p>
+          <div className="flex items-center justify-between gap-3 border-b border-white/[0.05] py-2 pl-5 pr-3">
+            <p className="min-w-0 font-mono text-[11px] text-white/30 [overflow-wrap:anywhere]">{FILES[activeFile].name}</p>
+            <CopyButton key={activeFile} text={FILES[activeFile].code} t={t} />
+          </div>
           {/* From 1024px the editor sits beside the delivery card and follows a run through the files, so it keeps
               the height of the longest file (route.js, 20 lines): switching files never changes the row height. */}
           <pre

@@ -5,6 +5,7 @@ import { requireWorkspace, workspaceSeller } from "@/lib/workspace";
 import PopupThemeEditor from "@/components/personalise/PopupThemeEditor";
 import { PageHeader } from "@/components/dash/ui";
 import { getT } from "@/lib/i18n-server";
+import { websiteLabel } from "@/lib/website-name";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export default async function PopupDesignPage({ params }) {
   const { id } = await params;
   const website = await prisma.website.findFirst({
     where: { id, ownerId: user.id },
-    select: { id: true, domain: true, buttons: { orderBy: { createdAt: "asc" }, take: 1, select: { name: true, price: true, currency: true } } },
+    select: { id: true, domain: true, name: true, buttons: { orderBy: { createdAt: "asc" }, take: 1, select: { name: true, price: true, currency: true } } },
   });
   if (!website) redirect("/dash/websites");
   const first = website.buttons[0];
@@ -30,7 +31,7 @@ export default async function PopupDesignPage({ params }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        back={{ href: `/dash/websites/${website.id}`, label: website.domain.toUpperCase() }}
+        back={{ href: `/dash/websites/${website.id}`, label: websiteLabel(website, t) }}
         title={t("Checkout popup design")}
         description={t("Change how the payment popup looks on your site. The amount, currency and recipient always come from quickpay and Stripe.")}
       />

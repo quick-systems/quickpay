@@ -92,8 +92,8 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("WEBHOOK DELIVERIES")}
-        title={websiteLabel(website, t)}
+        back={{ href: `/dash/websites/${website.id}`, label: websiteLabel(website, t) }}
+        title={t("Webhook deliveries")}
         description={t("Every event sent to your endpoint in the last {days} days. Failed deliveries are retried automatically: after 1 minute, 5 and 30 minutes, then 2, 6, 12 and 24 hours.", { days })}
         actions={
           <Link href={`/dash/websites/${website.id}?tab=webhook`} className={linkButtonClass}>

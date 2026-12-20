@@ -3,6 +3,10 @@ import Image from "next/image";
 import DocsShell from "@/components/docs/DocsShell";
 import { DOCS } from "@/content/docs";
 
+// The documentation is English only: kept prerendered, the root layout's language lookup sees no cookies or
+// headers here and gives "en".
+export const dynamic = "force-static";
+
 export const metadata = {
   title: "Documentation",
   description:
