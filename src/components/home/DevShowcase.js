@@ -298,11 +298,13 @@ export default function DevShowcase() {
             <div className="flex-1 px-4 py-4 sm:px-5 sm:py-5">
               <Pipeline run={run} t={t} />
             </div>
-            {/* From 1024px the steps share the card's height, so the footer keeps one row: a longer status (the Polish
-                one at the end of a run) wraps inside its own column instead of pushing the button to a new line. */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-white/[0.06] px-4 py-3 sm:px-5 lg:grid lg:min-h-[4.75rem] lg:grid-cols-[minmax(0,1fr)_auto]">
+            {/* The footer keeps one row with a reserved height: a longer status (the one at the end of a run, longer
+                still in Polish) wraps inside its own column instead of pushing the button to a new line and moving
+                everything below the card. Below 400px the column would be too narrow, so status and button take a
+                row each from the start. */}
+            <div className="grid min-h-[4.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 border-t border-white/[0.06] px-4 py-3 max-[399px]:grid-cols-1 sm:px-5">
               {/* Only this line is announced: one short status per run, not the whole list at every step. */}
-              <p aria-live="polite" className={`flex min-w-0 items-center gap-2 text-[12px] leading-snug transition-colors duration-300 ${run?.done ? "text-emerald-300" : "text-white/45"}`}>
+              <p aria-live="polite" className={`flex min-w-0 items-center gap-2 text-[12px] leading-snug transition-colors duration-300 max-[399px]:min-h-[2lh] ${run?.done ? "text-emerald-300" : "text-white/45"}`}>
                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${run?.done ? "bg-emerald-300" : busy ? "bg-[#b66dff]" : "bg-white/25"}`} aria-hidden="true" />
                 <span key={run?.done ? `done-${run.id}` : busy ? "busy" : "idle"} className="lp-xfade min-w-0" style={{ "--dy": "3px" }}>
                   {run?.done ? t("Simulated response: 200 OK · {time}", { time: run.at }) : busy ? t("Running in your browser") : t("Click Get Pro to run it.")}
@@ -312,7 +314,7 @@ export default function DevShowcase() {
                 type="button"
                 onClick={() => start("test")}
                 aria-disabled={busy}
-                className="ml-auto inline-flex min-h-9 shrink-0 items-center rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-[12.5px] font-medium text-[#e3cfff] transition-colors hover:border-white/20 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 aria-disabled:opacity-50"
+                className="inline-flex min-h-9 shrink-0 items-center justify-self-end rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-[12.5px] font-medium text-[#e3cfff] transition-colors hover:border-white/20 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60 aria-disabled:opacity-50"
               >
                 {t("Send test event")}
               </button>

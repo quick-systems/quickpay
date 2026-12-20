@@ -566,7 +566,9 @@ export default function EarnExplorer() {
               })}
             </div>
             <div className="relative flex flex-col gap-3 border-t border-white/[0.06] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-              <p key={view.current} className="lp-xfade max-w-md text-[15px] leading-snug text-white/65" style={{ "--dy": "6px" }}>
+              {/* The texts run one to three lines (three only below 1280px), so the line count is reserved and the
+                  card keeps its height as the tour or the scroll moves between features. */}
+              <p key={view.current} className="lp-xfade min-h-[3lh] max-w-md text-[15px] leading-snug text-white/65 xl:min-h-[2lh]" style={{ "--dy": "6px" }}>
                 {t(current.text)}
               </p>
               <Link href={`/docs#${current.doc}`} className="lp-link shrink-0 text-sm">
