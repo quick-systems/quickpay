@@ -25,6 +25,7 @@ test("both endpoint signing secrets verify real Stripe signatures; tampering is 
 
 test("bot delivery queue filters held sales in the query and never re-grants an ended role", async () => {
   let query;
+  let lease;
   const lib = await loadModule("src/lib/deliveries.js", {
     "@/lib/prisma": { prisma: {} },
     "@/lib/product-codes": { OUT_OF_CODES: "OUT", CODE_PENDING: "PENDING", LIMIT_EXCEEDED: "LIMIT" },
@@ -39,12 +40,13 @@ test("bot delivery queue filters held sales in the query and never re-grants an 
         { id: "s1", deliveryCode: "KEY", grantRoleId: "r1", roleDurationDays: 30, roleExpiresAt: past, roleRemovedAt: past },
         { id: "s2", deliveryCode: null, grantRoleId: "r1", roleDurationDays: 30, roleExpiresAt: future, roleRemovedAt: null, payLinkId: "pl_2" },
         { id: "s3", deliveryCode: null, grantRoleId: "r1", roleDurationDays: null, roleExpiresAt: null, roleRemovedAt: null },
-      ]; } },
+      ]; }, updateMany: async (args) => { lease = args; return { count: args.where.id.in.length }; } },
       payLink: { findMany: async () => [] },
       guild: { findMany: async () => [{ id: undefined, roles: [{ id: "r1", position: 1, managed: false, permissions: "0" }], botRolePosition: 5 }] },
     } },
     "@/lib/roles": await loadModule("src/lib/roles.js", {}),
     "@/lib/deliveries": {
+      DELIVERY_LEASE_MS: lib.DELIVERY_LEASE_MS,
       MAX_DELIVERY_ATTEMPTS: 40,
       ROLES_WAITING: lib.ROLES_WAITING,
       ROLE_ABOVE_BOT: lib.ROLE_ABOVE_BOT,
@@ -68,10 +70,11 @@ test("bot delivery queue filters held sales in the query and never re-grants an 
     OR: [{ disputeId: null }, { disputeClosedAt: { not: null }, disputeOutcome: { in: ["won", "other"] } }],
   });
   assert.deepEqual(JSON.parse(JSON.stringify(query.orderBy)), [
-    { deliveryAttempts: "asc" },
     { nextAttemptAt: { sort: "asc", nulls: "first" } },
     { createdAt: "asc" },
   ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(lease.where)), { id: { in: ["s1", "s2", "s3"] }, delivered: false }, "every order handed out is leased");
+  assert.ok(lease.data.nextAttemptAt.getTime() - Date.now() > lib.DELIVERY_LEASE_MS - 5_000);
   const body = await response.json();
   assert.deepEqual(body.deliveries.map((d) => d.grant_role_id), [null, "r1", "r1"]);
   assert.equal(body.deliveries[0].role_duration_days, null);
@@ -112,6 +115,40 @@ const pendingSale = (extra = {}) => ({
   id: "sale_1", delivered: false, deliveredAt: null, guildId: "g1", discordUserId: "u1", grantRoleId: "r1",
   roleDurationDays: null, roleExpiresAt: null, roleRemovedAt: null, roleGranted: true, refundedAt: null,
   deliveryCode: null, deliveryError: null, ...extra,
+});
+
+test("a poll that fails after picking its orders leases none of them, so they are handed out again on the next poll", async () => {
+  let lease = null;
+  const lib = await loadModule("src/lib/deliveries.js", {
+    "@/lib/prisma": { prisma: {} },
+    "@/lib/product-codes": { OUT_OF_CODES: "OUT", CODE_PENDING: "PENDING", LIMIT_EXCEEDED: "LIMIT" },
+  });
+  const { GET } = await loadModule("src/app/api/bot/deliveries/route.js", {
+    "@/lib/jobs": { kickJobs: () => false },
+    "@/lib/bot-auth": { checkBotSecret: () => true },
+    "@/lib/prisma": { prisma: {
+      sale: {
+        findMany: async () => [{ id: "s1", deliveryCode: "KEY", grantRoleId: null, roleDurationDays: null, roleExpiresAt: null, roleRemovedAt: null }],
+        updateMany: async (args) => { lease = args; return { count: 1 }; },
+      },
+      payLink: { findMany: async () => [] },
+      guild: { findMany: async () => [] },
+    } },
+    "@/lib/roles": await loadModule("src/lib/roles.js", {}),
+    "@/lib/deliveries": {
+      DELIVERY_LEASE_MS: lib.DELIVERY_LEASE_MS,
+      MAX_DELIVERY_ATTEMPTS: 40,
+      ROLES_WAITING: lib.ROLES_WAITING,
+      ROLE_ABOVE_BOT: lib.ROLE_ABOVE_BOT,
+      notHeldWhere: lib.notHeldWhere,
+      notDisputedWhere: lib.notDisputedWhere,
+      roleHasEnded: lib.roleHasEnded,
+      dueRevocations: async () => [],
+    },
+    "@/lib/notices": { dueNotices: async () => { throw new Error("database went away"); } },
+  });
+  await assert.rejects(() => GET(new Request("https://quickpay.example")), /database went away/);
+  assert.equal(lease, null, "nothing the bot never received is held back");
 });
 
 test("a refund that lands while the bot delivers still ends the role", async () => {

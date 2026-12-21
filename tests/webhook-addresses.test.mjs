@@ -90,3 +90,115 @@ test("a webhook attempt closes the connection once the status arrives, so an end
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+async function realSender() {
+  const http = await import("node:http");
+  return loadModule("src/lib/deliver-webhook.js", {
+    crypto: await import("node:crypto"),
+    "node:dns/promises": { lookup: async () => [] },
+    "node:dns": { default: {} },
+    "node:http": { default: http.default },
+    "node:https": { default: {} },
+    "node:net": await import("node:net"),
+  }, { process: { env: { NODE_ENV: "test" } }, URL, Buffer, setTimeout, clearTimeout, Date, Math, JSON });
+}
+
+async function fixture(handler) {
+  const http = await import("node:http");
+  const closes = [];
+  const server = http.createServer((request, response) => {
+    request.resume();
+    response.on("close", () => closes.push(Date.now()));
+    handler(request, response);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    url: `http://127.0.0.1:${server.address().port}/hook`,
+    closes,
+    stop: async () => {
+      server.closeAllConnections?.();
+      await new Promise((resolve) => server.close(resolve));
+    },
+  };
+}
+
+test("an endpoint that never answers is cut off at the deadline and the attempt counts as a timeout", async () => {
+  const sender = await realSender();
+  const endpoint = await fixture(() => {});
+  try {
+    const started = Date.now();
+    const result = await sender.attemptWebhook(endpoint.url, "whsec_x", { event: "payment.succeeded", body: "{}", timeoutMs: 300 });
+    const took = Date.now() - started;
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, "timeout");
+    assert.ok(took >= 280 && took < 1_000, `gave up after ${took} ms`);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(endpoint.closes.length, 1, "the connection is closed, not left open");
+  } finally {
+    await endpoint.stop();
+  }
+});
+
+test("a slow endpoint that answers before the deadline is a success, and one that sends headers then stalls is not waited for", async () => {
+  const sender = await realSender();
+  const slow = await fixture((request, response) => setTimeout(() => response.writeHead(204).end(), 150));
+  const stalled = await fixture((request, response) => {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.flushHeaders();
+    response.write("{");
+  });
+  try {
+    const ok = await sender.attemptWebhook(slow.url, "whsec_x", { event: "payment.succeeded", body: "{}", timeoutMs: 1_000 });
+    assert.equal(ok.ok, true);
+    assert.equal(ok.status, 204);
+
+    const started = Date.now();
+    const result = await sender.attemptWebhook(stalled.url, "whsec_x", { event: "payment.succeeded", body: "{}", timeoutMs: 2_000 });
+    assert.equal(result.ok, true, "the status decides; the body is never read");
+    assert.ok(Date.now() - started < 500, "returned at the headers, not at the deadline");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(stalled.closes.length, 1, "the half sent body is dropped and the connection closed");
+  } finally {
+    await slow.stop();
+    await stalled.stop();
+  }
+});
+
+test("a failed attempt still reports its status for the retry schedule: 5xx and timeouts retry, a later 2xx delivers", async () => {
+  const sender = await realSender();
+  let mode = "fail";
+  const endpoint = await fixture((request, response) => {
+    if (mode === "fail") return response.writeHead(503).end("busy");
+    if (mode === "hang") return;
+    response.writeHead(200).end("ok");
+  });
+  try {
+    const lib = await loadModule("src/lib/webhook-deliveries.js", {
+      "@/lib/prisma": { prisma: {} },
+      "@/lib/deliver-webhook": sender,
+      "@/lib/data-box": { DataBoxError: class extends Error {}, openText: (v) => v, sealText: (v) => v },
+      "@/lib/plan-features": { quickpayLimits: () => ({}), PLAN_FIELDS: {} },
+    }, { process: { env: {} }, Date, Math, JSON });
+    const first = await sender.attemptWebhook(endpoint.url, "whsec_x", { event: "payment.succeeded", body: "{}", timeoutMs: 300 });
+    assert.deepEqual({ ...lib.afterAttempt({ ok: first.ok, reason: first.reason ?? null, attempts: 1 }, 0, () => 0.5) }.status, "retrying");
+    mode = "hang";
+    const second = await sender.attemptWebhook(endpoint.url, "whsec_x", { event: "payment.succeeded", body: "{}", timeoutMs: 300, attempt: 2 });
+    assert.equal(second.reason, "timeout");
+    assert.equal(lib.afterAttempt({ ok: second.ok, reason: second.reason, attempts: 2 }, 0, () => 0.5).status, "retrying");
+    mode = "ok";
+    const third = await sender.attemptWebhook(endpoint.url, "whsec_x", { event: "payment.succeeded", body: "{}", timeoutMs: 300, attempt: 3 });
+    assert.equal(third.ok, true);
+    assert.equal(lib.afterAttempt({ ok: third.ok, attempts: 3 }, 0, () => 0.5).status, "delivered");
+  } finally {
+    await endpoint.stop();
+  }
+});
+
+test("a name lookup that never answers counts as unresolved once the attempt's time is up", async () => {
+  const sender = await realSender();
+  const started = Date.now();
+  assert.equal(await sender.classifyHostWithin("slow.example", 200, () => new Promise(() => {})), "unresolved");
+  assert.ok(Date.now() - started < 1_000);
+  assert.equal(await sender.classifyHostWithin("ok.example", 200, async () => [{ address: "93.184.216.34", family: 4 }]), "public");
+  assert.equal(await sender.classifyHostWithin("lan.example", 200, async () => [{ address: "10.0.0.5", family: 4 }]), "private");
+});

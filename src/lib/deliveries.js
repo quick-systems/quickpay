@@ -34,6 +34,10 @@ export const notDisputedWhere = () => ({
 export const nextAttemptAt = (attempts, now = new Date()) =>
   new Date(now.getTime() + Math.min(RETRY_BASE_MS * 2 ** Math.max(0, attempts), RETRY_MAX_MS));
 
+// Deliveries handed to the bot are not handed out again for this long unless it reports back sooner, so an order it
+// skips or never answers for cannot keep its place at the front of the queue.
+export const DELIVERY_LEASE_MS = 2 * 60_000;
+
 export const roleHasEnded = (sale, now = new Date()) =>
   Boolean(sale.roleRemovedAt || (sale.roleExpiresAt && sale.roleExpiresAt <= now));
 

@@ -28,6 +28,7 @@ const NEEDS_CODES =
 const RESEND_NEEDS_CODES = "Add codes to this product first, then send this order again.";
 const FORMER_PAYEE =
   "This server's payments now go to another account, so its codes are theirs. Ask them or a server manager to send this order.";
+const NO_PAYEE = "This server has no payout account right now, so only a server manager can take a new code for this order.";
 
 export async function POST(request, { params }) {
   const workspace = await apiWorkspace(null);
@@ -79,7 +80,7 @@ export async function POST(request, { params }) {
       if (!manager) {
         const guild = await prisma.guild.findUnique({ where: { id: sale.guildId }, select: { ownerId: true } });
         if (guild?.ownerId !== sale.sellerId && !(await assertGuildManager(sale.guildId, workspace.userId))) {
-          return fail(FORMER_PAYEE, 403);
+          return fail(guild?.ownerId ? FORMER_PAYEE : NO_PAYEE, 403);
         }
       }
       try {

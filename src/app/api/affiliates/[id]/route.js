@@ -2,7 +2,7 @@ import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { affiliateInput } from "@/lib/affiliates";
-import { AFFILIATE_SELECT, accountFor, affiliateView } from "@/lib/affiliate-accounts";
+import { AFFILIATE_SELECT, affiliateView } from "@/lib/affiliate-accounts";
 
 export async function PATCH(request, { params }) {
   const workspace = await apiWorkspace("affiliates.manage");
@@ -27,7 +27,8 @@ export async function PATCH(request, { params }) {
   if ("email" in data && data.email !== current.email) {
     const seller = await prisma.user.findUnique({ where: { id: sellerId }, select: { email: true } });
     if (data.email && data.email === String(seller?.email ?? "").toLowerCase()) return fail("That is your own email. Use the affiliate's email, or leave it empty");
-    data.userId = await accountFor(data.email, sellerId);
+    // A new address is linked when its owner opens their page, not now.
+    data.userId = null;
   }
 
   const affiliate = await prisma.affiliate.update({ where: { id }, data, select: AFFILIATE_SELECT });

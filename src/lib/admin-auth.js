@@ -5,7 +5,19 @@ const COOKIE = "qp_admin";
 
 const TTL_MS = 8 * 60 * 60 * 1000;
 
-export const isAdminConfigured = () => Boolean(process.env.ADMIN_PASSWORD);
+// In production the panel stays closed until a dedicated ADMIN_SESSION_SECRET is set: signing cookies with the
+// password would let anyone holding a cookie guess the password offline.
+let warnedClosed = false;
+
+export function isAdminConfigured() {
+  if (!process.env.ADMIN_PASSWORD) return false;
+  if (process.env.NODE_ENV !== "production" || process.env.ADMIN_SESSION_SECRET) return true;
+  if (!warnedClosed) {
+    warnedClosed = true;
+    console.error("The admin panel is closed: ADMIN_PASSWORD is set but ADMIN_SESSION_SECRET is not. Set a separate random ADMIN_SESSION_SECRET.");
+  }
+  return false;
+}
 
 const password = () => process.env.ADMIN_PASSWORD ?? "";
 
@@ -21,9 +33,16 @@ function secret() {
   return password();
 }
 
+// A cookie is bound to the current password as well, so changing ADMIN_PASSWORD (or ADMIN_SESSION_SECRET) ends every
+// admin session at once.
+const mac = (expiresAt) =>
+  crypto
+    .createHmac("sha256", secret())
+    .update(`${expiresAt}.${crypto.createHash("sha256").update(password()).digest("hex")}`)
+    .digest("hex");
+
 function sign(expiresAt) {
-  const mac = crypto.createHmac("sha256", secret()).update(String(expiresAt)).digest("hex");
-  return `${expiresAt}.${mac}`;
+  return `${expiresAt}.${mac(expiresAt)}`;
 }
 
 function safeEqual(a, b) {
@@ -41,15 +60,15 @@ export function checkPassword(input) {
 export function verifyToken(token) {
   if (!isAdminConfigured() || typeof token !== "string") return false;
 
-  const [expiresAt, mac] = token.split(".");
-  if (!expiresAt || !mac) return false;
+  const [expiresAt, given] = token.split(".");
+  if (!expiresAt || !given) return false;
 
   const expiry = Number(expiresAt);
   if (!Number.isFinite(expiry) || expiry < Date.now()) return false;
 
-  const expected = crypto.createHmac("sha256", secret()).update(expiresAt).digest("hex");
-  if (mac.length !== expected.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(expected));
+  const expected = mac(expiresAt);
+  if (given.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
 }
 
 export function sessionCookie() {

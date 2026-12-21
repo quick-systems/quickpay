@@ -144,7 +144,7 @@ test("website checkouts carry invoice, billing address and VAT ID only for selle
         platformApplicationId: () => "ca_platform",
       },
       "@/lib/fees": { feePercentForUser: () => 5, applicationFee: () => 50 },
-      "@/lib/rate-limit": { rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.1", networkKey: (ip) => ip, tooManyRequests: () => new Response(null, { status: 429 }) },
+      "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.1", networkKey: (ip) => ip, tooManyRequests: () => new Response(null, { status: 429 }) },
       "@/lib/origin": { normaliseOrigin: (value) => value },
       "@/lib/currencies": { toMinorUnits: (a) => Math.round(a * 100), fromMinorUnits: (a) => a / 100, MIN_CHARGE_MINOR: 200 },
       "@/lib/buyer-legal": { buyerLegalLinks: () => null },

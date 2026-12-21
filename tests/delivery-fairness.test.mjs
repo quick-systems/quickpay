@@ -225,3 +225,103 @@ test("re-queuing a granted timed role after it turned unsafe keeps the row due, 
   const later = new Date(expires.getTime() + 60_000);
   assert.deepEqual([...(await deliveries.dueRevocations(later)).map((row) => row.id)], ["granted"]);
 });
+
+// A server whose deliveries keep failing in a way the bot reports as transient (or that the bot skips without an
+// answer) must not hold the delivery queue: those failures do not use up attempts, so the queue cannot rely on the
+// attempt count to move them back.
+async function starvationWorld({ guilds = 5, perGuild = 40, victim = {} } = {}) {
+  const { memoryPrisma: makePrisma } = await import("./memory-prisma.mjs");
+  const start = Date.parse("2026-06-01T00:00:00Z");
+  const clock = { now: start };
+  const RealDate = Date;
+  class FakeDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(clock.now);
+      else super(...args);
+    }
+    static now() {
+      return clock.now;
+    }
+  }
+  const row = (overrides) => ({
+    source: "GUILD", discordUserId: "buyer", grantRoleId: null, deliveryMessage: "thanks", delivered: false, refundedAt: null,
+    deliveryAttempts: 0, deliveryError: null, deliveryCode: null, nextAttemptAt: null, disputeId: null, roleGranted: null,
+    roleRemovedAt: null, createdAt: new RealDate(start - 60_000), ...overrides,
+  });
+  const sale = [];
+  for (let g = 0; g < guilds; g += 1) {
+    for (let i = 0; i < perGuild; i += 1) sale.push(row({ id: `atk_${g}_${i}`, guildId: `atk_${g}` }));
+  }
+  if (victim) sale.push(row({ id: "victim", guildId: "victim_guild", discordUserId: "victim_buyer", ...victim }));
+  const { prisma, tables } = makePrisma({ sale });
+  const globals = { Date: FakeDate };
+  const codes = { OUT_OF_CODES: "OUT", CODE_PENDING: "PENDING", LIMIT_EXCEEDED: "LIMIT" };
+  const deliveries = await loadModule("src/lib/deliveries.js", { "@/lib/prisma": { prisma }, "@/lib/product-codes": codes }, globals);
+  const poll = await loadModule("src/app/api/bot/deliveries/route.js", {
+    "@/lib/jobs": { kickJobs: () => false },
+    "@/lib/prisma": { prisma },
+    "@/lib/bot-auth": { checkBotSecret: () => true },
+    "@/lib/deliveries": deliveries,
+    "@/lib/notices": { dueNotices: async () => [] },
+    "@/lib/roles": await loadModule("src/lib/roles.js", {}, globals),
+  }, globals);
+  const failed = await loadModule("src/app/api/bot/deliveries/failed/route.js", {
+    "@/lib/prisma": { prisma }, "@/lib/bot-auth": { checkBotSecret: () => true }, "@/lib/deliveries": deliveries,
+  }, globals);
+  return {
+    clock,
+    tables,
+    deliveries,
+    sale: (id) => tables.sale.find((r) => r.id === id),
+    poll: async () => (await (await poll.GET(new Request("https://quickpay.example/api/bot/deliveries"))).json()).deliveries.map((d) => d.sale_id),
+    fail: (id, transient) => failed.POST(new Request("https://quickpay.example/api/bot/deliveries/failed", {
+      method: "POST",
+      body: JSON.stringify({ sale_id: id, reason: "simulated Discord error", transient }),
+    })),
+  };
+}
+
+test("orders that fail transiently in five servers cannot keep another server's retry out of the bot's polls", async () => {
+  for (const botAnswers of [true, false]) {
+    const w = await starvationWorld({ victim: { deliveryAttempts: 1, deliveryError: "The buyer is not in the server.", nextAttemptAt: null } });
+    // The victim's order failed once for a real reason and is due again a minute from now.
+    w.sale("victim").nextAttemptAt = new Date(w.clock.now + 60_000);
+    let victimAt = null;
+    for (let p = 1; p <= 40 && victimAt === null; p += 1) {
+      const ids = await w.poll();
+      if (ids.includes("victim")) victimAt = p;
+      if (botAnswers) for (const id of ids) if (id !== "victim") await w.fail(id, true);
+      w.clock.now += 15_000;
+    }
+    assert.ok(victimAt !== null && victimAt <= 10, `victim returned at poll ${victimAt} (bot answers: ${botAnswers})`);
+    assert.ok(w.tables.sale.filter((r) => r.id.startsWith("atk_")).every((r) => r.deliveryAttempts === 0), "transient failures use no attempts");
+  }
+});
+
+test("a delivery handed to the bot is leased: not handed out again until it answers or the lease ends", async () => {
+  const w = await starvationWorld({ guilds: 1, perGuild: 1, victim: null });
+  assert.deepEqual(await w.poll(), ["atk_0_0"]);
+  assert.ok(w.sale("atk_0_0").nextAttemptAt.getTime() >= w.clock.now + w.deliveries.DELIVERY_LEASE_MS - 1);
+  w.clock.now += w.deliveries.DELIVERY_LEASE_MS - 1_000;
+  assert.deepEqual(await w.poll(), [], "still leased");
+  w.clock.now += 2_000;
+  assert.deepEqual(await w.poll(), ["atk_0_0"], "a bot that never answered gets the order back once the lease ends");
+
+  await w.fail("atk_0_0", false);
+  assert.equal(w.sale("atk_0_0").deliveryAttempts, 1, "a real failure uses an attempt");
+  assert.equal(w.sale("atk_0_0").nextAttemptAt.getTime(), w.clock.now + 2 * 60_000);
+});
+
+test("a transient failure retries in about a minute however old the order is, and uses no attempt", async () => {
+  const w = await starvationWorld({ guilds: 1, perGuild: 1, victim: null });
+  await w.fail("atk_0_0", true);
+  assert.equal(w.sale("atk_0_0").nextAttemptAt.getTime(), w.clock.now + 60_000);
+  assert.equal(w.sale("atk_0_0").deliveryAttempts, 0);
+  assert.equal(w.sale("atk_0_0").deliveryError, null, "a transient failure is not shown to the seller as the order's error");
+
+  // An old order put back in the queue (sent again, released by new codes or a won dispute) is not held back for its age.
+  w.clock.now += 3 * 60 * 60_000;
+  await w.fail("atk_0_0", true);
+  assert.equal(w.sale("atk_0_0").nextAttemptAt.getTime(), w.clock.now + 60_000);
+  assert.equal(w.sale("atk_0_0").deliveryAttempts, 0);
+});

@@ -150,7 +150,7 @@ async function themeRoute(user = OWNER) {
     "@/lib/workspace": workspaceFromSession({ getSession: async () => session.current }),
     "@/lib/prisma": { prisma: db.prisma },
     "@/lib/api": { ok: (data) => Response.json({ error: false, ...data }), fail: (message, status = 400) => Response.json({ error: true, message }, { status }) },
-    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), tooManyRequests: () => Response.json({}, { status: 429 }) },
+    "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit: async () => ({ ok: true }), tooManyRequests: () => Response.json({}, { status: 429 }) },
     "@/lib/theme-store": store,
     "@/lib/checkout-theme": ct,
   }, { JSON, Number });
@@ -227,7 +227,7 @@ async function checkoutSession(theme, stripeBehaviour = {}, identity = {}, owner
       platformApplicationId: () => "ca_platform",
     },
     "@/lib/fees": { feePercentForUser: () => 5, applicationFee: (amount) => Math.round(amount * 0.05) },
-    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "1.1.1.1", networkKey: (ip) => ip, tooManyRequests: () => Response.json({}, { status: 429 }) },
+    "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "1.1.1.1", networkKey: (ip) => ip, tooManyRequests: () => Response.json({}, { status: 429 }) },
     "@/lib/origin": { normaliseOrigin: (value) => value },
     "@/lib/currencies": { toMinorUnits: (a) => Math.round(a * 100), fromMinorUnits: (a) => a / 100, MIN_CHARGE_MINOR: 200 },
     "@/lib/buyer-legal": { buyerLegalLinks: () => null },
@@ -327,7 +327,7 @@ test("the public button endpoint returns only the published, sanitised theme", a
     "@/lib/affiliate-visits": { countAffiliateVisitSafely: async () => false },
     "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "Rank", price: 5, currency: "PLN", website: { checkoutTheme: theme, owner: { stripeAccountId: "acct_1", deletedAt: null } } }) } } },
-    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => null },
+    "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => null },
     "@/lib/checkout-theme": ct,
   });
   const url = new URL("https://quickpay.example/api/checkout-button?website_id=web_1&button_id=btn_1");
@@ -410,7 +410,7 @@ test("the bot design API lets only the server's managers edit it, and the bot re
     "@/lib/prisma": { prisma: db.prisma },
     "@/lib/api": { ok: (data) => Response.json({ error: false, ...data }), fail: (message, status = 400) => Response.json({ error: true, message }, { status }) },
     "@/lib/guilds": { assertGuildManager: async (guildId, userId) => (managers[guildId] === userId ? { id: guildId } : null) },
-    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), tooManyRequests: () => Response.json({}, { status: 429 }) },
+    "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit: async () => ({ ok: true }), tooManyRequests: () => Response.json({}, { status: 429 }) },
     "@/lib/theme-store": store,
     "@/lib/bot-theme": bot,
   }, { JSON, Number });

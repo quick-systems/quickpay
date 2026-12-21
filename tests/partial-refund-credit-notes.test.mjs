@@ -59,7 +59,7 @@ async function webhook(stripe, prisma, notified) {
     "@/lib/deliver-webhook": { deliverWebhook: async () => ({ ok: true }) },
     "@/lib/pay-link": { markCheckout: async () => {}, releaseCheckout: async () => {} },
     "@/lib/currencies": { fromMinorUnits: (amount) => amount / 100 },
-    "@/lib/deliveries": { lockRoleStack: async () => {} },
+    "@/lib/deliveries": { DISPUTE_RELEASED: ["won", "other"], lockRoleStack: async () => {} },
     "@/lib/product-codes": { claimCodeForSale: async () => null, OUT_OF_CODES: "", CODE_PENDING: "", LIMIT_EXCEEDED: "" },
   }, { console });
   return async (next) => {
@@ -112,8 +112,21 @@ test("a partial refund on another seller's payment, or without a recorded sale, 
   const sale = { id: "sale_1", refundedAt: null, seller: { stripeAccountId: "acct_owner" }, website: null };
   const send = await webhook(stripe, fakePrisma(sale), []);
   assert.equal((await send(refunded("acct_other", false))).status, 200);
+  // A partial refund of a payment that is not quickpay's is acknowledged; one of quickpay's whose sale is not
+  // recorded yet is answered with an error, so Stripe sends it again once the sale exists.
+  stripe.paymentIntents = { retrieve: async () => ({ id: "pi_1", application: null }) };
   const none = await webhook(stripe, fakePrisma(null), []);
   assert.equal((await none(refunded("acct_owner", false))).status, 200);
+  stripe.paymentIntents = { retrieve: async () => ({ id: "pi_1", application: "ca_platform" }) };
+  stripe.checkout = { sessions: { list: async () => ({ data: [{ id: "cs_1", mode: "payment", metadata: { website_id: "web_1" } }] }) } };
+  const early = await webhook(stripe, fakePrisma(null), []);
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    assert.equal((await early(refunded("acct_owner", false))).status, 500, "an early partial refund of a quickpay payment is retried");
+  } finally {
+    console.error = quiet;
+  }
   assert.equal(notes.length, 0);
 });
 

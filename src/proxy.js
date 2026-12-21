@@ -47,7 +47,9 @@ export function proxy(request) {
   }
 
   if (pathname.startsWith("/api/")) {
-    const exempt = CROSS_SITE_ROUTES.some((prefix) => pathname.startsWith(prefix));
+    // A directory ("/api/bot/") covers what is under it; a single route is matched exactly, so a future
+    // /api/checkout-session-something is never exempted by accident.
+    const exempt = CROSS_SITE_ROUTES.some((route) => (route.endsWith("/") ? pathname.startsWith(route) : pathname === route));
     if (hasSession && !exempt && UNSAFE_METHODS.has(request.method) && !sameSite(request)) {
       return NextResponse.json({ error: true, message: "Cross-site request blocked" }, { status: 403 });
     }

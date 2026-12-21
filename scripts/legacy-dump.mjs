@@ -202,11 +202,19 @@ export const foldName = (value) => (typeof value === "string" ? value.trim().rep
 
 export const foldEmail = (value) => (typeof value === "string" ? value.trim().toLowerCase() : "");
 
+// Resolves a legacy website's owner. A legacy owner id is the only proof of ownership: a display name can be stale
+// (a rename, a deleted users row) and then names whoever holds it now, so an owner found only by name comes back
+// with byName set and the import leaves it for the operator to check. An id held by several legacy users is ambiguous.
 export function ownersByName(users) {
   const byName = new Map();
   const byId = new Map();
+  const repeatedIds = new Set();
   for (const u of users) {
-    if (u.id) byId.set(String(u.id), u);
+    if (u.id) {
+      const id = String(u.id);
+      if (byId.has(id)) repeatedIds.add(id);
+      byId.set(id, u);
+    }
     const name = foldName(u.name);
     if (!name) continue;
     const holders = byName.get(name) ?? [];
@@ -214,8 +222,10 @@ export function ownersByName(users) {
     byName.set(name, holders);
   }
   const resolve = (name, ownerId) => {
-    if (ownerId) {
-      const owner = byId.get(String(ownerId));
+    const id = ownerId == null ? "" : String(ownerId).trim();
+    if (id) {
+      if (repeatedIds.has(id)) return { email: null, ambiguous: true };
+      const owner = byId.get(id);
       if (!owner) return { email: null, ambiguous: false };
       return { email: foldEmail(owner.email) || null, ambiguous: false };
     }
@@ -223,12 +233,13 @@ export function ownersByName(users) {
     if (!holders) return { email: null, ambiguous: false };
     const people = new Set(holders.map((u) => foldEmail(u.email) || `id:${u.id}`));
     if (people.size > 1) return { email: null, ambiguous: true };
-    return { email: foldEmail(holders[0].email) || null, ambiguous: false };
+    return { email: foldEmail(holders[0].email) || null, ambiguous: false, byName: true };
   };
   return resolve;
 }
 
-export const legacyOwnerId = (website) => website?.owner_id ?? website?.user_id ?? website?.ownerId ?? null;
+export const legacyOwnerId = (website) =>
+  [website?.owner_id, website?.user_id, website?.ownerId].find((value) => value != null && String(value).trim() !== "") ?? null;
 
 export function userPlan(matches, legacyId, { deletionsExist = false } = {}) {
   if (matches.length > 1) return "ambiguous";

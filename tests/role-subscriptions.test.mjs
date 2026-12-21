@@ -487,7 +487,7 @@ test("subscription events wait for STRIPE_CONNECT_APPLICATION_ID instead of bein
     "@/lib/deliver-webhook": { deliverWebhook: async () => ({}) },
     "@/lib/pay-link": { markCheckout: async () => {}, releaseCheckout: async () => {} },
     "@/lib/product-codes": { ...CODES, claimCodeForSale: async () => null },
-    "@/lib/deliveries": { lockRoleStack: async () => {} },
+    "@/lib/deliveries": { DISPUTE_RELEASED: ["won", "other"], lockRoleStack: async () => {} },
     "@/lib/role-subscription-sync": sync,
   }, { process });
   const response = await webhook.POST(new Request("https://quickpay.example", {

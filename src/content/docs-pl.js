@@ -692,7 +692,7 @@ export const DOCS_PL = [
         ],
       },
       { type: "p", text: "Zweryfikuj każde żądanie, zanim mu zaufasz. Podpis to HMAC-SHA256 z `timestamp + \".\" + rawBody` liczony Twoim sekretem podpisu:" },
-      { type: "code", text: "import crypto from \"crypto\";\n\nfunction verify(headers, rawBody, secret) {\n  const ts = headers[\"x-quickpay-timestamp\"];\n  const sig = headers[\"x-quickpay-signature\"];\n  const expected = \"sha256=\" + crypto\n    .createHmac(\"sha256\", secret)\n    .update(ts + \".\" + rawBody)\n    .digest(\"hex\");\n  return sig?.length === expected.length &&\n    crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));\n}" },
+      { type: "code", text: "import crypto from \"crypto\";\n\nfunction verify(headers, rawBody, secret) {\n  const ts = headers[\"x-quickpay-timestamp\"];\n  const sig = headers[\"x-quickpay-signature\"];\n  if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;\n  const expected = \"sha256=\" + crypto\n    .createHmac(\"sha256\", secret)\n    .update(ts + \".\" + rawBody)\n    .digest(\"hex\");\n  return sig?.length === expected.length &&\n    crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));\n}" },
       { type: "note", text: "Do weryfikacji użyj surowej treści żądania. Ponowna serializacja sparsowanego JSON może zmienić bajty. Odrzucaj znaczniki czasu starsze niż kilka minut, aby blokować powtórzone żądania. Odpowiadaj kodem 2xx w ciągu 5 sekund i zadbaj o idempotentną obsługę: zapisuj `id` zdarzenia i pomijaj id, które już obsłużono, bo ponowienie wysyła to samo zdarzenie jeszcze raz." },
       { type: "h", text: "Ponowienia i historia dostarczeń" },
       {
@@ -1122,6 +1122,7 @@ export const DOCS_PL = [
           "Tylko Ty jako właściciel widzisz wypłaty, Stripe, rozliczenia, plany, napiwki, serwery Discord i ustawienia konta, dodajesz i usuwasz strony oraz zarządzasz zespołem.",
           "Członkowie przełączają się między swoim kontem a Twoim u góry panelu. Baner pokazuje, na czyim koncie pracują.",
           "Role są sprawdzane po stronie serwera przy każdym żądaniu. Zmiana roli lub usunięcie kogoś z zespołu działa od jego następnego kliknięcia.",
+          "Sekret podpisu strony nie jest przypisany do osoby: ktoś, kto mógł go zobaczyć (Administrator lub Programista), nadal go zna po usunięciu z zespołu. Kliknij „Wygeneruj nowy sekret” w zakładce „Webhook” strony i zaktualizuj swój serwer.",
           `Pro ma ${QP.PRO.teamMembers} ${plural(QP.PRO.teamMembers, ["miejsce", "miejsca", "miejsc"])} w zespole, a Network ${QP.NETWORK.teamMembers} ${plural(QP.NETWORK.teamMembers, ["miejsce", "miejsca", "miejsc"])}. Otwarte zaproszenia też zajmują miejsca.`,
           "„Ostatnia aktywność zespołu” pokazuje zaproszenia, dołączenia, zmiany ról, usunięcia i zwroty wykonane przez członków. Wpisy są przechowywane przez rok.",
           "Członek może w każdej chwili opuścić zespół na stronie „Zespół”.",

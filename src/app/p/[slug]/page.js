@@ -12,7 +12,7 @@ import { buyerLegalLinks } from "@/lib/buyer-legal";
 import { productPagePath, shortDescription } from "@/lib/product-pages";
 import { normaliseAffiliateCode } from "@/lib/affiliates";
 import { countAffiliateVisitSafely } from "@/lib/affiliate-visits";
-import { clientIp } from "@/lib/rate-limit";
+import { clientIp, statusClientAllowed, statusSiteAllowed } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 import { tipPopupLabels, tipText } from "@/lib/tip-i18n";
 
@@ -50,6 +50,9 @@ export async function generateMetadata({ params }) {
 async function paidHere(page, search) {
   if (search?.quickpay !== "paid" || typeof search.quickpay_session !== "string" || !SESSION_ID.test(search.quickpay_session)) return false;
   if (!isStripeConfigured() || !page.owner.stripeAccountId) return false;
+  // The same bounds as the embed's status check: without them every page view could make a Stripe read.
+  if (!(await statusClientAllowed(clientIp({ headers: await headers() }))).ok) return false;
+  if (!(await statusSiteAllowed(page.websiteId)).ok) return false;
   try {
     const session = await getStripe().checkout.sessions.retrieve(search.quickpay_session, {}, { stripeAccount: page.owner.stripeAccountId, timeout: 5_000, maxNetworkRetries: 1 });
     return session?.status === "complete" && session.metadata?.button_id === page.id;

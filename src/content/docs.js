@@ -686,7 +686,7 @@ export const DOCS = [
         ],
       },
       { type: "p", text: "Verify every request before trusting it. The signature is HMAC-SHA256 of `timestamp + \".\" + rawBody` with your signing secret:" },
-      { type: "code", text: "import crypto from \"crypto\";\n\nfunction verify(headers, rawBody, secret) {\n  const ts = headers[\"x-quickpay-timestamp\"];\n  const sig = headers[\"x-quickpay-signature\"];\n  const expected = \"sha256=\" + crypto\n    .createHmac(\"sha256\", secret)\n    .update(ts + \".\" + rawBody)\n    .digest(\"hex\");\n  return sig?.length === expected.length &&\n    crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));\n}" },
+      { type: "code", text: "import crypto from \"crypto\";\n\nfunction verify(headers, rawBody, secret) {\n  const ts = headers[\"x-quickpay-timestamp\"];\n  const sig = headers[\"x-quickpay-signature\"];\n  if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;\n  const expected = \"sha256=\" + crypto\n    .createHmac(\"sha256\", secret)\n    .update(ts + \".\" + rawBody)\n    .digest(\"hex\");\n  return sig?.length === expected.length &&\n    crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));\n}" },
       { type: "note", text: "Read the raw request body for the check; re-serializing parsed JSON can change the bytes. Reject timestamps older than a few minutes to stop replays. Answer 2xx within 5 seconds and keep the handler idempotent: store the event `id` and skip ids you already handled, because a retry sends the same event again." },
       { type: "h", text: "Retries and delivery history" },
       {
@@ -1116,6 +1116,7 @@ export const DOCS = [
           "Only you, the owner, see payouts, Stripe, billing, plans, tips, Discord servers and account settings, add or delete websites and manage the team.",
           "Members switch between their own account and yours at the top of the dashboard. A banner shows whose account they are in.",
           "Roles are checked on the server on every request. Changing a role or removing someone takes effect on their next click.",
+          "A website's signing secret is not tied to a person: someone who could see it (Admin or Developer) still knows it after you remove them. Click \"Rotate secret\" in the website's \"Webhook\" tab and update your server.",
           `Seats: ${QP.PRO.teamMembers} on Pro, ${QP.NETWORK.teamMembers} on Network. Open invitations count as seats.`,
           "\"Recent team activity\" lists invitations, joins, role changes, removals and refunds made by members, kept for a year.",
           "A member can leave a team from \"Team\" at any time.",

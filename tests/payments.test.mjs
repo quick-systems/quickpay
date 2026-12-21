@@ -140,7 +140,7 @@ async function harness() {
     "@/lib/deliver-webhook": { deliverWebhook: async (...args) => { webhooks.push(args); return { ok: true }; } },
     "@/lib/pay-link": { markCheckout: async () => {}, releaseCheckout: async () => {} },
     "@/lib/currencies": { fromMinorUnits: (amount) => amount / 100 },
-    "@/lib/deliveries": { lockRoleStack: async () => {} },
+    "@/lib/deliveries": { DISPUTE_RELEASED: ["won", "other"], lockRoleStack: async () => {} },
     "@/lib/subscription": { isQuickpayPro: () => false },
     "@/lib/product-codes": {
       claimCodeForSale: async (args) => { claims.push(args); return codePool.shift() ?? null; },

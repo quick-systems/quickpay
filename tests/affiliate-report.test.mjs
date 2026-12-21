@@ -81,7 +81,7 @@ test("a referral link visit counts once per visitor network, affiliate and day, 
   const lib = await loadModule("src/lib/affiliate-visits.js", {
     "node:crypto": crypto,
     "@/lib/prisma": { prisma: {} },
-    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }) },
+    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), networkKey: (client) => client },
   });
   const limit = async (key) => {
     const first = !seen.has(key);
@@ -99,6 +99,29 @@ test("a referral link visit counts once per visitor network, affiliate and day, 
   assert.equal(writes.length, 4);
   for (const key of seen) assert.ok(!key.includes("203.0.113"), "only a hash reaches the rate-limit table");
   assert.deepEqual(writes[0], ["aff_mia", "2026-12-20", "seller"]);
+});
+
+test("one IPv6 /48 counts at most a few visits a day for an affiliate, however many /64 networks it uses", async () => {
+  const counts = new Map();
+  const writes = [];
+  const lib = await loadModule("src/lib/affiliate-visits.js", {
+    "node:crypto": crypto,
+    "@/lib/prisma": { prisma: {} },
+    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), networkKey: (client) => client.replace(/^(\w+:\w+:\w+):\w+::\/64$/, "$1::/48") },
+  });
+  const limit = async (key, { limit: max }) => {
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    return { ok: counts.get(key) <= max };
+  };
+  const db = { $executeRaw: async (strings, ...values) => writes.push(values) };
+  let counted = 0;
+  for (let sub = 0; sub < 500; sub += 1) {
+    if (await lib.countAffiliateVisit({ affiliateId: "aff_mia", sellerId: "seller", client: `2001:db8:7:${sub.toString(16)}::/64`, db, limit })) counted += 1;
+  }
+  assert.equal(counted, lib.NETWORK_VISITS_PER_DAY);
+  assert.equal(await lib.countAffiliateVisit({ affiliateId: "aff_mia", sellerId: "seller", client: "2001:db8:8:1::/64", db, limit }), true, "another /48 still counts");
+  assert.equal(await lib.countAffiliateVisit({ affiliateId: "aff_mia", sellerId: "seller", client: "203.0.113.9", db, limit }), true);
+  for (const key of counts.keys()) assert.ok(!key.includes("2001:db8"), "only hashes reach the rate-limit table");
 });
 
 test("pricing and plan cards show the same quickpay limits the server enforces", async () => {

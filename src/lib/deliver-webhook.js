@@ -90,6 +90,20 @@ export async function classifyHost(hostname, resolve = lookup) {
   return records.some((record) => isPrivateAddress(record.address)) ? "private" : "public";
 }
 
+// The lookup counts towards an attempt's time limit: a seller's slow name server cannot hold a delivery worker longer
+// than an unanswered POST would.
+export async function classifyHostWithin(hostname, timeoutMs, resolve = lookup) {
+  let timer;
+  const late = new Promise((done) => {
+    timer = setTimeout(() => done("unresolved"), timeoutMs);
+  });
+  try {
+    return await Promise.race([classifyHost(hostname, resolve), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Fails closed: anything but a host that resolves only to public addresses counts as private.
 export async function resolvesPrivately(hostname, resolve = lookup) {
   return (await classifyHost(hostname, resolve)) !== "public";
@@ -187,7 +201,7 @@ export async function attemptWebhook(url, secret, { event, eventId = null, body,
   if (!target) return done({ ok: false, reason: "invalid_url" });
   if (isBlockedHost(target.hostname)) return done({ ok: false, reason: "blocked_host", host: target.host });
   if (process.env.NODE_ENV === "production") {
-    const kind = await classifyHost(target.hostname);
+    const kind = await classifyHostWithin(target.hostname, timeoutMs);
     if (kind === "private") return done({ ok: false, reason: "blocked_host", host: target.host });
     // Nothing is sent; the delivery is retried on its usual schedule.
     if (kind === "unresolved") return done({ ok: false, reason: "unreachable", host: target.host });
@@ -205,7 +219,7 @@ export async function attemptWebhook(url, secret, { event, eventId = null, body,
   if (attempt > 1) headers["X-Quickpay-Attempt"] = String(attempt);
 
   try {
-    const status = await postWebhook(target, headers, body, timeoutMs);
+    const status = await postWebhook(target, headers, body, Math.max(Math.min(1_000, timeoutMs), timeoutMs - (Date.now() - started)));
     return done({ ok: status >= 200 && status < 300, status, host: target.host });
   } catch (e) {
     if (e?.code === "EBLOCKEDHOST") return done({ ok: false, reason: "blocked_host", host: target.host });

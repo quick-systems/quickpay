@@ -77,7 +77,7 @@ async function getAccessToken(userId) {
 
     return data.access_token;
   } catch (error) {
-    console.error("discord token refresh failed:", error);
+    console.error("discord token refresh failed:", error?.code ?? error?.message ?? "unknown error");
     return null;
   }
 }

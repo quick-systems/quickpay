@@ -2,7 +2,15 @@ import { prisma } from "@/lib/prisma";
 import { getStripe, isStripeConfigured, platformApplicationId } from "@/lib/stripe";
 import { feePercentForUser, applicationFee } from "@/lib/fees";
 import { PLAN_FIELDS } from "@/lib/plans";
-import { rateLimit, clientIp, networkKey, tooManyRequests } from "@/lib/rate-limit";
+import {
+  rateLimit,
+  clientIp,
+  currentCount,
+  networkKey,
+  statusClientAllowed,
+  statusSiteAllowed,
+  tooManyRequests,
+} from "@/lib/rate-limit";
 import { normaliseOrigin } from "@/lib/origin";
 import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies";
 import { buyerLegalLinks } from "@/lib/buyer-legal";
@@ -33,8 +41,12 @@ export const SITE_MAX_CLIENTS = 3000;
 export const SELLER_SESSION_LIMIT = 1200;
 export const SELLER_NETWORK_LIMIT = 120;
 export const CODE_TRY_LIMIT = 20;
-// Uses of a limited code one visitor, and one IPv6 network, may hold in unpaid checkouts at once (each closes after
-// about 30 minutes).
+// A mobile carrier can put many buyers in one IPv6 /48, and each buyer spends at least two tries (the price preview,
+// then the checkout), so the /48 bound only stops a guessing run, not a busy launch.
+export const CODE_TRY_NETWORK_LIMIT = 300;
+// Uses of a limited code one visitor, and one IPv6 network, may start holding in unpaid checkouts per hold window
+// (each checkout closes after about 30 minutes). An IPv4 address is often shared (a carrier, an office, a school), so
+// it gets the network allowance.
 export const CODE_HOLD_LIMIT = 5;
 export const CODE_HOLD_NETWORK_LIMIT = 20;
 
@@ -61,17 +73,27 @@ async function siteAllows(websiteId, client) {
   const own = await rateLimit(`session-site:${websiteId}:${client}`, { ...window, limit: SITE_CLIENT_LIMIT });
   if (!own.ok) return own;
   const network = networkKey(client);
-  if (network === client) {
-    if (own.count !== 1) return own;
-  } else {
+  let returning = own.count !== 1;
+  if (network !== client) {
     const shared = await rateLimit(`session-site:${websiteId}:${network}`, { ...window, limit: SITE_NETWORK_LIMIT });
     if (!shared.ok) return shared;
-    if (shared.count !== 1) return own;
+    returning = shared.count !== 1;
   }
-  const clients = await rateLimit(`session-site:${websiteId}`, { ...window, limit: SITE_MAX_CLIENTS });
+  const siteKey = `session-site:${websiteId}`;
+  const refusedKey = `session-site-refused:${websiteId}:${network}`;
+  if (returning) {
+    // The cap is decided on a client's first request of the window: one it refused stays refused until the window
+    // ends (a retry is no way around it), and one it let in keeps its reopen.
+    if ((await currentCount(siteKey)) > SITE_MAX_CLIENTS && (await currentCount(refusedKey)) > 0) {
+      return { ok: false, retryAfter: 60 };
+    }
+    return own;
+  }
+  const clients = await rateLimit(siteKey, { ...window, limit: SITE_MAX_CLIENTS });
   if (clients.count === SITE_MAX_CLIENTS + 1) {
     console.error(`checkout sessions for website ${websiteId} hit the safety cap of ${SITE_MAX_CLIENTS} clients a minute`);
   }
+  if (!clients.ok) await rateLimit(refusedKey, { ...window, limit: Number.MAX_SAFE_INTEGER });
   return clients;
 }
 
@@ -201,6 +223,10 @@ export async function POST(request) {
   if (typedCode && !tipSettings) {
     const tries = await rateLimit(`code-try:${websiteId}:${client}`, { limit: CODE_TRY_LIMIT, windowMs: 60 * 60_000 });
     if (!tries.ok) return tooManyRequests(tries.retryAfter, CORS);
+    if (networkKey(client) !== client) {
+      const network = await rateLimit(`code-try-net:${websiteId}:${networkKey(client)}`, { limit: CODE_TRY_NETWORK_LIMIT, windowMs: 60 * 60_000 });
+      if (!network.ok) return tooManyRequests(network.retryAfter, CORS);
+    }
     const [code, affiliate] = await Promise.all([
       prisma.discountCode.findFirst({
         where: { websiteId, code: typedCode },
@@ -257,8 +283,9 @@ export async function POST(request) {
   if (discount && discount.code.maxUses !== null && discount.code.maxUses !== undefined) {
     // Holding a use is free until the buyer pays, so one visitor cannot reserve a limited promotion for everyone else.
     const windowMs = HOLD_SECONDS * 1000;
+    const ipv6 = networkKey(client) !== client;
     for (const [key, limit] of [
-      [`code-hold:${discount.code.id}:${client}`, CODE_HOLD_LIMIT],
+      ...(ipv6 ? [[`code-hold:${discount.code.id}:${client}`, CODE_HOLD_LIMIT]] : []),
       [`code-hold-net:${discount.code.id}:${networkKey(client)}`, CODE_HOLD_NETWORK_LIMIT],
     ]) {
       const holds = await rateLimit(key, { limit, windowMs });
@@ -355,7 +382,7 @@ const unknownCheckout = () => json({ error: true, message: "Unknown checkout" },
 
 // Answers whether a checkout the buyer just came back from was paid. Only the status leaves this route.
 export async function GET(request) {
-  const limit = await rateLimit(`session-status:${clientIp(request)}`, { limit: 20, windowMs: 60_000 });
+  const limit = await statusClientAllowed(clientIp(request));
   if (!limit.ok) return tooManyRequests(limit.retryAfter, CORS);
   if (!isStripeConfigured()) return json({ error: true, message: "Payments are not configured" }, 503);
 
@@ -372,6 +399,8 @@ export async function GET(request) {
   });
   const account = website?.owner?.stripeAccountId;
   if (!account) return unknownCheckout();
+  const site = await statusSiteAllowed(websiteId);
+  if (!site.ok) return tooManyRequests(site.retryAfter, CORS);
 
   let session;
   try {

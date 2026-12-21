@@ -179,7 +179,7 @@ test("the return check only tells the embed the status of its own website's chec
       platformApplicationId: () => "ca_1",
     },
     "@/lib/fees": { feePercentForUser: () => 5, applicationFee: () => 50 },
-    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.9", networkKey: (value) => value, tooManyRequests: () => new Response(null, { status: 429 }) },
+    "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.9", networkKey: (value) => value, tooManyRequests: () => new Response(null, { status: 429 }) },
     "@/lib/origin": { normaliseOrigin: (value) => value },
     "@/lib/currencies": { toMinorUnits: (a) => Math.round(a * 100), fromMinorUnits: (a) => a / 100, MIN_CHARGE_MINOR: 200 },
     "@/lib/buyer-legal": { buyerLegalLinks: () => null },

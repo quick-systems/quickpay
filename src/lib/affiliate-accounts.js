@@ -4,17 +4,9 @@ export const AFFILIATE_SELECT = { id: true, name: true, email: true, userId: tru
 
 export const affiliateView = ({ userId, ...affiliate }) => ({ ...affiliate, commissionPercent: Number(affiliate.commissionPercent), linked: Boolean(userId) });
 
-// Links an affiliate to the quickpay account with that email, never to the seller themselves.
-export async function accountFor(email, sellerId) {
-  if (!email) return null;
-  const user = await prisma.user.findFirst({
-    where: { email: { equals: email, mode: "insensitive" }, deletedAt: null, deletionRequestedAt: null },
-    select: { id: true },
-  });
-  return user && user.id !== sellerId ? user.id : null;
-}
-
-// Someone who signs up after being added as an affiliate is linked the first time they open the page.
+// An affiliate is linked to an account only here, when the owner of the email opens their own "Affiliates" page.
+// Adding or editing an affiliate never looks the email up, so a seller cannot learn whether an address has an
+// account (or attach someone's account to their program) by typing it in.
 export async function claimAffiliateInvites(user) {
   if (!user?.email) return 0;
   const { count } = await prisma.affiliate.updateMany({

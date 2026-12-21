@@ -84,7 +84,8 @@ INSERT INTO \`stripe_data\` VALUES ('${G.owned}','1','sub_dump_${tag}');
 INSERT INTO \`websites\` VALUES
   ('w1','erased-${tag}.example','Erased ${tag}','${U.erased}','https://erased-${tag}.example/thanks','1','sub_w1',NULL),
   ('w2','live-${tag}.example','Shared ${tag}','${U.live}',NULL,'0',NULL,NULL),
-  ('w3','shared-${tag}.example','Shared ${tag}',NULL,NULL,'0',NULL,NULL);
+  ('w3','shared-${tag}.example','Shared ${tag}',NULL,NULL,'0',NULL,NULL),
+  ('w4','named-${tag}.example','Fresh ${tag}','',NULL,'0',NULL,NULL);
 `;
 }
 
@@ -161,10 +162,15 @@ test("a legacy re-import never restores an erased account, never overwrites a gu
   assert.match(dry, /MODE: DRY RUN/);
   const summary = dry.split("\n").find((line) => line.startsWith("=== skipped:"));
   assert.ok(summary, dry);
-  for (const part of ["users deleted 1", "users maybe_deleted 2", "users no_email 1", "guilds exists 1", "websites maybe_deleted 1", "websites ambiguous 1"]) {
+  for (const part of ["users deleted 1", "users maybe_deleted 2", "users no_email 1", "guilds exists 1", "websites maybe_deleted 1", "websites ambiguous 1", "websites name_only 1"]) {
     assert.ok(summary.includes(part), `${part} missing from ${summary}`);
   }
+  assert.match(dry, new RegExp(`SKIP {4}https://named-${tag}\\.example - its owner is known only by the name`));
   assert.deepEqual(await guilds(), guildsBefore, "a dry run writes nothing");
+
+  const trusting = await run(file, "--trust-owner-names");
+  assert.match(trusting, new RegExp(`BY NAME https://named-${tag}\\.example`), "with the flag, every owner matched by name is listed for review");
+  assert.ok(!trusting.includes("websites name_only"), trusting);
 
   const out = await run(file, "--commit");
   assert.match(out, /never restores a deleted account/);

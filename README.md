@@ -133,7 +133,7 @@ tests/               node:test suites, run with npm test
 | `node scripts/stripe-webhook-reconcile.mjs --since <date> [--until <date>]` | Read only. Lists Stripe events (last 30 days at most) that quickpay did not record and says which to resend from the Stripe Dashboard. |
 | `DATABASE_URL=... node scripts/grant-admin-role.mjs <discord-user-id> [--role themes_admin] [--revoke] [--commit] [--yes-production]` | Grants or revokes an admin role in the shared database (Themes Admin lives in quickshop). Dry run without `--commit`. |
 | `node scripts/sync-bot-theme.mjs` | Regenerates `quickpay-bot/src/theme.js` and `src/i18n.js` from `src/lib/bot-theme.js` and `src/lib/bot-i18n.js`. A test fails while they differ. |
-| `node scripts/import-legacy.mjs <dump.sql> [--commit]` | One-off import of the pre Stripe Connect data. |
+| `node scripts/import-legacy.mjs <dump.sql> [--commit] [--trust-owner-names]` | One-off import of the pre Stripe Connect data. Dry run without `--commit`. A website whose dump row has no owner id is skipped and listed, unless `--trust-owner-names` lets a unique display name decide its owner. |
 
 ## Running locally
 

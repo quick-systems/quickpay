@@ -2,7 +2,7 @@ import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { affiliateInput } from "@/lib/affiliates";
-import { AFFILIATE_SELECT, accountFor, affiliateView } from "@/lib/affiliate-accounts";
+import { AFFILIATE_SELECT, affiliateView } from "@/lib/affiliate-accounts";
 
 const MAX_AFFILIATES = 500;
 
@@ -33,7 +33,7 @@ export async function POST(request) {
 
   try {
     const affiliate = await prisma.affiliate.create({
-      data: { ...input.data, sellerId, userId: await accountFor(input.data.email, sellerId) },
+      data: { ...input.data, sellerId, userId: null },
       select: AFFILIATE_SELECT,
     });
     return ok({ affiliate: affiliateView(affiliate) }, { status: 201 });

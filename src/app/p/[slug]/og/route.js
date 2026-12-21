@@ -76,6 +76,7 @@ export async function GET(request, { params }) {
     ),
     { width: 1200, height: 630 }
   );
-  image.headers.set("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
+  // Kept short, so an unpublished page or a closed account stops showing its card within minutes.
+  image.headers.set("Cache-Control", "public, max-age=300, s-maxage=300, stale-while-revalidate=300");
   return image;
 }

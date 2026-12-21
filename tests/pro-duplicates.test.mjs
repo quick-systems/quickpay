@@ -122,7 +122,7 @@ async function webhookRoute(world, stripe, logs) {
     "@/lib/deliver-webhook": { deliverWebhook: async () => ({ ok: true }) },
     "@/lib/pay-link": { markCheckout: async () => {}, releaseCheckout: async () => {} },
     "@/lib/currencies": { fromMinorUnits: (amount) => amount / 100 },
-    "@/lib/deliveries": { lockRoleStack: async () => {} },
+    "@/lib/deliveries": { DISPUTE_RELEASED: ["won", "other"], lockRoleStack: async () => {} },
     "@/lib/product-codes": { claimCodeForSale: async () => null, OUT_OF_CODES: "", CODE_PENDING: "", LIMIT_EXCEEDED: "" },
   }, { console: { ...console, warn: (...args) => logs.push(args.join(" ")), error: (...args) => logs.push(args.join(" ")) } });
   return async (next) => {

@@ -309,6 +309,9 @@ test("a goal overlay link resolves only while the goal and its seller exist", as
   assert.equal(await goals.goalByOverlayToken("goal_0123456789abcdef"), null, "the public goal id is not an overlay secret");
   assert.equal(await goals.goalById("goal_0123456789abcdef"), goal);
   assert.equal(await goals.goalById("goal_' OR 1=1"), null);
+  const shown = goals.publicGoal(goal, { raised: 12, target: 100, currency: "EUR", percent: 12, reached: false, ended: false, supporters: 3, deadline: null });
+  assert.deepEqual(Object.keys(shown).sort(), ["currency", "deadline", "ended", "percent", "raised", "reached", "target", "title"]);
+  assert.equal("id" in shown, false, "the overlay feed never hands out the goal id the token-free route answers to");
   owner = { deletedAt: new Date() };
   assert.equal(await goals.goalByOverlayToken("TipsDemoGoalToken00000000000000G"), null);
   assert.equal(await goals.goalById("goal_0123456789abcdef"), null);
@@ -334,7 +337,7 @@ test("a tip checkout charges the supporter's amount, carries the message and ref
       platformApplicationId: () => "ca_platform",
     },
     "@/lib/fees": { feePercentForUser: () => 5, applicationFee: (amount, percent) => Math.round((amount * percent) / 100) },
-    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.9", networkKey: (value) => value, tooManyRequests: () => new Response(null, { status: 429 }) },
+    "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.9", networkKey: (value) => value, tooManyRequests: () => new Response(null, { status: 429 }) },
     "@/lib/origin": { normaliseOrigin: (value) => value },
     "@/lib/buyer-legal": { buyerLegalLinks: () => null },
     "@/lib/checkout-theme": await checkoutThemeModule(),

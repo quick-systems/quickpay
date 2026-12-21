@@ -367,7 +367,7 @@ test("the guild webhook test is throttled per user and per server before calling
     "@/lib/prisma": { prisma: { guild: { findUnique: async () => ({ webhookUrl: "https://discord.com/api/webhooks/1/bad" }) } } },
     "@/lib/api": { ok: (data) => Response.json(data), fail: (message, status = 400) => Response.json({ message }, { status }) },
     "@/lib/guilds": { assertGuildManager: async () => true },
-    "@/lib/rate-limit": { rateLimit: async (key, options) => { limits.push([key, options]); return { ok: allow }; } },
+    "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit: async (key, options) => { limits.push([key, options]); return { ok: allow }; } },
   }, { AbortSignal, fetch: async (url, init) => { fetched.push([url, init]); return new Response("{}", { status: 401 }); } });
   const call = () => POST(new Request("https://quickpay.example", { method: "POST" }), { params: Promise.resolve({ id: "g1" }) });
   assert.equal((await call()).status, 502);
@@ -476,4 +476,31 @@ test("Discord sign-in never binds a new Discord identity to an account another D
   assert.equal(await signIn("444", { email: "new@example.com", verified: true }), true);
   assert.equal(await signIn("444", { email: "new@example.com", verified: false }), false);
   assert.equal(await signIn("555", { verified: true }), false);
+});
+
+test("the bot secret check refuses wrong, empty, longer and shorter secrets, and fails closed when none is set", async () => {
+  const { loadModule } = await import("./helpers.mjs");
+  const check = async (env, header) => {
+    const mod = await loadModule("src/lib/bot-auth.js", { "node:crypto": await import("node:crypto") }, { process: { env }, Buffer });
+    const headers = header == null ? {} : { "x-bot-secret": header };
+    return mod.checkBotSecret(new Request("https://quickpay.example/api/bot/deliveries", { headers }));
+  };
+  const env = { BOT_SECRET: "s3cret-value-for-the-bot" };
+  assert.equal(await check(env, "s3cret-value-for-the-bot"), true);
+  for (const wrong of ["", "s3cret-value-for-the-boT", "s3cret", "s3cret-value-for-the-bot-and-more", null]) {
+    assert.equal(await check(env, wrong), false, JSON.stringify(wrong));
+  }
+  assert.equal(await check({}, ""), false);
+  assert.equal(await check({ BOT_SECRET: "" }, ""), false);
+});
+
+test("the cross-site exemption covers its directories and exact routes only, never a path that merely starts like one", async () => {
+  const { proxy } = await proxyModule();
+  const evil = { origin: "https://evil.example" };
+  for (const path of ["/api/checkout-session", "/api/checkout-button", "/api/csp-report", "/api/bot/deliveries", "/api/webhooks/stripe", "/api/auth/signout"]) {
+    assert.equal(proxy(proxyRequest(path, evil)).kind, "next", path);
+  }
+  for (const path of ["/api/checkout-sessionX", "/api/checkout-session-admin", "/api/checkout-buttons", "/api/csp-reports", "/api/botnet"]) {
+    assert.equal(proxy(proxyRequest(path, evil)).status, 403, path);
+  }
 });

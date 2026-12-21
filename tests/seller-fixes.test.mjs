@@ -58,7 +58,7 @@ test("an expired or failed Discord checkout gives its discount code use back, on
     "@/lib/deliver-webhook": { deliverWebhook: async () => ({ ok: true }) },
     "@/lib/pay-link": payLink,
     "@/lib/currencies": { fromMinorUnits: (amount) => amount / 100 },
-    "@/lib/deliveries": { lockRoleStack: async () => {} },
+    "@/lib/deliveries": { DISPUTE_RELEASED: ["won", "other"], lockRoleStack: async () => {} },
     "@/lib/subscription": { isQuickpayPro: () => false },
     "@/lib/product-codes": { claimCodeForSale: async () => null, OUT_OF_CODES: "OUT", CODE_PENDING: "PENDING", LIMIT_EXCEEDED: "LIMIT" },
   });
@@ -221,7 +221,7 @@ test("website buttons are unavailable and refuse checkout until Stripe accepts p
     "@/lib/affiliate-visits": { countAffiliateVisitSafely: async () => false },
     "@/lib/guilds": { chargesEnabled: async (account) => account === "acct_1" && ready },
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "VIP", price: 5, currency: "PLN", website: { checkoutTheme: null, locale: "en", owner } }) } } },
-    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => null },
+    "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => null },
     "@/lib/checkout-theme": { publicCheckoutTheme: () => null },
   }, { URL });
   const url = new URL("https://quickpay.example/api/checkout-button?website_id=web_1&button_id=btn_1");
@@ -234,7 +234,7 @@ test("website buttons are unavailable and refuse checkout until Stripe accepts p
     "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "VIP", price: 5, currency: "PLN", redirectUrl: null, website: { domain: "https://shop.example", redirectUrl: null, checkoutTheme: null, locale: "en", owner: { ...owner, accountType: "BASIC", feePercentOverride: null } } }) } } },
     "@/lib/stripe": { getStripe: () => ({ checkout: { sessions: { create: async () => { created += 1; return { client_secret: "cs_secret" }; } } } }), isStripeConfigured: () => true, platformApplicationId: () => "ca_1" },
     "@/lib/fees": { feePercentForUser: () => 5, applicationFee: () => 25 },
-    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.1", networkKey: (value) => value, tooManyRequests: () => new Response(null, { status: 429 }) },
+    "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.1", networkKey: (value) => value, tooManyRequests: () => new Response(null, { status: 429 }) },
     "@/lib/origin": { normaliseOrigin: (value) => value },
     "@/lib/currencies": { toMinorUnits: (a) => Math.round(a * 100), fromMinorUnits: (a) => a / 100, MIN_CHARGE_MINOR: 200 },
     "@/lib/buyer-legal": { buyerLegalLinks: () => null },

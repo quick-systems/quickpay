@@ -261,7 +261,7 @@ async function sessionRoute({ db, button: overrides = {}, owner = {}, stripeDown
     "@/lib/prisma": { prisma },
     "@/lib/stripe": { getStripe: () => stripe, isStripeConfigured: () => true, platformApplicationId: () => "ca_platform" },
     "@/lib/fees": { feePercentForUser: () => 5, applicationFee: (amount, percent) => Math.round((amount * percent) / 100) },
-    "@/lib/rate-limit": { rateLimit, clientIp: () => visitor.ip, networkKey: (value) => value.replace(/^(\w+:\w+:\w+):\w+::\/64$/, "$1::/48"), tooManyRequests: () => Response.json({ error: true, message: "slow down" }, { status: 429 }) },
+    "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit, clientIp: () => visitor.ip, networkKey: (value) => value.replace(/^(\w+:\w+:\w+):\w+::\/64$/, "$1::/48"), tooManyRequests: () => Response.json({ error: true, message: "slow down" }, { status: 429 }) },
     "@/lib/origin": await loadModule("src/lib/origin.js", {}, pure),
     "@/lib/currencies": currencies,
     "@/lib/buyer-legal": { buyerLegalLinks: () => null },
@@ -335,12 +335,20 @@ test("a limited code holds a use for an open checkout and refuses the next buyer
 
 test("one visitor can hold only a few uses of a limited code at once, so a promotion cannot be reserved without paying", async () => {
   const db = memoryDb({ codes: [code({ id: "code_1", websiteId: "web_1", maxUses: 50 })] });
-  const { post } = await sessionRoute({ db, holdLimit: true });
+  const { post, visitor } = await sessionRoute({ db, holdLimit: true });
+  visitor.ip = "2001:db8:9:1::/64";
   for (let i = 0; i < 5; i++) assert.equal((await post({ code: "SUMMER" })).status, 200, `hold ${i + 1}`);
   const blocked = await post({ code: "SUMMER" });
   assert.equal(blocked.status, 429);
   assert.equal(db.holds.length, 5, "the refused attempt holds nothing");
   assert.equal((await post({})).status, 200, "the visitor can still buy without the code");
+
+  // An IPv4 address is often shared by many buyers (a carrier, an office), so it gets the network allowance.
+  const shared = memoryDb({ codes: [code({ id: "code_4", websiteId: "web_1", maxUses: 500 })] });
+  const office = await sessionRoute({ db: shared, holdLimit: true });
+  const fromOffice = [];
+  for (let i = 0; i < 25; i++) fromOffice.push((await office.post({ code: "SUMMER" })).status);
+  assert.equal(fromOffice.filter((s) => s === 200).length, 20, "one IPv4 address holds at most 20 uses");
 
   const wide = memoryDb({ codes: [code({ id: "code_3", websiteId: "web_1", maxUses: 500 })] });
   const network = await sessionRoute({ db: wide, holdLimit: true });

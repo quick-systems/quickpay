@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { guildPlan, ownersByName, rows, statements, userPlan, websitePlan } from "../scripts/legacy-dump.mjs";
+import { guildPlan, legacyOwnerId, ownersByName, rows, statements, userPlan, websitePlan } from "../scripts/legacy-dump.mjs";
 
 const DUMP = `
 -- MySQL dump
@@ -60,7 +60,7 @@ test("websites whose legacy owner name is shared by several users are not assign
     { name: "Solo", email: "solo@example.test" },
   ]);
   assert.deepEqual(ownerOf("Shared Name"), { email: null, ambiguous: true });
-  assert.deepEqual(ownerOf("Solo"), { email: "solo@example.test", ambiguous: false });
+  assert.deepEqual(ownerOf("Solo"), { email: "solo@example.test", ambiguous: false, byName: true });
   assert.deepEqual(ownerOf("Nobody"), { email: null, ambiguous: false });
 });
 
@@ -88,11 +88,38 @@ test("a website owner is taken from the legacy user id, and a name shared with a
   ]);
   assert.deepEqual(ownerOf("Case Name"), { email: null, ambiguous: true });
   assert.deepEqual(ownerOf("CASE  NAME"), { email: null, ambiguous: true });
-  assert.deepEqual(ownerOf("Lone"), { email: null, ambiguous: false });
+  assert.deepEqual(ownerOf("Lone"), { email: null, ambiguous: false, byName: true });
   assert.deepEqual(ownerOf("Owner"), { email: null, ambiguous: true });
   assert.deepEqual(ownerOf("Owner", "u4"), { email: "owner@example.test", ambiguous: false });
   assert.deepEqual(ownerOf("Case Name", "u1"), { email: null, ambiguous: false });
   assert.deepEqual(ownerOf("Owner", "missing"), { email: null, ambiguous: false });
+});
+
+test("only a legacy owner id proves who owns a website: missing, empty, stale, repeated and shared owners are never guessed", async () => {
+  const ownerOf = ownersByName([
+    { id: "u1", name: "Renamed", email: "real@example.test" },
+    { id: "u2", name: "Old Name", email: "newholder@example.test" },
+    { id: "u3", name: "Twin", email: "a@example.test" },
+    { id: "u3", name: "Twin", email: "b@example.test" },
+  ]);
+  assert.deepEqual(ownerOf("Old Name", "u1"), { email: "real@example.test", ambiguous: false }, "the id wins over a stale name");
+  assert.deepEqual(ownerOf("Old Name", null), { email: "newholder@example.test", ambiguous: false, byName: true }, "a name alone is only a guess");
+  assert.deepEqual(ownerOf("Old Name", "   "), { email: "newholder@example.test", ambiguous: false, byName: true }, "an empty id is no id");
+  assert.deepEqual(ownerOf("Old Name", "u404"), { email: null, ambiguous: false }, "an id missing from the dump never falls back to the name");
+  assert.deepEqual(ownerOf("Twin", "u3"), { email: null, ambiguous: true }, "an id held by two legacy users is ambiguous");
+  assert.deepEqual(ownerOf("Nobody", ""), { email: null, ambiguous: false });
+
+  assert.equal(legacyOwnerId({ owner_id: "", user_id: "u9" }), "u9");
+  assert.equal(legacyOwnerId({ owner_id: " ", ownerId: null }), null);
+  assert.equal(legacyOwnerId({ owner_id: 7 }), 7);
+  assert.equal(legacyOwnerId({}), null);
+
+  const script = await readFile(new URL("../scripts/import-legacy.mjs", import.meta.url), "utf8");
+  const importWebsites = script.slice(script.indexOf("async function importWebsites"));
+  const nameOnly = importWebsites.indexOf("if (byName && !TRUST_OWNER_NAMES)");
+  const firstWrite = importWebsites.search(/prisma\.website\.(update|create)|checkoutButton\.(create|update|upsert)/);
+  assert.ok(nameOnly > 0 && firstWrite > nameOnly, "a website owned only by name is skipped before anything is written");
+  assert.match(importWebsites.slice(nameOnly, nameOnly + 300), /skip\("websites", "name_only"[\s\S]*continue;/);
 });
 
 test("an erased or already handled account is never recreated by the import", () => {

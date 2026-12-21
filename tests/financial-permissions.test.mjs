@@ -647,6 +647,15 @@ test("a former payee can resend what an order holds but cannot take a new code f
   assert.equal(current.status, 200, "the current payee takes a code from their own stock");
   assert.equal(w.state.claimed.length, 2);
   assert.equal(sale.deliveryCode, "CODE-NEW");
+
+  sale.deliveryCode = null;
+  sale.delivered = true;
+  w.guild().ownerId = null;
+  w.state.limitCounts.clear();
+  const unclaimed = await w.call(w.routes.redeliver, "user_payee", { id: "sale_payee" });
+  assert.equal(unclaimed.status, 403);
+  assert.match(unclaimed.body.message, /no payout account right now/, "a server nobody is paid for is not described as paying someone else");
+  assert.equal(w.state.claimed.length, 2);
 });
 
 test("redelivery of an order from a server you do not manage is refused (IDOR)", async () => {

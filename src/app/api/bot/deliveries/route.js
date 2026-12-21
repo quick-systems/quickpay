@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { checkBotSecret } from "@/lib/bot-auth";
 import {
+  DELIVERY_LEASE_MS,
   MAX_DELIVERY_ATTEMPTS,
   ROLE_ABOVE_BOT,
   ROLES_WAITING,
@@ -50,7 +51,9 @@ async function queuedDeliveries(now) {
         ...(seen.size ? { id: { notIn: [...seen] } } : {}),
         AND: [notHeldWhere(), { OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }] }, notDisputedWhere()],
       },
-      orderBy: [{ deliveryAttempts: "asc" }, { nextAttemptAt: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }],
+      // New orders first, then by how long each has been due. Every order handed out is rescheduled (by its result or
+      // the lease), so one that is waiting is reached in a bounded number of polls whatever other servers' orders do.
+      orderBy: [{ nextAttemptAt: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }],
       take: DELIVERY_SCAN,
       select: {
         id: true,
@@ -178,6 +181,14 @@ export async function GET(request) {
 
   const revocations = await dueRevocations(now);
   const notices = await dueNotices(now);
+
+  // Leased last, right before the answer: if anything above fails, the bot gets nothing and nothing is held back.
+  if (sales.length) {
+    await prisma.sale.updateMany({
+      where: { id: { in: sales.map((sale) => sale.id) }, delivered: false },
+      data: { nextAttemptAt: new Date(now.getTime() + DELIVERY_LEASE_MS) },
+    });
+  }
 
   return Response.json({
     error: false,

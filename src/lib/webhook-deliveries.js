@@ -56,29 +56,36 @@ async function performAttempt(db, delivery, { url, secret, body, manual = false,
   const result = await attemptWebhook(url, secret, { event: delivery.event, eventId: delivery.eventId, body, attempt });
   const finished = Date.now();
   const next = afterAttempt({ ok: result.ok, reason: result.reason, attempts: attempt, test: delivery.test }, finished);
-  await db.webhookDeliveryAttempt.create({
-    data: {
-      deliveryId: delivery.id,
-      number: attempt,
-      manual,
-      host: result.host ? String(result.host).slice(0, 255) : null,
-      httpStatus: result.status ?? null,
-      error: result.ok ? null : errorText(result),
-      durationMs: Math.max(0, Math.round(result.durationMs ?? finished - Number(now))),
-    },
-  });
-  await db.webhookDelivery.update({
-    where: { id: delivery.id },
-    data: {
-      attempts: attempt,
-      status: next.status,
-      nextAttemptAt: next.nextAttemptAt,
-      deliveredAt: next.deliveredAt ?? undefined,
-      lastAttemptAt: new Date(finished),
-      lastStatus: result.status ?? null,
-      lastError: result.ok ? null : errorText(result),
-      lockedUntil: null,
-    },
+  // The attempt's log row and the delivery's new state are written together: a failure between them would leave a
+  // logged attempt number the next try collides with, so the event would be sent again and again. A row already
+  // holding this number (left by such a failure before both were written together) is kept, never allowed to roll
+  // the delivery's state back.
+  await db.$transaction(async (tx) => {
+    await tx.webhookDeliveryAttempt.createMany({
+      skipDuplicates: true,
+      data: {
+        deliveryId: delivery.id,
+        number: attempt,
+        manual,
+        host: result.host ? String(result.host).slice(0, 255) : null,
+        httpStatus: result.status ?? null,
+        error: result.ok ? null : errorText(result),
+        durationMs: Math.max(0, Math.round(result.durationMs ?? finished - Number(now))),
+      },
+    });
+    await tx.webhookDelivery.update({
+      where: { id: delivery.id },
+      data: {
+        attempts: attempt,
+        status: next.status,
+        nextAttemptAt: next.nextAttemptAt,
+        deliveredAt: next.deliveredAt ?? undefined,
+        lastAttemptAt: new Date(finished),
+        lastStatus: result.status ?? null,
+        lastError: result.ok ? null : errorText(result),
+        lockedUntil: null,
+      },
+    });
   });
   return { ...result, attempt, state: next.status };
 }
@@ -261,7 +268,7 @@ export async function pruneDeliveries(db = prisma, now = new Date()) {
           )
         ) ranked WHERE ranked."n" > ${HISTORY_CAP_PER_WEBSITE}
       ) extra
-      WHERE d."id" = extra."id"`
+      WHERE d."id" = extra."id" AND d."status" NOT IN ('pending', 'retrying')`
   );
   return { removed };
 }

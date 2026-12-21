@@ -21,9 +21,11 @@ import {
 
 const file = process.argv[2];
 const COMMIT = process.argv.includes("--commit");
+// A website whose dump row has no owner id is matched to its owner by display name only when the operator says so.
+const TRUST_OWNER_NAMES = process.argv.includes("--trust-owner-names");
 
 if (!file) {
-  console.error("usage: node scripts/import-legacy.mjs <dump.sql> [--commit]");
+  console.error("usage: node scripts/import-legacy.mjs <dump.sql> [--commit] [--trust-owner-names]");
   process.exit(1);
 }
 
@@ -230,11 +232,16 @@ async function importWebsites() {
       continue;
     }
 
-    const { email, ambiguous } = ownerOf(w.owner_name, legacyOwnerId(w));
+    const { email, ambiguous, byName } = ownerOf(w.owner_name, legacyOwnerId(w));
     if (ambiguous) {
-      skip("websites", "ambiguous", `  SKIP    ${origin} - several legacy users are named "${w.owner_name}"; assign it by hand`);
+      skip("websites", "ambiguous", `  SKIP    ${origin} - several legacy users match its owner "${w.owner_name}"; assign it by hand`);
       continue;
     }
+    if (byName && !TRUST_OWNER_NAMES) {
+      skip("websites", "name_only", `  SKIP    ${origin} - its owner is known only by the name "${w.owner_name}"; check it and assign it by hand, or re-run with --trust-owner-names`);
+      continue;
+    }
+    if (byName) note(`  BY NAME ${origin} - owner "${w.owner_name}" matched by name (--trust-owner-names)`);
     const owners = email ? await usersByEmail(email) : [];
     const owner = owners.length === 1 ? owners[0] : null;
 

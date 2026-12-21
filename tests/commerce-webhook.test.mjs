@@ -19,7 +19,8 @@ async function harness() {
   let event;
   let charge = { id: "ch_1", refunded: false, amount_refunded: 0 };
 
-  const where = (row, filter) => Object.entries(filter).every(([key, value]) => value === undefined || row[key] === value);
+  const where = (row, filter) => Object.entries(filter).every(([key, value]) =>
+    value === undefined || (value && typeof value === "object" && "lt" in value ? row[key] < value.lt : row[key] === value));
   const prisma = {
     sale: {
       findUnique: async ({ where: filter }) => {
@@ -59,7 +60,7 @@ async function harness() {
     affiliateReferral: {
       create: async ({ data }) => {
         if (referrals.some((row) => row.saleId === data.saleId)) throw Object.assign(new Error("duplicate"), { code: "P2002" });
-        const row = { id: `aref_${referrals.length + 1}`, paidMinor: null, ...data };
+        const row = { id: `aref_${referrals.length + 1}`, paidMinor: null, refundedMinor: 0, ...data };
         referrals.push(row);
         return { id: row.id };
       },
@@ -93,7 +94,7 @@ async function harness() {
     "@/lib/deliver-webhook": { deliverWebhook: async (...args) => webhooks.push(args) },
     "@/lib/pay-link": { markCheckout: async () => {}, releaseCheckout: async () => {} },
     "@/lib/currencies": { fromMinorUnits: (amount) => amount / 100 },
-    "@/lib/deliveries": { lockRoleStack: async () => {} },
+    "@/lib/deliveries": { DISPUTE_RELEASED: ["won", "other"], lockRoleStack: async () => {} },
     "@/lib/product-codes": { claimCodeForSale: async () => null, OUT_OF_CODES: "x", CODE_PENDING: "y", LIMIT_EXCEEDED: "z" },
     "@/lib/plan-billing": { ACTIVE_SUBSCRIPTION: new Set(), planOfSubscription: () => null, subscriptionApp: () => null },
     "@/lib/issuer": { ensureIssuerFooter: async () => {}, issuerFooter: () => null },
@@ -159,6 +160,20 @@ test("refunds lower the commission as they happen and a full refund cancels it",
   await h.send({ type: "charge.refunded", account: "acct_1", data: { object: { id: "ch_1", payment_intent: "pi_1", refunded: true, amount_refunded: 800 } } });
   assert.equal(affiliates.commissionMinor(h.referrals[0]), 0);
   assert.ok(h.sales[0].refundedAt);
+});
+
+test("refund events that arrive late or out of order never bring commission back", async () => {
+  const h = await harness();
+  await h.send(completed());
+  const refund = (refunded, minor) => h.send({ type: "charge.refunded", account: "acct_1", data: { object: { id: "ch_1", payment_intent: "pi_1", refunded, amount_refunded: minor } } });
+  await refund(false, 500);
+  await refund(false, 300);
+  assert.equal(h.referrals[0].refundedMinor, 500, "an older partial refund does not lower the refunded total");
+  await refund(true, 800);
+  assert.equal(affiliates.commissionMinor(h.referrals[0]), 0);
+  await refund(false, 300);
+  assert.equal(h.referrals[0].refundedMinor, 800);
+  assert.equal(affiliates.commissionMinor(h.referrals[0]), 0, "a stale partial refund after the full one keeps the commission at zero");
 });
 
 test("an affiliate of another seller is never credited, and a checkout without a code or affiliate stays as before", async () => {

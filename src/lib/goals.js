@@ -36,8 +36,11 @@ export async function progressOf(goal, db = prisma) {
   return goalProgress(goal, await goalTotals(goal, db));
 }
 
+// Only what the bar shows leaves quickpay: no goal id (the overlay feed must not hand out the id that the token-free
+// progress route answers to) and no count of payments.
 export function publicGoal(goal, progress) {
-  return { id: goal.id, title: goal.title, ...progress };
+  const { supporters: _count, ...shown } = progress;
+  return { title: goal.title, ...shown };
 }
 
 async function liveOwner(userId, db) {

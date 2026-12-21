@@ -135,8 +135,12 @@ export function saleDiscountFields(meta, fromMinor, currency) {
   };
 }
 
-export const syncReferralRefund = (db, saleId, refundedMinor) =>
-  db.affiliateReferral.updateMany({ where: { saleId }, data: { refundedMinor: Math.max(0, Number(refundedMinor) || 0) } });
+// Stripe may deliver refund events late or out of order; the refunded total only ever rises, so an older event
+// cannot bring back commission on money that was refunded since.
+export const syncReferralRefund = (db, saleId, refundedMinor) => {
+  const minor = Math.max(0, Number(refundedMinor) || 0);
+  return db.affiliateReferral.updateMany({ where: { saleId, refundedMinor: { lt: minor } }, data: { refundedMinor: minor } });
+};
 
 export const syncReferralReversal = (db, saleId, reversed) =>
   db.affiliateReferral.updateMany({ where: { saleId }, data: { reversed: Boolean(reversed) } });

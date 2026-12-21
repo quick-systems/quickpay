@@ -40,7 +40,7 @@ async function checkoutSession(legal) {
       platformApplicationId: () => "ca_platform",
     },
     "@/lib/fees": { feePercentForUser: () => 5, applicationFee: () => 50 },
-    "@/lib/rate-limit": {
+    "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }),
       rateLimit: async () => ({ ok: true, count: 2 }),
       clientIp: () => "203.0.113.9",
       networkKey: (ip) => ip,

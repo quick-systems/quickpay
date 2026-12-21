@@ -202,6 +202,78 @@ test("a retry claimed by a worker that stopped mid-run (a restart) goes out once
   }
 });
 
+test("a failure while recording an attempt leaves nothing half written, so the event is sent once more and then never again", { skip }, async () => {
+  const { prisma, sellerId, websiteId } = await scratch();
+  try {
+    const { lib, calls } = await deliveries({ prisma, attempt: () => ({ ok: true, status: 200, durationMs: 2 }) });
+    // The connection drops after the attempt row is written and before the delivery is updated.
+    let failures = 1;
+    const delegate = (tx, name) => new Proxy(tx[name], {
+      get: (target, key) => (key === "update" && failures-- > 0 ? async () => { throw new Error("connection lost"); } : target[key]),
+    });
+    const flaky = new Proxy(prisma, {
+      get: (target, key) => key === "$transaction"
+        ? (run) => target.$transaction((tx) => run(new Proxy(tx, { get: (t, k) => (k === "webhookDelivery" ? delegate(t, k) : t[k]) })))
+        : target[key],
+    });
+    const quiet = console.error;
+    console.error = () => {};
+    let first;
+    try {
+      first = await lib.recordAndSend({ url: "https://hooks.example.com/quickpay", secret: "whsec_x", event: "payment.completed", data: { sale_id: "torn" }, websiteId, sellerId, dedupeKey: "payment.completed:torn", db: flaky });
+    } finally {
+      console.error = quiet;
+    }
+    assert.equal(first.reason, "error");
+    let row = await prisma.webhookDelivery.findUnique({ where: { id: first.deliveryId }, include: { attemptsLog: true } });
+    assert.equal(row.attempts, 0);
+    assert.equal(row.attemptsLog.length, 0, "the attempt row was rolled back with the failed update");
+
+    const mine = (rows) => rows.filter((r) => r.id === first.deliveryId);
+    const later = new Date(Date.now() + lib.LEASE_MS + 1_000);
+    const [claimed] = mine(await lib.claimDue(prisma, { now: later }));
+    assert.ok(claimed);
+    assert.equal((await lib.sendClaimed(prisma, claimed)).ok, true);
+    row = await prisma.webhookDelivery.findUnique({ where: { id: first.deliveryId }, include: { attemptsLog: true } });
+    assert.equal(row.status, "delivered");
+    assert.equal(row.attempts, 1);
+    assert.equal(row.attemptsLog.length, 1);
+    assert.equal(mine(await lib.claimDue(prisma, { now: new Date(later.getTime() + 86_400_000) })).length, 0);
+    assert.equal(calls.length, 2, "sent once more after the failure, then never again");
+  } finally {
+    await prisma.webhookDelivery.deleteMany({ where: { sellerId } }).catch(() => {});
+    await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
+    await prisma.$disconnect();
+  }
+});
+
+test("a delivery whose next attempt number is already logged still moves on instead of being sent forever", { skip }, async () => {
+  const { prisma, sellerId, websiteId } = await scratch();
+  try {
+    const { lib, calls } = await deliveries({ prisma, attempt: () => ({ ok: false, status: 503, durationMs: 2 }) });
+    const first = await lib.recordAndSend({ url: "https://hooks.example.com/quickpay", secret: "whsec_x", event: "payment.completed", data: { sale_id: "poisoned" }, websiteId, sellerId, dedupeKey: "payment.completed:poisoned", db: prisma });
+    assert.equal(first.state, "retrying");
+    // Left by a failure between the two writes before they shared a transaction.
+    await prisma.webhookDeliveryAttempt.create({ data: { deliveryId: first.deliveryId, number: 2, httpStatus: 503 } });
+
+    let at = Date.now();
+    for (const expected of [2, 3]) {
+      at += 2 * 86_400_000;
+      const due = (await lib.claimDue(prisma, { now: new Date(at) })).find((row) => row.id === first.deliveryId);
+      assert.ok(due, `attempt ${expected} is due`);
+      await lib.sendClaimed(prisma, due);
+      const row = await prisma.webhookDelivery.findUnique({ where: { id: first.deliveryId }, include: { attemptsLog: true } });
+      assert.equal(row.attempts, expected);
+      assert.equal(row.attemptsLog.length, expected);
+    }
+    assert.equal(calls.length, 3, "one send per attempt, never the same attempt again");
+  } finally {
+    await prisma.webhookDelivery.deleteMany({ where: { sellerId } }).catch(() => {});
+    await prisma.user.delete({ where: { id: sellerId } }).catch(() => {});
+    await prisma.$disconnect();
+  }
+});
+
 test("a manual retry numbers its attempt after one a worker finished between the read and the claim", { skip }, async () => {
   const { prisma, sellerId, websiteId } = await scratch();
   try {

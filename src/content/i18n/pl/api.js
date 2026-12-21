@@ -281,6 +281,8 @@ const pl = {
   "Add codes to this product first, then send this order again.": "Najpierw dodaj kody do tego produktu, a potem wyślij to zamówienie ponownie.",
   "This server's payments now go to another account, so its codes are theirs. Ask them or a server manager to send this order.":
     "Płatności tego serwera trafiają teraz na inne konto, więc jego kody należą do niego. Poproś jego właściciela albo menedżera serwera o wysłanie tego zamówienia.",
+  "This server has no payout account right now, so only a server manager can take a new code for this order.":
+    "Ten serwer nie ma teraz konta wypłat, więc tylko menedżer serwera może przydzielić temu zamówieniu nowy kod.",
 
   "Role duration": "Czas trwania roli",
   "Limit per buyer": "Limit na kupującego",

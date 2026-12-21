@@ -118,6 +118,22 @@ export async function currentCount(rawKey) {
   }
 }
 
+// Checking a checkout reads the session on the seller's account with the platform key. Stripe counts those reads in
+// one allowance shared by every connected account, so checks are bounded per client, per IPv6 /48 and per website.
+export const STATUS_CLIENT_LIMIT = 20;
+export const STATUS_NETWORK_LIMIT = 60;
+export const STATUS_SITE_LIMIT = 600;
+
+export async function statusClientAllowed(client) {
+  const own = await rateLimit(`session-status:${client}`, { limit: STATUS_CLIENT_LIMIT, windowMs: 60_000 });
+  if (!own.ok || networkKey(client) === client) return own;
+  return rateLimit(`session-status:${networkKey(client)}`, { limit: STATUS_NETWORK_LIMIT, windowMs: 60_000 });
+}
+
+// Counted only for a website that exists, right before Stripe is asked, so made-up ids cost nothing here.
+export const statusSiteAllowed = (websiteId) =>
+  rateLimit(`session-status-site:${websiteId}`, { limit: STATUS_SITE_LIMIT, windowMs: 60_000 });
+
 export function tooManyRequests(retryAfter, headers = {}) {
   return Response.json(
     { error: true, message: "Too many requests" },

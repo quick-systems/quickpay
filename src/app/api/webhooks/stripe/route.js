@@ -11,7 +11,7 @@ import { deliverWebhook } from "@/lib/deliver-webhook";
 import { markCheckout, releaseCheckout } from "@/lib/pay-link";
 import { fromMinorUnits } from "@/lib/currencies";
 import { claimCodeForSale, CODE_PENDING, LIMIT_EXCEEDED, OUT_OF_CODES } from "@/lib/product-codes";
-import { lockRoleStack } from "@/lib/deliveries";
+import { DISPUTE_RELEASED, lockRoleStack } from "@/lib/deliveries";
 import { ACTIVE_SUBSCRIPTION, planOfSubscription, subscriptionApp } from "@/lib/plan-billing";
 import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
 import { creditRefunds, invoiceApp, paymentDocuments, stripeDocumentUrl } from "@/lib/billing-documents";
@@ -801,7 +801,8 @@ async function handleRefund(event) {
     },
   });
   if (!sale) {
-    if (charge.refunded) await reversalBeforeSale(event, paymentIntentId, "refunded");
+    // A partial refund counts too: answered with a retry, it is applied once the sale is recorded.
+    if (charge.refunded || Number(charge.amount_refunded) > 0) await reversalBeforeSale(event, paymentIntentId, "refunded");
     return;
   }
   if (sale.seller.stripeAccountId !== event.account) return;
@@ -1020,7 +1021,9 @@ async function syncDisputeSlot(tx, saleId) {
     disputeClosedAt: open.length ? null : current.closedAt,
     disputeOutcome: lost ? "lost" : open.length ? null : current.outcome,
   };
-  await tx.sale.update({ where: { id: saleId }, data: slot });
+  // A dispute the seller won releases a held order: it is handed to the bot on its next poll.
+  const released = !open.length && !lost && DISPUTE_RELEASED.includes(current.outcome);
+  await tx.sale.update({ where: { id: saleId }, data: released ? { ...slot, nextAttemptAt: new Date() } : slot });
   return slot;
 }
 

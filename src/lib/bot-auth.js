@@ -1,4 +1,6 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
+
+const digest = (value) => createHash("sha256").update(value).digest();
 
 export function checkBotSecret(request) {
   const secret = process.env.BOT_SECRET;
@@ -7,8 +9,6 @@ export function checkBotSecret(request) {
   const provided = request.headers.get("x-bot-secret");
   if (typeof provided !== "string") return false;
 
-  const a = Buffer.from(provided);
-  const b = Buffer.from(secret);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
+  // Both sides are hashed first, so the comparison takes the same time whatever the length of the guess.
+  return timingSafeEqual(digest(provided), digest(secret));
 }
