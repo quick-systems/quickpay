@@ -199,3 +199,47 @@ test("a legacy row whose stored Discord avatar names another Discord id is never
   assert.equal(auth.boundDiscordId(avatar("123456789012345678")), "123456789012345678");
   assert.equal(auth.boundDiscordId("https://cdn.discordapp.com.evil.test/avatars/1234567/x.png"), null);
 });
+
+test("each Discord sign-in keeps the account's current unique username, which NextAuth only passes on through the mapped profile", async () => {
+  const writes = [];
+  const prisma = {
+    account: { updateMany: async () => ({ count: 1 }) },
+    user: {
+      updateMany: async (args) => (writes.push(["updateMany", args]), { count: 1 }),
+      update: async (args) => (writes.push(["update", args]), {}),
+    },
+  };
+  const auth = await loadModule("src/lib/auth.js", {
+    "next-auth/providers/discord": { default: (options) => ({ id: "discord", options }) },
+    "@next-auth/prisma-adapter": { PrismaAdapter: () => ({}) },
+    "@/lib/prisma": { prisma },
+    "@/lib/discord-username": await loadModule("src/lib/discord-username.js"),
+  }, { process: { env: {} }, BigInt });
+
+  const mapProfile = auth.authOptions.providers[0].options.profile;
+  assert.equal(typeof mapProfile, "function", "the provider maps Discord's profile itself");
+  const raw = { id: "80351110224678912", username: "NewName", global_name: "Nelly", discriminator: "0", avatar: "abc", email: "n@example.com", verified: true };
+  const mapped = mapProfile(raw);
+  assert.deepEqual(JSON.parse(JSON.stringify(mapped)), {
+    id: "80351110224678912",
+    name: "Nelly",
+    email: "n@example.com",
+    image: "https://cdn.discordapp.com/avatars/80351110224678912/abc.png",
+    discordUsername: "newname",
+  });
+
+  const account = { provider: "discord", access_token: "t", expires_at: 1, scope: "identify", token_type: "bearer" };
+  await auth.authOptions.events.signIn({ user: { id: "user_1", name: "Old" }, account, profile: mapped });
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    ["updateMany", { where: { discordUsername: "newname", id: { not: "user_1" } }, data: { discordUsername: null } }],
+    ["update", { where: { id: "user_1" }, data: { image: mapped.image, name: "Nelly", discordUsername: "newname" } }],
+  ]);
+
+  writes.length = 0;
+  const legacy = mapProfile({ ...raw, username: "Old", discriminator: "1234", global_name: null });
+  assert.equal(legacy.discordUsername, null);
+  await auth.authOptions.events.signIn({ user: { id: "user_1" }, account, profile: legacy });
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    ["update", { where: { id: "user_1" }, data: { image: mapped.image, name: "Old", discordUsername: null } }],
+  ], "a legacy name#1234 account clears any username it had");
+});

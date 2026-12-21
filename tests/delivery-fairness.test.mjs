@@ -56,7 +56,7 @@ test("many distinct renewing stacks are excluded in the query instead of eating 
 });
 
 async function redeliverRoute(sale) {
-  const { prisma, tables } = memoryPrisma({ sale, guildProduct: [{ id: "p", useCodes: true }] });
+  const { prisma, tables } = memoryPrisma({ sale, guildProduct: [{ id: "p", useCodes: true }], guild: [{ id: "g", ownerId: "seller" }] });
   const counts = new Map();
   const deliveries = await deliveriesFor(prisma);
   const route = await loadModule("src/app/api/sales/[id]/redeliver/route.js", {

@@ -73,7 +73,7 @@ async function world({ graceDays = 3, seller = {} } = {}) {
       roleSubscription: [],
       sale: [],
       saleDispute: [],
-      payLink: [],
+      payLink: [{ id: "pl_1", guildId: "guild_1", sellerId: "seller_1", productId: "rsp_1", discordUserId: BUYER }],
     },
     {
       sale: { seller: ["user", "sellerId"], website: ["website", "websiteId"], roleSubscription: ["roleSubscription", "roleSubscriptionId"] },
@@ -97,6 +97,11 @@ async function world({ graceDays = 3, seller = {} } = {}) {
         calls.push(["subscriptions.update", id, params, options.stripeAccount]);
         Object.assign(state.subs.get(id), params);
         return state.subs.get(id);
+      },
+      cancel: async (id, params, options) => {
+        calls.push(["subscriptions.cancel", id, params, options.stripeAccount, options.idempotencyKey]);
+        Object.assign(state.subs.get(id), { status: "canceled", canceled_at: unix(), ended_at: unix() });
+        return structuredClone(state.subs.get(id));
       },
     },
     invoices: {
@@ -266,6 +271,47 @@ test("the first paid invoice records the subscription and a sale the bot deliver
   assert.equal(deliveries[0].subscription.interval, "month");
   assert.equal((await w.deliver(first.id)).error, false);
   assert.equal(w.sale(1).delivered, true);
+});
+
+test("a subscription paid after the seller deleted their account is canceled and never recorded or delivered", async () => {
+  const w = await world({ seller: { deletedAt: new Date() } });
+  assert.equal((await w.subscribe()).status, 200);
+  assert.equal((await w.send("invoice.paid", structuredClone(w.state.invoices.get("in_1")))).status, 200);
+
+  assert.equal(w.state.subs.get("sub_1").status, "canceled", "Stripe stops billing the buyer");
+  const cancels = w.calls.filter(([name]) => name === "subscriptions.cancel");
+  assert.equal(cancels.length, 1, "canceled once, even with two events");
+  assert.equal(cancels[0][3], "acct_1");
+  assert.equal(cancels[0][4], "role-subscription-deleted-seller:sub_1");
+  assert.equal(w.db.tables.roleSubscription.length, 0);
+  assert.equal(w.db.tables.sale.length, 0);
+  assert.deepEqual(w.notifications, []);
+  assert.equal((await w.poll()).deliveries.length, 0);
+});
+
+test("a subscription recorded just before the seller's deletion is canceled at its next event and its role ends", async () => {
+  const w = await world();
+  await w.subscribe();
+  assert.equal(w.row().status, "active");
+  w.db.tables.user[0].deletedAt = new Date();
+
+  assert.equal((await w.renew(2)).status, 200);
+  assert.equal(w.state.subs.get("sub_1").status, "canceled");
+  assert.equal(w.row().status, "canceled");
+  assert.equal(w.sale(2), undefined, "the renewal is not sold for the deleted account");
+});
+
+test("a subscription whose metadata the seller changed to another server, product or buyer is never recorded", async () => {
+  for (const change of [{ guild_id: "guild_2" }, { product_id: "rsp_other" }, { discord_user_id: "999999999999999999" }, { pay_link_id: "pl_missing" }, { pay_link_id: "" }]) {
+    const w = await world();
+    w.db.tables.guild.push({ id: "guild_2", ownerId: "seller_2", locale: "en", roles: [], botRolePosition: 10 });
+    w.db.tables.roleSubscriptionProduct.push({ id: "rsp_other", guildId: "guild_2", name: "Staff", grantRoleId: "role_9", graceDays: 3, monthlyPrice: 1, yearlyPrice: 10, currency: "EUR", active: true });
+    w.state.subs.set("sub_1", subscription("sub_1", { metadata: { ...META, ...change } }));
+    w.invoice(1);
+    await w.send("invoice.paid", structuredClone(w.state.invoices.get("in_1")));
+    assert.equal(w.db.tables.roleSubscription.length, 0, JSON.stringify(change));
+    assert.equal(w.db.tables.sale.length, 0, JSON.stringify(change));
+  }
 });
 
 test("a renewal is delivered without a DM and the earlier invoice never outlasts it", async () => {

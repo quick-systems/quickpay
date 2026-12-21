@@ -25,6 +25,8 @@ function matches(row, where) {
 async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = null } = {}) {
   const state = {
     session: null,
+    productUsesCodes: false,
+    claimed: [],
     refunds: [],
     connects: [],
     loginLinks: [],
@@ -174,7 +176,7 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
         products.push(product);
         return product;
       },
-      findUnique: async () => null,
+      findUnique: async () => (state.productUsesCodes ? { useCodes: true } : null),
     },
   };
 
@@ -286,7 +288,10 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
       "@/lib/workspace": workspaceFromSession(session),
       "@/lib/prisma": { prisma },
       "@/lib/api": api,
-      "@/lib/product-codes": { claimCodeForSale: async () => null, OUT_OF_CODES: "OUT_OF_CODES" },
+      "@/lib/product-codes": {
+        claimCodeForSale: async (args) => (state.productUsesCodes ? (state.claimed.push(args), "CODE-NEW") : null),
+        OUT_OF_CODES: "OUT_OF_CODES",
+      },
       "@/lib/deliveries": {
         roleHasEnded: () => false,
         disputeLost: deliveries.disputeLost,
@@ -332,7 +337,7 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
     return { status: response.status, body: await response.json() };
   };
 
-  return { state, guilds, sales, products, users, charges, routes, call, guildsLib, events, notices, guild: () => guilds.get(GUILD) };
+  return { state, guilds, sales, products, users, charges, routes, call, guildsLib, events, notices, membership, guild: () => guilds.get(GUILD) };
 }
 
 test("manager can edit ordinary server settings", async () => {
@@ -606,6 +611,42 @@ test("manager can retry delivery for an order in their server", async () => {
   const res = await w.call(w.routes.redeliver, "user_manager", { id: "sale_payee" });
   assert.equal(res.status, 200);
   assert.equal(w.sales.get("sale_payee").delivered, false);
+});
+
+test("a former payee can resend what an order holds but cannot take a new code from the current payee's stock", async () => {
+  const w = await world({ ownerId: "user_manager" });
+  w.state.productUsesCodes = true;
+  w.membership.user_payee = [];
+  const sale = w.sales.get("sale_payee");
+  Object.assign(sale, { productId: "product_codes", delivered: true, deliveryMessage: null });
+
+  const refused = await w.call(w.routes.redeliver, "user_payee", { id: "sale_payee" });
+  assert.equal(refused.status, 403);
+  assert.match(refused.body.message, /payments now go to another account/);
+  assert.deepEqual(w.state.claimed, [], "no code leaves the new payee's stock");
+  assert.equal(sale.deliveryCode, null);
+
+  sale.deliveryCode = "CODE-OLD";
+  const resend = await w.call(w.routes.redeliver, "user_payee", { id: "sale_payee" });
+  assert.equal(resend.status, 200, "the code the order already holds can be sent again");
+  assert.deepEqual(w.state.claimed, []);
+
+  sale.deliveryCode = null;
+  sale.delivered = true;
+  w.membership.user_payee = [{ id: GUILD, name: "quickpay", owner: false }];
+  const asManager = await w.call(w.routes.redeliver, "user_payee", { id: "sale_payee" });
+  assert.equal(asManager.status, 200, "someone who still manages the server keeps a manager's authority");
+  assert.equal(w.state.claimed.length, 1);
+
+  sale.deliveryCode = null;
+  sale.delivered = true;
+  w.membership.user_payee = [];
+  w.guild().ownerId = "user_payee";
+  w.state.limitCounts.clear();
+  const current = await w.call(w.routes.redeliver, "user_payee", { id: "sale_payee" });
+  assert.equal(current.status, 200, "the current payee takes a code from their own stock");
+  assert.equal(w.state.claimed.length, 2);
+  assert.equal(sale.deliveryCode, "CODE-NEW");
 });
 
 test("redelivery of an order from a server you do not manage is refused (IDOR)", async () => {

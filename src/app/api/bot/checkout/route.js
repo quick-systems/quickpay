@@ -341,7 +341,9 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
 
   let codeId = null;
   let expiresAt;
-  if (product.useCodes || product.perUserLimit != null) {
+  // Whatever this checkout holds (a product code, a place under the per-buyer limit, a use of a limited discount code)
+  // comes back when Stripe closes it, so it closes after about 30 minutes instead of Stripe's default 24 hours.
+  if (product.useCodes || product.perUserLimit != null || discount?.maxUses != null) {
     expiresAt = Math.floor(Date.now() / 1000) + CODE_CHECKOUT_TTL_S;
   }
   if (product.useCodes) {

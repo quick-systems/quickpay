@@ -33,6 +33,10 @@ export const SITE_MAX_CLIENTS = 3000;
 export const SELLER_SESSION_LIMIT = 1200;
 export const SELLER_NETWORK_LIMIT = 120;
 export const CODE_TRY_LIMIT = 20;
+// Uses of a limited code one visitor, and one IPv6 network, may hold in unpaid checkouts at once (each closes after
+// about 30 minutes).
+export const CODE_HOLD_LIMIT = 5;
+export const CODE_HOLD_NETWORK_LIMIT = 20;
 
 const CODE_MESSAGES = {
   invalid: "That code is not valid",
@@ -251,6 +255,15 @@ export async function POST(request) {
 
   let hold = null;
   if (discount && discount.code.maxUses !== null && discount.code.maxUses !== undefined) {
+    // Holding a use is free until the buyer pays, so one visitor cannot reserve a limited promotion for everyone else.
+    const windowMs = HOLD_SECONDS * 1000;
+    for (const [key, limit] of [
+      [`code-hold:${discount.code.id}:${client}`, CODE_HOLD_LIMIT],
+      [`code-hold-net:${discount.code.id}:${networkKey(client)}`, CODE_HOLD_NETWORK_LIMIT],
+    ]) {
+      const holds = await rateLimit(key, { limit, windowMs });
+      if (!holds.ok) return tooManyRequests(holds.retryAfter, CORS);
+    }
     const held = await holdUse(prisma, discount.code, { productId: button.id, amountMinor: amount, currency: button.currency });
     if (!held.hold) return codeRefused(held.quote.reason);
     hold = held.hold;

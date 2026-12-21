@@ -208,8 +208,15 @@ function memoryDb({ codes = [], affiliatesList = [], holds = [] } = {}) {
   return db;
 }
 
-async function sessionRoute({ db, button: overrides = {}, owner = {}, stripeDown = false } = {}) {
+async function sessionRoute({ db, button: overrides = {}, owner = {}, stripeDown = false, holdLimit = false } = {}) {
   const created = [];
+  const visitor = { ip: "203.0.113.7" };
+  const counts = new Map();
+  const rateLimit = async (key, { limit } = {}) => {
+    if (!holdLimit || !key.startsWith("code-hold")) return { ok: true, count: 1 };
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    return { ok: counts.get(key) <= limit, count: counts.get(key), retryAfter: 60 };
+  };
   const coupons = [];
   const button = {
     id: "btn_a",
@@ -254,7 +261,7 @@ async function sessionRoute({ db, button: overrides = {}, owner = {}, stripeDown
     "@/lib/prisma": { prisma },
     "@/lib/stripe": { getStripe: () => stripe, isStripeConfigured: () => true, platformApplicationId: () => "ca_platform" },
     "@/lib/fees": { feePercentForUser: () => 5, applicationFee: (amount, percent) => Math.round((amount * percent) / 100) },
-    "@/lib/rate-limit": { rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.7", networkKey: (value) => value, tooManyRequests: () => new Response("slow down", { status: 429 }) },
+    "@/lib/rate-limit": { rateLimit, clientIp: () => visitor.ip, networkKey: (value) => value.replace(/^(\w+:\w+:\w+):\w+::\/64$/, "$1::/48"), tooManyRequests: () => Response.json({ error: true, message: "slow down" }, { status: 429 }) },
     "@/lib/origin": await loadModule("src/lib/origin.js", {}, pure),
     "@/lib/currencies": currencies,
     "@/lib/buyer-legal": { buyerLegalLinks: () => null },
@@ -268,7 +275,7 @@ async function sessionRoute({ db, button: overrides = {}, owner = {}, stripeDown
     }));
     return { status: response.status, body: await response.json() };
   };
-  return { post, created, coupons, db };
+  return { post, created, coupons, db, visitor };
 }
 
 test("a website code is validated before Stripe, shows up as a coupon and lowers the platform fee with the price", async () => {
@@ -324,6 +331,29 @@ test("a limited code holds a use for an open checkout and refuses the next buyer
 
   db.holds[0].status = "released";
   assert.equal((await post({ code: "SUMMER" })).status, 200, "a released use can be taken again");
+});
+
+test("one visitor can hold only a few uses of a limited code at once, so a promotion cannot be reserved without paying", async () => {
+  const db = memoryDb({ codes: [code({ id: "code_1", websiteId: "web_1", maxUses: 50 })] });
+  const { post } = await sessionRoute({ db, holdLimit: true });
+  for (let i = 0; i < 5; i++) assert.equal((await post({ code: "SUMMER" })).status, 200, `hold ${i + 1}`);
+  const blocked = await post({ code: "SUMMER" });
+  assert.equal(blocked.status, 429);
+  assert.equal(db.holds.length, 5, "the refused attempt holds nothing");
+  assert.equal((await post({})).status, 200, "the visitor can still buy without the code");
+
+  const wide = memoryDb({ codes: [code({ id: "code_3", websiteId: "web_1", maxUses: 500 })] });
+  const network = await sessionRoute({ db: wide, holdLimit: true });
+  const statuses = [];
+  for (let i = 0; i < 25; i++) {
+    network.visitor.ip = `2001:db8:1:${i.toString(16)}::/64`;
+    statuses.push((await network.post({ code: "SUMMER" })).status);
+  }
+  assert.equal(statuses.filter((s) => s === 200).length, 20, "one IPv6 /48 holds at most 20 uses, however many /64s it spreads over");
+
+  const open = memoryDb({ codes: [code({ id: "code_2", websiteId: "web_1", maxUses: null })] });
+  const unlimited = await sessionRoute({ db: open, holdLimit: true });
+  for (let i = 0; i < 8; i++) assert.equal((await unlimited.post({ code: "SUMMER" })).status, 200, "an unlimited code holds nothing, so it is not capped");
 });
 
 test("a failed Stripe call gives the held use back", async () => {

@@ -393,20 +393,35 @@ test("requireUser treats a tombstoned account as signed out", async () => {
   assert.deepEqual(redirects, ["/auth"]);
 });
 
-test("website buttons of a deleted seller stop selling", async () => {
-  const owner = { stripeAccountId: "acct_1", deletedAt: new Date() };
+test("website buttons of a deleted seller are gone: no name, price, branding or referral, and no visit counted", async () => {
+  const owner = { id: "user_gone", stripeAccountId: "acct_1", deletedAt: new Date(), affiliateCookieDays: 30 };
+  const visits = [];
+  const theme = { shopName: "Gone shop", logoUrl: "https://cdn.example/logo.png" };
   const route = await loadModule("src/app/api/checkout-button/route.js", {
-    "@/lib/affiliate-visits": { countAffiliateVisitSafely: async () => false },
+    "@/lib/affiliate-visits": { countAffiliateVisitSafely: async (entry) => (visits.push(entry), true) },
     "@/lib/guilds": { chargesEnabled: async () => true },
-    "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "Rank", price: 5, currency: "PLN", website: { owner } }) } } },
+    "@/lib/prisma": {
+      prisma: {
+        checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "Rank", price: 5, currency: "PLN", website: { checkoutTheme: theme, owner } }) },
+        affiliate: { findFirst: async () => ({ id: "aff_1", code: "FRIEND" }) },
+        discountCode: { findFirst: async () => null },
+      },
+    },
     "@/lib/rate-limit": { rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => null },
     "@/lib/checkout-theme": await checkoutThemeModule(),
   });
-  const url = new URL("https://quickpay.example/api/checkout-button?website_id=web_1&button_id=btn_1");
+  const url = new URL("https://quickpay.example/api/checkout-button?website_id=web_1&button_id=btn_1&ref=FRIEND");
   const request = Object.assign(new Request(url), { nextUrl: url });
-  assert.equal((await (await route.GET(request)).json()).button.sellable, false);
+  const gone = await route.GET(request);
+  assert.equal(gone.status, 404);
+  const body = await gone.json();
+  assert.deepEqual(body, { error: true, message: "Unknown button" });
+  assert.deepEqual(visits, [], "no referral visit is counted for a deleted seller");
   owner.deletedAt = null;
-  assert.equal((await (await route.GET(request)).json()).button.sellable, true);
+  const live = await (await route.GET(request)).json();
+  assert.equal(live.button.sellable, true);
+  assert.equal(live.referral.code, "FRIEND");
+  assert.equal(visits.length, 1);
 });
 
 test("the data export covers both apps through the shared SQL function", async () => {

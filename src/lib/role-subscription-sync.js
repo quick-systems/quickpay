@@ -73,6 +73,25 @@ async function createRow(sub, account) {
   const discordUserId = /^\d{5,25}$/.test(meta.discord_user_id ?? "") ? meta.discord_user_id : null;
   if (!discordUserId || !meta.guild_id || !meta.seller_id) return null;
 
+  // The seller can edit a subscription's metadata on their own account, so the server, product and buyer come from
+  // the checkout quickpay opened (its pay link), never from the metadata alone.
+  const link = typeof meta.pay_link_id === "string" && meta.pay_link_id
+    ? await prisma.payLink.findUnique({
+        where: { id: meta.pay_link_id },
+        select: { guildId: true, sellerId: true, productId: true, discordUserId: true },
+      })
+    : null;
+  if (
+    !link ||
+    link.guildId !== meta.guild_id ||
+    link.sellerId !== meta.seller_id ||
+    link.discordUserId !== discordUserId ||
+    (link.productId ?? null) !== (meta.product_id || null)
+  ) {
+    console.error(`role subscription ${sub.id} on ${account} does not match the checkout quickpay opened; not recorded`);
+    return null;
+  }
+
   const [seller, guild, product] = await Promise.all([
     prisma.user.findUnique({ where: { id: meta.seller_id }, select: { id: true, stripeAccountId: true } }),
     prisma.guild.findUnique({ where: { id: meta.guild_id }, select: { id: true } }),
@@ -158,6 +177,33 @@ export async function applyRoleEnd(row, sub, now = new Date()) {
   return end;
 }
 
+const ENDED_SUBSCRIPTION = new Set(["canceled", "incomplete_expired"]);
+
+async function sellerDeleted(sellerId) {
+  if (typeof sellerId !== "string" || !sellerId) return false;
+  const seller = await prisma.user.findUnique({ where: { id: sellerId }, select: { deletedAt: true } });
+  return Boolean(seller?.deletedAt);
+}
+
+// A deleted account sells nothing. A subscription that was still being paid for when the seller deleted their account
+// (an open checkout, or one that completed while the deletion ran) is canceled so Stripe stops billing the buyer, and
+// no sale is recorded for it. A row recorded before the deletion follows the cancellation, so its role ends.
+async function endForDeletedSeller(sub, account, row, now) {
+  let ended = sub;
+  if (!ENDED_SUBSCRIPTION.has(sub.status)) {
+    ended = await getStripe().subscriptions.cancel(
+      sub.id,
+      { prorate: false, invoice_now: false },
+      { stripeAccount: account, idempotencyKey: `role-subscription-deleted-seller:${sub.id}` }
+    );
+    console.warn(`role subscription ${sub.id} on ${account} belongs to a deleted account; canceled it`);
+  }
+  if (row && row.stripeAccountId === account) {
+    const updated = await prisma.roleSubscription.update({ where: { id: row.id }, data: stateFields(ended), select: ROW_SELECT });
+    await applyRoleEnd(updated, ended, now);
+  }
+}
+
 // Mirrors one subscription from the seller's account and moves its role end to match. Answers null for
 // subscriptions quickpay did not create.
 export async function syncRoleSubscription(account, subscriptionId, now = new Date()) {
@@ -166,6 +212,10 @@ export async function syncRoleSubscription(account, subscriptionId, now = new Da
   if (!ownSubscription(sub)) return null;
 
   let row = await prisma.roleSubscription.findUnique({ where: { stripeSubscriptionId: sub.id }, select: ROW_SELECT });
+  if (await sellerDeleted(row?.sellerId ?? sub.metadata?.seller_id)) {
+    await endForDeletedSeller(sub, account, row, now);
+    return null;
+  }
   if (!row) row = await createRow(sub, account);
   if (!row || row.stripeAccountId !== account) return null;
 

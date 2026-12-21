@@ -736,7 +736,7 @@ test("a paid checkout never takes a code another live checkout holds", async () 
   assert.ok(bindWhere.OR[2].reservedUntil.lt instanceof Date);
 });
 
-async function botCheckoutHarness({ links = [], owned = 0, limit = null, expireFails = false, stale = [], gate = null, appId = "ca_platform", handoverDuringCheckout = false, ownerDeleted = false, productChange = null, legal = null, invoices = undefined } = {}) {
+async function botCheckoutHarness({ links = [], owned = 0, limit = null, expireFails = false, stale = [], gate = null, appId = "ca_platform", handoverDuringCheckout = false, ownerDeleted = false, productChange = null, legal = null, invoices = undefined, useCodes = true, discount = null } = {}) {
   const reserved = [];
   const sessions = [];
   const expired = [];
@@ -745,7 +745,7 @@ async function botCheckoutHarness({ links = [], owned = 0, limit = null, expireF
   const expiredOn = [];
   const owner = { id: "seller_1", stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: null };
   let currentOwner = ownerDeleted ? { ...owner, deletedAt: new Date() } : owner;
-  let productState = { id: "product_1", name: "Key", price: 10, currency: "PLN", active: true, useCodes: true, perUserLimit: limit, updatedAt: new Date(1000) };
+  let productState = { id: "product_1", name: "Key", price: 10, currency: "PLN", active: true, useCodes, perUserLimit: limit, updatedAt: new Date(1000) };
   const prisma = {
     guild: { findUnique: async () => ({ owner: { ...currentOwner } }) },
     guildProduct: { findFirst: async () => ({
@@ -755,7 +755,7 @@ async function botCheckoutHarness({ links = [], owned = 0, limit = null, expireF
     sale: { count: async () => owned, findMany: async () => [] },
     payLink: { findMany: async ({ where }) => (where.expiresAt?.lte ? stale : where.productId ? links : []) },
     user: { findUnique: async () => ({ stripeAccountId: "acct_1" }) },
-    discountCode: { findFirst: async () => null },
+    discountCode: { findFirst: async () => discount, updateMany: async () => ({ count: 1 }), update: async () => ({}) },
     $transaction: async (fn) => {
       if (!gate) return fn({ $executeRaw: async () => 1 });
       gate.active += 1;
@@ -849,6 +849,21 @@ test("bot checkout reports the buyer legal links only when the legal documents a
   const refused = await (await botCheckoutHarness({ legal, ownerDeleted: true })).call();
   assert.equal(refused.status, 409);
   assert.equal(refused.body.legal, undefined);
+});
+
+test("a checkout holding a use of a limited discount code closes after about 30 minutes, not Stripe's 24 hours", async () => {
+  const soon = (expires) => expires > Date.now() / 1000 + 29 * 60 && expires < Date.now() / 1000 + 32 * 60;
+  const limited = await botCheckoutHarness({ useCodes: false, discount: { id: "code_1", percentOff: 10, maxUses: 5, usedCount: 0 } });
+  assert.equal((await limited.call({ code: "summer" })).status, 200);
+  assert.ok(soon(limited.sessions[0].expires_at), "a held use of a limited code comes back within about 30 minutes");
+
+  const unlimited = await botCheckoutHarness({ useCodes: false, discount: { id: "code_2", percentOff: 10, maxUses: null, usedCount: 0 } });
+  assert.equal((await unlimited.call({ code: "summer" })).status, 200);
+  assert.equal(unlimited.sessions[0].expires_at, undefined, "an unlimited code holds nothing, so the checkout keeps Stripe's default");
+
+  const plain = await botCheckoutHarness({ useCodes: false });
+  assert.equal((await plain.call()).status, 200);
+  assert.equal(plain.sessions[0].expires_at, undefined);
 });
 
 test("a payee deleted while the buyer starts checkout gets no Stripe session", async () => {

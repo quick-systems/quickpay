@@ -279,6 +279,8 @@ const pl = {
   "Add codes to this product first. Paid orders waiting for a code are delivered automatically once you do.":
     "Najpierw dodaj kody do tego produktu. Opłacone zamówienia czekające na kod zostaną wtedy dostarczone automatycznie.",
   "Add codes to this product first, then send this order again.": "Najpierw dodaj kody do tego produktu, a potem wyślij to zamówienie ponownie.",
+  "This server's payments now go to another account, so its codes are theirs. Ask them or a server manager to send this order.":
+    "Płatności tego serwera trafiają teraz na inne konto, więc jego kody należą do niego. Poproś jego właściciela albo menedżera serwera o wysłanie tego zamówienia.",
 
   "Role duration": "Czas trwania roli",
   "Limit per buyer": "Limit na kupującego",

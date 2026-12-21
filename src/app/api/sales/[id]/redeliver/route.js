@@ -26,6 +26,8 @@ const NEEDS_CODES =
   "Add codes to this product first. Paid orders waiting for a code are delivered automatically once you do.";
 
 const RESEND_NEEDS_CODES = "Add codes to this product first, then send this order again.";
+const FORMER_PAYEE =
+  "This server's payments now go to another account, so its codes are theirs. Ask them or a server manager to send this order.";
 
 export async function POST(request, { params }) {
   const workspace = await apiWorkspace(null);
@@ -55,7 +57,8 @@ export async function POST(request, { params }) {
   if (!sale?.guildId) return fail("Unknown sale", 404);
   // The seller's own team (with redelivery in its role) or a manager of the Discord server.
   const sellersTeam = sale.sellerId === workspace.sellerId && can(workspace.role, "sales.redeliver");
-  if (!sellersTeam && !(await assertGuildManager(sale.guildId, workspace.userId))) {
+  const manager = sellersTeam ? null : await assertGuildManager(sale.guildId, workspace.userId);
+  if (!sellersTeam && !manager) {
     return fail("Unknown sale", 404);
   }
   if (sale.refundedAt) return fail("Refunded sales are not delivered", 409);
@@ -71,6 +74,14 @@ export async function POST(request, { params }) {
       select: { useCodes: true },
     });
     if (product?.useCodes) {
+      // The code stock belongs to whoever is paid for the server now. An account that was paid for this sale earlier
+      // may still send what the order already holds, but only the current payee or a server manager takes a new code.
+      if (!manager) {
+        const guild = await prisma.guild.findUnique({ where: { id: sale.guildId }, select: { ownerId: true } });
+        if (guild?.ownerId !== sale.sellerId && !(await assertGuildManager(sale.guildId, workspace.userId))) {
+          return fail(FORMER_PAYEE, 403);
+        }
+      }
       try {
         code = await claimCodeForSale({ saleId: sale.id, productId: sale.productId });
       } catch (error) {

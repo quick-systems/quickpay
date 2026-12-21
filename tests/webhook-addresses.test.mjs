@@ -49,3 +49,44 @@ test("public addresses still pass", () => {
     assert.equal(hook.isPrivateAddress(address), true, address);
   }
 });
+
+test("a webhook attempt closes the connection once the status arrives, so an endpoint cannot keep streaming into quickpay", async () => {
+  const http = await import("node:http");
+  const real = await loadModule("src/lib/deliver-webhook.js", {
+    crypto: await import("node:crypto"),
+    "node:dns/promises": { lookup: async () => [] },
+    "node:dns": { default: {} },
+    "node:http": { default: http.default },
+    "node:https": { default: {} },
+    "node:net": await import("node:net"),
+  }, { process, URL, Buffer, setTimeout, clearTimeout });
+
+  let closedAt = null;
+  let sent = 0;
+  const server = http.createServer((request, response) => {
+    request.resume();
+    response.writeHead(500, { "Content-Type": "text/plain" });
+    const timer = setInterval(() => {
+      sent += 1;
+      response.write("x".repeat(1024));
+    }, 20);
+    response.on("close", () => {
+      clearInterval(timer);
+      closedAt = Date.now();
+    });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const target = new URL(`http://127.0.0.1:${server.address().port}/hook`);
+    const started = Date.now();
+    const status = await real.postWebhook(target, { "Content-Type": "application/json" }, "{}", 500);
+    assert.equal(status, 500);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.ok(closedAt, "the endpoint sees the connection closed");
+    assert.ok(closedAt - started < 300, `closed after ${closedAt - started} ms`);
+    assert.ok(sent < 15, `only ${sent} chunks were written before the close`);
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

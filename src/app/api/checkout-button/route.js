@@ -52,12 +52,14 @@ export async function GET(request) {
     },
   });
 
-  if (!button) return json({ error: true, message: "Unknown button" }, 404);
+  // A deleted seller's buttons are gone: nothing about them (name, price, branding, referrals) is served any more, and
+  // no visits are counted for them. The embed removes a button it cannot load.
+  if (!button || !button.website.owner || button.website.owner.deletedAt) return json({ error: true, message: "Unknown button" }, 404);
 
   const owner = button.website.owner;
   const ref = normaliseAffiliateCode(params.get("ref"));
   const [sellable, codes, referral] = await Promise.all([
-    (async () => Boolean(owner.stripeAccountId) && !owner.deletedAt && (await chargesEnabled(owner.stripeAccountId)))(),
+    (async () => Boolean(owner.stripeAccountId) && (await chargesEnabled(owner.stripeAccountId)))(),
     acceptsCodes(websiteId, owner.id),
     ref && owner.id ? prisma.affiliate.findFirst({ where: { sellerId: owner.id, code: ref, active: true }, select: { id: true, code: true } }) : null,
   ]);

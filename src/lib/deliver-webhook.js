@@ -134,7 +134,9 @@ export function publicOnlyLookup(hostname, options, callback, resolve = dns.look
   });
 }
 
-function post(target, headers, body, timeoutMs) {
+// Only the status matters. The connection closes as soon as it arrives, so an endpoint that keeps streaming a body
+// cannot hold a socket open in quickpay after the attempt is recorded.
+export function postWebhook(target, headers, body, timeoutMs) {
   const client = target.protocol === "https:" ? https : http;
   const pinned = process.env.NODE_ENV === "production";
   return new Promise((resolve, reject) => {
@@ -148,8 +150,8 @@ function post(target, headers, body, timeoutMs) {
       },
       (response) => {
         clearTimeout(deadline);
-        response.resume();
         resolve(response.statusCode ?? 0);
+        response.destroy();
       }
     );
     const deadline = setTimeout(
@@ -203,7 +205,7 @@ export async function attemptWebhook(url, secret, { event, eventId = null, body,
   if (attempt > 1) headers["X-Quickpay-Attempt"] = String(attempt);
 
   try {
-    const status = await post(target, headers, body, timeoutMs);
+    const status = await postWebhook(target, headers, body, timeoutMs);
     return done({ ok: status >= 200 && status < 300, status, host: target.host });
   } catch (e) {
     if (e?.code === "EBLOCKEDHOST") return done({ ok: false, reason: "blocked_host", host: target.host });
