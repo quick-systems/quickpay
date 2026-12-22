@@ -96,10 +96,11 @@ export async function rateLimit(rawKey, { limit = 30, windowMs = 60_000, failClo
     const row = rows?.[0];
     const count = Number(row?.count ?? 1);
     const resetAt = row?.resetAt ? new Date(row.resetAt) : new Date();
+    // resetAt and remaining are for callers that tell the client where it stands (the public API's X-RateLimit headers).
     if (count > limit) {
-      return { ok: false, count, retryAfter: Math.max(1, Math.ceil((resetAt.getTime() - Date.now()) / 1000)) };
+      return { ok: false, count, remaining: 0, resetAt, retryAfter: Math.max(1, Math.ceil((resetAt.getTime() - Date.now()) / 1000)) };
     }
-    return { ok: true, count, retryAfter: 0 };
+    return { ok: true, count, remaining: Math.max(0, limit - count), resetAt, retryAfter: 0 };
   } catch (error) {
     console.error("rate limit check failed:", error?.message || error);
     return failClosed ? { ok: false, retryAfter: 60 } : { ok: true, retryAfter: 0 };

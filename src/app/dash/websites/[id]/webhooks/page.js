@@ -5,10 +5,13 @@ import { prisma } from "@/lib/prisma";
 import { can, requireWorkspace, workspaceSeller } from "@/lib/workspace";
 import { getT } from "@/lib/i18n-server";
 import { quickpayLimits } from "@/lib/plan-features";
-import { MAX_AUTO_ATTEMPTS, canRetry } from "@/lib/webhook-deliveries";
+import { DELIVERED_BODY_DAYS, MAX_AUTO_ATTEMPTS, canReplay, canRetry } from "@/lib/webhook-deliveries";
+import { endpointHealth, listEndpoints } from "@/lib/webhook-endpoint-admin";
+import { extraEndpointsCheck } from "@/lib/webhook-endpoints";
 import { websiteLabel } from "@/lib/website-name";
 import { msg } from "@/lib/i18n";
 import DeliveryRetry from "@/components/dash/DeliveryRetry";
+import WebhookEndpoints from "@/components/dash/WebhookEndpoints";
 import { Badge } from "@/components/ui/controls";
 import { Empty, PageHeader, linkButtonClass, panelClass, textLinkClass } from "@/components/dash/ui";
 
@@ -25,6 +28,9 @@ const REASONS = {
   invalid_url: msg("The webhook address is not valid"),
   blocked_host: msg("The address points to a private network"),
   body_unavailable: msg("The stored event could not be read"),
+  endpoint_disabled: msg("The endpoint was switched off"),
+  endpoint_paused: msg("The endpoint is paused: your plan includes only the primary endpoint"),
+  endpoint_removed: msg("The endpoint was removed"),
 };
 
 function reasonText(t, delivery) {
@@ -44,6 +50,7 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
   const { id } = await params;
   const query = (await searchParams) ?? {};
   const status = STATUSES.includes(query.status) ? query.status : "all";
+  const endpointFilter = typeof query.endpoint === "string" && /^(primary|whe_[a-z0-9]{1,32})$/.test(query.endpoint) ? query.endpoint : null;
   const page = Math.max(1, Math.min(200, Number.parseInt(query.page, 10) || 1));
 
   const website = await prisma.website.findFirst({ where: { id: String(id), ownerId: workspace.sellerId }, select: { id: true, name: true, domain: true, linkOnly: true, webhookUrl: true } });
@@ -51,7 +58,8 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
 
   const days = quickpayLimits(seller).webhookHistoryDays;
   const since = historySince(days);
-  const where = { websiteId: website.id, createdAt: { gte: since }, ...(status === "all" ? {} : { status }) };
+  const endpointWhere = endpointFilter ? { endpointId: endpointFilter === "primary" ? null : endpointFilter } : {};
+  const where = { websiteId: website.id, createdAt: { gte: since }, ...endpointWhere, ...(status === "all" ? {} : { status }) };
   const [deliveries, total, counts] = await Promise.all([
     prisma.webhookDelivery.findMany({
       where,
@@ -63,6 +71,7 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
         eventId: true,
         event: true,
         test: true,
+        endpointId: true,
         status: true,
         attempts: true,
         lastStatus: true,
@@ -76,14 +85,19 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
       },
     }),
     prisma.webhookDelivery.count({ where }),
-    prisma.webhookDelivery.groupBy({ by: ["status"], where: { websiteId: website.id, createdAt: { gte: since } }, _count: { _all: true } }),
+    prisma.webhookDelivery.groupBy({ by: ["status"], where: { websiteId: website.id, createdAt: { gte: since }, ...endpointWhere }, _count: { _all: true } }),
   ]);
+  const [endpoints, health] = await Promise.all([listEndpoints(prisma, { websiteId: website.id, seller }), endpointHealth(prisma, { websiteId: website.id })]);
+  const plan = extraEndpointsCheck(seller);
+  const endpointUrls = new Map(endpoints.map((endpoint) => [endpoint.id, endpoint.url]));
   const byStatus = Object.fromEntries(counts.map((row) => [row.status, row._count._all]));
   const retrying = can(workspace, "webhooks.retry");
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const href = (next) => {
     const params = new URLSearchParams();
     if (next.status && next.status !== "all") params.set("status", next.status);
+    const endpoint = next.endpoint === undefined ? endpointFilter : next.endpoint;
+    if (endpoint) params.set("endpoint", endpoint);
     if (next.page && next.page > 1) params.set("page", String(next.page));
     const text = params.toString();
     return `/dash/websites/${website.id}/webhooks${text ? `?${text}` : ""}`;
@@ -101,6 +115,36 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
           </Link>
         }
       />
+
+      <WebhookEndpoints
+        websiteId={website.id}
+        endpoints={endpoints}
+        health={Object.fromEntries(health)}
+        allowed={plan.allowed}
+        limit={plan.limit}
+        networkExtra={quickpayLimits("NETWORK").webhookEndpoints - 1}
+        upgradeName={plan.upgrade?.name ?? null}
+        canManage={can(workspace.role, "websites.manage")}
+        primary={{ url: website.webhookUrl }}
+      />
+
+      {endpoints.length > 0 && (
+        <nav aria-label={t("Filter by endpoint")} className="flex flex-wrap gap-2">
+          {[{ id: null, label: t("All endpoints") }, { id: "primary", label: t("Primary") }, ...endpoints.map((endpoint) => ({ id: endpoint.id, label: endpoint.description || endpoint.url }))].map((option) => {
+            const active = option.id === endpointFilter;
+            return (
+              <Link
+                key={option.id ?? "all"}
+                href={href({ status, endpoint: option.id })}
+                aria-current={active ? "page" : undefined}
+                className={`max-w-xs truncate rounded-full border px-3 py-1.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${active ? "border-qp-accent/50 bg-qp-accent/15 text-white" : "border-qp-line text-white/60 hover:text-white"}`}
+              >
+                {option.label}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
 
       <nav aria-label={t("Filter by status")} className="flex flex-wrap gap-2">
         {STATUSES.map((option) => {
@@ -138,6 +182,11 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
                   </Badge>
                   <span className="font-mono text-xs text-white">{delivery.event}</span>
                   {delivery.test && <Badge>{t("Test")}</Badge>}
+                  {endpoints.length > 0 && (
+                    <span className="max-w-[16rem] truncate text-xs text-white/45">
+                      {delivery.endpointId ? endpointUrls.get(delivery.endpointId) ?? delivery.endpointId : t("Primary")}
+                    </span>
+                  )}
                   <span className="text-xs text-white/45">{when(t, delivery.createdAt)}</span>
                   <span className="ml-auto text-xs tabular-nums text-white/50">
                     {t.n(delivery.attempts, "{count} attempt", "{count} attempts")}
@@ -204,6 +253,15 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
                           : t("Sends the same event, with the same ID, to your current webhook address.")}
                       </span>
                     </div>
+                  )}
+                  {retrying && !canRetry(delivery) && canReplay(delivery) && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <DeliveryRetry websiteId={website.id} deliveryId={delivery.id} mode="replay" />
+                      <span className="text-white/40">{t("Sends the same event again, with the same ID and a fresh signature. Your server should skip IDs it has already handled.")}</span>
+                    </div>
+                  )}
+                  {delivery.status === "delivered" && !delivery.payload && (
+                    <p className="text-white/40">{t("The body of a delivered event is kept for {days} days, so this one can no longer be replayed.", { days: DELIVERED_BODY_DAYS })}</p>
                   )}
                 </div>
               </details>

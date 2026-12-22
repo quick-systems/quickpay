@@ -63,6 +63,10 @@ export const PURE_MODULES = {
   "@/lib/button-input": "src/lib/button-input.js",
   "@/lib/website-subscriptions": "src/lib/website-subscriptions.js",
   "@/lib/subscription-i18n": "src/lib/subscription-i18n.js",
+  "@/lib/webhook-events": "src/lib/webhook-events.js",
+  "@/lib/webhook-endpoints": "src/lib/webhook-endpoints.js",
+  "@/lib/api-keys": "src/lib/api-keys.js",
+  "@/lib/api-pagination": "src/lib/api-pagination.js",
 };
 
 const PACKAGES = { react: () => import("react"), "node:crypto": () => import("node:crypto") };

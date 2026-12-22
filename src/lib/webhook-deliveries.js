@@ -3,6 +3,7 @@ import { attemptWebhook, newEventId, webhookBody } from "@/lib/deliver-webhook";
 import { DataBoxError, openText, sealText } from "@/lib/data-box";
 import { quickpayLimits, PLAN_FIELDS } from "@/lib/plan-features";
 import { websiteWebhookSecret } from "@/lib/stored-secret";
+import { endpointDedupeKey, endpointTarget, fanoutTargets } from "@/lib/webhook-endpoints";
 
 // The life of a website webhook delivery:
 //   pending   recorded, the first attempt is running or about to run
@@ -11,6 +12,10 @@ import { websiteWebhookSecret } from "@/lib/stored-secret";
 //   failed    every automatic attempt failed, or the website has no usable endpoint any more
 // Delivery is at least once: an attempt cut off after the endpoint received it is sent again, with the
 // same event id in the body and X-Quickpay-Event-Id, which is what receivers deduplicate on.
+//
+// One logical event goes to the website's primary endpoint (its webhookUrl, endpointId null) and to each extra
+// endpoint (Network) that is live and subscribed to it, as one delivery per endpoint. Each delivery has its own event
+// id and its own idempotency key, so a replayed Stripe event sends nothing again to any endpoint.
 
 export const MAX_AUTO_ATTEMPTS = 8;
 export const MAX_TOTAL_ATTEMPTS = 20;
@@ -50,13 +55,38 @@ export function afterAttempt({ ok, reason = null, attempts, test = false }, now 
 export const canRetry = (delivery) =>
   Boolean(delivery) && (delivery.status === "failed" || delivery.status === "retrying") && Boolean(delivery.payload) && delivery.attempts < MAX_TOTAL_ATTEMPTS;
 
+/**
+ * Whether a seller may replay a delivery on purpose: any settled delivery whose body is still kept, delivered ones
+ * included (for a receiver that lost what it stored). The receiver deduplicates on the unchanged event id.
+ */
+export const canReplay = (delivery) =>
+  Boolean(delivery) && (delivery.status === "delivered" || delivery.status === "failed") && Boolean(delivery.payload) && delivery.attempts < MAX_TOTAL_ATTEMPTS;
+
 const errorText = (result) => (result.reason ? result.reason : result.status ? `http_${result.status}` : "error");
 
-async function performAttempt(db, delivery, { url, secret, body, manual = false, now = Date.now() }) {
+// Best effort: the endpoint's health columns only feed the dashboard, so a failure here never fails the delivery.
+async function noteEndpointResult(db, endpointId, ok, at) {
+  if (!endpointId || !db.webhookEndpoint) return;
+  try {
+    await db.webhookEndpoint.updateMany({
+      where: { id: endpointId },
+      data: ok ? { lastSuccessAt: at, consecutiveFailures: 0 } : { lastFailureAt: at, consecutiveFailures: { increment: 1 } },
+    });
+  } catch (error) {
+    console.error(`webhook endpoint ${endpointId} health could not be recorded:`, error?.message || error);
+  }
+}
+
+async function performAttempt(db, delivery, { url, secret, body, manual = false, replay = false, now = Date.now() }) {
   const attempt = delivery.attempts + 1;
   const result = await attemptWebhook(url, secret, { event: delivery.event, eventId: delivery.eventId, body, attempt });
   const finished = Date.now();
-  const next = afterAttempt({ ok: result.ok, reason: result.reason, attempts: attempt, test: delivery.test }, finished);
+  // Replaying an event that was delivered once never turns it into a failure with automatic retries: the replay was
+  // asked for by hand and its outcome is reported right back.
+  const next =
+    replay && delivery.status === "delivered"
+      ? { status: "delivered", nextAttemptAt: null, deliveredAt: result.ok ? new Date(finished) : null }
+      : afterAttempt({ ok: result.ok, reason: result.reason, attempts: attempt, test: delivery.test }, finished);
   // The attempt's log row and the delivery's new state are written together: a failure between them would leave a
   // logged attempt number the next try collides with, so the event would be sent again and again. A row already
   // holding this number (left by such a failure before both were written together) is kept, never allowed to roll
@@ -88,18 +118,41 @@ async function performAttempt(db, delivery, { url, secret, body, manual = false,
       },
     });
   });
+  await noteEndpointResult(db, delivery.endpointId, result.ok, new Date(finished));
   return { ...result, attempt, state: next.status };
 }
 
 const isUniqueViolation = (error) => error?.code === "P2002" || /unique constraint/i.test(String(error?.message));
 
 /**
- * Records an event for a website and makes the first attempt right away. A dedupeKey makes the call
- * idempotent: when the same logical event was already recorded (a replayed Stripe event), nothing is sent.
+ * Records an event for a website and makes the first attempt right away, at the primary endpoint and at every live
+ * extra endpoint subscribed to it, all at once. A dedupeKey makes the call idempotent per endpoint: when the same
+ * logical event was already recorded for an endpoint (a replayed Stripe event), nothing is sent to it. The answer is
+ * the primary endpoint's, as before extra endpoints existed, with the others listed under `endpoints`.
  */
-export async function recordAndSend({ url, secret, event, data, websiteId, sellerId, saleId = null, dedupeKey = null, test = false, db = prisma }) {
-  if (!url || !secret) return { ok: false, reason: "not_configured" };
+export async function recordAndSend({ url, secret, event, data, websiteId, sellerId, saleId = null, dedupeKey = null, test = false, endpointId = null, db = prisma }) {
   if (!websiteId || !sellerId) throw new Error("A webhook delivery needs its website and seller");
+  const common = { event, data, websiteId, sellerId, saleId, test, db };
+  // A test asked for one endpoint goes there only.
+  if (endpointId || test) return recordOne({ ...common, url, secret, dedupeKey, endpointId });
+
+  let extras = [];
+  try {
+    extras = await fanoutTargets(db, { websiteId, sellerId, event });
+  } catch (error) {
+    // The primary endpoint still hears about the event when the extra ones cannot be read.
+    console.error(`webhook endpoints of ${websiteId} could not be read:`, error?.message || error);
+  }
+  const [primary, ...others] = await Promise.all([
+    recordOne({ ...common, url, secret, dedupeKey }),
+    ...extras.map((target) => recordOne({ ...common, url: target.url, secret: target.secret, endpointId: target.id, dedupeKey: endpointDedupeKey(dedupeKey, target.id) })),
+  ]);
+  if (!extras.length) return primary;
+  return { ...primary, endpoints: others.map((result, index) => ({ endpointId: extras[index].id, ...result })) };
+}
+
+async function recordOne({ url, secret, event, data, websiteId, sellerId, saleId, dedupeKey, test, endpointId = null, db }) {
+  if (!url || !secret) return { ok: false, reason: "not_configured" };
 
   const eventId = newEventId();
   const body = webhookBody({ id: eventId, event, data });
@@ -115,13 +168,14 @@ export async function recordAndSend({ url, secret, event, data, websiteId, selle
         dedupeKey,
         saleId,
         test,
+        ...(endpointId ? { endpointId } : {}),
         payload: sealText(body, bodyContext(eventId)),
         status: "pending",
         nextAttemptAt: now,
         // Held by this request for its first attempt, so the worker does not send it at the same time.
         lockedUntil: new Date(now.getTime() + LEASE_MS),
       },
-      select: { id: true, eventId: true, event: true, attempts: true, test: true },
+      select: { id: true, eventId: true, event: true, attempts: true, test: true, status: true, endpointId: true },
     });
   } catch (error) {
     if (dedupeKey && isUniqueViolation(error)) return { ok: true, duplicate: true };
@@ -181,7 +235,7 @@ export async function claimDue(db = prisma, { now = new Date(), limit = 20, perS
       ORDER BY (ranked."place" > ${perSeller}), ranked."nextAttemptAt", ranked."id"
       LIMIT ${limit}
     )
-    RETURNING d."id", d."websiteId", d."eventId", d."event", d."attempts", d."test", d."payload"`;
+    RETURNING d."id", d."websiteId", d."sellerId", d."endpointId", d."eventId", d."event", d."attempts", d."test", d."status", d."payload"`;
 }
 
 async function websiteEndpoint(db, websiteId) {
@@ -195,13 +249,22 @@ async function giveUp(db, id, error) {
   });
 }
 
-/** Sends one claimed delivery to the website's endpoint as it is configured now. */
-export async function sendClaimed(db, delivery, { manual = false } = {}) {
+/** Where a delivery goes now: its extra endpoint, or the website's primary endpoint, as configured at this moment. */
+async function currentTarget(db, delivery) {
+  if (delivery.endpointId) return endpointTarget(db, { endpointId: delivery.endpointId, sellerId: delivery.sellerId });
   const site = await websiteEndpoint(db, delivery.websiteId);
   const secret = websiteWebhookSecret(site);
-  if (!site?.webhookUrl || !secret) {
-    await giveUp(db, delivery.id, "not_configured");
-    return { ok: false, reason: "not_configured" };
+  return site?.webhookUrl && secret ? { url: site.webhookUrl, secret } : { reason: "not_configured" };
+}
+
+/** Sends one claimed delivery to its endpoint as it is configured now. */
+export async function sendClaimed(db, delivery, { manual = false, replay = false } = {}) {
+  const target = await currentTarget(db, delivery);
+  if (target.reason) {
+    // A removed, switched off or paused endpoint stops its retries; a replay of a delivered event leaves it delivered.
+    if (replay && delivery.status === "delivered") await db.webhookDelivery.updateMany({ where: { id: delivery.id }, data: { lockedUntil: null } });
+    else await giveUp(db, delivery.id, target.reason);
+    return { ok: false, reason: target.reason };
   }
   let body;
   try {
@@ -210,7 +273,7 @@ export async function sendClaimed(db, delivery, { manual = false } = {}) {
     await giveUp(db, delivery.id, "body_unavailable");
     return { ok: false, reason: "body_unavailable" };
   }
-  return performAttempt(db, delivery, { url: site.webhookUrl, secret, body, manual });
+  return performAttempt(db, delivery, { url: target.url, secret: target.secret, body, manual, replay });
 }
 
 /** Works through due retries until there are none or the time budget is spent. */
@@ -235,8 +298,10 @@ export async function runDueDeliveries(db = prisma, { budgetMs = 20_000, batch =
  * A seller's manual retry: one attempt now. Refused for delivered events and while another attempt
  * holds the delivery, so a double click cannot send it twice at once.
  */
+const CLAIM_SELECT = Object.freeze({ id: true, websiteId: true, sellerId: true, endpointId: true, eventId: true, event: true, attempts: true, test: true, status: true, payload: true });
+
 export async function retryNow(db, { deliveryId, sellerId, now = new Date() }) {
-  const select = { id: true, websiteId: true, eventId: true, event: true, attempts: true, test: true, status: true, payload: true };
+  const select = CLAIM_SELECT;
   const current = await db.webhookDelivery.findFirst({ where: { id: deliveryId, sellerId }, select });
   if (!current) return { error: "not_found" };
   if (!canRetry(current)) return { error: current.status === "delivered" ? "delivered" : "not_retryable" };
@@ -253,6 +318,32 @@ export async function retryNow(db, { deliveryId, sellerId, now = new Date() }) {
     return { error: fresh?.status === "delivered" ? "delivered" : "not_retryable" };
   }
   const result = await sendClaimed(db, fresh, { manual: true });
+  return { result };
+}
+
+/**
+ * A seller's replay of a settled delivery (delivered or failed) to its endpoint: one new attempt now with the same
+ * body and event id, signed afresh with the current time. A waiting delivery is simply retried. Refused while another
+ * attempt holds the delivery, and once its body was cleared.
+ */
+export async function replayNow(db, { deliveryId, sellerId, now = new Date() }) {
+  const current = await db.webhookDelivery.findFirst({ where: { id: deliveryId, sellerId }, select: CLAIM_SELECT });
+  if (!current) return { error: "not_found" };
+  if (current.status === "retrying") return retryNow(db, { deliveryId, sellerId, now });
+  if (current.status === "pending") return { error: "busy" };
+  if (!current.payload) return { error: "body_cleared" };
+  if (!canReplay(current)) return { error: "not_retryable" };
+  const claimed = await db.webhookDelivery.updateMany({
+    where: { id: deliveryId, sellerId, status: { in: ["delivered", "failed"] }, OR: [{ lockedUntil: null }, { lockedUntil: { lt: now } }] },
+    data: { lockedUntil: new Date(now.getTime() + LEASE_MS) },
+  });
+  if (!claimed.count) return { error: "busy" };
+  const fresh = await db.webhookDelivery.findFirst({ where: { id: deliveryId, sellerId }, select: CLAIM_SELECT });
+  if (!fresh || !canReplay(fresh)) {
+    await db.webhookDelivery.updateMany({ where: { id: deliveryId }, data: { lockedUntil: null } });
+    return { error: "not_retryable" };
+  }
+  const result = await sendClaimed(db, fresh, { manual: true, replay: true });
   return { result };
 }
 

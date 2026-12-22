@@ -133,6 +133,8 @@ model User {
   teamInvitesTaken  TeamInvite[] @relation("TeamInviteAcceptedBy")
   teamEvents        TeamEvent[]  @relation("TeamEventSeller")
   teamEventsActed   TeamEvent[]  @relation("TeamEventActor")
+  apiKeys           ApiKey[]     @relation("ApiKeySeller")
+  apiKeysCreated    ApiKey[]     @relation("ApiKeyCreatedBy")
   teamEventsTarget  TeamEvent[]  @relation("TeamEventTarget")
   exportSchedules   ExportSchedule[] @relation("ExportScheduleSeller")
   exportSchedulesMade ExportSchedule[] @relation("ExportScheduleCreatedBy")
@@ -638,6 +640,7 @@ model Website {
   sales             Sale[]
   discountCodes     DiscountCode[]
   webhookDeliveries WebhookDelivery[]
+  webhookEndpoints  WebhookEndpoint[]
 
   @@index([ownerId])
   @@map("websites")
@@ -1355,8 +1358,11 @@ model WebhookDelivery {
   deliveredAt   DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @default(now()) @updatedAt
+  // Null for the website's primary endpoint (its webhookUrl); otherwise one of its extra endpoints.
+  endpointId    String?
 
   website      Website                   @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  endpoint     WebhookEndpoint?          @relation(fields: [endpointId], references: [id], onDelete: Cascade)
   seller       User                      @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   sale         Sale?                     @relation(fields: [saleId], references: [id], onDelete: SetNull)
   attemptsLog  WebhookDeliveryAttempt[]
@@ -1367,6 +1373,7 @@ model WebhookDelivery {
   @@index([sellerId, createdAt])
   @@index([saleId])
   @@index([createdAt])
+  @@index([endpointId, createdAt])
   @@map("webhook_deliveries")
   @@schema("quicksystems")
 }
@@ -1658,5 +1665,74 @@ model WebsiteSubscription {
   @@index([buttonId])
   @@index([accessUntil])
   @@map("website_subscriptions")
+  @@schema("quicksystems")
+}
+
+// An extra signed endpoint a website's events also go to (Network). The website's own webhookUrl and webhookSecret
+// stay its primary endpoint on every plan. While the seller's plan has fewer endpoints than exist, the extra ones are
+// kept but paused: nothing is sent to them until the plan allows them again.
+model WebhookEndpoint {
+  id                  String    @id @default(dbgenerated("('whe_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  websiteId           String
+  sellerId            String
+  url                 String
+  // Sealed like the primary secret (stored-secret.js, kind webhookEndpointSecret). Shown once, at creation or rotation.
+  secret              String
+  description         String?
+  // The events this endpoint receives; empty means every event.
+  events              String[]  @default([])
+  enabled             Boolean   @default(true)
+  consecutiveFailures Int       @default(0)
+  lastSuccessAt       DateTime?
+  lastFailureAt       DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @default(now()) @updatedAt
+
+  website    Website           @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([websiteId, createdAt])
+  @@index([sellerId])
+  @@map("webhook_endpoints")
+  @@schema("quicksystems")
+}
+
+// A key for the public REST API (/api/v1). Only the SHA-256 hash of the key is stored; the key itself is shown
+// once. A key works only while the seller's plan includes API access, and is never deleted when it does not.
+model ApiKey {
+  id          String    @id @default(dbgenerated("('apk_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  sellerId    String
+  name        String
+  // The start of the key (for example qpk_live_ab12), so the seller can tell keys apart.
+  prefix      String
+  keyHash     String    @unique
+  scopes      String[]  @default([])
+  createdById String?
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+  // Set when the key was rotated with an overlap: it stops working at this time.
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+
+  seller    User          @relation("ApiKeySeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  createdBy User?         @relation("ApiKeyCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  usage     ApiKeyUsage[]
+
+  @@index([sellerId, createdAt])
+  @@map("api_keys")
+  @@schema("quicksystems")
+}
+
+// Requests made with one API key on one UTC day, for the developers page.
+model ApiKeyUsage {
+  keyId    String
+  day      DateTime @db.Date
+  requests Int      @default(0)
+
+  key ApiKey @relation(fields: [keyId], references: [id], onDelete: Cascade)
+
+  @@id([keyId, day])
+  @@index([day])
+  @@map("api_key_usage")
   @@schema("quicksystems")
 }
