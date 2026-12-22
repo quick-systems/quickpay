@@ -14,6 +14,7 @@ import { normaliseOrigin } from "@/lib/origin";
 import { tipSettingsOf } from "@/lib/tip-input";
 import { buttonOptionsOf } from "@/lib/button-schedule";
 import { productFeaturesFor } from "@/lib/product-features";
+import { recurringOf } from "@/lib/website-subscriptions";
 import { currencySummary, dominantCurrency, websiteLabel } from "@/lib/website-settings";
 import { getT } from "@/lib/i18n-server";
 import { setupPlaces } from "@/lib/setup-places";
@@ -86,6 +87,9 @@ export default async function WebsitePage({ params, searchParams }) {
           currency: true,
           redirectUrl: true,
           tipSettings: true,
+          interval: true,
+          trialDays: true,
+          graceDays: true,
           pageEnabled: true,
           pageSlug: true,
           description: true,
@@ -129,13 +133,15 @@ export default async function WebsitePage({ params, searchParams }) {
   const primary = period[0] ?? null;
   const earned = moneyByCurrency(allTime);
   const sold = totalCount(earned);
-  const buttons = website.buttons.map(({ tipSettings, ...button }) => ({
+  const buttons = website.buttons.map(({ tipSettings, interval, trialDays, graceDays, ...button }) => ({
     ...button,
     ...buttonOptionsOf(button),
     price: Number(button.price),
     tip: tipSettingsOf(tipSettings, button.currency),
+    recurring: recurringOf({ interval, trialDays, graceDays }),
   }));
   const productFeatures = productFeaturesFor(user);
+  const subscriptions = buttons.some((button) => button.recurring) || (await prisma.websiteSubscription.count({ where: { websiteId: website.id, sellerId: user.id } })) > 0;
   const codes = website.discountCodes.map((code) => ({
     ...code,
     amountOff: code.amountOff === null ? null : Number(code.amountOff),
@@ -199,6 +205,11 @@ export default async function WebsitePage({ params, searchParams }) {
         }
         actions={
           <>
+            {subscriptions && (
+              <Link href={`/dash/websites/${website.id}/subscribers`} className={linkButtonClass}>
+                {t("Subscribers")}
+              </Link>
+            )}
             <Link href={`/dash/websites/${website.id}/popup`} className={linkButtonClass}>
               {linkOnly ? t("Page and popup design") : t("Popup design")}
             </Link>

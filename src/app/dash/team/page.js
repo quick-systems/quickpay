@@ -20,6 +20,7 @@ const EVENT_LABELS = {
   "member.removed": msg("Removed from the team"),
   "member.left": msg("Left the team"),
   "sale.refund": msg("Refunded a sale"),
+  "subscription.change": msg("Changed a subscription"),
 };
 
 export default async function TeamPage() {

@@ -7,6 +7,7 @@ import { websiteLabel } from "@/lib/website-name";
 import { publicTipSettings, tipSettingsOf } from "@/lib/tip-input";
 import { STOCK_FIELDS } from "@/lib/checkout-stock";
 import { publicAvailability } from "@/lib/product-availability";
+import { recurringOf } from "@/lib/website-subscriptions";
 
 export const loadProductPage = cache(async (slug) => {
   const checked = slugInput(slug);
@@ -19,6 +20,8 @@ export const loadProductPage = cache(async (slug) => {
       price: true,
       currency: true,
       tipSettings: true,
+      interval: true,
+      trialDays: true,
       description: true,
       imageUrl: true,
       pageEnabled: true,
@@ -47,7 +50,8 @@ export const loadProductPage = cache(async (slug) => {
     name: button.name,
     price: Number(button.price),
     currency: button.currency,
-    tip: publicTipSettings(tipSettingsOf(button.tipSettings, button.currency)),
+    recurring: recurringOf(button),
+    tip: recurringOf(button) ? null : publicTipSettings(tipSettingsOf(button.tipSettings, button.currency)),
     description: button.description,
     imageUrl: button.imageUrl,
     websiteId: button.website.id,

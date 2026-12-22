@@ -29,6 +29,8 @@ import { parseTipAmount, tipSettingsOf } from "@/lib/tip-input";
 import { parseSupporter, tipMetadata } from "@/lib/tip-text";
 import { STOCK_FIELDS, checkoutQuantity, checkoutRefusal, takeStock } from "@/lib/checkout-stock";
 import { attachStockHold, dropStockHold, stockMetadata } from "@/lib/product-stock";
+import { subscriptionReturnInfo, websiteSubscriptionCheckoutParams } from "@/lib/website-subscription-checkout";
+import { NO_CODES as SUBSCRIPTION_NO_CODES } from "@/lib/website-subscriptions";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -164,6 +166,8 @@ export async function POST(request) {
       price: true,
       currency: true,
       tipSettings: true,
+      interval: true,
+      trialDays: true,
       redirectUrl: true,
       pageEnabled: true,
       pageSlug: true,
@@ -201,7 +205,9 @@ export async function POST(request) {
     return json({ error: true, message: "This website cannot take payments yet" }, 409);
   }
 
-  const tipSettings = tipSettingsOf(button.tipSettings, button.currency);
+  // A recurring product bills its fixed price every month or year; pay what you want never applies to it.
+  const recurring = button.interval === "month" || button.interval === "year";
+  const tipSettings = recurring ? null : tipSettingsOf(button.tipSettings, button.currency);
   let amount = toMinorUnits(button.price, button.currency);
   let supporter = null;
   if (tipSettings) {
@@ -216,7 +222,8 @@ export async function POST(request) {
     const floor = fromMinorUnits(MIN_CHARGE_MINOR, button.currency);
     return json({ error: true, message: `Minimum order value is ${floor} ${button.currency}` }, 422);
   }
-  const quantity = checkoutQuantity(body.quantity, button, amount);
+  // A subscription bills one unit every period and does not track stock: Stripe, not a hold, decides when it ends.
+  const quantity = recurring ? { value: 1 } : checkoutQuantity(body.quantity, button, amount);
   if (quantity.error) return json({ error: true, message: quantity.error, field: "quantity" }, 422);
   // Discounts, fees and the price preview work on the whole order: the unit price times the quantity.
   const list = amount * quantity.value;
@@ -234,6 +241,7 @@ export async function POST(request) {
   }
 
   const owner = button.website.owner;
+  if (recurring && typedCode) return json({ error: true, code_error: "subscription", message: SUBSCRIPTION_NO_CODES }, 422);
   let discount = null;
   let typedAffiliate = null;
   if (typedCode && !tipSettings) {
@@ -259,7 +267,7 @@ export async function POST(request) {
     }
     typedAffiliate = affiliate;
   }
-  const linked = refCode && refCode !== typedCode ? await findAffiliate(owner.id, refCode) : null;
+  const linked = refCode && refCode !== typedCode && !recurring ? await findAffiliate(owner.id, refCode) : null;
   const attribution = pickAttribution({
     typed: typedAffiliate,
     linked,
@@ -313,7 +321,7 @@ export async function POST(request) {
   }
 
   // Units are held last, after every other check, so a refused checkout never holds stock.
-  const stock = await takeStock(prisma, button, quantity.value, client, { rateLimit, networkKey });
+  const stock = recurring ? { hold: null } : await takeStock(prisma, button, quantity.value, client, { rateLimit, networkKey });
   if (!stock.hold && (stock.soldOut || stock.retryAfter)) {
     if (hold) await dropHold(prisma, hold).catch(() => {});
     if (stock.retryAfter) return tooManyRequests(stock.retryAfter, CORS);
@@ -335,8 +343,19 @@ export async function POST(request) {
           discountMinor: discount.discountMinor,
         })
       : null;
-    const params =
-      {
+    const params = recurring
+      ? await websiteSubscriptionCheckoutParams({
+          stripe: getStripe(),
+          button,
+          websiteId,
+          owner: button.website.owner,
+          account: sellerAccount,
+          invoices,
+          page,
+          returnUrl: paidReturnUrl(destination),
+          locale: button.website.locale,
+        })
+      : {
         ui_mode: "embedded_page",
         mode: "payment",
         locale: stripeLocale(button.website.locale),
@@ -445,5 +464,6 @@ export async function GET(request) {
     status: session.status,
     payment_status: session.payment_status,
     button_id: session.metadata?.button_id ?? null,
+    ...(session.status === "complete" ? await subscriptionReturnInfo(session, account) : {}),
   });
 }

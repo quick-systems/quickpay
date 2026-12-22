@@ -18,6 +18,8 @@ import { clientIp, statusClientAllowed, statusSiteAllowed } from "@/lib/rate-lim
 import { prisma } from "@/lib/prisma";
 import { tipPopupLabels, tipText } from "@/lib/tip-i18n";
 import { availabilityText, productPopupLabels } from "@/lib/product-i18n";
+import { subscriptionPopupLabels, subscriptionText } from "@/lib/subscription-i18n";
+import { manageUrlFor } from "@/lib/website-subscription-portal";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,14 @@ function priceText(price, currency, locale) {
   } catch {
     return `${price} ${currency}`;
   }
+}
+
+// The price as the page shows it: a range for pay what you want, "9.99 / month" for a subscription.
+function pagePrice(page, locale) {
+  if (page.tip) return tipText(locale, "tipAmountHint", { min: priceText(page.tip.min, page.currency, locale), max: priceText(page.tip.max, page.currency, locale) });
+  const amount = priceText(page.price, page.currency, locale);
+  if (!page.recurring) return amount;
+  return `${amount} ${subscriptionText(locale, page.recurring.interval === "year" ? "perYear" : "perMonth")}`;
 }
 
 // Search engines may list a page only while it is switched on, its seller is active and Stripe takes payments for
@@ -49,9 +59,7 @@ export async function generateMetadata({ params }) {
   const indexable = productPageIndexable(page, { sellable: await sellableNow(page) });
   const locale = normaliseLocale(page.locale);
   const t = payStrings(locale);
-  const price = page.tip
-    ? tipText(locale, "tipAmountHint", { min: priceText(page.tip.min, page.currency, locale), max: priceText(page.tip.max, page.currency, locale) })
-    : priceText(page.price, page.currency, locale);
+  const price = pagePrice(page, locale);
   // The product's own words first; without a description, its price and who sells it, as the page shows them.
   const description = page.description ? shortDescription(page.description) : `${price}. ${t("pageSoldBy", { shop: page.shop })}.`;
   const title = `${page.name} - ${page.shop}`;
@@ -67,7 +75,8 @@ export async function generateMetadata({ params }) {
   };
 }
 
-// Stripe sends the buyer back with the session id; only a completed checkout for this product counts.
+// Stripe sends the buyer back with the session id; only a completed checkout for this product counts. A subscription
+// also gets the link where the buyer manages it.
 async function paidHere(page, search) {
   if (search?.quickpay !== "paid" || typeof search.quickpay_session !== "string" || !SESSION_ID.test(search.quickpay_session)) return false;
   if (!isStripeConfigured() || !page.owner.stripeAccountId) return false;
@@ -76,7 +85,9 @@ async function paidHere(page, search) {
   if (!(await statusSiteAllowed(page.websiteId)).ok) return false;
   try {
     const session = await getStripe().checkout.sessions.retrieve(search.quickpay_session, {}, { stripeAccount: page.owner.stripeAccountId, timeout: 5_000, maxNetworkRetries: 1 });
-    return session?.status === "complete" && session.metadata?.button_id === page.id;
+    if (session?.status !== "complete" || session.metadata?.button_id !== page.id) return false;
+    if (session.mode !== "subscription") return { subscription: false };
+    return { subscription: true, manageUrl: await manageUrlFor(page.owner.stripeAccountId) };
   } catch {
     return false;
   }
@@ -144,9 +155,8 @@ export default async function ProductPage({ params, searchParams }) {
     paidHere(page, search),
   ]);
   const legal = buyerLegalLinks(undefined, locale);
-  const price = page.tip
-    ? tipText(locale, "tipAmountHint", { min: priceText(page.tip.min, page.currency, locale), max: priceText(page.tip.max, page.currency, locale) })
-    : priceText(page.price, page.currency, locale);
+  const price = pagePrice(page, locale);
+  const recurring = page.recurring;
   const radius = Math.max(0, Number(appearance.radius ?? 16));
   const buttonRadius = appearance.buttonShape === "pill" ? 999 : appearance.buttonShape === "square" ? Math.min(Number(appearance.buttonRadius ?? 4), 4) : Number(appearance.buttonRadius ?? 12);
   const preload = {
@@ -157,15 +167,20 @@ export default async function ProductPage({ params, searchParams }) {
       currency: page.currency,
       sellable: Boolean(sellable),
       availability: page.availability,
-      maxQuantity: page.maxQuantity,
+      maxQuantity: recurring ? null : page.maxQuantity,
       ...(page.tip ? { tip: page.tip } : {}),
+      ...(recurring ? { interval: recurring.interval, trial_days: recurring.trialDays } : {}),
     },
     theme: look,
     labels: {
-      ...(page.tip ? { ...popupLabels(locale), ...tipPopupLabels(locale), tipContinue: t("continueToPayment") } : popupLabels(locale)),
+      ...(page.tip
+        ? { ...popupLabels(locale), ...tipPopupLabels(locale), tipContinue: t("continueToPayment") }
+        : recurring
+          ? { ...popupLabels(locale), ...subscriptionPopupLabels(locale, recurring.trialDays) }
+          : popupLabels(locale)),
       ...productPopupLabels(locale),
     },
-    codes: page.tip ? false : codes,
+    codes: page.tip || recurring ? false : codes,
     ...(referral ? { referral } : {}),
   };
   const vars = {
@@ -229,7 +244,12 @@ export default async function ProductPage({ params, searchParams }) {
               </span>
               <div className="min-w-0">
                 <p className="font-semibold">{t("paidTitle")}</p>
-                <p className="mt-0.5 text-sm text-[var(--pp-muted)]">{t("pagePaidText")}</p>
+                <p className="mt-0.5 text-sm text-[var(--pp-muted)]">{paid.subscription ? subscriptionText(locale, "subscribedText") : t("pagePaidText")}</p>
+                {paid.manageUrl && (
+                  <a href={paid.manageUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-semibold underline underline-offset-2 hover:opacity-80">
+                    {subscriptionText(locale, "manage")}
+                  </a>
+                )}
               </div>
             </div>
           )}
@@ -244,6 +264,11 @@ export default async function ProductPage({ params, searchParams }) {
                 {availabilityText(locale, page.availability)}
               </p>
             )}
+            {recurring && (
+              <p className="text-sm text-[var(--pp-muted)]">
+                {recurring.trialDays > 0 ? subscriptionText(locale, "trialNote", { count: recurring.trialDays }) : subscriptionText(locale, "renewsNote")}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-3">
@@ -251,10 +276,10 @@ export default async function ProductPage({ params, searchParams }) {
               website-id={page.websiteId}
               checkout-button-id={page.id}
               page={page.slug}
-              label={page.tip ? tipText(locale, "tipChoose") : t("pageBuy")}
+              label={page.tip ? tipText(locale, "tipChoose") : recurring ? subscriptionText(locale, "subscribe") : t("pageBuy")}
               data-quickpay-preload={JSON.stringify(preload)}
             >
-              <span className="qp-buy-placeholder">{page.tip ? tipText(locale, "tipChoose") : t("pageBuy")}</span>
+              <span className="qp-buy-placeholder">{page.tip ? tipText(locale, "tipChoose") : recurring ? subscriptionText(locale, "subscribe") : t("pageBuy")}</span>
             </quickpay-checkout-button>
             <p className="flex items-center gap-2 text-xs text-[var(--pp-muted)]">
               <LockIcon />

@@ -8,8 +8,10 @@ import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { expireWebsiteCheckouts } from "@/lib/website-checkouts";
 import { parseTipSettings, tipSettingsOf } from "@/lib/tip-input";
+import { parseRecurringInput, recurringOf } from "@/lib/website-subscriptions";
 
-const CHECKOUT_FIELDS = ["name", "price", "currency"];
+const CHECKOUT_FIELDS = ["name", "price", "currency", "interval", "trialDays"];
+const RECURRING_FIELDS = ["interval", "trialDays", "graceDays"];
 
 // Closes open checkouts so nobody pays an old price or for a deleted button.
 async function closeOpenCheckouts(button) {
@@ -35,6 +37,9 @@ async function ownedButton(id, userId) {
       price: true,
       currency: true,
       tipSettings: true,
+      interval: true,
+      trialDays: true,
+      graceDays: true,
       website: { select: { id: true, domain: true, owner: { select: { stripeAccountId: true } } } },
     },
   });
@@ -86,6 +91,14 @@ export async function PATCH(request, { params }) {
     data.price = price.value;
   }
 
+  // Recurring is a core feature on every plan. Existing subscribers keep their own price and interval: a change here
+  // only reaches new checkouts.
+  if (RECURRING_FIELDS.some((key) => body?.[key] !== undefined) || (tipped && current.interval)) {
+    const recurring = parseRecurringInput(body ?? {}, { tipped, partial: true, current });
+    if (recurring.error) return fail(recurring.error);
+    Object.assign(data, recurring.data);
+  }
+
   if (body?.redirectUrl !== undefined) {
     const redirect = returnAddress(body.redirectUrl, normaliseOrigin(current.website?.domain));
     if (redirect.error) return fail(redirect.error);
@@ -97,14 +110,14 @@ export async function PATCH(request, { params }) {
   const button = await prisma.checkoutButton.update({
     where: { id },
     data,
-    select: { id: true, name: true, price: true, currency: true, redirectUrl: true, tipSettings: true },
+    select: { id: true, name: true, price: true, currency: true, redirectUrl: true, tipSettings: true, interval: true, trialDays: true, graceDays: true },
   });
 
   const changed = CHECKOUT_FIELDS.some((key) => key in data && String(data[key]) !== String(key === "price" ? Number(current.price) : current[key]));
   const closedCheckouts = changed ? await closeOpenCheckouts(current) : 0;
 
   const { tipSettings, ...saved } = button;
-  return ok({ button: { ...saved, price: Number(button.price), tip: tipSettingsOf(tipSettings, button.currency) }, closedCheckouts });
+  return ok({ button: { ...saved, price: Number(button.price), tip: tipSettingsOf(tipSettings, button.currency), recurring: recurringOf(button) }, closedCheckouts });
 }
 
 export async function DELETE(request, { params }) {

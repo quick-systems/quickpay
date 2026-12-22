@@ -12,6 +12,8 @@ import { tipPopupLabels } from "@/lib/tip-i18n";
 import { productPopupLabels } from "@/lib/product-i18n";
 import { publicAvailability } from "@/lib/product-availability";
 import { STOCK_FIELDS } from "@/lib/checkout-stock";
+import { recurringOf } from "@/lib/website-subscriptions";
+import { subscriptionPopupLabels } from "@/lib/subscription-i18n";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -47,6 +49,8 @@ export async function GET(request) {
       currency: true,
       tipSettings: true,
       ...STOCK_FIELDS,
+      interval: true,
+      trialDays: true,
       website: {
         select: {
           checkoutTheme: true,
@@ -74,7 +78,8 @@ export async function GET(request) {
   ]);
   // The embed sends ref only when the page was opened from a referral link, so this is a link visit.
   if (referral?.id) await countAffiliateVisitSafely({ affiliateId: referral.id, sellerId: owner.id, client: clientIp(request) });
-  const tip = publicTipSettings(tipSettingsOf(button.tipSettings, button.currency));
+  const recurring = recurringOf(button);
+  const tip = recurring ? null : publicTipSettings(tipSettingsOf(button.tipSettings, button.currency));
 
   return json({
     error: false,
@@ -86,15 +91,19 @@ export async function GET(request) {
       sellable,
       ...availability,
       ...(tip ? { tip } : {}),
+      ...(recurring ? { interval: recurring.interval, trial_days: recurring.trialDays } : {}),
     },
-    codes: tip ? false : codes,
+    // Codes never apply to tips or subscriptions, so the popup does not offer them.
+    codes: tip || recurring ? false : codes,
     ...(referral ? { referral: { code: referral.code, days: owner.affiliateCookieDays ?? 30 } } : {}),
     theme: publicCheckoutTheme(button.website.checkoutTheme),
     locale: normaliseLocale(button.website.locale),
     labels: {
       ...(tip
         ? { ...popupLabels(button.website.locale), ...tipPopupLabels(button.website.locale), tipContinue: payText(button.website.locale, "continueToPayment") }
-        : popupLabels(button.website.locale)),
+        : recurring
+          ? { ...popupLabels(button.website.locale), ...subscriptionPopupLabels(button.website.locale, recurring.trialDays) }
+          : popupLabels(button.website.locale)),
       ...productPopupLabels(button.website.locale),
     },
   });

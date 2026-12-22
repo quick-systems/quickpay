@@ -249,7 +249,6 @@ const pl = {
   "Search by name or page": "Szukaj po nazwie lub stronie",
   "Billing": "Rozliczanie",
   "One-time and recurring": "Jednorazowe i cykliczne",
-  "One-time": "Jednorazowe",
   "Recurring": "Cykliczne",
   "{count} selected": { one: "Zaznaczono {count}", few: "Zaznaczono {count}", many: "Zaznaczono {count}", other: "Zaznaczono {count}" },
   "Select all shown": "Zaznacz wszystkie widoczne",

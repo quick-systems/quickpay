@@ -22,6 +22,7 @@ export async function PATCH(request, { params }) {
     select: {
       id: true,
       tipSettings: true,
+      interval: true,
       ...OPTIONS,
       website: { select: { id: true, owner: { select: { stripeAccountId: true, ...PLAN_FIELDS } } } },
     },
@@ -39,6 +40,11 @@ export async function PATCH(request, { params }) {
   const parsed = parseButtonOptions(body, { current: button, advanced: advanced.allowed });
   if (parsed.feature) return planErrorResponse(new PlanLimitError(advanced.message, { code: "plan_feature", upgrade: advanced.upgrade }));
   if (parsed.error) return fail(parsed.error);
+  // A subscription bills one unit per period until it is canceled, so a stock count or a quantity has no meaning for it.
+  const recurring = button.interval === "month" || button.interval === "year";
+  if (recurring && ((parsed.data.stockLimit ?? null) !== null || (parsed.data.maxQuantity ?? null) > 1)) {
+    return fail("Subscriptions cannot have stock or a quantity");
+  }
 
   const activating = parsed.data.active === true && button.active === false;
   const saved = await withActiveSlots(prisma, workspace.sellerId, activating ? 1 : 0, (tx) =>

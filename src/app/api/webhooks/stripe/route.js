@@ -16,6 +16,12 @@ import { ACTIVE_SUBSCRIPTION, planOfSubscription, subscriptionApp } from "@/lib/
 import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
 import { creditRefunds, invoiceApp, paymentDocuments, stripeDocumentUrl } from "@/lib/billing-documents";
 import { awaitedRoleSubscriptionPayment, handleRoleSubscriptionEvent } from "@/lib/role-subscription-sync";
+import {
+  awaitedWebsiteSubscriptionPayment,
+  handleWebsiteSubscriptionEvent,
+  subscriptionEventKind,
+  websiteSubscriptionSaleChanged,
+} from "@/lib/website-subscription-sync";
 import { extendHold, recordCommerce, releaseHold, saleDiscountFields, syncReferralRefund, syncReferralReversal } from "@/lib/commerce";
 import { extendStockHold, markStockSold, releaseStockHold, saleQuantity } from "@/lib/product-stock";
 import { announceTip } from "@/lib/tip-feed";
@@ -78,6 +84,13 @@ const ROLE_SUBSCRIPTION_EVENTS = new Set([
 // Not needed for charge.refunded to work; with them, a refund that fails or is canceled later is undone.
 const REFUND_EVENTS = new Set(["refund.created", "refund.updated", "refund.failed", "charge.refund.updated"]);
 
+// Role and website subscriptions bill on the same seller accounts and arrive as the same events; the subscription's
+// metadata decides which handler records it.
+async function handleConnectSubscriptionEvent(event) {
+  if ((await subscriptionEventKind(event)) === "website") return handleWebsiteSubscriptionEvent(event);
+  return handleRoleSubscriptionEvent(event);
+}
+
 const codeRef = (link, meta) =>
   link ? { codeId: link.codeId, holder: link.id } : { codeId: meta.code_id || null, holder: meta.pay_link_id || null };
 
@@ -99,7 +112,7 @@ export async function POST(request) {
   try {
     if (event.account && ROLE_SUBSCRIPTION_EVENTS.has(event.type)) {
       if (!platformApplicationId()) return applicationMissing(event);
-      await handleRoleSubscriptionEvent(event);
+      await handleConnectSubscriptionEvent(event);
     } else if (
       event.type === "checkout.session.completed" ||
       event.type === "checkout.session.async_payment_succeeded"
@@ -108,7 +121,7 @@ export async function POST(request) {
       if (session.payment_status === "paid" || session.payment_status === "no_payment_required") {
         if (session.mode === "subscription" && event.account) {
           if (!platformApplicationId()) return applicationMissing(event);
-          await handleRoleSubscriptionEvent(event);
+          await handleConnectSubscriptionEvent(event);
         } else if (session.mode === "subscription") await handleSubscriptionStart(event);
         else if (session.mode === "payment") {
           if (event.account && !platformApplicationId()) return applicationMissing(event);
@@ -431,7 +444,9 @@ async function awaitedSale(paymentIntentId, account) {
     { stripeAccount: account }
   );
   const session = sessions?.data?.[0];
-  if (!session?.id) return awaitedRoleSubscriptionPayment(paymentIntentId, account);
+  if (!session?.id) {
+    return (await awaitedRoleSubscriptionPayment(paymentIntentId, account)) || awaitedWebsiteSubscriptionPayment(paymentIntentId, account);
+  }
   if (session.mode !== "payment") return false;
   const meta = session.metadata ?? {};
   if (meta.website_id) return Boolean(await websiteTarget(meta, account));
@@ -892,6 +907,9 @@ async function syncRefunds(event, paymentIntentId, refundedHint) {
     if (result.codePending) await attachCode(sale.id, { codeId: null, holder: result.payLinkId });
     await announceFailedRefund(sale, paymentIntentId, result);
   }
+  // A refunded subscription invoice ends the buyer's access, and a failed refund gives it back. Run on every refund
+  // event, so a retry after a failure here still gets there.
+  await websiteSubscriptionSaleChanged(sale.id);
 }
 
 async function applyRefundState(tx, sale, charge, now) {
@@ -1308,7 +1326,8 @@ async function handleDisputeClosed(event) {
     if (endsRole) await endRole(tx, sale.id, closedAt);
     return { endsRole, codeKept, stillHeld: Boolean(slot && !slot.disputeClosedAt), delivered: before.delivered, refundedAt: before.refundedAt };
   });
-  if (!result) return;
+  // A subscription invoice lost in a dispute ends the buyer's access; a retried event still gets there.
+  if (!result) return websiteSubscriptionSaleChanged(sale.id);
 
   if (sale.guildId) {
     await notifyGuild(
@@ -1324,6 +1343,7 @@ async function handleDisputeClosed(event) {
       outcome,
     }, deliveryFor(sale.website, sale.id, "payment.dispute_closed", dispute.id));
   }
+  await websiteSubscriptionSaleChanged(sale.id);
 }
 
 function disputeClosedMessage(sale, outcome, { endsRole, codeKept, stillHeld }) {

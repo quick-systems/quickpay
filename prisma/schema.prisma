@@ -518,11 +518,14 @@ model Sale {
   invoiceId          String? @unique
   // Units bought in one website checkout.
   quantity           Int     @default(1)
+  // Set when the sale is one paid invoice of a website subscription.
+  websiteSubscriptionId String?
 
   seller           User               @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   website          Website?           @relation(fields: [websiteId], references: [id], onDelete: SetNull)
   guild            Guild?             @relation(fields: [guildId], references: [id], onDelete: SetNull)
   roleSubscription RoleSubscription?  @relation(fields: [roleSubscriptionId], references: [id], onDelete: SetNull)
+  websiteSubscription WebsiteSubscription? @relation(fields: [websiteSubscriptionId], references: [id], onDelete: SetNull)
   disputes         SaleDispute[]
   referral         AffiliateReferral?
   tip              Tip?
@@ -536,6 +539,7 @@ model Sale {
   @@index([roleExpiresAt])
   @@index([disputeId])
   @@index([roleSubscriptionId])
+  @@index([websiteSubscriptionId])
   @@map("sales")
   @@schema("quicksystems")
 }
@@ -667,12 +671,17 @@ model CheckoutButton {
   // Sells only from publishAt and until unpublishAt. Pro to set; values already set keep working on any plan.
   publishAt   DateTime?
   unpublishAt DateTime?
+  // Recurring: null sells once, "month" or "year" bills on the seller's account until canceled (website-subscriptions.js).
+  interval  String?
+  trialDays Int?
+  graceDays Int     @default(3)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   website    Website           @relation(fields: [websiteId], references: [id], onDelete: Cascade)
   stockHolds ButtonStockHold[]
+  subscriptions WebsiteSubscription[]
 
   @@index([websiteId])
   @@map("checkout_buttons")
@@ -1611,5 +1620,43 @@ model ButtonStockHold {
   @@index([buttonId, status])
   @@index([status, expiresAt])
   @@map("button_stock_holds")
+  @@schema("quicksystems")
+}
+
+// One buyer's Stripe subscription to a recurring website product, mirrored from the seller's connected account.
+// accessUntil is when the buyer's access ends (or ended); accessEndedAt is set once subscription.ended was sent for it.
+model WebsiteSubscription {
+  id                   String    @id @default(dbgenerated("('wsub_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  sellerId             String
+  websiteId            String
+  buttonId             String?
+  stripeAccountId      String
+  stripeSubscriptionId String    @unique
+  stripeCustomerId     String?
+  customerEmail        String?
+  productName          String
+  interval             String
+  amount               Decimal   @db.Decimal(12, 2)
+  currency             Currency  @default(PLN)
+  status               String
+  trialEnd             DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  currentPeriodEnd     DateTime?
+  accessUntil          DateTime?
+  accessEndedAt        DateTime?
+  canceledAt           DateTime?
+  endedAt              DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  button CheckoutButton? @relation(fields: [buttonId], references: [id], onDelete: SetNull)
+  sales  Sale[]
+
+  @@index([websiteId, createdAt])
+  @@index([sellerId])
+  @@index([buttonId])
+  @@index([accessUntil])
+  @@map("website_subscriptions")
   @@schema("quicksystems")
 }

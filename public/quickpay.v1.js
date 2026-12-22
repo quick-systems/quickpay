@@ -99,6 +99,10 @@
     quantity: "Quantity",
     quantityLess: "One less",
     quantityMore: "One more",
+    perMonth: "/ month",
+    perYear: "/ year",
+    trialNote: "Free trial, then billed automatically",
+    renewsNote: "Renews automatically. Cancel anytime.",
   };
   let labels = DEFAULT_LABELS;
 
@@ -664,6 +668,16 @@
     }
   }
 
+  // " / month" after the price of a subscription, nothing for a one-time product.
+  function perInterval(product) {
+    if (!product || !product.interval) return "";
+    return ` ${product.interval === "year" ? labels.perYear : labels.perMonth}`;
+  }
+
+  function cleanInterval(value) {
+    return value === "month" || value === "year" ? value : null;
+  }
+
   function safeLink(value, { httpsOnly = false } = {}) {
     if (typeof value !== "string" || value.length > 512) return null;
     let url;
@@ -757,8 +771,16 @@
     button.type = "button";
     button.setAttribute("part", "button");
     const price = plainAmount(data.button.price, data.button.currency);
-    button.textContent = host.getAttribute("label") || (data.button.tip ? String(data.button.name) : fillLabel(labels.buy, { name: data.button.name, price, currency: data.button.currency }));
+    const interval = cleanInterval(data.button.interval);
+    button.textContent =
+      host.getAttribute("label") ||
+      (data.button.tip ? String(data.button.name) : fillLabel(labels.buy, { name: data.button.name, price, currency: data.button.currency }) + perInterval({ interval }));
     wrap.appendChild(button);
+    if (interval && data.button.sellable && !host.getAttribute("label")) {
+      const terms = element("span", "note", Number(data.button.trial_days) > 0 ? labels.trialNote : labels.renewsNote);
+      terms.setAttribute("part", "note");
+      wrap.appendChild(terms);
+    }
 
     const max = Math.min(100, Math.floor(Number(data.button.maxQuantity) || 1));
     if (data.button.sellable && !data.button.tip && max > 1) {
@@ -904,11 +926,11 @@
     if (product && position !== "hidden") {
       const summary = element("div", "summary");
       summary.setAttribute("data-position", position);
-      summary.append(element("span", "summary-name", product.name), element("span", "summary-price", product.tip ? "" : formatPrice(product.price, product.currency)));
+      summary.append(element("span", "summary-name", product.name), element("span", "summary-price", product.tip ? "" : formatPrice(product.price, product.currency) + perInterval(product)));
       if (position === "top") d.modal.insertBefore(summary, d.body);
       else d.body.after(summary);
     }
-    if (websiteId && codeSites.has(websiteId) && !(product && product.tip)) {
+    if (websiteId && codeSites.has(websiteId) && !(product && (product.tip || product.interval))) {
       const row = element("div", "code");
       d.modal.insertBefore(row, d.body);
     }
@@ -1361,7 +1383,7 @@
     } else if (product.tip) {
       if (current.tipAmount != null) price.append(formatPrice(current.tipAmount, product.currency));
     } else {
-      price.append(formatPrice(product.price, product.currency));
+      price.append(formatPrice(product.price, product.currency) + perInterval(product));
     }
   }
 
@@ -1497,7 +1519,8 @@
       if (data.referral) rememberReferral(websiteId, data.referral);
       const currency = String(data.button.currency);
       const tip = cleanTip(data.button.tip, currency);
-      const product = { name: String(data.button.name), price: Number(data.button.price), currency, ...(tip ? { tip } : {}) };
+      const interval = tip ? null : cleanInterval(data.button.interval);
+      const product = { name: String(data.button.name), price: Number(data.button.price), currency, ...(tip ? { tip } : {}), ...(interval ? { interval } : {}) };
       const available = !data.button.availability || data.button.availability === "available";
       const sellable = TEST.state === "unavailable" ? false : Boolean(data.button.sellable) && available;
       if (sellable) products.set(`${websiteId}:${buttonId}`, product);
@@ -1583,6 +1606,11 @@
       if (!data || data.error) return;
       if (data.status === "complete") {
         log("payment completed");
+        // A subscription: the page can show the buyer where to manage it (cancel, change the card).
+        if (data.mode === "subscription") {
+          const manageUrl = safeLink(data.manage_url, { httpsOnly: true });
+          window.dispatchEvent(new CustomEvent("quickpay:subscribed", { detail: { websiteId, buttonId: data.button_id || null, manageUrl } }));
+        }
         return;
       }
       await hydrated;

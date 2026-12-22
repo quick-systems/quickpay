@@ -297,6 +297,7 @@ const pl = {
   "Manage customers, notes and data requests": "Zarządzanie klientami, notatkami i żądaniami dotyczącymi danych",
   "Choose permissions from the list": "Wybierz uprawnienia z listy",
   "Only the account owner can have that permission": "Tylko właściciel konta może mieć to uprawnienie",
+  "Changed a subscription": "Zmienił(a) subskrypcję",
 };
 
 export default pl;
