@@ -6,6 +6,7 @@ import { pruneExports, runDueExports } from "@/lib/scheduled-exports";
 import { pruneTeamData } from "@/lib/team";
 import { reconcileRoleSubscriptionCheckouts } from "@/lib/role-subscription-sync";
 import { isStripeConfigured } from "@/lib/stripe";
+import { sweepStockHolds } from "@/lib/product-stock";
 
 // Background work: webhook retries, scheduled exports, their clean-up and the role subscription backstop. Every item is claimed with a
 // lease (FOR UPDATE SKIP LOCKED), so any number of runs can overlap safely, and an interrupted run's
@@ -48,6 +49,14 @@ export async function runJobs({ budgetMs = 20_000, maintain = false, db = prisma
     result.exports = await runDueExports(db, { budgetMs: Math.max(1_000, budgetMs - (Date.now() - started)) });
   } catch (error) {
     log.error("[jobs] scheduled exports failed:", error?.message || error);
+  }
+  // Stock held by checkouts whose expiry passed without word from Stripe. Those units already stopped counting
+  // at their expiry; this only marks them released so the holds table says what happened.
+  try {
+    const released = await sweepStockHolds(db);
+    if (released) result.stockHolds = released;
+  } catch (error) {
+    log.error("[jobs] stock hold sweep failed:", error?.message || error);
   }
   if (maintain) {
     try {

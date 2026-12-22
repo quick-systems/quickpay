@@ -19,6 +19,7 @@ import TipPricing, { PricingSwitch, tipFormErrors, tipFormFrom, tipPayload } fro
 import { tipAmountText } from "@/lib/tip-input";
 import { useT } from "@/components/i18n/I18nProvider";
 import { useSetup } from "@/components/dash/setup/useSetup";
+import { ProductRowActions, ProductRowChart, ProductRowMeta, ProductToolbar, useProductList, useProductStats } from "@/components/dash/ProductManager";
 
 export function buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing = "fixed", tip = null }) {
   const tipErrors = pricing === "tip" && tip ? tipFormErrors(tip, currency) : {};
@@ -249,7 +250,7 @@ function EmbedSnippet({ websiteId, buttonId, origin }) {
   );
 }
 
-export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin, websiteReturn = null, defaultCurrency = "PLN", linkOnly = false }) {
+export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin, websiteReturn = null, defaultCurrency = "PLN", linkOnly = false, features = null }) {
   const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
@@ -268,6 +269,8 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
   const [editing, setEditing] = useState(null);
   const [paging, setPaging] = useState(null);
   const guided = useSetup(linkOnly ? "page" : "embed");
+  const stats = useProductStats(websiteId, buttons.map((button) => `${button.id}:${button.active !== false}`).join(","));
+  const list = useProductList(buttons);
 
   const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing, tip });
 
@@ -459,8 +462,10 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
               : t("Name what you sell and set a price above. You get a snippet to paste into your page, and can publish it as a product page too.")}
           </Empty>
         ) : (
+          <>
+          <ProductToolbar websiteId={websiteId} list={list} features={features} total={buttons.length} />
           <ul className="grid grid-cols-1 min-w-0 gap-2">
-            {buttons.map((button) => {
+            {list.visible.map((button) => {
               const open = expanded === button.id;
               const path = returnPath(button.redirectUrl, siteOrigin);
               return (
@@ -489,6 +494,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                           </span>
                         )}
                       </p>
+                      <ProductRowMeta button={button} list={list} stats={stats} />
                     </div>
                     {button.tip ? (
                       <span className="flex flex-col items-end gap-1 text-right">
@@ -499,6 +505,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                       <span className="font-semibold tabular-nums text-white">{t.money(button.price, button.currency)}</span>
                     )}
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                      <ProductRowActions button={button} features={features} stats={stats} list={list} />
                       {!linkOnly && (
                         <Button
                           size="sm"
@@ -522,11 +529,13 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                     </div>
                   </div>
 
+                  <ProductRowChart websiteId={websiteId} button={button} list={list} stats={stats} />
                   {open && !linkOnly && <EmbedSnippet websiteId={websiteId} buttonId={button.id} origin={origin} />}
                 </li>
               );
             })}
           </ul>
+          </>
         )}
       </div>
 

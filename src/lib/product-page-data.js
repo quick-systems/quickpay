@@ -5,6 +5,8 @@ import { pageVisible, slugInput } from "@/lib/product-pages";
 import { publicCheckoutTheme } from "@/lib/checkout-theme";
 import { websiteLabel } from "@/lib/website-name";
 import { publicTipSettings, tipSettingsOf } from "@/lib/tip-input";
+import { STOCK_FIELDS } from "@/lib/checkout-stock";
+import { publicAvailability } from "@/lib/product-availability";
 
 export const loadProductPage = cache(async (slug) => {
   const checked = slugInput(slug);
@@ -21,6 +23,7 @@ export const loadProductPage = cache(async (slug) => {
       imageUrl: true,
       pageEnabled: true,
       pageSlug: true,
+      ...STOCK_FIELDS,
       website: {
         select: {
           id: true,
@@ -37,6 +40,7 @@ export const loadProductPage = cache(async (slug) => {
   if (!pageVisible(button)) return null;
   const theme = publicCheckoutTheme(button.website.checkoutTheme);
   const shop = theme?.branding?.shopName || websiteLabel(button.website);
+  const { availability, maxQuantity } = publicAvailability(button);
   return {
     id: button.id,
     slug: button.pageSlug,
@@ -51,5 +55,7 @@ export const loadProductPage = cache(async (slug) => {
     theme,
     shop,
     owner: button.website.owner,
+    availability,
+    maxQuantity,
   };
 });

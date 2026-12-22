@@ -52,7 +52,10 @@ function world(users) {
         return { id: row.id, domain: row.domain };
       },
     },
+    guildProduct: { count: async () => 0 },
+    roleSubscriptionProduct: { count: async () => 0 },
     checkoutButton: {
+      count: async () => state.buttons.length,
       create: async ({ data }) => {
         const row = { id: `btn_${state.buttons.length + 1}`, ...data };
         state.buttons.push(row);

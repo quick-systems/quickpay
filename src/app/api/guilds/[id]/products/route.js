@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { assertGuildManager } from "@/lib/guilds";
 import { parseProductInput, PRODUCT_SELECT, serialiseProduct } from "@/lib/product-input";
+import { withActiveSlots } from "@/lib/product-slots";
 
 export async function POST(request, { params }) {
   const session = await getSession();
@@ -20,17 +21,22 @@ export async function POST(request, { params }) {
 
   const guild = await prisma.guild.findUnique({
     where: { id },
-    select: { id: true, roles: true, botRolePosition: true },
+    select: { id: true, roles: true, botRolePosition: true, ownerId: true },
   });
 
   const parsed = parseProductInput(body, guild);
   if (parsed.error) return fail(parsed.error);
   const { tipSettings, ...fields } = parsed.data;
 
-  const product = await prisma.guildProduct.create({
-    data: { guildId: id, ...fields, ...(tipSettings ? { tipSettings } : {}) },
-    select: PRODUCT_SELECT,
-  });
+  // An active product takes one of the server owner's active-product slots (a duplicate is created here too).
+  const created = await withActiveSlots(prisma, guild?.ownerId, fields.active === false ? 0 : 1, (tx) =>
+    tx.guildProduct.create({
+      data: { guildId: id, ...fields, ...(tipSettings ? { tipSettings } : {}) },
+      select: PRODUCT_SELECT,
+    })
+  );
+  if (created.refused) return created.refused;
+  const product = created.value;
 
   await prisma.guild.update({ where: { id }, data: { setupCompleted: true } });
 

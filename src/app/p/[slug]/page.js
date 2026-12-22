@@ -17,6 +17,7 @@ import { countAffiliateVisitSafely } from "@/lib/affiliate-visits";
 import { clientIp, statusClientAllowed, statusSiteAllowed } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 import { tipPopupLabels, tipText } from "@/lib/tip-i18n";
+import { availabilityText, productPopupLabels } from "@/lib/product-i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ function priceText(price, currency, locale) {
 // them (productPageIndexable in lib/seo). Anything else, an unknown address included, is noindex, and the page
 // itself answers 404 through notFound(). Product pages live only on quickpay's own domain, at /p/<slug>.
 async function sellableNow(page) {
+  if (page?.availability !== "available") return false;
   return page?.owner?.stripeAccountId ? chargesEnabled(page.owner.stripeAccountId) : false;
 }
 
@@ -136,7 +138,7 @@ export default async function ProductPage({ params, searchParams }) {
   const look = page.theme ?? publicCheckoutTheme(DEFAULT_CHECKOUT_THEME);
   const { colors, appearance, branding } = look;
   const [sellable, codes, referral, paid] = await Promise.all([
-    page.owner.stripeAccountId ? chargesEnabled(page.owner.stripeAccountId) : false,
+    sellableNow(page),
     acceptsCodes(page),
     referralFor(page, search),
     paidHere(page, search),
@@ -148,9 +150,21 @@ export default async function ProductPage({ params, searchParams }) {
   const radius = Math.max(0, Number(appearance.radius ?? 16));
   const buttonRadius = appearance.buttonShape === "pill" ? 999 : appearance.buttonShape === "square" ? Math.min(Number(appearance.buttonRadius ?? 4), 4) : Number(appearance.buttonRadius ?? 12);
   const preload = {
-    button: { id: page.id, name: page.name, price: page.price, currency: page.currency, sellable: Boolean(sellable), ...(page.tip ? { tip: page.tip } : {}) },
+    button: {
+      id: page.id,
+      name: page.name,
+      price: page.price,
+      currency: page.currency,
+      sellable: Boolean(sellable),
+      availability: page.availability,
+      maxQuantity: page.maxQuantity,
+      ...(page.tip ? { tip: page.tip } : {}),
+    },
     theme: look,
-    labels: page.tip ? { ...popupLabels(locale), ...tipPopupLabels(locale), tipContinue: t("continueToPayment") } : popupLabels(locale),
+    labels: {
+      ...(page.tip ? { ...popupLabels(locale), ...tipPopupLabels(locale), tipContinue: t("continueToPayment") } : popupLabels(locale)),
+      ...productPopupLabels(locale),
+    },
     codes: page.tip ? false : codes,
     ...(referral ? { referral } : {}),
   };
@@ -225,6 +239,11 @@ export default async function ProductPage({ params, searchParams }) {
               {page.name}
             </h1>
             <p className="text-2xl font-semibold tabular-nums">{price}</p>
+            {page.availability !== "available" && (
+              <p role="status" className="w-fit rounded-full border border-[var(--pp-border)] px-3 py-1 text-sm font-semibold text-[var(--pp-muted)]">
+                {availabilityText(locale, page.availability)}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-3">

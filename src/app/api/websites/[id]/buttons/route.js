@@ -4,8 +4,7 @@ import { ok, fail } from "@/lib/api";
 import { buttonCurrency, buttonName, buttonPrice } from "@/lib/button-input";
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { parseTipSettings, tipSettingsOf } from "@/lib/tip-input";
-
-const CLOSED = Symbol("closed");
+import { withActiveSlots } from "@/lib/product-slots";
 
 export async function POST(request, { params }) {
   const workspace = await apiWorkspace("websites.manage");
@@ -40,12 +39,8 @@ export async function POST(request, { params }) {
   if (redirect.error) return fail(redirect.error);
 
   const userId = workspace.sellerId;
-  const button = await prisma.$transaction(async (tx) => {
-    const live = await tx.user.updateMany({
-      where: { id: userId, deletedAt: null, deletionRequestedAt: null },
-      data: { updatedAt: new Date() },
-    });
-    if (live.count === 0) return CLOSED;
+  // A new product starts active, so it takes one of the plan's active-product slots.
+  const result = await withActiveSlots(prisma, userId, 1, async (tx) => {
     const owned = await tx.website.findFirst({ where: { id, ownerId: userId }, select: { id: true } });
     if (!owned) return null;
     return tx.checkoutButton.create({
@@ -60,7 +55,8 @@ export async function POST(request, { params }) {
       select: { id: true, name: true, price: true, currency: true, tipSettings: true },
     });
   });
-  if (button === CLOSED) return fail("This account is being deleted", 409);
+  if (result.refused) return result.refused;
+  const button = result.value;
   if (!button) return fail("Unknown website", 404);
 
   const { tipSettings, ...created } = button;

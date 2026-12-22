@@ -17,6 +17,7 @@ import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
 import { creditRefunds, invoiceApp, paymentDocuments, stripeDocumentUrl } from "@/lib/billing-documents";
 import { awaitedRoleSubscriptionPayment, handleRoleSubscriptionEvent } from "@/lib/role-subscription-sync";
 import { extendHold, recordCommerce, releaseHold, saleDiscountFields, syncReferralRefund, syncReferralReversal } from "@/lib/commerce";
+import { extendStockHold, markStockSold, releaseStockHold, saleQuantity } from "@/lib/product-stock";
 import { announceTip } from "@/lib/tip-feed";
 import { websiteWebhookSecret } from "@/lib/stored-secret";
 import { tipCreate } from "@/lib/tip-text";
@@ -113,8 +114,9 @@ export async function POST(request) {
           if (event.account && !platformApplicationId()) return applicationMissing(event);
           await recordSale(event);
         }
-      } else if (session.mode === "payment" && event.account && session.metadata?.website_id && session.metadata?.discount_code_id) {
-        await extendHold(prisma, session.id, new Date(Date.now() + DELAYED_HOLD_MS));
+      } else if (session.mode === "payment" && event.account && session.metadata?.website_id) {
+        if (session.metadata.discount_code_id) await extendHold(prisma, session.id, new Date(Date.now() + DELAYED_HOLD_MS));
+        if (session.metadata.stock_hold) await extendStockHold(prisma, session.id, new Date(Date.now() + DELAYED_HOLD_MS));
       }
     } else if (
       event.type === "customer.subscription.updated" ||
@@ -147,6 +149,8 @@ async function recordSale(event) {
   const meta = session.metadata ?? {};
   const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : null;
   if (!event.account || !paymentIntentId) return;
+  // Paid: the units this checkout held are sold. Before the replay check, so a retried event still settles them.
+  if (meta.website_id && meta.stock_hold) await markStockSold(prisma, session.id);
 
   if (paymentIntentId) {
     const existing = await prisma.sale.findUnique({
@@ -203,6 +207,7 @@ async function recordSale(event) {
         websiteId: website.id,
         buttonId: meta.button_id || null,
         itemName: meta.button_name || "Checkout",
+        quantity: saleQuantity(meta),
         amount,
         currency,
         applicationFeeAmount: intent.application_fee_amount ?? 0,
@@ -231,6 +236,7 @@ async function recordSale(event) {
       website_id: website.id,
       button_id: meta.button_id || null,
       product: meta.button_name || "Checkout",
+      quantity: saleQuantity(meta),
       amount,
       currency,
       ...(meta.discount_code_id ? { discount_code: meta.discount_code || null } : {}),
@@ -730,6 +736,7 @@ async function syncSubscription(sub, checkoutUserId, attempt = 0) {
 async function handleExpired(event) {
   const session = event.data.object;
   if (!session?.id) return;
+  if (event.account && session.metadata?.website_id && session.metadata?.stock_hold) await releaseStockHold(prisma, session.id);
   if (event.account && session.metadata?.website_id && session.metadata?.discount_code_id) {
     await releaseHold(prisma, session.id);
     return;
@@ -739,6 +746,7 @@ async function handleExpired(event) {
 
 async function handleFailed(event) {
   const meta = event.data.object?.metadata ?? {};
+  if (event.account && meta.website_id && meta.stock_hold && event.data.object?.id) await releaseStockHold(prisma, event.data.object.id);
   if (event.account && meta.website_id && meta.discount_code_id && event.data.object?.id) {
     await releaseHold(prisma, event.data.object.id);
     return;

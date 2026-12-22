@@ -53,6 +53,14 @@ export const PURE_MODULES = {
   "@/lib/i18n": "src/lib/i18n.js",
   "@/lib/bot-invite-state": "src/lib/bot-invite-state.js",
   "@/lib/customer-filters": "src/lib/customer-filters.js",
+  "@/lib/product-slots": "src/lib/product-slots.js",
+  "@/lib/button-schedule": "src/lib/button-schedule.js",
+  "@/lib/product-stock": "src/lib/product-stock.js",
+  "@/lib/checkout-stock": "src/lib/checkout-stock.js",
+  "@/lib/product-availability": "src/lib/product-availability.js",
+  "@/lib/product-i18n": "src/lib/product-i18n.js",
+  "@/lib/product-copy": "src/lib/product-copy.js",
+  "@/lib/button-input": "src/lib/button-input.js",
 };
 
 const PACKAGES = { react: () => import("react"), "node:crypto": () => import("node:crypto") };

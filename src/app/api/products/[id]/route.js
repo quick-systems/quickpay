@@ -7,6 +7,7 @@ import { assertGuildManager } from "@/lib/guilds";
 import { OUT_OF_CODES } from "@/lib/product-codes";
 import { parseProductInput, PRODUCT_SELECT, serialiseProduct } from "@/lib/product-input";
 import { expireProductCheckouts } from "@/lib/pay-link";
+import { withActiveSlots } from "@/lib/product-slots";
 
 const PAYING = "Someone is paying for this product right now. Pause it instead, or try again in half an hour.";
 const CHECKOUT_FIELDS = ["price", "currency", "grantRoleId", "roleDurationDays", "deliveryMessage", "useCodes", "perUserLimit"];
@@ -43,7 +44,7 @@ export async function PATCH(request, { params }) {
 
   const guild = await prisma.guild.findUnique({
     where: { id: product.guildId },
-    select: { id: true, roles: true, botRolePosition: true },
+    select: { id: true, roles: true, botRolePosition: true, ownerId: true },
   });
 
   const roleUnchanged = body?.grantRoleId !== undefined && body.grantRoleId === product.grantRoleId;
@@ -53,11 +54,17 @@ export async function PATCH(request, { params }) {
   const parsed = parseProductInput(input, guild, { partial: true, current: product });
   if (parsed.error) return fail(parsed.error);
 
-  const updated = await prisma.guildProduct.update({
-    where: { id },
-    data: parsed.data.tipSettings === null ? { ...parsed.data, tipSettings: Prisma.DbNull } : parsed.data,
-    select: PRODUCT_SELECT,
-  });
+  // Switching a paused product back on takes an active-product slot; every other edit needs none.
+  const activating = parsed.data.active === true && product.active === false;
+  const saved = await withActiveSlots(prisma, guild?.ownerId, activating ? 1 : 0, (tx) =>
+    tx.guildProduct.update({
+      where: { id },
+      data: parsed.data.tipSettings === null ? { ...parsed.data, tipSettings: Prisma.DbNull } : parsed.data,
+      select: PRODUCT_SELECT,
+    })
+  );
+  if (saved.refused) return saved.refused;
+  const updated = saved.value;
 
   let closedCheckouts = 0;
   if (changesOpenCheckouts(product, parsed.data)) {

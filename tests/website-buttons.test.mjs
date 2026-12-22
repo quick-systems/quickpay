@@ -23,7 +23,9 @@ function world() {
   };
   const website = (id) => state.websites.find((w) => w.id === id);
   const prisma = {
-    user: { updateMany: async () => ({ count: 1 }) },
+    user: { updateMany: async () => ({ count: 1 }), findUnique: async ({ where }) => ({ id: where.id, accountType: "BASIC" }) },
+    guildProduct: { count: async () => 0 },
+    roleSubscriptionProduct: { count: async () => 0 },
     website: {
       findFirst: async ({ where }) => state.websites.find((w) => w.id === where.id && w.ownerId === where.ownerId) ?? null,
       findUnique: async ({ where }) => state.websites.find((w) => (where.id ? w.id === where.id : w.domain === where.domain)) ?? null,
@@ -35,6 +37,7 @@ function world() {
       },
     },
     checkoutButton: {
+      count: async () => state.buttons.length,
       findFirst: async ({ where }) => {
         const row = state.buttons.find((b) => b.id === where.id && website(b.websiteId)?.ownerId === where.website.ownerId);
         return row ? { ...row, website: { domain: website(row.websiteId).domain } } : null;

@@ -86,7 +86,6 @@ const pl = {
   "A note can be at most 2000 characters": "Notatka może mieć najwyżej 2000 znaków",
   "{count} dispute": {"one": "{count} spór", "few": "{count} spory", "many": "{count} sporów"},
   "{count} active subscription": {"one": "{count} aktywna subskrypcja", "few": "{count} aktywne subskrypcje", "many": "{count} aktywnych subskrypcji"},
-  "{count} refund": {"one": "{count} zwrot", "few": "{count} zwroty", "many": "{count} zwrotów"},
   "{count} order": {"one": "{count} zamówienie", "few": "{count} zamówienia", "many": "{count} zamówień"},
 };
 

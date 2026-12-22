@@ -7,6 +7,7 @@ import {
   parseSubscriptionProductInput,
   serialiseSubscriptionProduct,
 } from "@/lib/role-subscriptions";
+import { withActiveSlots } from "@/lib/product-slots";
 
 export async function POST(request, { params }) {
   const session = await getSession();
@@ -24,16 +25,18 @@ export async function POST(request, { params }) {
 
   const guild = await prisma.guild.findUnique({
     where: { id },
-    select: { id: true, roles: true, botRolePosition: true },
+    select: { id: true, roles: true, botRolePosition: true, ownerId: true },
   });
 
   const parsed = parseSubscriptionProductInput(body, guild);
   if (parsed.error) return fail(parsed.error);
 
-  const product = await prisma.roleSubscriptionProduct.create({
-    data: { guildId: id, ...parsed.data },
-    select: SUBSCRIPTION_PRODUCT_SELECT,
-  });
+  // An active subscription takes one of the server owner's active-product slots.
+  const created = await withActiveSlots(prisma, guild?.ownerId, parsed.data.active === false ? 0 : 1, (tx) =>
+    tx.roleSubscriptionProduct.create({ data: { guildId: id, ...parsed.data }, select: SUBSCRIPTION_PRODUCT_SELECT })
+  );
+  if (created.refused) return created.refused;
+  const product = created.value;
   await prisma.guild.update({ where: { id }, data: { setupCompleted: true } });
 
   return ok({ product: { ...serialiseSubscriptionProduct(product), subscribers: 0 } }, { status: 201 });

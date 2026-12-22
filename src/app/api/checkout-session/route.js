@@ -27,6 +27,8 @@ import { productPageUrl, siteUrl } from "@/lib/product-pages";
 import { attachHold, commerceMetadata, dropHold, ensureCoupon, holdUse, quoteCode } from "@/lib/commerce";
 import { parseTipAmount, tipSettingsOf } from "@/lib/tip-input";
 import { parseSupporter, tipMetadata } from "@/lib/tip-text";
+import { STOCK_FIELDS, checkoutQuantity, checkoutRefusal, takeStock } from "@/lib/checkout-stock";
+import { attachStockHold, dropStockHold, stockMetadata } from "@/lib/product-stock";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -165,6 +167,7 @@ export async function POST(request) {
       redirectUrl: true,
       pageEnabled: true,
       pageSlug: true,
+      ...STOCK_FIELDS,
       website: {
         select: {
           domain: true,
@@ -186,6 +189,9 @@ export async function POST(request) {
   });
 
   if (!button) return json({ error: true, message: "Unknown button" }, 404);
+  // Switched off, not yet on sale or no longer on sale: no new checkout, whichever mode it would open in.
+  const refusal = checkoutRefusal(button);
+  if (refusal) return json({ error: true, message: refusal.message, availability: refusal.availability }, 409);
 
   const siteLimit = await siteAllows(websiteId, client);
   if (!siteLimit.ok) return tooManyRequests(siteLimit.retryAfter, CORS);
@@ -210,6 +216,10 @@ export async function POST(request) {
     const floor = fromMinorUnits(MIN_CHARGE_MINOR, button.currency);
     return json({ error: true, message: `Minimum order value is ${floor} ${button.currency}` }, 422);
   }
+  const quantity = checkoutQuantity(body.quantity, button, amount);
+  if (quantity.error) return json({ error: true, message: quantity.error, field: "quantity" }, 422);
+  // Discounts, fees and the price preview work on the whole order: the unit price times the quantity.
+  const list = amount * quantity.value;
 
   const sellerLimit = await sellerAllows(sellerAccount, client);
   if (!sellerLimit.ok) return tooManyRequests(sellerLimit.retryAfter, CORS);
@@ -241,9 +251,9 @@ export async function POST(request) {
       findAffiliate(owner.id, typedCode),
     ]);
     if (code) {
-      const quote = await quoteCode(prisma, code, { productId: button.id, amountMinor: amount, currency: button.currency });
+      const quote = await quoteCode(prisma, code, { productId: button.id, amountMinor: list, currency: button.currency });
       if (!quote.ok) return codeRefused(quote.reason);
-      discount = { code, ...quote, listMinor: amount };
+      discount = { code, ...quote, listMinor: list };
     } else if (!affiliate?.active) {
       return codeRefused("invalid");
     }
@@ -256,7 +266,7 @@ export async function POST(request) {
     linkedAt: refAt,
     days: owner.affiliateCookieDays ?? 30,
   });
-  const total = discount ? discount.totalMinor : amount;
+  const total = discount ? discount.totalMinor : list;
 
   const siteOrigin = page ? normaliseOrigin(siteUrl()) : normaliseOrigin(button.website.domain);
   const onSite = (value) => {
@@ -273,7 +283,7 @@ export async function POST(request) {
     : onSite(returnUrl) || onSite(button.redirectUrl) || onSite(button.website.redirectUrl) || siteOrigin;
   const pricing = !discount && attribution?.source !== "code" ? null : {
     currency: button.currency,
-    list: fromMinorUnits(amount, button.currency),
+    list: fromMinorUnits(list, button.currency),
     total: fromMinorUnits(total, button.currency),
     discount: discount ? { code: discount.code.code, amount: fromMinorUnits(discount.discountMinor, button.currency) } : null,
     referral: attribution?.source === "code" ? { code: typedCode } : null,
@@ -297,10 +307,19 @@ export async function POST(request) {
       const holds = await rateLimit(key, { limit, windowMs });
       if (!holds.ok) return tooManyRequests(holds.retryAfter, CORS);
     }
-    const held = await holdUse(prisma, discount.code, { productId: button.id, amountMinor: amount, currency: button.currency });
+    const held = await holdUse(prisma, discount.code, { productId: button.id, amountMinor: list, currency: button.currency });
     if (!held.hold) return codeRefused(held.quote.reason);
     hold = held.hold;
   }
+
+  // Units are held last, after every other check, so a refused checkout never holds stock.
+  const stock = await takeStock(prisma, button, quantity.value, client, { rateLimit, networkKey });
+  if (!stock.hold && (stock.soldOut || stock.retryAfter)) {
+    if (hold) await dropHold(prisma, hold).catch(() => {});
+    if (stock.retryAfter) return tooManyRequests(stock.retryAfter, CORS);
+    return json({ error: true, message: "This product is sold out", availability: "sold_out" }, 409);
+  }
+  const stockHold = stock.hold ?? null;
 
   const [invoices] = await Promise.all([
     buyerInvoicesFor(getStripe(), sellerAccount),
@@ -323,7 +342,7 @@ export async function POST(request) {
         locale: stripeLocale(button.website.locale),
         line_items: [
           {
-            quantity: 1,
+            quantity: quantity.value,
             price_data: {
               currency: button.currency.toLowerCase(),
               unit_amount: amount,
@@ -342,8 +361,9 @@ export async function POST(request) {
           button_name: button.name,
           ...commerceMetadata({ discount, attribution, page }),
           ...(supporter ? tipMetadata(supporter) : {}),
+          ...stockMetadata({ quantity: quantity.value, held: Boolean(stockHold) }),
         },
-        ...(hold ? { expires_at: Math.floor(Date.now() / 1000) + HOLD_SECONDS } : {}),
+        ...(hold || stockHold ? { expires_at: Math.floor(Date.now() / 1000) + HOLD_SECONDS } : {}),
         return_url: paidReturnUrl(destination),
       };
     // Theme colours for every plan, plus the website's own name, logo, icon and note where the plan has them.
@@ -365,6 +385,7 @@ export async function POST(request) {
       session = await getStripe().checkout.sessions.create(params, { stripeAccount: sellerAccount });
     }
     if (hold) await attachHold(prisma, hold, session.id);
+    if (stockHold) await attachStockHold(prisma, stockHold, session.id);
 
     const legal = buyerLegalLinks(undefined, button.website.locale);
     return json({
@@ -377,6 +398,7 @@ export async function POST(request) {
     });
   } catch (error) {
     if (hold) await dropHold(prisma, hold).catch(() => {});
+    if (stockHold) await dropStockHold(prisma, stockHold).catch(() => {});
     console.error("checkout session failed:", error);
     return json({ error: true, message: "Could not start checkout" }, 502);
   }
