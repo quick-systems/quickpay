@@ -22,7 +22,7 @@ const SKIPPED_ROUTES = /^src\/app\/api\/(bot|webhooks|cron|admin|auth|checkout-s
 const LIBS = [
   "affiliates", "website-name", "tip-input", "theme-store", "role-subscriptions", "product-pages", "product-input",
   "goal-progress", "discounts", "button-input", "rate-limit", "role-subscription-manage", "legal", "origin",
-  "checkout-theme", "bot-theme",
+  "checkout-theme", "bot-theme", "overlay-settings",
 ].map((name) => `src/lib/${name}.js`);
 
 const BUILDERS = ["src/lib/roles.js", "src/lib/refunds.js"];

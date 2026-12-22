@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { goalProgress, goalSalesWhere } from "@/lib/goal-progress";
 import { OVERLAY_TOKEN } from "@/lib/tip-feed";
 import { tipSettingsOf } from "@/lib/tip-input";
+import { PLAN_FIELDS, planAllows } from "@/lib/plans";
+import { readGoalLook } from "@/lib/overlay-settings";
 
 export const GOAL_SELECT = {
   id: true,
@@ -14,11 +16,14 @@ export const GOAL_SELECT = {
   buttonIds: true,
   guildProductIds: true,
   overlayToken: true,
+  period: true,
+  timezone: true,
+  look: true,
   createdAt: true,
 };
 
-export async function goalTotals(goal, db = prisma) {
-  const where = goalSalesWhere(goal);
+export async function goalTotals(goal, db = prisma, now = Date.now()) {
+  const where = goalSalesWhere(goal, now);
   if (!where) return { amount: 0, refunded: 0, count: 0 };
   const sums = await db.sale.aggregate({
     where,
@@ -32,34 +37,38 @@ export async function goalTotals(goal, db = prisma) {
   };
 }
 
-export async function progressOf(goal, db = prisma) {
-  return goalProgress(goal, await goalTotals(goal, db));
+export async function progressOf(goal, db = prisma, now = Date.now()) {
+  return goalProgress(goal, await goalTotals(goal, db, now), now);
 }
 
 // Only what the bar shows leaves quickpay: no goal id (the overlay feed must not hand out the id that the token-free
-// progress route answers to) and no count of payments.
+// progress route answers to) and no count of payments. The custom label and colors are the Pro look: after a
+// downgrade they stay stored but the bar shows the default look (ownerPro is set by the lookups below).
 export function publicGoal(goal, progress) {
   const { supporters: _count, ...shown } = progress;
-  return { title: goal.title, ...shown };
+  const look = readGoalLook(goal.look, goal.ownerPro !== false);
+  return { title: goal.title, ...shown, label: look?.label ?? null, colors: look ? { accent: look.accent, background: look.background, text: look.text } : null };
 }
 
 async function liveOwner(userId, db) {
-  const owner = await db.user.findUnique({ where: { id: userId }, select: { deletedAt: true } });
-  return Boolean(owner && !owner.deletedAt);
+  const owner = await db.user.findUnique({ where: { id: userId }, select: { deletedAt: true, ...PLAN_FIELDS } });
+  return owner && !owner.deletedAt ? owner : null;
+}
+
+async function withOwner(goal, db) {
+  if (!goal) return null;
+  const owner = await liveOwner(goal.ownerId, db);
+  return owner ? { ...goal, ownerPro: planAllows(owner, "branding") } : null;
 }
 
 export async function goalByOverlayToken(token, db = prisma) {
   if (!OVERLAY_TOKEN.test(String(token ?? ""))) return null;
-  const goal = await db.goal.findUnique({ where: { overlayToken: token }, select: GOAL_SELECT });
-  if (!goal || !(await liveOwner(goal.ownerId, db))) return null;
-  return goal;
+  return withOwner(await db.goal.findUnique({ where: { overlayToken: token }, select: GOAL_SELECT }), db);
 }
 
 export async function goalById(id, db = prisma) {
   if (typeof id !== "string" || !/^goal_[a-f0-9]{16}$/.test(id)) return null;
-  const goal = await db.goal.findUnique({ where: { id }, select: GOAL_SELECT });
-  if (!goal || !(await liveOwner(goal.ownerId, db))) return null;
-  return goal;
+  return withOwner(await db.goal.findUnique({ where: { id }, select: GOAL_SELECT }), db);
 }
 
 // Everything a seller can link to a goal: buttons on their websites and products in servers they own.

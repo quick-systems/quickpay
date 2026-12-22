@@ -169,6 +169,8 @@ test("goal progress counts paid sales of the linked products in its window and c
     ended: false,
     supporters: 5,
     deadline: day(20).toISOString(),
+    period: null,
+    resetsAt: null,
   });
 
   const half = progress({ ...goal, targetAmount: 150 }, sums, now);
@@ -200,6 +202,9 @@ test("goal input links only the seller's own products in the goal's currency", a
     currency: "EUR",
     targetAmount: 120.5,
     deadline: "2026-12-31T23:59:59.999Z",
+    period: null,
+    timezone: null,
+    look: null,
     buttonIds: ["btn_tip"],
     guildProductIds: ["gprod_tip"],
   });
@@ -258,7 +263,7 @@ test("an alert overlay answers only to its current secret and shows public, mask
     tips: [{ id: "tip_1", name: "Kuba", message: "kurwa, what a clutch", hidden: false, createdAt: at, sale: { amount: "5.00", currency: "PLN" } }],
   });
   const feed = await alertFeed(db, TOKEN, at.getTime() + 1000);
-  assert.deepEqual(plain(feed), { tips: [{ id: "tip_1", name: "Kuba", message: "k****, what a clutch", amount: 5, currency: "PLN", at: at.toISOString() }] });
+  assert.deepEqual(plain(feed), { tips: [{ id: "tip_1", name: "Kuba", message: "k****, what a clutch", amount: 5, currency: "PLN", at: at.toISOString() }], look: null });
   const where = db.calls.find(([kind]) => kind === "tips")[1];
   assert.equal(where.sellerId, "user_1");
   assert.equal(where.hidden, false, "hidden tips never reach the overlay");
@@ -304,13 +309,13 @@ test("a goal overlay link resolves only while the goal and its seller exist", as
     user: { findUnique: async () => owner },
   };
   const goals = await loadModule("src/lib/goals.js", { "@/lib/prisma": { prisma } }, globals);
-  assert.equal(await goals.goalByOverlayToken("TipsDemoGoalToken00000000000000G"), goal);
+  assert.deepEqual(plain(await goals.goalByOverlayToken("TipsDemoGoalToken00000000000000G")), { ...goal, ownerPro: false });
   assert.equal(await goals.goalByOverlayToken("TipsDemoGoalToken00000000000000H"), null);
   assert.equal(await goals.goalByOverlayToken("goal_0123456789abcdef"), null, "the public goal id is not an overlay secret");
-  assert.equal(await goals.goalById("goal_0123456789abcdef"), goal);
+  assert.deepEqual(plain(await goals.goalById("goal_0123456789abcdef")), { ...goal, ownerPro: false });
   assert.equal(await goals.goalById("goal_' OR 1=1"), null);
   const shown = goals.publicGoal(goal, { raised: 12, target: 100, currency: "EUR", percent: 12, reached: false, ended: false, supporters: 3, deadline: null });
-  assert.deepEqual(Object.keys(shown).sort(), ["currency", "deadline", "ended", "percent", "raised", "reached", "target", "title"]);
+  assert.deepEqual(Object.keys(shown).sort(), ["colors", "currency", "deadline", "ended", "label", "percent", "raised", "reached", "target", "title"]);
   assert.equal("id" in shown, false, "the overlay feed never hands out the goal id the token-free route answers to");
   owner = { deletedAt: new Date() };
   assert.equal(await goals.goalByOverlayToken("TipsDemoGoalToken00000000000000G"), null);
