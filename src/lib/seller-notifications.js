@@ -72,7 +72,7 @@ export async function postNotification(url, message, { db = prisma, limit = rate
 }
 
 // Stores the milestone key; true only for the caller that stored it first, so each milestone is posted once.
-async function claimMilestone(db, targetType, targetId, key) {
+export async function claimMilestone(db, targetType, targetId, key) {
   try {
     await db.sellerMilestone.create({ data: { targetType, targetId, key }, select: { id: true } });
     return true;
