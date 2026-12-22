@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { loadModule } from "./helpers.mjs";
+import { loadModule, storedSecretModule } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
 // Refunds that stay pending, succeed, fail or are canceled, as Stripe reports them to the Connect webhook. The fake
@@ -46,11 +46,11 @@ const SALE_DEFAULTS = {
   customerEmail: "buyer@example.test",
 };
 
-async function world({ sales = [], referrals = [], invoices = new Map(), products = [] } = {}) {
+async function world({ sales = [], referrals = [], invoices = new Map(), products = [], webhookSecret = "s" } = {}) {
   const db = memoryPrisma(
     {
       user: [{ id: "seller_1", stripeAccountId: "acct_1" }],
-      website: [{ id: "web_1", ownerId: "seller_1", webhookUrl: "https://seller.example/hook", webhookSecret: "s" }],
+      website: [{ id: "web_1", ownerId: "seller_1", webhookUrl: "https://seller.example/hook", webhookSecret }],
       sale: sales.map((sale) => ({ ...SALE_DEFAULTS, sellerId: "seller_1", currency: "PLN", ...sale })),
       affiliateReferral: referrals,
       guildProduct: products,
@@ -468,4 +468,17 @@ test("a sale whose refund failed can be refunded again from quickpay under a new
   refundsOf.push({ id: "re_1", status: "failed" });
   assert.equal((await call()).status, 200);
   assert.deepEqual(keys, ["sale-refund-sale_1", "sale-refund-sale_1:after-1"]);
+});
+
+test("a website whose signing secret is sealed gets every refund event signed with the opened secret", async () => {
+  const sealed = (await storedSecretModule()).sealSecret("websiteWebhookSecret", "web_1", "whsec_plain");
+  assert.match(sealed, /^sec1:/);
+  const w = await world({ sales: [websiteSale()], webhookSecret: sealed });
+  w.pay("pi_w", 800);
+  w.refund("pi_w", "re_1", 800, "pending");
+  await w.chargeRefunded("pi_w");
+  const failed = w.setStatus("pi_w", "re_1", "failed");
+  assert.equal((await w.refundEvent("refund.failed", failed)).status, 200);
+  assert.deepEqual(events(w), ["payment.refunded", "payment.refund_failed"]);
+  assert.deepEqual(w.webhooks.map((args) => args[1]), ["whsec_plain", "whsec_plain"]);
 });

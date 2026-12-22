@@ -1016,7 +1016,7 @@ async function announceFailedRefund(sale, paymentIntentId, result) {
   }
 
   if (sale.website) {
-    await deliverWebhook(sale.website.webhookUrl, sale.website.webhookSecret, "payment.refund_failed", {
+    await deliverWebhook(sale.website.webhookUrl, websiteWebhookSecret(sale.website), "payment.refund_failed", {
       sale_id: sale.id,
       website_id: sale.website.id,
       product: sale.itemName,
