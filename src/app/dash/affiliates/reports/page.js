@@ -56,7 +56,7 @@ export default async function AffiliateReportsPage({ searchParams }) {
             <Link href="/dash/affiliates" className={linkButtonClass}>
               {t("Affiliates")}
             </Link>
-            {can(workspace.role, "sales.export") && (
+            {can(workspace, "sales.export") && (
               <a href={csv} download className={linkButtonClass}>
                 {t("Export report")}
               </a>

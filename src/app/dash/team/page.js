@@ -3,7 +3,7 @@ import { currentWorkspace } from "@/lib/workspace";
 import { getT } from "@/lib/i18n-server";
 import { msg } from "@/lib/i18n";
 import { PLAN_FIELDS, quickpayLimits } from "@/lib/plan-features";
-import { ROLE_LABELS, ROLE_SUMMARIES, TEAM_ROLES, seatState, workspacesOf } from "@/lib/team";
+import { PERMISSIONS, PERMISSION_LABELS, ROLE_LABELS, ROLE_SUMMARIES, TEAM_ROLES, customPermissionsAllowed, effectivePermissions, permissionsOf, seatState, workspacesOf } from "@/lib/team";
 import TeamPanel from "@/components/dash/TeamPanel";
 import { PageHeader } from "@/components/dash/ui";
 
@@ -14,6 +14,9 @@ const EVENT_LABELS = {
   "invite.revoked": msg("Invitation revoked"),
   "member.joined": msg("Joined the team"),
   "member.role_changed": msg("Role changed"),
+  "member.permissions_changed": msg("Permissions changed"),
+  "customer.exported": msg("Exported a customer's data"),
+  "customer.erased": msg("Erased a customer's personal data"),
   "member.removed": msg("Removed from the team"),
   "member.left": msg("Left the team"),
   "sale.refund": msg("Refunded a sale"),
@@ -36,7 +39,7 @@ export default async function TeamPage() {
       prisma.teamMember.findMany({
         where: { sellerId: user.id },
         orderBy: { createdAt: "asc" },
-        select: { id: true, role: true, createdAt: true, user: { select: { name: true, discordUsername: true, image: true } } },
+        select: { id: true, role: true, permissions: true, createdAt: true, user: { select: { name: true, discordUsername: true, image: true } } },
       }),
       prisma.teamInvite.findMany({
         where: { sellerId: user.id, acceptedAt: null, revokedAt: null, expiresAt: { gt: now } },
@@ -53,11 +56,16 @@ export default async function TeamPage() {
     const seats = seatState(members, seller);
     owner = {
       limit: quickpayLimits(seller).teamMembers,
+      customPermissions: customPermissionsAllowed(seller),
       members: members.map((member) => ({
         id: member.id,
         name: member.user.name || member.user.discordUsername || t("Discord user"),
         username: member.user.discordUsername,
         role: member.role,
+        // What the member can do now, and the set the owner stored (kept, but ignored below Network).
+        effective: effectivePermissions(member, seller).permissions,
+        stored: member.permissions ?? [],
+        roleDefaults: permissionsOf(member.role),
         paused: seats.paused.has(member.id),
         since: member.createdAt.toISOString(),
       })),
@@ -74,6 +82,7 @@ export default async function TeamPage() {
   }
 
   const roles = TEAM_ROLES.map((role) => ({ value: role, label: t(ROLE_LABELS[role]), summary: t(ROLE_SUMMARIES[role]) }));
+  const permissions = PERMISSIONS.map((permission) => ({ value: permission, label: t(PERMISSION_LABELS[permission]) }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -82,7 +91,7 @@ export default async function TeamPage() {
         title={t("Team access")}
         description={t("Invite people to work in your account with their own Discord login. Each role allows only its own actions, and quickpay checks it on every request. Payouts, billing, Stripe and the team itself stay with you.")}
       />
-      <TeamPanel owner={owner} teams={teams} roles={roles} own={workspace.own} />
+      <TeamPanel owner={owner} teams={teams} roles={roles} permissions={permissions} own={workspace.own} />
     </div>
   );
 }

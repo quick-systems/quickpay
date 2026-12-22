@@ -76,7 +76,104 @@ function InviteForm({ roles, disabled, onCreated }) {
   );
 }
 
-function OwnerTeam({ owner, roles }) {
+/**
+ * A member's own permissions (Network). Below Network the boxes show the role's defaults and cannot change;
+ * a set saved earlier is kept but not used, and can be cleared. The server checks the plan as well.
+ */
+function MemberPermissions({ member, permissions, allowed }) {
+  const t = useT();
+  const router = useRouter();
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState(() => new Set(member.stored.length > 0 ? member.stored : member.roleDefaults));
+  const [busy, setBusy] = useState(false);
+  const custom = allowed && member.stored.length > 0;
+  const ignored = !allowed && member.stored.length > 0;
+
+  async function save(list) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const data = await call(`/api/team/members/${encodeURIComponent(member.id)}`, "PATCH", { permissions: list });
+      if (data.error) toast(t("Could not change the permissions"), data.code === "plan_feature" ? t("Custom permissions come with Network.") : t.api(data.message, "Try again in a moment."), { type: "error" });
+      else {
+        toast(t("Permissions changed"), t("{name} has the new permissions from their next click.", { name: member.name }), { type: "success" });
+        if (list.length === 0) setChosen(new Set(member.roleDefaults));
+        router.refresh();
+      }
+    } catch {
+      toast(t("Could not change the permissions"), t("Check your connection and try again."), { type: "error" });
+    }
+    setBusy(false);
+  }
+
+  const toggle = (value) =>
+    setChosen((current) => {
+      const next = new Set(current);
+      if (next.has(value)) next.delete(value);
+      else next.add(value);
+      return next;
+    });
+
+  return (
+    <div className="basis-full">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={`perms-${member.id}`}
+        onClick={() => setOpen((value) => !value)}
+        className="flex items-center gap-2 rounded text-xs font-semibold text-white/60 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
+      >
+        {custom ? t("Custom permissions") : t("Permissions: the role's defaults")}
+        <Badge tone="accent">Network</Badge>
+      </button>
+      {open && (
+        <div id={`perms-${member.id}`} className="mt-3 rounded-qp-control border border-qp-line p-3">
+          {!allowed && (
+            <p className="mb-3 text-xs text-white/55">
+              {t("On Network you can choose exactly what each member can do, instead of the role's defaults.")}{" "}
+              <Link href="/dash/account#plan" className="font-semibold text-qp-accent-text underline-offset-4 hover:underline">
+                {t("See plans")}
+              </Link>
+            </p>
+          )}
+          {ignored && (
+            <p className="mb-3 text-xs text-amber-300">{t("Saved custom permissions are not used on your plan. The role's defaults apply.")}</p>
+          )}
+          <fieldset disabled={!allowed || busy}>
+            <legend className="sr-only">{t("Permissions for {name}", { name: member.name })}</legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {permissions.map((item) => {
+                const checked = allowed ? chosen.has(item.value) : member.effective.includes(item.value);
+                return (
+                  <label key={item.value} className="flex items-center gap-2 text-xs text-white/75">
+                    <input type="checkbox" className="h-4 w-4 accent-qp-accent" checked={checked} onChange={() => toggle(item.value)} />
+                    {item.label}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+          <p className="mt-3 text-[11px] text-white/45">{t("Billing, payouts, Stripe, the team and deleting the account always stay with you.")}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {allowed && (
+              <Button size="sm" variant="primary" busy={busy} disabled={chosen.size === 0} onClick={() => save([...chosen])}>
+                {t("Save permissions")}
+              </Button>
+            )}
+            {member.stored.length > 0 && (
+              <Button size="sm" busy={busy} onClick={() => save([])}>
+                {t("Use the role's defaults")}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OwnerTeam({ owner, roles, permissions }) {
   const t = useT();
   const router = useRouter();
   const { toast } = useToast();
@@ -168,6 +265,7 @@ function OwnerTeam({ owner, roles }) {
                 <Button size="sm" variant="danger" onClick={() => remove(member)}>
                   {t("Remove")}
                 </Button>
+                <MemberPermissions key={`${member.role}:${member.stored.join(",")}`} member={member} permissions={permissions} allowed={owner.customPermissions} />
               </li>
             ))}
           </ul>
@@ -233,7 +331,7 @@ function OwnerTeam({ owner, roles }) {
   );
 }
 
-export default function TeamPanel({ owner, teams, roles, own }) {
+export default function TeamPanel({ owner, teams, roles, permissions = [], own }) {
   const t = useT();
   const router = useRouter();
   const { toast } = useToast();
@@ -257,7 +355,7 @@ export default function TeamPanel({ owner, teams, roles, own }) {
 
   return (
     <>
-      {own && owner && <OwnerTeam owner={owner} roles={roles} />}
+      {own && owner && <OwnerTeam owner={owner} roles={roles} permissions={permissions} />}
       {!own && <p className="text-sm text-white/55">{t("Switch to your own account to manage your own team.")}</p>}
       <Panel id="my-teams" label={t("YOUR TEAMS")} title={t("Accounts you work in")}>
         {teams.length === 0 ? (

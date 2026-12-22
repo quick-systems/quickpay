@@ -337,6 +337,7 @@ function NextUp({ items, t }) {
 
 const TEAM_LINKS = [
   { href: "/dash/sales", label: msg("Sales"), permission: "sales.view" },
+  { href: "/dash/customers", label: msg("Customers"), permission: "customers.view" },
   { href: "/dash/websites", label: msg("Websites"), permission: "websites.manage" },
   { href: "/dash/affiliates", label: msg("Affiliates"), permission: "affiliates.view" },
   { href: "/dash/exports", label: msg("Scheduled exports"), permission: "sales.export" },

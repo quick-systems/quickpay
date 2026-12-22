@@ -19,6 +19,7 @@ const ICONS = {
   tips: "M10 16.5s-6-3.6-6-8.2A3.3 3.3 0 0 1 10 6.4a3.3 3.3 0 0 1 6 1.9c0 4.6-6 8.2-6 8.2Z",
   affiliates: "M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6 2a2.5 2.5 0 1 0 0-5M2 17c0-2.8 2.2-5 5-5s5 2.2 5 5M14 12c2.2 0 4 1.8 4 4",
   account: "M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6.5 7.5c.6-3.2 3.2-5 6.5-5s5.9 1.8 6.5 5",
+  customers: "M10 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5.5 7.5c.5-2.9 2.7-4.5 5.5-4.5s5 1.6 5.5 4.5",
   team: "M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6.5 0a2.5 2.5 0 1 0 0-5M1.5 17c0-3 2.5-5 5.5-5s5.5 2 5.5 5m1-5c2.4.2 4.5 2 4.5 5",
   more: "M4 10h.01M10 10h.01M16 10h.01",
 };
@@ -27,6 +28,7 @@ const ICONS = {
 const MONEY = [
   { href: "/dash", label: msg("Overview"), icon: "overview", match: ["/dash/guilds"] },
   { href: "/dash/sales", label: msg("Sales"), icon: "sales", need: "sales.view", match: ["/dash/exports"] },
+  { href: "/dash/customers", label: msg("Customers"), icon: "customers", need: "customers.view" },
   { href: "/dash/payouts", label: msg("Payouts"), icon: "payouts", owner: true },
 ];
 

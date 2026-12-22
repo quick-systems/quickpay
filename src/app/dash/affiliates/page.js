@@ -73,8 +73,8 @@ export default async function AffiliatesPage() {
   const { user } = workspace;
   const t = await getT();
   if (workspace.own) await claimAffiliateInvites(user);
-  const canManage = can(workspace.role, "affiliates.manage");
-  const canExport = can(workspace.role, "sales.export");
+  const canManage = can(workspace, "affiliates.manage");
+  const canExport = can(workspace, "sales.export");
 
   const [affiliates, recent, payouts, memberships] = await Promise.all([
     prisma.affiliate.findMany({

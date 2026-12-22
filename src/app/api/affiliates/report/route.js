@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request) {
   const workspace = await apiWorkspace("affiliates.view");
   if (workspace.response) return new Response(workspace.response.status === 401 ? "Not signed in" : "Not allowed", { status: workspace.response.status });
-  if (!can(workspace.role, "sales.export")) return new Response("Not allowed", { status: 403 });
+  if (!can(workspace, "sales.export")) return new Response("Not allowed", { status: 403 });
   const seller = await prisma.user.findUnique({ where: { id: workspace.sellerId }, select: PLAN_FIELDS });
   const params = new URL(request.url).searchParams;
   const { days } = trendRange(params.get("range"), planCatalog()[planOf(seller)].analyticsDays);

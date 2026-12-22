@@ -1375,6 +1375,8 @@ model TeamMember {
   userId      String
   // admin, developer, support or viewer.
   role        String
+  // Network: the member's own permissions instead of the role's. Empty means the role's; ignored below Network.
+  permissions String[] @default([])
   invitedById String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @default(now()) @updatedAt
@@ -1546,5 +1548,36 @@ model OrderEvent {
   @@index([orderId])
   @@index([shopId, createdAt])
   @@map("order_events")
+  @@schema("quicksystems")
+}
+
+// The seller's internal notes about one customer (see src/lib/customers.js for how a customer key is built).
+// Never shown to the buyer. The seller and authorId foreign keys live in the migration.
+model CustomerNote {
+  id          String   @id @default(dbgenerated("('cnote_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  sellerId    String
+  customerKey String
+  body        String
+  authorId    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  @@index([sellerId, customerKey, createdAt])
+  @@map("customer_notes")
+  @@schema("quicksystems")
+}
+
+// A saved set of customer list filters.
+model CustomerSegment {
+  id          String   @id @default(dbgenerated("('cseg_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  sellerId    String
+  name        String
+  filters     Json     @default("{}")
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  @@index([sellerId, createdAt])
+  @@map("customer_segments")
   @@schema("quicksystems")
 }

@@ -439,6 +439,10 @@ const pl = {
   "The goal label can be at most {max} characters": "Etykieta zbiórki może mieć najwyżej {max} znaków",
   "Links are not allowed in the goal label": "Linki nie są dozwolone w etykiecie zbiórki",
   "Custom overlay looks come with the {plan} plan. Reset them to the default look, or upgrade.": "Własny wygląd nakładek jest dostępny w planie {plan}. Przywróć domyślny wygląd albo zmień plan na wyższy.",
+  "Unknown customer": "Nie znaleziono klienta",
+  "Unknown note": "Nie znaleziono notatki",
+  "Unknown segment": "Nie znaleziono segmentu",
+  "You have saved 20 segments. Delete one first.": "Masz zapisanych 20 segmentów. Najpierw usuń jeden.",
 };
 
 export default pl;

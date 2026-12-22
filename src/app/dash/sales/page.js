@@ -386,10 +386,10 @@ export default async function SalesPage({ searchParams }) {
   // Actions a team role does not include are not offered (the API refuses them as well).
   data.rows = data.rows.map((row) => ({
     ...row,
-    canRetry: row.canRetry && can(workspace.role, "sales.redeliver"),
-    canRefund: row.canRefund && can(workspace.role, "sales.refund"),
+    canRetry: row.canRetry && can(workspace, "sales.redeliver"),
+    canRefund: row.canRefund && can(workspace, "sales.refund"),
   }));
-  const exporting = can(workspace.role, "sales.export");
+  const exporting = can(workspace, "sales.export");
 
   const filtered = filters.source !== "all" || filters.status !== "all" || Boolean(filters.q);
   const onlyAttention = filters.status === "attention" && filters.source === "all" && !filters.q;

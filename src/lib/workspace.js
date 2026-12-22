@@ -6,6 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { getSession, requireUser } from "@/lib/session";
 import { can, permissionsOf, recordTeamEvent, resolveWorkspace, WORKSPACE_COOKIE } from "@/lib/team";
 
+// Every check passes the whole workspace to can(): a member's effective permissions (their own set on Network,
+// otherwise the role's) decide, never the role name alone.
+
 // Routes take these from here, so a route needs one module for everything about the workspace.
 export { can, recordTeamEvent };
 
@@ -21,13 +24,13 @@ async function requested() {
 export async function currentWorkspace() {
   const user = await requireUser();
   const workspace = await resolveWorkspace(prisma, user.id, await requested());
-  return { user, ...workspace, permissions: permissionsOf(workspace.role) };
+  return { user, ...workspace, permissions: permissionsOf(workspace) };
 }
 
 /** For a page that works inside a team workspace: the workspace, or a redirect when the role does not allow it. */
 export async function requireWorkspace(permission) {
   const current = await currentWorkspace();
-  if (!can(current.role, permission)) redirect("/dash?notice=role");
+  if (!can(current, permission)) redirect("/dash?notice=role");
   return current;
 }
 
@@ -55,7 +58,7 @@ export async function apiWorkspace(permission) {
   const userId = session?.user?.id;
   if (!userId) return { response: fail("Not signed in", 401) };
   const workspace = await resolveWorkspace(prisma, userId, await requested());
-  if (permission && !can(workspace.role, permission)) return { response: fail("Your role on this team does not allow that", 403) };
+  if (permission && !can(workspace, permission)) return { response: fail("Your role on this team does not allow that", 403) };
   return { userId, ...workspace };
 }
 

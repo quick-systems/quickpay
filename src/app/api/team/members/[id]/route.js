@@ -4,11 +4,41 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { getSession } from "@/lib/session";
 import { apiOwner } from "@/lib/workspace";
-import { WORKSPACE_COOKIE, isTeamRole, recordTeamEvent } from "@/lib/team";
+import { PLAN_FIELDS, featureCheck, planErrorResponse, PlanLimitError } from "@/lib/plan-features";
+import { WORKSPACE_COOKIE, customPermissionsInput, isTeamRole, recordTeamEvent } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
-/** The owner changes a member's role. */
+/**
+ * The owner sets a member's own permissions (Network). An empty list goes back to the role's defaults and is
+ * allowed on every plan, so a seller who downgraded can still clear a set the server already ignores.
+ */
+async function setPermissions(owner, id, value) {
+  const input = customPermissionsInput(value);
+  if (input.error) return fail(input.error);
+  const member = await prisma.teamMember.findFirst({ where: { id: String(id), sellerId: owner.sellerId }, select: { id: true, role: true, userId: true, permissions: true } });
+  if (!member) return fail("Unknown member", 404);
+  if (input.value.length > 0) {
+    const seller = await prisma.user.findUnique({ where: { id: owner.sellerId }, select: PLAN_FIELDS });
+    const check = featureCheck(seller, "advancedRoles");
+    if (!check.allowed) return planErrorResponse(new PlanLimitError(check.message, { code: "plan_feature", upgrade: check.upgrade }));
+  }
+  const before = member.permissions ?? [];
+  if (before.length === input.value.length && before.every((permission, index) => permission === input.value[index])) {
+    return ok({ member: { id: member.id, role: member.role, permissions: before } });
+  }
+  await prisma.teamMember.update({ where: { id: member.id }, data: { permissions: input.value } });
+  await recordTeamEvent(prisma, {
+    sellerId: owner.sellerId,
+    actorId: owner.userId,
+    action: "member.permissions_changed",
+    targetUserId: member.userId,
+    detail: { from: before, to: input.value },
+  });
+  return ok({ member: { id: member.id, role: member.role, permissions: input.value } });
+}
+
+/** The owner changes a member's role, or their own permissions. */
 export async function PATCH(request, { params }) {
   const owner = await apiOwner();
   if (owner.response) return owner.response;
@@ -19,6 +49,7 @@ export async function PATCH(request, { params }) {
   } catch {
     return fail("Body must be JSON");
   }
+  if (body && Object.hasOwn(body, "permissions") && !Object.hasOwn(body, "role")) return setPermissions(owner, id, body.permissions);
   if (!isTeamRole(body?.role)) return fail("Choose a role");
   const member = await prisma.teamMember.findFirst({ where: { id: String(id), sellerId: owner.sellerId }, select: { id: true, role: true, userId: true } });
   if (!member) return fail("Unknown member", 404);
