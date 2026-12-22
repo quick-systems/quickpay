@@ -64,7 +64,8 @@ export const metadata = {
     images: ["/logo.webp"],
   },
   icons: { icon: "/logo.webp", apple: "/logo.webp" },
-  robots: { index: true, follow: true },
+  // No robots default here: pages are indexable unless they say otherwise, and an inherited "index, follow" would sit
+  // next to the noindex Next.js gives a not found page.
 };
 
 export const viewport = {
