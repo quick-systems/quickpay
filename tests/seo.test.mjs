@@ -42,8 +42,8 @@ const page = (overrides = {}) => ({
   owner: { id: "user_1", stripeAccountId: "acct_1", deletedAt: null, deletionRequestedAt: null, ...overrides.owner },
 });
 
-// The sitemap as it runs with product pages let into search results (indexing true) or kept out (the default).
-async function loadSitemap(findMany, { indexing = true } = {}) {
+// The sitemap as it runs with lib/seo as shipped, or with a changed copy of it.
+async function loadSitemap(findMany, { module = seo } = {}) {
   const calls = [];
   const prisma = {
     checkoutButton: {
@@ -55,7 +55,7 @@ async function loadSitemap(findMany, { indexing = true } = {}) {
   };
   const loaded = await loadModule(
     "src/app/sitemap.js",
-    { "@/lib/prisma": { prisma }, "@/lib/seo": indexing ? indexingOn : seo, "@/lib/site-lang": siteLang, "@/lib/locales": await loadModule("src/lib/locales.js", {}, pure) },
+    { "@/lib/prisma": { prisma }, "@/lib/seo": module, "@/lib/site-lang": siteLang, "@/lib/locales": await loadModule("src/lib/locales.js", {}, pure) },
     { ...pure, console: { error() {}, log() {}, warn() {} } }
   );
   return { sitemap: loaded.default, calls };
@@ -81,19 +81,14 @@ test("robots.txt opens public pages, closes session, checkout, preview and overl
   assert.equal(blocked("/paid"), true);
 });
 
-// lib/seo with product pages let into search results, as the owner can switch it on.
-const indexingOn = {
-  ...seo,
-  INDEX_PRODUCT_PAGES: true,
-  productSitemapEntries: (rows, options = {}) => seo.productSitemapEntries(rows, { ...options, enabled: true }),
-};
 
-test("product pages stay out of search results until the owner switches them on", async () => {
-  assert.equal(seo.INDEX_PRODUCT_PAGES, false);
-  assert.equal(seo.productPageIndexable(page(), { sellable: true }), false);
-  const { sitemap, calls } = await loadSitemap(() => [row()], { indexing: false });
+test("product pages that can sell are open to search engines, and the switch takes them all out", async () => {
+  assert.equal(seo.INDEX_PRODUCT_PAGES, true);
+  assert.equal(seo.productPageIndexable(page(), { sellable: true }), true);
+  const switchedOff = { ...seo, INDEX_PRODUCT_PAGES: false, productSitemapEntries: (rows, options = {}) => seo.productSitemapEntries(rows, { ...options, enabled: false }) };
+  const { sitemap, calls } = await loadSitemap(() => [row()], { module: switchedOff });
   assert.ok(!(await sitemap()).some((entry) => entry.url.includes("/p/")));
-  assert.equal(calls.length, 0, "the sitemap does not even read them");
+  assert.equal(calls.length, 0, "with the switch off the sitemap does not even read them");
 });
 
 test("a product page is indexable only while it is public, its seller is active and Stripe takes payments", () => {

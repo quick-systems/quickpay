@@ -603,7 +603,7 @@ export const DOCS_PL = [
           "Strona produktu używa wyglądu okna płatności Twojej strony: kolorów, czcionki, zaokrąglenia rogów, logo, nazwy sklepu, tekstu pod nazwą i stopki. Zmienisz je w edytorze „Wygląd okna płatności”.",
           "Działa w języku płatności strony, a kupujący płacą w tym samym oknie co na Twojej stronie, z kodami rabatowymi i polecającymi.",
           "Po zapłacie kupujący zostaje na stronie produktu i widzi podziękowanie. Stripe wysyła mu potwierdzenie e-mailem.",
-          "Udostępnione linki pokazują podgląd z nazwą, ceną i Twoim obrazkiem, a gdy obrazka nie ma, kartę w Twoich kolorach. Strony produktów nie pojawiają się w wyszukiwarkach.",
+          "Udostępnione linki pokazują podgląd z nazwą, ceną i Twoim obrazkiem, a gdy obrazka nie ma, kartę w Twoich kolorach. Włączona strona, która może przyjmować płatności, może pojawić się w wyszukiwarkach takich jak Google, z nazwą, opisem, ceną i obrazkiem; po wyłączeniu strona w ciągu godziny znika z mapy strony, a z wyników wyszukiwania przy następnej wizycie wyszukiwarki.",
           "Przyciski na Twojej stronie działają tak jak dotąd. Zmiana nazwy lub ceny przycisku zmienia też stronę produktu, a usunięcie przycisku wyłącza stronę.",
         ],
       },

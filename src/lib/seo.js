@@ -185,11 +185,10 @@ export function breadcrumbJsonLd(items, base = SITE_URL) {
 
 /* Product pages ------------------------------------------------------------------------------------------------- */
 
-// Product pages were noindex from the start, and the docs and the dashboard told sellers so. This switch is the one
-// place that lets eligible pages into search results; the docs and dashboard wording have to change with it. It stays
-// off until the owner decides to change that promise to sellers: the pages still carry their title, description,
-// Open Graph tags and Product data, so turning it on is this one line plus the wording.
-export const INDEX_PRODUCT_PAGES = false;
+// Product pages that are on, belong to an active seller and can take payments are open to search engines; the docs
+// tell sellers so (Product pages), and turning a page off takes it out. Set this to false to take every product
+// page out of search results and the sitemap at once.
+export const INDEX_PRODUCT_PAGES = true;
 
 // The cap on product pages in the sitemap, most recently changed first. One sitemap file holds up to 50,000.
 export const PRODUCT_SITEMAP_LIMIT = 5000;

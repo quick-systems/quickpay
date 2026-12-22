@@ -597,7 +597,7 @@ export const DOCS = [
           "The page uses the website's popup design: colors, font, corner radius, logo, shop name, text under the name and footer. Change them in \"Popup design\".",
           "It speaks the website's checkout language, and buyers pay in the same popup as on your site, with discount and referral codes.",
           "After paying, the buyer stays on the product page and sees a thank you. Stripe emails the receipt.",
-          "Shared links show a preview with the name, the price and your image, or a card in your colors when there is no image. Pages are not listed in search engines.",
+          "Shared links show a preview with the name, the price and your image, or a card in your colors when there is no image. A page that is on and can take payments may be listed by search engines such as Google, with its name, description, price and image; turn the page off and it leaves the sitemap within an hour and search results the next time they visit.",
           "Your website buttons keep working as before. Editing a button's name or price changes the page too; deleting the button takes the page down.",
         ],
       },

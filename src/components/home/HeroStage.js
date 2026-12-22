@@ -6,7 +6,6 @@ import { useT } from "@/components/i18n/I18nProvider";
 import { useReducedMotion } from "@/lib/browser-state";
 import { msg } from "@/lib/i18n";
 import { useInView, useTicker } from "@/components/home/hooks";
-import Segmented from "@/components/home/Segmented";
 import { BotAvatar, BrowserChrome, ChannelIcon, CheckIcon, LockIcon, MockField, PopupShell, Spinner, StatusPill } from "@/components/home/ui";
 
 // One sale per channel. Ticks: 0 idle, 1 buyer presses buy, 2 checkout opens, 3 processing, 4 paid,
@@ -266,29 +265,30 @@ export default function HeroStage() {
 
   const channel = CHANNELS[state.index];
   const phase = reduced ? FINAL : Math.min(state.tick, FINAL);
-  const select = (id) => setState((current) => ({ index: CHANNELS.findIndex((item) => item.id === id), tick: 0, run: current.run + 1 }));
 
   const Source = channel.id === "discord" ? DiscordSource : channel.id === "website" ? WebsiteSource : PageSource;
 
   return (
     <div ref={ref} data-parallax className="relative mx-auto max-w-[1180px]">
       <div className="relative z-30 flex items-center justify-center gap-2">
-        <Segmented
-          label={t("Where the buyer pays")}
-          value={channel.id}
-          onChange={select}
-          items={CHANNELS.map((item) => ({
-            id: item.id,
-            label: t(item.label),
-            icon: <ChannelIcon kind={item.id} className="h-3.5 w-3.5" />,
-            after:
-              item.id === channel.id && !reduced ? (
-                <span className="absolute inset-x-4 bottom-1 h-px overflow-hidden rounded bg-white/10" aria-hidden="true">
-                  <span key={state.run} className="lp-progress block h-full bg-[#d9c2ff]" data-paused={!playing} style={{ "--dur": `${TICK * TICKS}ms` }} />
-                </span>
-              ) : null,
-          }))}
-        />
+        {/* The hero only plays the three sales in turn; choosing one is the showcase's job, further down. */}
+        <p className="flex h-10 items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-4 text-[13px] font-medium text-white/75 backdrop-blur">
+          <span className="sr-only">{t("Where the buyer pays")}: </span>
+          <ChannelIcon kind={channel.id} className="h-3.5 w-3.5 text-[#d9c2ff]" />
+          <span key={channel.id} className="lp-pop-in">{t(channel.label)}</span>
+          <span className="ml-1 flex items-center gap-1.5" aria-hidden="true">
+            {CHANNELS.map((item, index) => (
+              <span
+                key={item.id}
+                className={`relative h-1 overflow-hidden rounded-full bg-white/15 transition-[width] duration-500 ${index === state.index ? "w-6" : "w-1.5"}`}
+              >
+                {index === state.index && !reduced ? (
+                  <span key={state.run} className="lp-progress absolute inset-0 block bg-[#d9c2ff]" data-paused={!playing} style={{ "--dur": `${TICK * TICKS}ms` }} />
+                ) : null}
+              </span>
+            ))}
+          </span>
+        </p>
         {!reduced && (
           <button
             type="button"

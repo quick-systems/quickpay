@@ -15,7 +15,7 @@ import { useEffect } from "react";
 //                                                       each on its own
 //   data-parallax (with .lp-depth layers inside)        layers follow a fine pointer by their --depth
 //   data-magnet (and primary or white .lp-btn-lg)       the button leans a few pixels towards a fine pointer
-//   data-tilt (and .lp-mode-card, .lp-lift)             the card tips towards a fine pointer
+//   data-tilt (and .lp-lift)                            the card tips towards a fine pointer
 //
 // Nothing is hidden until this runs, and only blocks still below the screen are hidden then, so the page reads in
 // full without JavaScript and nothing that is already visible blinks. Reduced motion skips all of it: every step
@@ -24,7 +24,7 @@ import { useEffect } from "react";
 const REVEAL = "[data-reveal], .lp-reveal, .lp-reveal-scale";
 const STAGGER = "[data-reveal-stagger]";
 const MAGNET = "[data-magnet], .lp-btn-primary.lp-btn-lg, .lp-btn-white.lp-btn-lg";
-const TILT = "[data-tilt], .lp-mode-card, .lp-lift";
+const TILT = "[data-tilt], .lp-lift";
 const STEP_MS = 80;
 const MAX_STEPS = 6;
 const SETTLE_MS = 1300;
