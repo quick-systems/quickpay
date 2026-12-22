@@ -30,12 +30,13 @@ function Program({ program }) {
         </Button>
       </div>
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-qp-control border border-qp-line bg-white/10 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-qp-control border border-qp-line bg-white/10 sm:grid-cols-5">
         {[
           [t("SALES"), program.sales],
-          [t("EARNED"), <Money key="earned" lines={program.earned} />],
+          [t("PENDING"), <Money key="pending" lines={program.pending} />],
+          [t("APPROVED, NOT PAID"), <Money key="owed" lines={program.owed} />],
           [t("PAID TO YOU"), <Money key="paid" lines={program.paid} />],
-          [t("STILL OWED"), <Money key="owed" lines={program.owed} />],
+          [t("REVERSED"), <Money key="reversed" lines={program.reversed} />],
         ].map(([label, value]) => (
           <div key={label} className={`${surfaceClass} min-w-0 px-4 py-3`}>
             <dt className={labelClass}>{label}</dt>
@@ -43,6 +44,10 @@ function Program({ program }) {
           </div>
         ))}
       </dl>
+
+      <p className="text-xs font-medium text-white/45">
+        {t.n(program.holdDays, "Commission is pending for {count} day after a sale, then approved. Refunds, lost disputes and sales flagged as self-referrals reverse it.", "Commission is pending for {count} days after a sale, then approved. Refunds, lost disputes and sales flagged as self-referrals reverse it.")}
+      </p>
 
       {links && <LinkList links={program.links} code={program.code} />}
 
@@ -70,7 +75,7 @@ export default function AffiliateView({ programs }) {
     <Section
       id="programs"
       title={t("Programs you are part of")}
-      description={t("Sellers who added you as an affiliate. The seller pays your commission directly; quickpay shows what they recorded.")}
+      description={t("Sellers who added you as an affiliate. The seller pays your commission directly; quickpay only keeps the ledger and shows what they recorded.")}
     >
       <div className="flex flex-col gap-4">
         {programs.map((program) => (

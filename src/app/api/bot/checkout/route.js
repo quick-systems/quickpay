@@ -16,6 +16,7 @@ import { isSubscriptionProductId } from "@/lib/role-subscriptions";
 import { startRoleSubscriptionCheckout } from "@/lib/role-subscription-checkout";
 import { parseTipAmount, tipSettingsOf } from "@/lib/tip-input";
 import { parseSupporter, tipMetadata } from "@/lib/tip-text";
+import { applyCode } from "@/lib/discounts";
 
 export const dynamic = "force-dynamic";
 
@@ -153,6 +154,25 @@ export async function POST(request) {
   }
 }
 
+// What the bot shows when a code does not apply. The bot prints `message` as it is; `code_error` is an extra field for
+// newer bot versions, so older ones keep working unchanged.
+const CODE_MESSAGES = {
+  invalid: "That code is not valid.",
+  not_started: "That code is not active yet.",
+  expired: "That code has expired.",
+  used_up: "That code has been used up.",
+  product: "That code does not apply to this product.",
+  currency: "That code does not apply to this product.",
+  minimum: "This product is already at the lowest price.",
+};
+
+const codeRefused = (reason) =>
+  Response.json({ error: true, message: CODE_MESSAGES[reason] ?? CODE_MESSAGES.invalid, code_error: reason }, { status: 422 });
+
+const DISCOUNT_SELECT = { id: true, active: true, kind: true, percentOff: true, amountOff: true, currency: true, startsAt: true, expiresAt: true, productIds: true, maxUses: true, usedCount: true };
+
+const discountLabel = (code) => (code.kind === "amount" ? `-${Number(code.amountOff).toFixed(2)} ${code.currency}` : `-${code.percentOff}%`);
+
 const OWNER_CHANGED = "This server's payments changed just now. Run the command again.";
 
 const ownerChanged = () => Response.json({ error: true, message: OWNER_CHANGED }, { status: 409 });
@@ -274,14 +294,17 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
   const now = new Date();
 
   let discount = null;
+  let quote = null;
   if (codeInput) {
     discount = await db.discountCode.findFirst({
       where: { guildId, code: codeInput, active: true },
-      select: { id: true, percentOff: true, maxUses: true, usedCount: true },
+      select: DISCOUNT_SELECT,
     });
-    if (!discount) {
-      return Response.json({ error: true, message: "That code is not valid." }, { status: 422 });
-    }
+    if (!discount) return codeRefused("invalid");
+    // The same rules as website codes: start date, last day, products, currency and the 2.00 minimum. Uses are
+    // counted in usedCount as soon as a checkout starts (and given back when it closes unpaid), so nothing is held apart.
+    quote = applyCode({ ...discount, active: true }, { productId: product.id, amountMinor: fullAmount, currency: product.currency, held: 0, now });
+    if (!quote.ok) return codeRefused(quote.reason);
   }
 
   let owned = 0;
@@ -329,12 +352,9 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
       },
       data: { usedCount: { increment: 1 } },
     });
-    if (reserved.count === 0) {
-      return Response.json({ error: true, message: "That code has been used up." }, { status: 422 });
-    }
+    if (reserved.count === 0) return codeRefused("used_up");
 
-    amount = Math.round(fullAmount * (1 - discount.percentOff / 100));
-    if (amount < MIN_CHARGE_MINOR) amount = MIN_CHARGE_MINOR;
+    amount = quote.totalMinor;
   }
 
   const payLinkId = newPayLinkId();
@@ -400,7 +420,7 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
       title: "Checkout started",
       description:
         `${buyer || "Someone"} started checkout for **${product.name}**` +
-        (discount ? ` with code **${codeInput}** (-${discount.percentOff}%)` : "") +
+        (discount ? ` with code **${codeInput}** (${discountLabel(discount)})` : "") +
         ".",
       color: "info",
     });

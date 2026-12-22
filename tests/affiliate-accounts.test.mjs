@@ -8,7 +8,8 @@ const api = { ok: (data, init) => json({ error: false, ...data }, init), fail: (
 
 function world() {
   const users = [
-    { id: "seller_a", email: "seller@example.test", deletedAt: null, deletionRequestedAt: null },
+    // Adding affiliates needs a plan with affiliates (Pro or Network).
+    { id: "seller_a", email: "seller@example.test", deletedAt: null, deletionRequestedAt: null, accountType: "PRO" },
     { id: "someone", email: "Some.One@example.test", deletedAt: null, deletionRequestedAt: null },
   ];
   const affiliates = [];

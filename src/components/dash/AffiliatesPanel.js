@@ -13,7 +13,8 @@ import { useToast } from "@/components/ToastContext";
 import { useT } from "@/components/i18n/I18nProvider";
 import { useSetup } from "@/components/dash/setup/useSetup";
 import { msg } from "@/lib/i18n";
-import { AFFILIATE_CODE_PATTERN, AFFILIATE_NAME_MAX, COOKIE_DAYS_MAX, COOKIE_DAYS_MIN, PAYOUT_NOTE_MAX, minorToMajor } from "@/lib/affiliates";
+import { AFFILIATE_CODE_PATTERN, AFFILIATE_NAME_MAX, COOKIE_DAYS_MAX, COOKIE_DAYS_MIN, HOLD_DAYS_MAX, HOLD_DAYS_MIN, PAYOUT_NOTE_MAX, minorToMajor } from "@/lib/affiliates";
+import PlanNote from "@/components/dash/PlanNote";
 
 const READABLE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -44,6 +45,42 @@ export const STATUS = {
   overpaid: { tone: "warning", label: msg("Refunded after payout") },
   reversed: { tone: "danger", label: msg("Dispute lost") },
 };
+
+// Where a referral's commission stands: pending inside the hold, approved after it, reversed when nothing is owed.
+export const STATE = {
+  pending: { tone: "neutral", label: msg("commission::Pending") },
+  approved: { tone: "accent", label: msg("commission::Approved") },
+  reversed: { tone: "danger", label: msg("commission::Reversed") },
+};
+
+// What the seller recorded paying against a referral.
+export const PAYMENT = {
+  paid: { tone: "success", label: msg("commission::Paid") },
+  partially_paid: { tone: "warning", label: msg("commission::Partly paid") },
+  overpaid: { tone: "warning", label: msg("Refunded after payout") },
+};
+
+const SIGNAL = {
+  refunds: msg("Many refunds"),
+  flagged: msg("Flagged sales"),
+  visits: msg("Many visits per sale"),
+};
+
+const SIGNAL_HINT = {
+  refunds: msg("A large share of this affiliate's sales were refunded or lost in a dispute."),
+  flagged: msg("Some sales looked like the affiliate or you bought through the affiliate's own link or code."),
+  visits: msg("Many link visits for very few sales. Worth a look, it may be nothing."),
+};
+
+export function SignalBadges({ signals }) {
+  const t = useT();
+  if (!signals?.length) return null;
+  return signals.map((signal) => (
+    <span key={signal.key} title={t(SIGNAL_HINT[signal.key])}>
+      <Badge tone="warning">{t(SIGNAL[signal.key])}</Badge>
+    </span>
+  ));
+}
 
 function affiliateErrors(form, editing) {
   const errors = {};
@@ -325,12 +362,33 @@ export function LinkList({ links, code }) {
   );
 }
 
-export function ReferralList({ rows, showAffiliate = true, empty }) {
+// Status column: where the commission stands, what was recorded as paid, and why a referral was reversed.
+function ReferralBadges({ row }) {
+  const t = useT();
+  if (!row.state) {
+    const status = STATUS[row.status] ?? STATUS.unpaid;
+    return <Badge tone={status.tone}>{t(status.label)}</Badge>;
+  }
+  const state = STATE[row.state] ?? STATE.pending;
+  const payment = PAYMENT[row.payment];
+  return (
+    <span className="flex flex-wrap justify-end gap-1">
+      <span title={row.state === "pending" ? t("Approved from {date}", { date: t.date(row.approvedFrom, DAY) }) : undefined}>
+        <Badge tone={state.tone}>{t(state.label)}</Badge>
+      </span>
+      {row.flag && <Badge tone="warning">{row.flag === "self_referral" ? t("Self-referral") : t("Flagged")}</Badge>}
+      {!row.flag && row.lostDispute && <Badge tone="danger">{t("Dispute lost")}</Badge>}
+      {payment && <Badge tone={payment.tone}>{t(payment.label)}</Badge>}
+    </span>
+  );
+}
+
+export function ReferralList({ rows, showAffiliate = true, empty, onReview = null }) {
   const t = useT();
   if (!rows.length) return <Empty title={t("No referred sales yet")}>{empty}</Empty>;
   return (
     <div className="min-w-0 overflow-hidden rounded-qp-panel border border-qp-line bg-qp-surface">
-      <div className={`hidden grid-cols-[7rem_minmax(0,1fr)_7rem_7rem_9rem] gap-4 border-b border-qp-line px-5 py-3 md:grid ${tableHeadClass}`}>
+      <div className={`hidden grid-cols-[7rem_minmax(0,1fr)_7rem_7rem_11rem] gap-4 border-b border-qp-line px-5 py-3 md:grid ${tableHeadClass}`}>
         <span>{t("DATE")}</span>
         <span>{t("SALE")}</span>
         <span className="text-right">{t("AMOUNT")}</span>
@@ -339,9 +397,8 @@ export function ReferralList({ rows, showAffiliate = true, empty }) {
       </div>
       <ul className="divide-y divide-white/5">
         {rows.map((row) => {
-          const status = STATUS[row.status] ?? STATUS.unpaid;
           return (
-            <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-5 py-3 text-sm md:grid-cols-[7rem_minmax(0,1fr)_7rem_7rem_9rem] md:items-center">
+            <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-5 py-3 text-sm md:grid-cols-[7rem_minmax(0,1fr)_7rem_7rem_11rem] md:items-center">
               <span className="order-3 text-xs font-medium text-white/45 md:order-none">{t.date(row.createdAt, DAY)}</span>
               <span className="order-1 min-w-0 md:order-none">
                 <span className="block truncate font-semibold text-white">{row.product ?? t("Sale")}</span>
@@ -355,8 +412,13 @@ export function ReferralList({ rows, showAffiliate = true, empty }) {
                 {row.refunded && <span className="block text-[11px] text-white/35">{t("after refund")}</span>}
               </span>
               <span className="order-2 text-right font-semibold tabular-nums text-white md:order-none">{t.money(row.commission, row.currency)}</span>
-              <span className="order-5 col-span-2 flex justify-end md:order-none md:col-span-1">
-                <Badge tone={status.tone}>{t(status.label)}</Badge>
+              <span className="order-5 col-span-2 flex flex-col items-end gap-1 md:order-none md:col-span-1">
+                <ReferralBadges row={row} />
+                {onReview && (row.flag || row.state !== "reversed") && (
+                  <button type="button" onClick={() => onReview(row)} className={`text-xs ${textLinkClass}`}>
+                    {row.flag ? t("Clear flag") : t("Flag")}
+                  </button>
+                )}
               </span>
             </li>
           );
@@ -433,7 +495,74 @@ function WindowSetting({ initial }) {
   );
 }
 
-export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, recent, payouts, compact = false, canManage = true }) {
+function HoldSetting({ initial }) {
+  const t = useT();
+  const router = useRouter();
+  const { toast } = useToast();
+  const [saved, setSaved] = useState(String(initial));
+  const [days, setDays] = useState(String(initial));
+  const [busy, setBusy] = useState(false);
+  const value = Number(days);
+  const error = days === "" || !Number.isInteger(value) || value < HOLD_DAYS_MIN || value > HOLD_DAYS_MAX ? t("{min} to {max} days", { min: HOLD_DAYS_MIN, max: HOLD_DAYS_MAX }) : null;
+
+  const save = async (event) => {
+    event.preventDefault();
+    if (busy || error || days === saved) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/affiliates/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ holdDays: value }),
+      });
+      const body = await response.json().catch(() => ({ error: true }));
+      if (body.error) {
+        toast(t("Could not save"), t.api(body.message, "Try again in a moment."), { type: "error" });
+      } else {
+        setSaved(String(body.holdDays));
+        toast(t("Hold period saved"), t.n(body.holdDays, "Commission is approved {count} day after a sale.", "Commission is approved {count} days after a sale."), { type: "success" });
+        router.refresh();
+      }
+    } catch {
+      toast(t("Could not save"), t("Check your connection and try again."), { type: "error" });
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Panel
+      id="affiliate-hold"
+      label={t("HOLD PERIOD")}
+      title={t("When commission counts as approved")}
+      description={t("Commission stays pending this many days after a sale, while refunds and disputes are still likely. Only approved commission can be marked as paid. 0 approves it right away.")}
+    >
+      <form onSubmit={save} noValidate className="mt-6 flex flex-wrap items-start gap-3">
+        <Field error={days !== saved ? error : null} className="w-40">
+          {({ id, invalid, describedBy }) => (
+            <div className="relative">
+              <input
+                id={id}
+                aria-label={t("Days commission stays pending")}
+                value={days}
+                onChange={(event) => setDays(event.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
+                aria-invalid={invalid || undefined}
+                aria-describedby={describedBy}
+                inputMode="numeric"
+                className={`${inputClass} pr-14 tabular-nums`}
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/30">{t("days")}</span>
+            </div>
+          )}
+        </Field>
+        <Button type="submit" busy={busy} disabled={Boolean(error) || days === saved}>
+          {t("Save")}
+        </Button>
+      </form>
+    </Panel>
+  );
+}
+
+export default function AffiliatesPanel({ affiliates, cookieDays, holdDays = 14, hasPlaces, recent, payouts, compact = false, canManage = true, canAdd = true, upgrade = null }) {
   const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
@@ -443,6 +572,32 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
   const [paying, setPaying] = useState(null);
   const [open, setOpen] = useState(null);
   const [toggling, setToggling] = useState(() => new Set());
+
+  const review = (row) =>
+    confirm({
+      title: row.flag ? t("Clear the flag on this sale?") : t("Flag this sale?"),
+      description: row.flag
+        ? t("The commission counts again, pending or approved like any other sale. Do this when the buyer really was someone else.")
+        : t("The commission drops to 0 until you clear the flag. Use it for a sale the affiliate made to themselves."),
+      confirmText: row.flag ? t("Clear flag") : t("Flag sale"),
+      cancelText: t("Cancel"),
+      onConfirm: async () => {
+        let body;
+        try {
+          const response = await fetch(`/api/affiliates/referrals/${row.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ flagged: !row.flag }),
+          });
+          body = await response.json().catch(() => ({ error: true }));
+        } catch {
+          throw new Error(t("Could not reach quickpay. Check your connection and try again."));
+        }
+        if (body.error) throw new Error(t.api(body.message, "Could not update the sale."));
+        toast(row.flag ? t("Flag cleared") : t("Sale flagged"), row.flag ? t("The commission counts again.") : t("The commission is 0 until you clear the flag."), { type: "success" });
+        router.refresh();
+      },
+    });
 
   const toggle = async (affiliate, active) => {
     if (toggling.has(affiliate.id)) return;
@@ -507,18 +662,25 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
             : t("Sales on your website buttons and product pages can earn a partner commission. Discord sales do not count.")
         }
         action={
-          canManage && (
+          canManage && canAdd && (
             <Button variant="primary" onClick={setup.start}>
               {t("New affiliate")}
             </Button>
           )
         }
       >
+        {canManage && !canAdd && (
+          <PlanNote>
+            {affiliates.length
+              ? t("Affiliates come with the {plan} plan. The affiliates you have keep earning commission and their ledger keeps updating with refunds and disputes; adding one or turning one back on needs {plan}.", { plan: upgrade ?? "Pro" })
+              : t("Affiliates come with the {plan} plan: give partners their own link and code and track their commission.", { plan: upgrade ?? "Pro" })}
+          </PlanNote>
+        )}
         {affiliates.length === 0 ? (
           <Empty
             title={t("No affiliates yet")}
             action={
-              canManage && (
+              canManage && canAdd && (
                 <Button variant="primary" onClick={setup.start}>
                   {t("Add your first affiliate")}
                 </Button>
@@ -544,29 +706,42 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
                         <Badge tone="accent">{affiliate.commissionPercent}%</Badge>
                         {affiliate.linked && <Badge tone="success">{t("Has a quickpay account")}</Badge>}
                         {!affiliate.active && <Badge>{t("Off")}</Badge>}
+                        <SignalBadges signals={affiliate.signals} />
                       </div>
                       {affiliate.email && <p className="mt-1 truncate text-xs font-medium text-white/40">{affiliate.email}</p>}
                     </div>
-                    <dl className="grid grid-cols-3 gap-4 text-xs lg:w-[24rem]">
+                    <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-5 lg:w-[36rem]">
                       <div>
                         <dt className="font-medium text-white/45">{t("Sales")}</dt>
                         <dd className="mt-1 text-sm font-semibold tabular-nums text-white">{affiliate.sales}</dd>
                       </div>
                       <div className="min-w-0">
-                        <dt className="font-medium text-white/45">{t("Earned")}</dt>
-                        <dd className="mt-1 text-sm font-semibold tabular-nums text-white">
-                          <Money lines={affiliate.earned} />
+                        <dt className="font-medium text-white/45">{t("commission::Pending")}</dt>
+                        <dd className="mt-1 text-sm font-semibold tabular-nums text-white/70">
+                          <Money lines={affiliate.pending} />
                         </dd>
                       </div>
                       <div className="min-w-0">
-                        <dt className="font-medium text-white/45">{t("Owed")}</dt>
+                        <dt className="font-medium text-white/45">{t("commission::Reversed")}</dt>
+                        <dd className="mt-1 text-sm font-semibold tabular-nums text-white/70">
+                          <Money lines={affiliate.reversed} />
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="font-medium text-white/45">{t("commission::Paid")}</dt>
+                        <dd className="mt-1 text-sm font-semibold tabular-nums text-white/70">
+                          <Money lines={affiliate.paid} />
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="font-medium text-white/45">{t("Approved, not paid")}</dt>
                         <dd className={`mt-1 text-sm font-semibold tabular-nums ${affiliate.owed.length ? "text-qp-accent-text" : "text-white/60"}`}>
                           <Money lines={affiliate.owed} />
                         </dd>
                       </div>
                     </dl>
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <Switch size="sm" on={affiliate.active} disabled={!canManage || toggling.has(affiliate.id)} onChange={(next) => toggle(affiliate, next)} label={affiliate.active ? t("Turn off {name}", { name: affiliate.name }) : t("Turn on {name}", { name: affiliate.name })} />
+                      <Switch size="sm" on={affiliate.active} disabled={!canManage || toggling.has(affiliate.id) || (!affiliate.active && !canAdd)} onChange={(next) => toggle(affiliate, next)} label={affiliate.active ? t("Turn off {name}", { name: affiliate.name }) : t("Turn on {name}", { name: affiliate.name })} />
                       <Button size="sm" variant={expanded ? "primary" : "secondary"} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : affiliate.id)}>
                         {t("Links")}
                       </Button>
@@ -607,8 +782,12 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
       </Section>
 
       {affiliates.length > 0 && (
-        <Section id="commissions" title={t("Latest commissions")} description={t("Commission is worked out from what the buyer paid, and goes down when you refund. A lost dispute cancels it.")}>
-          <ReferralList rows={recent} empty={t("Sales through an affiliate's link or code show up here.")} />
+        <Section
+          id="commissions"
+          title={t("Latest commissions")}
+          description={t("Commission is worked out from what the buyer paid, and goes down when you refund. A lost dispute cancels it. A sale the affiliate or you made through their own link or code is flagged with no commission until you clear it.")}
+        >
+          <ReferralList rows={recent} onReview={canManage ? review : null} empty={t("Sales through an affiliate's link or code show up here.")} />
         </Section>
       )}
 
@@ -632,6 +811,7 @@ export default function AffiliatesPanel({ affiliates, cookieDays, hasPlaces, rec
       )}
 
       {!compact && canManage && <WindowSetting initial={cookieDays} />}
+      {!compact && canManage && <HoldSetting initial={holdDays} />}
 
       {editing && (
         <AffiliateModal

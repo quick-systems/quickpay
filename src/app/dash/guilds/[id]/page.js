@@ -16,6 +16,8 @@ import GuildWorkspace from "@/components/dash/guild/GuildWorkspace";
 import AddBotIntro from "@/components/dash/guild/AddBotIntro";
 import { getT } from "@/lib/i18n-server";
 import { openSecret } from "@/lib/stored-secret";
+import { PLAN_FIELDS, featureCheck } from "@/lib/plan-features";
+import { promotionsView } from "@/lib/setup-places";
 
 export const dynamic = "force-dynamic";
 
@@ -66,11 +68,11 @@ export default async function GuildPage({ params, searchParams }) {
       ownerId: true,
       pendingOwnerId: true,
       pendingOwnerAt: true,
-      owner: { select: { id: true, name: true, image: true, stripeAccountId: true, deletedAt: true, deletionRequestedAt: true } },
+      owner: { select: { id: true, name: true, image: true, stripeAccountId: true, deletedAt: true, deletionRequestedAt: true, ...PLAN_FIELDS } },
       products: { orderBy: { createdAt: "asc" }, select: PRODUCT_SELECT },
       discountCodes: {
         orderBy: { createdAt: "desc" },
-        select: { id: true, code: true, percentOff: true, maxUses: true, usedCount: true, active: true },
+        select: { id: true, code: true, kind: true, percentOff: true, amountOff: true, currency: true, startsAt: true, expiresAt: true, productIds: true, maxUses: true, usedCount: true, active: true },
       },
     },
   });
@@ -204,7 +206,14 @@ export default async function GuildPage({ params, searchParams }) {
       products={products}
       roles={roles}
       orders={orders}
-      codes={guild.discountCodes}
+      codes={guild.discountCodes.map((code) => ({
+        ...code,
+        amountOff: code.amountOff === null ? null : Number(code.amountOff),
+        startsAt: code.startsAt ? code.startsAt.toISOString() : null,
+        expiresAt: code.expiresAt ? code.expiresAt.toISOString() : null,
+      }))}
+      promotions={promotionsView(guild.owner)}
+      automations={featureCheck(guild.owner, "automations").allowed}
       subscriptions={subscriptions}
       region={{ locale: guild.locale ?? "en", currency: guild.currency ?? "PLN" }}
       notifications={{

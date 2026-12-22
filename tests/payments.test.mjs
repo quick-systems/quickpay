@@ -1010,3 +1010,30 @@ test("a seller who turned on buyer invoices gets an invoice, billing address and
     for (const key of ["invoice_creation", "tax_id_collection", "billing_address_collection"]) assert.equal(off.sessions[0][key], undefined, key);
   }
 });
+
+test("Discord codes follow the website rules: a start date, a last day, products and fixed amounts, with the old reply shape", async () => {
+  const day = 86_400_000;
+  const early = await botCheckoutHarness({ useCodes: false, discount: { id: "code_s", percentOff: 10, maxUses: null, usedCount: 0, startsAt: new Date(Date.now() + day) } });
+  const refused = await early.call({ code: "summer" });
+  assert.equal(refused.status, 422);
+  assert.equal(refused.body.error, true);
+  assert.equal(refused.body.message, "That code is not active yet.");
+  assert.equal(refused.body.code_error, "not_started", "an extra field only; older bots read message");
+  assert.equal(early.sessions.length, 0);
+
+  const ended = await (await botCheckoutHarness({ useCodes: false, discount: { id: "code_e", percentOff: 10, maxUses: null, usedCount: 0, expiresAt: new Date(Date.now() - day) } })).call({ code: "summer" });
+  assert.equal(ended.body.message, "That code has expired.");
+
+  const elsewhere = await (await botCheckoutHarness({ useCodes: false, discount: { id: "code_p", percentOff: 10, maxUses: null, usedCount: 0, productIds: ["product_other"] } })).call({ code: "summer" });
+  assert.equal(elsewhere.body.message, "That code does not apply to this product.");
+
+  const started = await botCheckoutHarness({ useCodes: false, discount: { id: "code_a", kind: "amount", amountOff: 3, currency: "PLN", percentOff: 0, maxUses: null, usedCount: 0, startsAt: new Date(Date.now() - day), productIds: ["product_1"] } });
+  const ok = await started.call({ code: "summer" });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(Object.keys(ok.body).sort(), ["error", "pay_link_id", "url"], "the success reply keeps its fields");
+  assert.equal(started.sessions[0].line_items[0].price_data.unit_amount, 700, "10.00 PLN minus a fixed 3.00");
+
+  const percent = await botCheckoutHarness({ useCodes: false, discount: { id: "code_q", percentOff: 25, maxUses: null, usedCount: 0 } });
+  await percent.call({ code: "summer" });
+  assert.equal(percent.sessions[0].line_items[0].price_data.unit_amount, 750, "an old percent code prices as before");
+});

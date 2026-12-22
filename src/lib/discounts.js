@@ -7,7 +7,7 @@ export const MAX_SCOPED_PRODUCTS = 200;
 export const HOLD_SECONDS = 31 * 60;
 export const HOLD_GRACE_MS = 10 * 60 * 1000;
 
-export const CODE_REASONS = ["invalid", "expired", "used_up", "product", "currency", "minimum"];
+export const CODE_REASONS = ["invalid", "not_started", "expired", "used_up", "product", "currency", "minimum"];
 
 export const normaliseCode = (value) => (typeof value === "string" ? value.trim().toUpperCase().slice(0, 64) : "");
 
@@ -18,15 +18,16 @@ function readAmount(value) {
   return /^\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
 }
 
-function readDate(value) {
+function readDate(value, error = "Enter a valid end date") {
   if (value === null || value === undefined || value === "") return { value: null };
   const date = new Date(value);
-  if (typeof value !== "string" || Number.isNaN(date.getTime())) return { error: "Enter a valid end date" };
+  if (typeof value !== "string" || Number.isNaN(date.getTime())) return { error };
   return { value: date };
 }
 
-// Validates a website code from the dashboard. `current` is the stored code when editing.
-export function websiteCodeInput(body, { productIds = [], current = null, now = new Date() } = {}) {
+// Validates a discount code from the dashboard, for a website or a Discord server (the same rules for both).
+// `productIds` are the products of that website or server, `current` is the stored code when editing.
+export function codeInput(body, { productIds = [], current = null, now = new Date() } = {}) {
   const data = {};
   const editing = Boolean(current);
 
@@ -73,6 +74,16 @@ export function websiteCodeInput(body, { productIds = [], current = null, now = 
     data.expiresAt = date.value;
   }
 
+  if (body?.startsAt !== undefined) {
+    const date = readDate(body?.startsAt, "Enter a valid start date");
+    if (date.error) return { error: date.error };
+    // A start that already passed changes nothing, so a new code does not store one.
+    data.startsAt = date.value && !editing && date.value <= now ? null : date.value;
+  }
+  const startsAt = data.startsAt !== undefined ? data.startsAt : current?.startsAt ?? null;
+  const expiresAt = data.expiresAt !== undefined ? data.expiresAt : current?.expiresAt ?? null;
+  if (startsAt && expiresAt && new Date(startsAt) >= new Date(expiresAt)) return { error: "The start must be before the last day" };
+
   if (body?.productIds !== undefined || !editing) {
     const list = body?.productIds ?? [];
     if (!Array.isArray(list) || list.length > MAX_SCOPED_PRODUCTS || list.some((id) => typeof id !== "string")) {
@@ -92,8 +103,13 @@ export function websiteCodeInput(body, { productIds = [], current = null, now = 
   return { data };
 }
 
+// Older name, from when only websites had these rules.
+export const websiteCodeInput = codeInput;
+
+// off, scheduled (starts later), expired, used_up or live, for the dashboard's badges.
 export function codeState(code, now = new Date()) {
   if (!code.active) return "off";
+  if (code.startsAt && new Date(code.startsAt) > now) return "scheduled";
   if (code.expiresAt && new Date(code.expiresAt) <= now) return "expired";
   if (code.maxUses !== null && code.maxUses !== undefined && code.usedCount >= code.maxUses) return "used_up";
   return "live";
@@ -102,6 +118,7 @@ export function codeState(code, now = new Date()) {
 // What a code takes off one product. `held` counts unpaid checkouts holding a use right now.
 export function applyCode(code, { productId, amountMinor, currency, held = 0, now = new Date() }) {
   if (!code || !code.active) return { ok: false, reason: "invalid" };
+  if (code.startsAt && new Date(code.startsAt) > now) return { ok: false, reason: "not_started" };
   if (code.expiresAt && new Date(code.expiresAt) <= now) return { ok: false, reason: "expired" };
   if (Array.isArray(code.productIds) && code.productIds.length > 0 && !code.productIds.includes(productId)) {
     return { ok: false, reason: "product" };

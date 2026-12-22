@@ -1,4 +1,5 @@
 import { HOLD_GRACE_MS, HOLD_SECONDS, applyCode, couponId } from "@/lib/discounts";
+import { selfReferralReason } from "@/lib/affiliate-fraud";
 
 const STRIPE_CALL = { timeout: 8_000, maxNetworkRetries: 1 };
 const coupons = new Map();
@@ -22,7 +23,7 @@ export async function holdUse(db, code, { productId, amountMinor, currency, now 
     await lockCode(tx, code.id);
     const fresh = await tx.discountCode.findUnique({
       where: { id: code.id },
-      select: { id: true, active: true, kind: true, percentOff: true, amountOff: true, currency: true, expiresAt: true, productIds: true, maxUses: true, usedCount: true },
+      select: { id: true, active: true, kind: true, percentOff: true, amountOff: true, currency: true, startsAt: true, expiresAt: true, productIds: true, maxUses: true, usedCount: true },
     });
     const held = await liveHolds(tx, code.id, now);
     const quote = applyCode(fresh, { productId, amountMinor, currency, held, now });
@@ -90,8 +91,26 @@ const positiveInt = (value) => {
   return Number.isInteger(number) && number > 0 ? number : null;
 };
 
-// Runs inside the transaction that records a website sale.
-export async function recordCommerce(tx, { sale, meta, sessionId, sellerId, websiteId, currency, amountMinor, refundedMinor = 0, reversed = false }) {
+// Who could be behind a referred sale on both sides: the affiliate (its email, its linked account's email and Discord)
+// and the seller (email and Discord), for selfReferralReason.
+async function referralParties(tx, affiliate, sellerId) {
+  const userIds = [sellerId, affiliate.userId].filter(Boolean);
+  const [users, accounts] = await Promise.all([
+    tx.user.findMany({ where: { id: { in: userIds } }, select: { id: true, email: true } }),
+    tx.account.findMany({ where: { userId: { in: userIds }, provider: "discord" }, select: { userId: true, providerAccountId: true } }),
+  ]);
+  const emailOf = (id) => users.find((user) => user.id === id)?.email ?? null;
+  const discordOf = (id) => accounts.filter((account) => account.userId === id).map((account) => account.providerAccountId);
+  return {
+    affiliate: { email: affiliate.email, userEmail: affiliate.userId ? emailOf(affiliate.userId) : null, discordIds: affiliate.userId ? discordOf(affiliate.userId) : [] },
+    seller: { email: emailOf(sellerId), discordIds: discordOf(sellerId) },
+  };
+}
+
+// Runs inside the transaction that records a website sale. Attribution never depends on the seller's plan: an
+// affiliate a Free seller kept from Pro goes on earning, and refunds and disputes go on reversing its commission.
+// A sale the buyer referred to themselves (or the seller bought) is recorded with a flag and no commission.
+export async function recordCommerce(tx, { sale, meta, sessionId, sellerId, websiteId, currency, amountMinor, refundedMinor = 0, reversed = false, buyerEmail = null, buyerDiscordId = null }) {
   const result = { discount: null, referral: null };
   if (meta.discount_code_id) {
     const code = await tx.discountCode.findFirst({ where: { id: meta.discount_code_id, websiteId: websiteId ?? undefined }, select: { id: true } });
@@ -102,9 +121,13 @@ export async function recordCommerce(tx, { sale, meta, sessionId, sellerId, webs
     }
   }
   if (meta.affiliate_id) {
-    const affiliate = await tx.affiliate.findUnique({ where: { id: meta.affiliate_id }, select: { id: true, sellerId: true, commissionPercent: true } });
+    const affiliate = await tx.affiliate.findUnique({
+      where: { id: meta.affiliate_id },
+      select: { id: true, sellerId: true, commissionPercent: true, email: true, userId: true },
+    });
     if (affiliate && affiliate.sellerId === sellerId) {
       const percent = Number(meta.affiliate_percent);
+      const flag = buyerEmail || buyerDiscordId ? selfReferralReason({ buyerEmail, buyerDiscordId, ...(await referralParties(tx, affiliate, sellerId)) }) : null;
       const referral = await tx.affiliateReferral.create({
         data: {
           affiliateId: affiliate.id,
@@ -116,6 +139,7 @@ export async function recordCommerce(tx, { sale, meta, sessionId, sellerId, webs
           amountMinor,
           refundedMinor: Math.min(amountMinor, Math.max(0, refundedMinor)),
           reversed,
+          flag,
         },
         select: { id: true },
       });

@@ -17,6 +17,7 @@ import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
 import { creditRefunds, invoiceApp, paymentDocuments, stripeDocumentUrl } from "@/lib/billing-documents";
 import { awaitedRoleSubscriptionPayment, handleRoleSubscriptionEvent } from "@/lib/role-subscription-sync";
 import { extendHold, recordCommerce, releaseHold, saleDiscountFields, syncReferralRefund, syncReferralReversal } from "@/lib/commerce";
+import { notifySeller } from "@/lib/seller-notifications";
 import { announceTip } from "@/lib/tip-feed";
 import { websiteWebhookSecret } from "@/lib/stored-secret";
 import { tipCreate } from "@/lib/tip-text";
@@ -142,6 +143,16 @@ export async function POST(request) {
   return Response.json({ received: true });
 }
 
+// Seller notifications (seller-notifications.js) post to the seller's channel after an event is recorded. They never
+// change how the payment is processed: notifySeller does not throw, and this catches anything that still would.
+async function notifySellerSafely(input) {
+  try {
+    await notifySeller(input);
+  } catch (error) {
+    console.error("seller notification failed:", error?.message || error);
+  }
+}
+
 async function recordSale(event) {
   const session = event.data.object;
   const meta = session.metadata ?? {};
@@ -191,6 +202,7 @@ async function recordSale(event) {
             amountMinor: Number(session.amount_total) || 0,
             refundedMinor: refunded ? Number(session.amount_total) || 0 : Number(chargeOf(intent)?.amount_refunded) || 0,
             reversed: disputes.some((dispute) => dispute.status === "lost"),
+            buyerEmail: customerEmail,
           })
       : null;
 
@@ -257,6 +269,7 @@ async function recordSale(event) {
         ...(closed ? { outcome: sale.slot.disputeOutcome } : {}),
       }, deliveryFor(website, sale.id, closed ? "payment.dispute_closed" : "payment.disputed", sale.slot.disputeId));
     }
+    await notifySellerSafely({ event: "sale", saleId: sale.id });
     return;
   }
 
@@ -347,6 +360,7 @@ async function recordSale(event) {
       description: `**${meta.product_name || "Product"}** sold for ${amount.toFixed(2)} ${currency}.`,
       color: "success",
     });
+    await notifySellerSafely({ event: "sale", saleId: sale.id });
     if (meta.tip === "1") await announceTip(prisma, sale.id);
 
     if (slot?.disputeOutcome === "lost") {
@@ -994,6 +1008,7 @@ async function announceRefund(sale, paymentIntentId, result) {
       payment_intent: paymentIntentId,
     }, deliveryFor(sale.website, sale.id, "payment.refunded", refundKey(sale.id, result.at)));
   }
+  await notifySellerSafely({ event: "refund", saleId: sale.id });
 }
 
 const FAILED_REFUND_ACCESS = {
@@ -1240,6 +1255,7 @@ async function handleDisputeOpen(event) {
     return true;
   });
   if (!opened) return;
+  await notifySellerSafely({ event: "dispute_opened", saleId: sale.id });
 
   if (sale.guildId) {
     await notifyGuild(sale.guildId, "disputes", {
@@ -1301,6 +1317,7 @@ async function handleDisputeClosed(event) {
     return { endsRole, codeKept, stillHeld: Boolean(slot && !slot.disputeClosedAt), delivered: before.delivered, refundedAt: before.refundedAt };
   });
   if (!result) return;
+  await notifySellerSafely({ event: "dispute_closed", saleId: sale.id, outcome });
 
   if (sale.guildId) {
     await notifyGuild(

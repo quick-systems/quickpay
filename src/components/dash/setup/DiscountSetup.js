@@ -10,6 +10,7 @@ import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { useT } from "@/components/i18n/I18nProvider";
 import { CURRENCY_CODES, ZERO_DECIMAL, fromMinorUnits, toMinorUnits } from "@/lib/currencies";
 import { CODE_PATTERN, applyCode } from "@/lib/discounts";
+import PlanNote from "@/components/dash/PlanNote";
 
 const READABLE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -29,6 +30,9 @@ export default function DiscountSetup({ place, onClose }) {
   const router = useRouter();
   const website = place.kind === "website";
   const products = place.buttons ?? [];
+  // Fixed amounts and product lists need advancedCoupons, a start date scheduledPromotions. The server checks too;
+  // this only keeps the seller from filling in what their plan would refuse.
+  const access = place.promotions ?? { advancedCoupons: true, scheduledPromotions: true, upgrade: null };
   const [code, setCode] = useState(() => randomCode());
   const [kind, setKind] = useState("percent");
   const [percent, setPercent] = useState("10");
@@ -36,6 +40,7 @@ export default function DiscountSetup({ place, onClose }) {
   const [currency, setCurrency] = useState(place.currency ?? "EUR");
   const [maxUses, setMaxUses] = useState("");
   const [expires, setExpires] = useState("");
+  const [starts, setStarts] = useState("");
   const [scope, setScope] = useState("all");
   const [picked, setPicked] = useState([]);
   const [created, setCreated] = useState(null);
@@ -59,7 +64,8 @@ export default function DiscountSetup({ place, onClose }) {
     if (!Number.isInteger(uses) || uses < 1) limitErrors.maxUses = t("Whole number above 0, or leave empty");
   }
   if (expires && new Date(`${expires}T23:59:59`) <= new Date()) limitErrors.expires = t("Pick a day from today on");
-  if (website && scope === "some" && picked.length === 0) limitErrors.products = t("Pick at least one product");
+  if (starts && expires && new Date(`${starts}T00:00:00`) >= new Date(`${expires}T23:59:59`)) limitErrors.starts = t("Start before the last day");
+  if (scope === "some" && picked.length === 0) limitErrors.products = t("Pick at least one product");
 
   const sample = products.find((product) => !product.tip && (kind === "percent" || product.currency === currency)) ?? null;
   const sampleCurrency = sample?.currency ?? currency;
@@ -73,16 +79,16 @@ export default function DiscountSetup({ place, onClose }) {
   const off = kind === "percent" ? `-${Number(percent) || 0}%` : `-${t.money(readNumber(amount) || 0, currency)}`;
 
   const submit = async () => {
-    const body = website
-      ? {
-          code: normal,
-          kind,
-          ...(kind === "percent" ? { percentOff: Number(percent) } : { amountOff: amount, currency }),
-          maxUses: maxUses === "" ? null : Number(maxUses),
-          expiresAt: expires ? new Date(`${expires}T23:59:59`).toISOString() : null,
-          productIds: scope === "some" ? picked : [],
-        }
-      : { code: normal, percentOff: Number(percent), maxUses: maxUses === "" ? null : Number(maxUses) };
+    // Websites and Discord servers take the same code rules.
+    const body = {
+      code: normal,
+      kind,
+      ...(kind === "percent" ? { percentOff: Number(percent) } : { amountOff: amount, currency }),
+      maxUses: maxUses === "" ? null : Number(maxUses),
+      expiresAt: expires ? new Date(`${expires}T23:59:59`).toISOString() : null,
+      ...(starts ? { startsAt: new Date(`${starts}T00:00:00`).toISOString() } : {}),
+      productIds: scope === "some" ? picked : [],
+    };
     const url = website ? `/api/websites/${encodeURIComponent(place.id)}/codes` : `/api/guilds/${encodeURIComponent(place.id)}/codes`;
     const { data, failed } = await send(url, "POST", body);
     if (failed) return { error: t.api(data.message, "Could not create the code. Try again."), step: /code|exists/i.test(String(data.message)) ? "code" : undefined };
@@ -120,17 +126,26 @@ export default function DiscountSetup({ place, onClose }) {
               </div>
             )}
           </Field>
-          {website && (
-            <div role="radiogroup" aria-label={t("Discount type")} className={`${segmentGroupClass} max-w-sm`}>
-              {[
-                ["percent", t("Percent")],
-                ["amount", t("Fixed amount")],
-              ].map(([key, label]) => (
-                <button key={key} type="button" role="radio" aria-checked={kind === key} onClick={() => setKind(key)} className={`flex-1 ${segmentClass(kind === key)}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
+          <div role="radiogroup" aria-label={t("Discount type")} className={`${segmentGroupClass} max-w-sm`}>
+            {[
+              ["percent", t("Percent")],
+              ["amount", t("Fixed amount")],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={kind === key}
+                disabled={key === "amount" && !access.advancedCoupons}
+                onClick={() => setKind(key)}
+                className={`flex-1 ${segmentClass(kind === key)}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {!access.advancedCoupons && (
+            <PlanNote className="text-xs">{t("Fixed amounts and codes for chosen products come with the {plan} plan. Percent codes work on every plan.", { plan: access.upgrade ?? "Pro" })}</PlanNote>
           )}
           {kind === "percent" ? (
             <Field label={t("Percent off")} error={show ? codeErrors.value : null}>
@@ -221,7 +236,7 @@ export default function DiscountSetup({ place, onClose }) {
       errors: limitErrors,
       content: (show) => (
         <>
-          <div className={`grid gap-3 ${website ? "sm:grid-cols-2" : ""}`}>
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("Max uses")} optional error={show ? limitErrors.maxUses : null} hint={t("Each paid order uses it once.")}>
               {({ id, invalid, describedBy }) => (
                 <input
@@ -237,23 +252,40 @@ export default function DiscountSetup({ place, onClose }) {
                 />
               )}
             </Field>
-            {website && (
-              <Field label={t("Last day")} optional error={show ? limitErrors.expires : null} hint={t("Works until the end of that day.")}>
-                {({ id, invalid, describedBy }) => (
-                  <input
-                    id={id}
-                    type="date"
-                    value={expires}
-                    aria-invalid={invalid || undefined}
-                    aria-describedby={describedBy}
-                    onChange={(event) => setExpires(event.target.value)}
-                    className={`${inputClass} [color-scheme:dark]`}
-                  />
-                )}
-              </Field>
-            )}
+            <Field label={t("Last day")} optional error={show ? limitErrors.expires : null} hint={t("Works until the end of that day.")}>
+              {({ id, invalid, describedBy }) => (
+                <input
+                  id={id}
+                  type="date"
+                  value={expires}
+                  aria-invalid={invalid || undefined}
+                  aria-describedby={describedBy}
+                  onChange={(event) => setExpires(event.target.value)}
+                  className={`${inputClass} [color-scheme:dark]`}
+                />
+              )}
+            </Field>
+            <Field
+              label={t("First day")}
+              optional
+              error={show ? limitErrors.starts : null}
+              hint={access.scheduledPromotions ? t("Works from the start of that day. Before it, buyers are told it is not active yet.") : t("Scheduled codes come with the {plan} plan.", { plan: access.upgrade ?? "Pro" })}
+            >
+              {({ id, invalid, describedBy }) => (
+                <input
+                  id={id}
+                  type="date"
+                  value={starts}
+                  disabled={!access.scheduledPromotions}
+                  aria-invalid={invalid || undefined}
+                  aria-describedby={describedBy}
+                  onChange={(event) => setStarts(event.target.value)}
+                  className={`${inputClass} [color-scheme:dark] disabled:opacity-50`}
+                />
+              )}
+            </Field>
           </div>
-          {website && products.length > 0 && (
+          {products.length > 0 && access.advancedCoupons && (
             <fieldset className="flex min-w-0 flex-col gap-2">
               <legend className="mb-1 text-sm font-semibold text-white">{t("Works on")}</legend>
               <div role="radiogroup" aria-label={t("Works on")} className={`${segmentGroupClass} max-w-sm`}>
@@ -299,7 +331,7 @@ export default function DiscountSetup({ place, onClose }) {
       intro={website ? t("For the checkout buttons and product pages of {place}.", { place: place.name }) : t("For /buy in {place}.", { place: place.name })}
       docs={{ href: website ? "/docs#website-discounts" : "/docs#discount-codes", label: t("Discount codes guide") }}
       steps={steps}
-      dirty={maxUses !== "" || amount !== "" || expires !== ""}
+      dirty={maxUses !== "" || amount !== "" || expires !== "" || starts !== ""}
       submitLabel={t("Create code")}
       onSubmit={submit}
       onClose={onClose}
@@ -315,7 +347,7 @@ export default function DiscountSetup({ place, onClose }) {
               value={
                 website
                   ? t("Use the code {code} at checkout and get {off} off.", { code: created.code, off: kind === "percent" ? `${created.percentOff}%` : t.money(created.amountOff, created.currency) })
-                  : t("Use the code {code} in /buy and get {off} off.", { code: created.code, off: `${created.percentOff}%` })
+                  : t("Use the code {code} in /buy and get {off} off.", { code: created.code, off: kind === "percent" ? `${created.percentOff}%` : t.money(created.amountOff, created.currency) })
               }
               copyLabel={t("Copy the message")}
               multiline

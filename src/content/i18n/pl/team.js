@@ -269,6 +269,9 @@ const pl = {
     many: "{count} dni historii webhooków",
     other: "{count} dnia historii webhooków",
   },
+
+  "Flagged an affiliate sale": "Oflagowano sprzedaż partnera",
+  "Cleared the flag on an affiliate sale": "Usunięto flagę ze sprzedaży partnera",
 };
 
 export default pl;

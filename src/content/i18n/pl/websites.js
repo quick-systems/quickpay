@@ -237,6 +237,16 @@ const pl = {
   "Verify your domain": "Zweryfikuj domenę",
   "Verify domain": "Zweryfikuj domenę",
   "Checkout buttons on {domain} take payments once a DNS TXT record proves the domain is yours.": "Przyciski płatności na {domain} przyjmą płatności, gdy rekord TXT w DNS potwierdzi, że domena należy do Ciebie.",
+
+  "Start before the last day": "Początek przed ostatnim dniem",
+  "Fixed amounts and codes for chosen products come with the {plan} plan. Percent codes work on every plan.": "Stała kwota i kody dla wybranych produktów są dostępne w planie {plan}. Kody procentowe działają w każdym planie.",
+  "First day": "Pierwszy dzień",
+  "Works from the start of this day. Before it, buyers are told it is not active yet.": "Działa od początku tego dnia. Wcześniej kupujący zobaczą, że kod nie jest jeszcze aktywny.",
+  "Works from the start of that day. Before it, buyers are told it is not active yet.": "Działa od początku tego dnia. Wcześniej kupujący zobaczą, że kod nie jest jeszcze aktywny.",
+  "Scheduled codes come with the {plan} plan.": "Zaplanowane kody są dostępne w planie {plan}.",
+  "code::Scheduled": "Zaplanowany",
+  "code::Active": "Aktywny",
+  "Starts {date}": "Od {date}",
 };
 
 export default pl;

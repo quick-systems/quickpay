@@ -3,167 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import Modal from "@/components/ui/Modal";
-import { Badge, Button, CopyButton, EmptyState, Field, Switch, inputClass } from "@/components/ui/controls";
+import { Button, EmptyState, Switch } from "@/components/ui/controls";
+import { CodeDetails, CodeModal, discountText } from "@/components/dash/WebsiteDiscounts";
+import { codeState } from "@/lib/discounts";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import { useT } from "@/components/i18n/I18nProvider";
 import { useSetup } from "@/components/dash/setup/useSetup";
 
-function percentError(value, t) {
-  if (value === "") return t("Enter a discount");
-  const number = Number(value);
-  if (!Number.isInteger(number) || number < 1 || number > 100) return t("Whole number from 1 to 100");
-  return null;
-}
-
-function maxUsesError(value, t, usedCount = 0) {
-  if (value === "") return null;
-  const number = Number(value);
-  if (!Number.isInteger(number) || number < 1) return t("Whole number above 0, or leave empty");
-  if (number < usedCount) return t.n(usedCount, "Already used {count} time, so the limit can't go lower", "Already used {count} times, so the limit can't go lower");
-  return null;
-}
-
-const isUsedUp = (code) => code.maxUses !== null && code.maxUses !== undefined && code.usedCount >= code.maxUses;
-
-function EditModal({ code, onClose, onSaved }) {
-  const t = useT();
-  const [percentOff, setPercentOff] = useState(String(code.percentOff));
-  const [maxUses, setMaxUses] = useState(code.maxUses === null || code.maxUses === undefined ? "" : String(code.maxUses));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-
-  const errors = { percentOff: percentError(percentOff, t), maxUses: maxUsesError(maxUses, t, code.usedCount) };
-
-  const save = async (event) => {
-    event?.preventDefault();
-    if (busy || errors.percentOff || errors.maxUses) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await fetch(`/api/codes/${code.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ percentOff: Number(percentOff), maxUses: maxUses === "" ? null : Number(maxUses) }),
-      });
-      const body = await response.json().catch(() => ({ error: true }));
-      if (body.error || !body.code) {
-        setError(t.api(body.message, "Could not save the code."));
-        setBusy(false);
-        return;
-      }
-      setBusy(false);
-      onSaved(body.code);
-    } catch {
-      setError(t("Could not reach the server. Check your connection."));
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      busy={busy}
-      size="sm"
-      title={t("Edit {code}", { code: code.code })}
-      description={t.n(code.usedCount, "Used {count} time so far.", "Used {count} times so far.")}
-      footer={
-        <>
-          <Button onClick={onClose} disabled={busy}>
-            {t("Cancel")}
-          </Button>
-          <Button variant="primary" onClick={save} busy={busy} disabled={Boolean(errors.percentOff || errors.maxUses)}>
-            {t("Save")}
-          </Button>
-        </>
-      }
-    >
-      <form
-        onSubmit={save}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && event.target.tagName === "INPUT") {
-            event.preventDefault();
-            save();
-          }
-        }}
-        noValidate
-        className="flex flex-col gap-4"
-      >
-        <Field label={t("Percent off")} error={errors.percentOff}>
-          {({ id, invalid }) => (
-            <div className="relative">
-              <input
-                id={id}
-                data-autofocus
-                value={percentOff}
-                onChange={(event) => setPercentOff(event.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
-                aria-invalid={invalid}
-                inputMode="numeric"
-                className={`${inputClass} pr-8`}
-              />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/30">%</span>
-            </div>
-          )}
-        </Field>
-        <Field label={t("Max uses")} optional error={errors.maxUses} hint={t("Leave empty for no limit.")}>
-          {({ id, invalid }) => (
-            <input
-              id={id}
-              value={maxUses}
-              onChange={(event) => setMaxUses(event.target.value.replace(/[^0-9]/g, "").slice(0, 7))}
-              aria-invalid={invalid}
-              inputMode="numeric"
-              placeholder={t("Unlimited")}
-              className={inputClass}
-            />
-          )}
-        </Field>
-        {error && (
-          <p className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300" role="alert">
-            {error}
-          </p>
-        )}
-      </form>
-    </Modal>
-  );
-}
-
-function Usage({ code }) {
-  const t = useT();
-  const limited = code.maxUses !== null && code.maxUses !== undefined;
-  if (!limited) {
-    return (
-      <p className="text-xs font-medium text-white/40">
-        {t("{count} used · no limit", { count: code.usedCount })}
-      </p>
-    );
-  }
-  const ratio = Math.min(1, code.maxUses > 0 ? code.usedCount / code.maxUses : 1);
-  return (
-    <div className="flex items-center gap-2">
-      <p className="shrink-0 text-xs font-medium text-white/40">
-        {t("{used} / {max} used", { used: code.usedCount, max: code.maxUses })}
-      </p>
-      <div
-        className="h-1 w-20 overflow-hidden rounded-full bg-white/10"
-        role="progressbar"
-        aria-label={t("Uses")}
-        aria-valuemin={0}
-        aria-valuemax={code.maxUses}
-        aria-valuenow={Math.min(code.usedCount, code.maxUses)}
-      >
-        <div
-          className={`h-full rounded-full ${ratio >= 1 ? "bg-white/30" : ratio >= 0.8 ? "bg-amber-300" : "bg-qp-accent"}`}
-          style={{ width: `${ratio * 100}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
-export default function DiscountsPanel({ initialCodes }) {
+export default function DiscountsPanel({ initialCodes, products = [], promotions = null, defaultCurrency = "PLN" }) {
   const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
@@ -174,6 +22,8 @@ export default function DiscountsPanel({ initialCodes }) {
   const [codes, setCodes] = useState(initialCodes ?? []);
   const [editing, setEditing] = useState(null);
   const [toggling, setToggling] = useState(() => new Set());
+  const [now] = useState(() => Date.now());
+  const names = new Map(products.map((product) => [product.id, product.name]));
 
   if (initialCodes !== source) {
     setSource(initialCodes);
@@ -263,8 +113,8 @@ export default function DiscountsPanel({ initialCodes }) {
       ) : (
         <ul className="grid grid-cols-1 gap-2">
           {codes.map((code) => {
-            const usedUp = isUsedUp(code);
-            const muted = !code.active || usedUp;
+            const state = codeState(code, new Date(now));
+            const muted = state !== "live";
             return (
               <li
                 key={code.id}
@@ -273,16 +123,7 @@ export default function DiscountsPanel({ initialCodes }) {
                 }`}
               >
                 <div className={`flex min-w-0 flex-1 flex-col gap-1.5 ${muted ? "opacity-60" : ""}`}>
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="flex min-w-0 items-center gap-0.5">
-                      <span className="truncate font-mono text-sm font-semibold text-white">{code.code}</span>
-                      <CopyButton value={code.code} label={t("Copy {code}", { code: code.code })} />
-                    </span>
-                    <Badge tone="accent">-{code.percentOff}%</Badge>
-                    {!code.active && <Badge>{t("code::Off")}</Badge>}
-                    {code.active && usedUp && <Badge tone="warning">{t("code::Used up")}</Badge>}
-                  </div>
-                  <Usage code={code} />
+                  <CodeDetails code={code} state={state} names={names} />
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Switch
@@ -306,14 +147,18 @@ export default function DiscountsPanel({ initialCodes }) {
       )}
 
       {editing && (
-        <EditModal
+        <CodeModal
           key={editing.id}
+          url={`/api/codes/${editing.id}`}
+          buttons={products}
+          defaultCurrency={defaultCurrency}
+          access={promotions ?? undefined}
           code={codes.find((c) => c.id === editing.id) ?? editing}
           onClose={() => setEditing(null)}
           onSaved={(saved) => {
             replace(saved);
             setEditing(null);
-            toast(t("Code updated"), t("{code} now gives {percent}% off.", { code: saved.code, percent: saved.percentOff }), { type: "success" });
+            toast(t("Code updated"), t("{code} gives {discount} off.", { code: saved.code, discount: discountText(saved, t).slice(1) }), { type: "success" });
             router.refresh();
           }}
         />

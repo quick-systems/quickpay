@@ -1,20 +1,24 @@
-import { commissionMinor } from "@/lib/affiliates";
+import { DEFAULT_HOLD_DAYS, commissionMinor, commissionState, grossCommissionMinor } from "@/lib/affiliates";
+import { fraudSignals } from "@/lib/affiliate-fraud";
 
 // Affiliate reporting from recorded data only. Four kinds of number, kept apart:
 //   tracked:    link visits quickpay counted (from the day counting started, never estimated before it)
 //   attributed: referred sales and their amount when the buyer paid
 //   confirmed:  what remains after refunds and lost disputes, and the commission on it
 //   recorded:   payouts the seller marked as paid (quickpay does not move this money)
+// Commission is also split by state (pending inside the hold, approved, reversed), see commissionState.
 // Conversion is link sales divided by link visits, and only where both were tracked on the same days.
 
 const day = (value) => new Date(value).toISOString().slice(0, 10);
 
 function blank() {
-  return { visits: 0, trackedLinkSales: 0, linkSales: 0, codeSales: 0, sales: 0, money: new Map() };
+  return { visits: 0, trackedLinkSales: 0, linkSales: 0, codeSales: 0, sales: 0, refunded: 0, flagged: 0, money: new Map() };
 }
 
 function moneyLine(entry, currency) {
-  if (!entry.money.has(currency)) entry.money.set(currency, { currency, grossMinor: 0, netMinor: 0, commissionMinor: 0, payoutsMinor: 0 });
+  if (!entry.money.has(currency)) {
+    entry.money.set(currency, { currency, grossMinor: 0, netMinor: 0, commissionMinor: 0, payoutsMinor: 0, pendingMinor: 0, approvedMinor: 0, reversedMinor: 0 });
+  }
   return entry.money.get(currency);
 }
 
@@ -27,7 +31,7 @@ export function conversionRate(linkSales, visits) {
  * Builds the report for one period. `referrals`, `payouts` and `visits` must already be limited to the
  * period (and to one affiliate when filtering). `trackedSince` is the first day visits were counted.
  */
-export function affiliateReport({ affiliates, referrals, payouts, visits, trackedSince }) {
+export function affiliateReport({ affiliates, referrals, payouts, visits, trackedSince, holdDays = DEFAULT_HOLD_DAYS, now = Date.now() }) {
   const rows = new Map(affiliates.map((affiliate) => [affiliate.id, { affiliate, ...blank() }]));
   const totals = blank();
   const row = (id) => rows.get(id) ?? null;
@@ -41,15 +45,23 @@ export function affiliateReport({ affiliates, referrals, payouts, visits, tracke
   for (const referral of referrals) {
     const entry = row(referral.affiliateId);
     const tracked = referral.source === "link" && day(referral.createdAt) >= trackedSince;
+    const state = commissionState(referral, { holdDays, now });
+    const commission = commissionMinor(referral);
+    const lost = referral.reversed || Number(referral.amountMinor) - Number(referral.refundedMinor ?? 0) <= 0;
     for (const target of entry ? [entry, totals] : [totals]) {
       target.sales += 1;
+      if (lost) target.refunded += 1;
+      if (referral.flag) target.flagged += 1;
       if (referral.source === "link") target.linkSales += 1;
       else target.codeSales += 1;
       if (tracked) target.trackedLinkSales += 1;
       const line = moneyLine(target, referral.currency);
       line.grossMinor += Number(referral.amountMinor) || 0;
       line.netMinor += referral.reversed ? 0 : Math.max(0, Number(referral.amountMinor) - Number(referral.refundedMinor ?? 0));
-      line.commissionMinor += commissionMinor(referral);
+      line.commissionMinor += commission;
+      line.reversedMinor += Math.max(0, grossCommissionMinor(referral) - commission);
+      if (state === "pending") line.pendingMinor += commission;
+      if (state === "approved") line.approvedMinor += commission;
     }
   }
   for (const payout of payouts) {
@@ -60,6 +72,8 @@ export function affiliateReport({ affiliates, referrals, payouts, visits, tracke
   const finish = (entry) => ({
     ...entry,
     conversion: conversionRate(entry.trackedLinkSales, entry.visits),
+    refundRate: entry.sales > 0 ? entry.refunded / entry.sales : null,
+    signals: fraudSignals({ sales: entry.sales, refunded: entry.refunded, flagged: entry.flagged, visits: entry.visits, linkSales: entry.trackedLinkSales }),
     money: [...entry.money.values()].sort((a, b) => b.commissionMinor - a.commissionMinor || a.currency.localeCompare(b.currency)),
   });
   return {
@@ -88,6 +102,13 @@ export const REPORT_CSV_HEADER = [
   "amount_after_refunds",
   "commission_earned",
   "payouts_recorded",
+  // Added later, after the original columns, so spreadsheets built on the old order keep working.
+  "commission_pending",
+  "commission_approved",
+  "commission_reversed",
+  "refunded_or_lost_sales",
+  "flagged_referrals",
+  "settlement",
 ];
 
 /** One CSV row per affiliate and currency; an affiliate with no sales gets one row without money. */
@@ -107,6 +128,12 @@ export function reportCsvRows(report, majorText) {
       line ? majorText(line.netMinor, line.currency) : "",
       line ? majorText(line.commissionMinor, line.currency) : "",
       line ? majorText(line.payoutsMinor, line.currency) : "",
+      line ? majorText(line.pendingMinor, line.currency) : "",
+      line ? majorText(line.approvedMinor, line.currency) : "",
+      line ? majorText(line.reversedMinor, line.currency) : "",
+      entry.refunded,
+      entry.flagged,
+      "paid by the seller outside quickpay",
     ];
     if (entry.money.length === 0) out.push(base(null));
     for (const line of entry.money) out.push(base(line));

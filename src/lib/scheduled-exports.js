@@ -138,7 +138,9 @@ export async function buildCsv(db, { sellerId, kind, scope, periodStart, periodE
       select: REFERRAL_EXPORT_SELECT,
     });
     if (rows.length > MAX_ROWS) throw new ExportTooLargeError();
-    return { csv: toCsv(REFERRAL_CSV_HEADER, rows.map(referralCsvRow)), rowCount: rows.length };
+    const seller = await db.user.findUnique({ where: { id: sellerId }, select: { affiliateHoldDays: true } });
+    const hold = seller?.affiliateHoldDays === undefined || seller?.affiliateHoldDays === null ? {} : { holdDays: seller.affiliateHoldDays };
+    return { csv: toCsv(REFERRAL_CSV_HEADER, rows.map((row) => referralCsvRow(row, hold))), rowCount: rows.length };
   }
   const rows = await db.sale.findMany({
     where: { sellerId, createdAt },

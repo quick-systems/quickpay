@@ -38,14 +38,15 @@ test("tracked visits, attributed sales and confirmed commission stay separate", 
     { affiliateId: "aff_mia", day: new Date("2026-12-21"), visits: 2 },
   ];
   const payouts = [{ affiliateId: "aff_mia", currency: "EUR", amountMinor: 100 }];
-  const { rows, totals } = report.affiliateReport({ affiliates: AFFILIATES, referrals, payouts, visits, trackedSince: "2026-12-19" });
+  const { rows, totals } = report.affiliateReport({ affiliates: AFFILIATES, referrals, payouts, visits, trackedSince: "2026-12-19", now: Date.parse("2026-12-22T12:00:00Z") });
   const mia = plain(rows.find((row) => row.affiliate.id === "aff_mia"));
   assert.equal(mia.visits, 10);
   assert.equal(mia.sales, 3);
   assert.equal(mia.linkSales, 2);
   assert.equal(mia.codeSales, 1);
   assert.equal(mia.conversion, 0.2, "2 link sales out of 10 tracked visits; the code sale is not a visit");
-  assert.deepEqual(mia.money, [{ currency: "EUR", grossMinor: 3000, netMinor: 1600, commissionMinor: 160, payoutsMinor: 100 }]);
+  // Inside the default 14 day hold all of Mia's commission is pending; the reversed sale and the refunded part are not.
+  assert.deepEqual(mia.money, [{ currency: "EUR", grossMinor: 3000, netMinor: 1600, commissionMinor: 160, payoutsMinor: 100, pendingMinor: 160, approvedMinor: 0, reversedMinor: 140 }]);
 
   const leo = plain(rows.find((row) => row.affiliate.id === "aff_leo"));
   assert.equal(leo.visits, 0);

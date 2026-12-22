@@ -37,6 +37,11 @@ export const PURE_MODULES = {
   "@/lib/affiliates": "src/lib/affiliates.js",
   "@/lib/product-pages": "src/lib/product-pages.js",
   "@/lib/commerce": "src/lib/commerce.js",
+  "@/lib/affiliate-fraud": "src/lib/affiliate-fraud.js",
+  "@/lib/promotions": "src/lib/promotions.js",
+  "@/lib/notification-settings": "src/lib/notification-settings.js",
+  // Route tests that do not look at seller notifications get a stand-in that posts nothing.
+  "@/lib/seller-notifications": "tests/seller-notifications-stub.mjs",
   "@/lib/tip-text": "src/lib/tip-text.js",
   "@/lib/tip-input": "src/lib/tip-input.js",
   "@/lib/tip-i18n": "src/lib/tip-i18n.js",

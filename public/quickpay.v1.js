@@ -79,6 +79,7 @@
     codeReferral: "Referral {code} applied",
     codeInvalid: "That code is not valid",
     codeExpired: "That code has expired",
+    codeNotStarted: "That code is not active yet",
     codeUsedUp: "That code has been used up",
     codeNotHere: "That code does not apply to this product",
     codeFailed: "Could not apply the code. Try again.",
@@ -1230,6 +1231,7 @@
 
   function codeMessage(reason) {
     if (reason === "expired") return labels.codeExpired;
+    if (reason === "not_started") return labels.codeNotStarted || labels.codeExpired;
     if (reason === "used_up") return labels.codeUsedUp;
     if (reason === "product" || reason === "currency" || reason === "minimum") return labels.codeNotHere;
     return labels.codeInvalid;

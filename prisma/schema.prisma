@@ -120,6 +120,8 @@ model User {
 
   // Days a referral link keeps attributing a buyer's later purchase.
   affiliateCookieDays Int @default(30)
+  // Days a referral's commission stays pending (refunds and disputes still possible) before it counts as approved.
+  affiliateHoldDays   Int @default(14)
   affiliates          Affiliate[] @relation("AffiliateSeller")
   affiliateOf         Affiliate[] @relation("AffiliateUser")
   affiliateVisits     AffiliateVisit[]
@@ -624,6 +626,11 @@ model Website {
   checkoutIconUrl     String?
   checkoutMessage     String?
 
+  // Pro and Network: a Discord webhook (stored sealed) the seller's own channel gets sale, refund, dispute and
+  // milestone posts in, and which of those are on (src/lib/seller-notifications.js).
+  notifyWebhookUrl String?
+  notifications    Json?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -813,6 +820,8 @@ model DiscountCode {
   amountOff  Decimal? @db.Decimal(12, 2)
   currency   Currency?
   expiresAt  DateTime?
+  // Scheduled promotions: the code is refused before this moment, like an expired one.
+  startsAt   DateTime?
   // Empty means every product of the guild or website.
   productIds String[] @default([])
   maxUses    Int?
@@ -887,6 +896,8 @@ model AffiliateReferral {
   reversed          Boolean   @default(false)
   paidMinor         Int?
   paidAt            DateTime?
+  // "self_referral" (found when the sale was recorded) or "manual" (the seller's call): the commission is 0 while set.
+  flag              String?
   createdAt         DateTime  @default(now())
 
   affiliate Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
@@ -1537,5 +1548,20 @@ model OrderEvent {
   @@index([orderId])
   @@index([shopId, createdAt])
   @@map("order_events")
+  @@schema("quicksystems")
+}
+
+// A sales milestone a seller notification already announced, so each one is posted once (seller-notifications.js).
+model SellerMilestone {
+  id         String   @id @default(dbgenerated("('smile_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  // "website" or "guild", and that row's id.
+  targetType String
+  targetId   String
+  // "sales:100" or "revenue:PLN:1000".
+  key        String
+  createdAt  DateTime @default(now())
+
+  @@unique([targetId, key])
+  @@map("seller_milestones")
   @@schema("quicksystems")
 }

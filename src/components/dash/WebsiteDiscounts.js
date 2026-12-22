@@ -14,6 +14,7 @@ import { CODE_PATTERN, codeState } from "@/lib/discounts";
 import { englishT, msg } from "@/lib/i18n";
 import { useT } from "@/components/i18n/I18nProvider";
 import { useSetup } from "@/components/dash/setup/useSetup";
+import PlanNote from "@/components/dash/PlanNote";
 
 const READABLE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -31,8 +32,11 @@ function dateInputValue(value) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-// The code works through the whole chosen day in the seller's own time zone.
+// The code works through the whole chosen day in the seller's own time zone, and from the start of its first day.
 const endOfDay = (text) => (text ? new Date(`${text}T23:59:59`).toISOString() : null);
+const startOfDay = (text) => (text ? new Date(`${text}T00:00:00`).toISOString() : null);
+
+const FULL_ACCESS = { advancedCoupons: true, scheduledPromotions: true, upgrade: null };
 
 const shortDate = (t, value) => t.date(value, { day: "numeric", month: "short", year: "numeric" });
 
@@ -60,13 +64,19 @@ function formErrors(t, form, { editing, usedCount = 0 }) {
     else if (uses < usedCount) errors.maxUses = t.n(usedCount, "Already used {count} time", "Already used {count} times");
   }
   if (form.expires && !editing && new Date(`${form.expires}T23:59:59`) <= new Date()) errors.expires = t("Pick a day from today on");
+  if (form.starts && form.expires && new Date(`${form.starts}T00:00:00`) >= new Date(`${form.expires}T23:59:59`)) errors.starts = t("Start before the last day");
   if (form.scope === "some" && form.productIds.length === 0) errors.products = t("Pick at least one product");
   return errors;
 }
 
-function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved }) {
+// Edits a discount code of a website or a Discord server: `url` is where it is saved. Options above the seller's
+// plan stay available when the code already uses them (kept from an earlier plan), and are locked otherwise.
+export function CodeModal({ url, buttons, code, defaultCurrency, access = FULL_ACCESS, onClose, onSaved }) {
   const t = useT();
   const editing = Boolean(code);
+  const amountOpen = access.advancedCoupons || code?.kind === "amount";
+  const scopeOpen = access.advancedCoupons || Boolean(code?.productIds?.length);
+  const startOpen = access.scheduledPromotions || Boolean(code?.startsAt);
   const [form, setForm] = useState(() => ({
     code: code?.code ?? "",
     kind: code?.kind ?? "percent",
@@ -75,6 +85,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
     currency: code?.currency ?? defaultCurrency,
     maxUses: code?.maxUses === null || code?.maxUses === undefined ? "" : String(code.maxUses),
     expires: dateInputValue(code?.expiresAt),
+    starts: dateInputValue(code?.startsAt),
     scope: code?.productIds?.length ? "some" : "all",
     productIds: code?.productIds ?? [],
   }));
@@ -98,11 +109,12 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
       ...(form.kind === "percent" ? { percentOff: Number(form.percentOff) } : { amountOff: form.amountOff, currency: form.currency }),
       maxUses: form.maxUses === "" ? null : Number(form.maxUses),
       expiresAt: endOfDay(form.expires),
+      ...(startOpen ? { startsAt: form.starts && form.starts !== dateInputValue(code?.startsAt) ? startOfDay(form.starts) : form.starts ? code.startsAt : null } : {}),
       productIds: form.scope === "some" ? form.productIds : [],
       ...(editing ? {} : { code: form.code }),
     };
     try {
-      const response = await fetch(editing ? `/api/websites/${websiteId}/codes/${code.id}` : `/api/websites/${websiteId}/codes`, {
+      const response = await fetch(url, {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -179,11 +191,22 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
               ["percent", t("Percent")],
               ["amount", t("Fixed amount")],
             ].map(([value, label]) => (
-              <button key={value} type="button" role="radio" aria-checked={form.kind === value} onClick={() => set({ kind: value })} className={segmentClass(form.kind === value)}>
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={form.kind === value}
+                disabled={value === "amount" && !amountOpen}
+                onClick={() => set({ kind: value })}
+                className={segmentClass(form.kind === value)}
+              >
                 {label}
               </button>
             ))}
           </div>
+          {!access.advancedCoupons && (
+            <PlanNote className="text-xs">{t("Fixed amounts and codes for chosen products come with the {plan} plan. Percent codes work on every plan.", { plan: access.upgrade ?? "Pro" })}</PlanNote>
+          )}
           {form.kind === "percent" ? (
             <Field error={show("value")} className="max-w-[10rem]">
               {({ id, invalid, describedBy }) => (
@@ -264,6 +287,25 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
               />
             )}
           </Field>
+          <Field
+            label={t("First day")}
+            optional
+            error={show("starts")}
+            hint={startOpen ? t("Works from the start of this day. Before it, buyers are told it is not active yet.") : t("Scheduled codes come with the {plan} plan.", { plan: access.upgrade ?? "Pro" })}
+          >
+            {({ id, invalid, describedBy }) => (
+              <input
+                id={id}
+                type="date"
+                value={form.starts}
+                disabled={!startOpen}
+                onChange={(event) => set({ starts: event.target.value })}
+                aria-invalid={invalid || undefined}
+                aria-describedby={describedBy}
+                className={`${inputClass} [color-scheme:dark] disabled:opacity-50`}
+              />
+            )}
+          </Field>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -278,7 +320,7 @@ function CodeModal({ websiteId, buttons, code, defaultCurrency, onClose, onSaved
                 type="button"
                 role="radio"
                 aria-checked={form.scope === value}
-                disabled={value === "some" && buttons.length === 0}
+                disabled={value === "some" && (buttons.length === 0 || !scopeOpen)}
                 onClick={() => set({ scope: value })}
                 className={segmentClass(form.scope === value)}
               >
@@ -345,13 +387,45 @@ function Usage({ code }) {
   );
 }
 
-const STATE_BADGE = {
+export const STATE_BADGE = {
   off: { tone: "neutral", label: msg("Off") },
+  scheduled: { tone: "accent", label: msg("code::Scheduled") },
+  live: { tone: "success", label: msg("code::Active") },
   expired: { tone: "warning", label: msg("code::Ended") },
   used_up: { tone: "warning", label: msg("Used up") },
 };
 
-export default function WebsiteDiscounts({ websiteId, codes: initialCodes, buttons, defaultCurrency = "PLN" }) {
+/** The status badge and the line under a code: uses, products, start and last day. Shared by websites and Discord. */
+export function CodeDetails({ code, state, names }) {
+  const t = useT();
+  const scope = code.productIds?.length
+    ? code.productIds.length === 1
+      ? names.get(code.productIds[0]) ?? t.n(1, "{count} product", "{count} products")
+      : t.n(code.productIds.length, "{count} product", "{count} products")
+    : t("Every product");
+  return (
+    <>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="flex min-w-0 items-center gap-0.5">
+          <span className="truncate font-mono text-sm font-semibold text-white">{code.code}</span>
+          <CopyButton value={code.code} label={t("Copy {code}", { code: code.code })} />
+        </span>
+        <Badge tone="accent">{discountText(code, t)}</Badge>
+        {STATE_BADGE[state] && <Badge tone={STATE_BADGE[state].tone}>{t(STATE_BADGE[state].label)}</Badge>}
+      </div>
+      <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-white/40">
+        <Usage code={code} />
+        <span className="min-w-0 truncate" title={scope}>
+          {scope}
+        </span>
+        {code.startsAt && state === "scheduled" && <span>{t("Starts {date}", { date: shortDate(t, code.startsAt) })}</span>}
+        {code.expiresAt && <span>{state === "expired" ? t("code::Ended {date}", { date: shortDate(t, code.expiresAt) }) : t("Until {date}", { date: shortDate(t, code.expiresAt) })}</span>}
+      </p>
+    </>
+  );
+}
+
+export default function WebsiteDiscounts({ websiteId, codes: initialCodes, buttons, defaultCurrency = "PLN", access = FULL_ACCESS }) {
   const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
@@ -459,11 +533,6 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
             {codes.map((code) => {
               const state = codeState(code, new Date(now));
               const muted = state !== "live";
-              const scope = code.productIds?.length
-                ? code.productIds.length === 1
-                  ? names.get(code.productIds[0]) ?? t.n(1, "{count} product", "{count} products")
-                  : t.n(code.productIds.length, "{count} product", "{count} products")
-                : t("Every product");
               return (
                 <li
                   key={code.id}
@@ -472,21 +541,7 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
                   }`}
                 >
                   <div className={`flex min-w-0 flex-1 flex-col gap-1.5 ${muted ? "opacity-60" : ""}`}>
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <span className="flex min-w-0 items-center gap-0.5">
-                        <span className="truncate font-mono text-sm font-semibold text-white">{code.code}</span>
-                        <CopyButton value={code.code} label={t("Copy {code}", { code: code.code })} />
-                      </span>
-                      <Badge tone="accent">{discountText(code, t)}</Badge>
-                      {STATE_BADGE[state] && <Badge tone={STATE_BADGE[state].tone}>{t(STATE_BADGE[state].label)}</Badge>}
-                    </div>
-                    <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-white/40">
-                      <Usage code={code} />
-                      <span className="min-w-0 truncate" title={scope}>
-                        {scope}
-                      </span>
-                      {code.expiresAt && <span>{state === "expired" ? t("code::Ended {date}", { date: shortDate(t, code.expiresAt) }) : t("Until {date}", { date: shortDate(t, code.expiresAt) })}</span>}
-                    </p>
+                    <CodeDetails code={code} state={state} names={names} />
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Switch
@@ -519,7 +574,8 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
       {editing && (
         <CodeModal
           key={editing.id}
-          websiteId={websiteId}
+          url={`/api/websites/${websiteId}/codes/${editing.id}`}
+          access={access}
           buttons={buttons}
           code={codes.find((item) => item.id === editing.id) ?? editing}
           defaultCurrency={defaultCurrency}

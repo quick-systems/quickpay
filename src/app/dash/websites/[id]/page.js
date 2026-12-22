@@ -99,6 +99,7 @@ export default async function WebsitePage({ params, searchParams }) {
           percentOff: true,
           amountOff: true,
           currency: true,
+          startsAt: true,
           expiresAt: true,
           productIds: true,
           maxUses: true,
@@ -129,6 +130,7 @@ export default async function WebsitePage({ params, searchParams }) {
   const codes = website.discountCodes.map((code) => ({
     ...code,
     amountOff: code.amountOff === null ? null : Number(code.amountOff),
+    startsAt: code.startsAt ? code.startsAt.toISOString() : null,
     expiresAt: code.expiresAt ? code.expiresAt.toISOString() : null,
   }));
   const linkOnly = website.linkOnly;
@@ -267,7 +269,7 @@ export default async function WebsitePage({ params, searchParams }) {
               linkOnly={linkOnly}
             />
           ),
-          discounts: <WebsiteDiscounts websiteId={website.id} codes={codes} buttons={buttons} defaultCurrency={mainCurrency} />,
+          discounts: <WebsiteDiscounts websiteId={website.id} codes={codes} buttons={buttons} defaultCurrency={mainCurrency} access={places.promotions} />,
           settings: (
             <div className="flex flex-col gap-6">
               {linkOnly ? (
