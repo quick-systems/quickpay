@@ -1,4 +1,4 @@
-const OPERATORS = new Set(["equals", "not", "in", "notIn", "lt", "lte", "gt", "gte"]);
+const OPERATORS = new Set(["equals", "not", "in", "notIn", "lt", "lte", "gt", "gte", "startsWith"]);
 
 const comparable = (value) => (value instanceof Date ? value.getTime() : value);
 
@@ -26,6 +26,7 @@ function matchesValue(current, condition) {
     if (op === "lte") return comparable(value) <= comparable(operand);
     if (op === "gt") return comparable(value) > comparable(operand);
     if (op === "gte") return comparable(value) >= comparable(operand);
+    if (op === "startsWith") return typeof value === "string" && value.startsWith(operand);
     return false;
   });
 }

@@ -294,6 +294,7 @@ export const DOCS_PL = [
           "Kody rabatowe nie działają w subskrypcjach.",
           "„Usuń” nie zadziała, dopóki członkowie płacą za subskrypcję. Zamiast tego ją wstrzymaj.",
           "Subskrypcje zostają na koncie Stripe, na którym się zaczęły, nawet gdy wypłaty przejdą na kogoś innego. Przed przekazaniem karta wypłat pokazuje ich listę i prosi o potwierdzenie (zobacz „Wypłaty serwera”).",
+          "Jeśli Stripe nie może połączyć się z quickpay, gdy członek wykupuje subskrypcję, quickpay w ciągu doby sam sprawdza tę płatność w Stripe i wtedy nadaje rolę. Subskrypcja jest zapisywana tylko wtedy, gdy zgadza się z płatnością otwartą przez quickpay (serwer, produkt i członek), więc taka, której metadane zmieniono w Stripe, nie daje roli.",
         ],
       },
       { type: "h", text: "Co mogą zrobić członkowie" },

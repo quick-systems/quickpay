@@ -73,7 +73,7 @@ async function world({ graceDays = 3, seller = {} } = {}) {
       roleSubscription: [],
       sale: [],
       saleDispute: [],
-      payLink: [{ id: "pl_1", guildId: "guild_1", sellerId: "seller_1", productId: "rsp_1", discordUserId: BUYER }],
+      payLink: [{ id: "pl_1", sessionId: "cs_1", guildId: "guild_1", sellerId: "seller_1", productId: "rsp_1", discordUserId: BUYER, status: "PENDING", discountCodeId: null, discountReleased: false, expiresAt: new Date(Date.now() + 60 * 60 * 1000) }],
     },
     {
       sale: { seller: ["user", "sellerId"], website: ["website", "websiteId"], roleSubscription: ["roleSubscription", "roleSubscriptionId"] },
@@ -83,7 +83,7 @@ async function world({ graceDays = 3, seller = {} } = {}) {
   const prisma = db.prisma;
   const notifications = [];
   const calls = [];
-  const state = { subs: new Map(), invoices: new Map(), refunded: new Set() };
+  const state = { subs: new Map(), invoices: new Map(), refunded: new Set(), sessions: new Map() };
 
   const stripe = {
     subscriptions: {
@@ -110,6 +110,13 @@ async function world({ graceDays = 3, seller = {} } = {}) {
         calls.push(["invoices.update", id, params, options.stripeAccount]);
         return { id, ...params };
       },
+      list: async (params, options) => {
+        assert.equal(options?.stripeAccount, "acct_1");
+        const data = [...state.invoices.values()].filter(
+          (invoice) => invoice.parent?.subscription_details?.subscription === params.subscription && (!params.status || invoice.status === params.status)
+        );
+        return { data: structuredClone(data).reverse() };
+      },
     },
     invoicePayments: {
       list: async (params) => {
@@ -129,7 +136,17 @@ async function world({ graceDays = 3, seller = {} } = {}) {
         latest_charge: { id: `ch_${id}`, refunded: state.refunded.has(id), disputed: false },
       }),
     },
-    checkout: { sessions: { list: async () => ({ data: [] }) } },
+    checkout: {
+      sessions: {
+        list: async () => ({ data: [] }),
+        retrieve: async (id, params, options) => {
+          calls.push(["checkout.sessions.retrieve", id, options?.stripeAccount]);
+          const session = state.sessions.get(id);
+          if (!session) throw Object.assign(new Error("No such checkout session"), { code: "resource_missing" });
+          return structuredClone(session);
+        },
+      },
+    },
     disputes: { list: async () => ({ data: [] }) },
     creditNotes: { list: async () => ({ data: [] }) },
     refunds: { list: async () => ({ data: [] }) },
@@ -146,9 +163,15 @@ async function world({ graceDays = 3, seller = {} } = {}) {
   const fees = await loadModule("src/lib/fees.js", {}, { process });
   const deliveries = await loadModule("src/lib/deliveries.js", { "@/lib/prisma": { prisma }, "@/lib/product-codes": CODES });
   const notify = { notifyGuild: async (...args) => notifications.push(args) };
+  const payLink = await loadModule("src/lib/pay-link.js", {
+    "@/lib/prisma": { prisma },
+    "@/lib/stripe": stripeModule,
+    "@/lib/product-codes": { releaseCode: async () => {} },
+    "node:crypto": await import("node:crypto"),
+  }, { process });
   const sync = await loadModule(
     "src/lib/role-subscription-sync.js",
-    { "@/lib/prisma": { prisma }, "@/lib/stripe": stripeModule, "@/lib/fees": fees, "@/lib/notify": notify, "@/lib/deliveries": deliveries },
+    { "@/lib/prisma": { prisma }, "@/lib/stripe": stripeModule, "@/lib/fees": fees, "@/lib/notify": notify, "@/lib/deliveries": deliveries, "@/lib/pay-link": payLink },
     { process }
   );
   const webhook = await loadModule("src/app/api/webhooks/stripe/route.js", {
@@ -183,6 +206,8 @@ async function world({ graceDays = 3, seller = {} } = {}) {
       method: "POST",
       body: JSON.stringify({ id: `evt_${Math.random()}`, type, created: unix(), account: "acct_1", data: { object } }),
     }));
+  send.raw = (event) =>
+    webhook.POST(new Request("https://quickpay.example/api/webhooks/stripe", { method: "POST", body: JSON.stringify(event) }));
   const invoice = (n, overrides = {}) => {
     const value = {
       id: `in_${n}`,
@@ -762,4 +787,170 @@ test("only the account a subscription pays can cancel or refund it, and a refund
   assert.equal(done.body.refunded, true);
   assert.deepEqual(plain(refunds), [{ paymentIntentId: "pi_2", stripeAccount: "acct_1", idempotencyKey: "sale-refund-sale_2" }]);
   assert.deepEqual(plain(canceled), [["sub_1", "acct_1"]]);
+});
+
+// The checkout's pay link and Checkout Session, as they stand once the session closed (its link expired with it).
+function closedCheckout(w, { status = "complete", session = {} } = {}) {
+  w.db.tables.payLink[0].expiresAt = new Date(Date.now() - 2 * DAY * 1000);
+  w.state.sessions.set("cs_1", {
+    id: "cs_1",
+    object: "checkout.session",
+    mode: "subscription",
+    status,
+    subscription: status === "complete" ? "sub_1" : null,
+    invoice: status === "complete" ? "in_1" : null,
+    metadata: { ...META },
+    ...session,
+  });
+}
+
+const quietly = async (fn) => {
+  const error = console.error;
+  console.error = () => {};
+  try {
+    return await fn();
+  } finally {
+    console.error = error;
+  }
+};
+
+test("a checkout whose link expired before the member paid is marked expired by the backstop, and never asked about again", async () => {
+  const w = await world();
+  closedCheckout(w, { status: "expired" });
+
+  const first = await w.sync.reconcileRoleSubscriptionCheckouts();
+  assert.deepEqual(plain(first), { checked: 1, recorded: 0, expired: 1, failed: 0 });
+  assert.equal(w.db.tables.payLink[0].status, "EXPIRED");
+  assert.equal(w.db.tables.roleSubscription.length, 0);
+  assert.equal(w.db.tables.sale.length, 0);
+
+  const again = await w.sync.reconcileRoleSubscriptionCheckouts();
+  assert.deepEqual(plain(again), { checked: 0, recorded: 0, expired: 0, failed: 0 });
+  assert.equal(w.calls.filter(([name]) => name === "checkout.sessions.retrieve").length, 1);
+});
+
+test("a checkout completed before its link expired, whose webhooks were all lost, is recorded and delivered once by the backstop", async () => {
+  const w = await world();
+  w.state.subs.set("sub_1", subscription("sub_1"));
+  w.invoice(1);
+  w.invoice(2, { created: unix() });
+  closedCheckout(w);
+
+  const result = await w.sync.reconcileRoleSubscriptionCheckouts();
+  assert.deepEqual(plain(result), { checked: 1, recorded: 1, expired: 0, failed: 0 });
+  assert.equal(w.db.tables.roleSubscription.length, 1);
+  assert.equal(w.row().payLinkId, "pl_1");
+  assert.deepEqual(w.db.tables.sale.map((sale) => sale.invoiceId).sort(), ["in_1", "in_2"], "every invoice paid while the webhooks were down");
+  assert.equal(w.sale(1).payLinkId, "pl_1");
+  assert.ok(w.calls.some(([name, id, account]) => name === "checkout.sessions.retrieve" && id === "cs_1" && account === "acct_1"));
+
+  // The late webhooks and later runs change nothing.
+  assert.deepEqual(plain(await w.sync.reconcileRoleSubscriptionCheckouts()), { checked: 0, recorded: 0, expired: 0, failed: 0 });
+  assert.equal((await w.subscribe()).status, 200);
+  assert.equal((await w.send("invoice.paid", structuredClone(w.state.invoices.get("in_2")))).status, 200);
+  assert.equal(w.db.tables.roleSubscription.length, 1);
+  assert.equal(w.db.tables.sale.length, 2);
+  assert.equal((await w.poll()).deliveries.length, 2);
+});
+
+test("the backstop records nothing that is not quickpay's own subscription for that checkout", async () => {
+  const cases = [
+    ["a subscription another platform created", (w) => w.state.subs.set("sub_1", subscription("sub_1", { application: "ca_someone_else" }))],
+    ["metadata the seller changed to another buyer", (w) => w.state.subs.set("sub_1", subscription("sub_1", { metadata: { ...META, discord_user_id: "999999999999999999" } }))],
+    ["a session that names another pay link", (w) => w.state.sessions.get("cs_1").metadata.pay_link_id = "pl_other"],
+    ["a session that is not a role subscription", (w) => w.state.sessions.get("cs_1").metadata = {}],
+    ["a session still unpaid", (w) => Object.assign(w.state.sessions.get("cs_1"), { status: "open" })],
+  ];
+  for (const [label, change] of cases) {
+    const w = await world();
+    w.state.subs.set("sub_1", subscription("sub_1"));
+    w.invoice(1);
+    closedCheckout(w);
+    change(w);
+    const result = await quietly(() => w.sync.reconcileRoleSubscriptionCheckouts());
+    assert.equal(result.recorded, 0, label);
+    assert.equal(w.db.tables.roleSubscription.length, 0, label);
+    assert.equal(w.db.tables.sale.length, 0, label);
+    assert.equal(w.db.tables.payLink[0].status, "PENDING", label);
+  }
+});
+
+test("a Stripe error during the backstop is counted and retried on the next run", async () => {
+  const w = await world();
+  w.state.subs.set("sub_1", subscription("sub_1"));
+  w.invoice(1);
+  closedCheckout(w);
+  const retrieve = w.stripe.checkout.sessions.retrieve;
+  w.stripe.checkout.sessions.retrieve = async () => {
+    throw Object.assign(new Error("Stripe is down"), { code: "api_connection_error" });
+  };
+  assert.deepEqual(plain(await quietly(() => w.sync.reconcileRoleSubscriptionCheckouts())), { checked: 1, recorded: 0, expired: 0, failed: 1 });
+  w.stripe.checkout.sessions.retrieve = retrieve;
+  assert.deepEqual(plain(await w.sync.reconcileRoleSubscriptionCheckouts()), { checked: 1, recorded: 1, expired: 0, failed: 0 });
+  assert.equal(w.db.tables.sale.length, 1);
+});
+
+test("a checkout closed longer than the backstop window, or still open, is not read back", async () => {
+  const w = await world();
+  w.state.subs.set("sub_1", subscription("sub_1"));
+  w.invoice(1);
+  closedCheckout(w);
+  w.db.tables.payLink[0].expiresAt = new Date(Date.now() - 36 * DAY * 1000);
+  assert.equal((await w.sync.reconcileRoleSubscriptionCheckouts()).checked, 0);
+  w.db.tables.payLink[0].expiresAt = new Date(Date.now() + 60_000);
+  assert.equal((await w.sync.reconcileRoleSubscriptionCheckouts()).checked, 0);
+  assert.equal(w.calls.filter(([name]) => name === "checkout.sessions.retrieve").length, 0);
+});
+
+test("a renewal whose subscription was never recorded records it from its pay link", async () => {
+  const w = await world();
+  w.state.subs.set("sub_1", subscription("sub_1"));
+  w.invoice(1);
+  assert.equal((await w.renew(2)).status, 200);
+  assert.equal(w.db.tables.roleSubscription.length, 1);
+  assert.equal(w.row().discordUserId, BUYER);
+  assert.ok(w.sale(2));
+  assert.equal(w.sale(2).grantRoleId, "role_1");
+});
+
+test("a webhook that failed is answered with an error, and its retry records the payment once", async () => {
+  const w = await world();
+  const retrieve = w.stripe.subscriptions.retrieve;
+  let failures = 1;
+  w.stripe.subscriptions.retrieve = async (...args) => {
+    if (failures-- > 0) throw Object.assign(new Error("Stripe is down"), { code: "api_connection_error" });
+    return retrieve(...args);
+  };
+  w.state.subs.set("sub_1", subscription("sub_1"));
+  const paid = w.invoice(1);
+  const event = { id: "evt_retry", type: "invoice.paid", created: unix(), account: "acct_1", data: { object: structuredClone(paid) } };
+  const post = () => quietly(() => w.send.raw(event));
+  assert.equal((await post()).status, 500, "Stripe retries the event");
+  assert.equal(w.db.tables.sale.length, 0);
+  assert.equal((await post()).status, 200);
+  assert.equal((await post()).status, 200, "a duplicate delivery of the same event");
+  assert.equal(w.db.tables.sale.length, 1);
+  assert.equal(w.db.tables.roleSubscription.length, 1);
+});
+
+test("events that arrive out of order never bring back a state Stripe has moved past", async () => {
+  const w = await world();
+  await w.subscribe();
+  await w.deliver(w.sale(1).id);
+  const stale = structuredClone(w.state.subs.get("sub_1"));
+  Object.assign(w.state.subs.get("sub_1"), { status: "canceled", canceled_at: unix(), ended_at: unix() });
+  await w.send("customer.subscription.deleted", { ...structuredClone(w.state.subs.get("sub_1")) });
+  assert.equal(w.row().status, "canceled");
+
+  // An older update, sent late with the subscription as it was then.
+  await w.send("customer.subscription.updated", { ...stale, status: "active" });
+  assert.equal(w.row().status, "canceled");
+  assert.ok(w.sale(1).roleExpiresAt <= new Date(), "the role ends with the subscription");
+});
+
+test("the clean-up keeps role subscription pay links by the same product prefix the checkout uses", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { SUBSCRIPTION_PRODUCT_PREFIX } = await loadModule("src/lib/role-subscriptions.js", {});
+  const source = await readFile(new URL("../src/lib/housekeeping.js", import.meta.url), "utf8");
+  assert.ok(source.includes(`const SUBSCRIPTION_PRODUCT_PREFIX = "${SUBSCRIPTION_PRODUCT_PREFIX}";`));
 });

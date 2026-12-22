@@ -288,6 +288,7 @@ export const DOCS = [
           "Discount codes do not apply to subscriptions.",
           "\"Delete\" is refused while members still pay for the subscription. Pause it instead.",
           "Subscriptions stay on the Stripe account they started on, even after payouts move to someone else. Before a handover the payouts card lists them and asks for confirmation (see \"Payouts for a server\").",
+          "If Stripe cannot reach quickpay when a member subscribes, quickpay reads the checkout back from Stripe within a day and gives the role then. A subscription is recorded only when it matches the checkout quickpay opened (server, product and member), so one whose metadata was edited in Stripe gives no role.",
         ],
       },
       { type: "h", text: "What members can do" },

@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { getBaseUrl, getStripe, isStripeConfigured } from "@/lib/stripe";
 import { releaseCode } from "@/lib/product-codes";
+import { SUBSCRIPTION_PRODUCT_PREFIX } from "@/lib/role-subscriptions";
 
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -45,7 +46,15 @@ export async function createPayLink({
     });
 
     prisma.payLink
-      .deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - PRUNE_GRACE_MS) } } })
+      .deleteMany({
+        where: {
+          expiresAt: { lt: new Date(Date.now() - PRUNE_GRACE_MS) },
+          // Same rules as the daily clean-up (housekeeping.js): a held discount is released first, and a role
+          // subscription's link waits for its subscription to be recorded.
+          OR: [{ discountCodeId: null }, { discountReleased: true }, { status: "EXPIRED" }],
+          AND: [{ OR: [{ productId: null }, { NOT: { productId: { startsWith: SUBSCRIPTION_PRODUCT_PREFIX } } }, { status: "EXPIRED" }] }],
+        },
+      })
       .catch(() => {});
 
     return `${getBaseUrl()}/pay/${id}`;

@@ -143,7 +143,30 @@ test("housekeeping removes expired sessions and old payment links but keeps live
         link("hk_recent", new Date(Date.now() - 29 * day)),
         link("hk_held", new Date(Date.now() - 31 * day), { discountCodeId: "dc_held" }),
         link("hk_released", new Date(Date.now() - 31 * day), { discountCodeId: "dc_done", discountReleased: true }),
+        // Role subscription checkouts: kept until their subscription is recorded, the checkout expired, or 400 days.
+        link("hk_sub_waiting", new Date(Date.now() - 200 * day), { productId: "rsp_hk" }),
+        link("hk_sub_recorded", new Date(Date.now() - 31 * day), { productId: "rsp_hk" }),
+        link("hk_sub_expired", new Date(Date.now() - 31 * day), { productId: "rsp_hk", status: "EXPIRED" }),
+        link("hk_sub_ancient", new Date(Date.now() - 401 * day), { productId: "rsp_hk" }),
+        link("hk_xsub_lookalike", new Date(Date.now() - 31 * day), { productId: "rspx_hk" }),
       ],
+    });
+    const guild = await prisma.guild.create({ data: { id: `hk-guild-${process.pid}`, ownerId: user.id } });
+    await prisma.roleSubscription.create({
+      data: {
+        guildId: guild.id,
+        sellerId: user.id,
+        stripeAccountId: "acct_hk",
+        stripeSubscriptionId: `sub_hk_${process.pid}`,
+        discordUserId: "123456789012345678",
+        productName: "VIP",
+        grantRoleId: "role_hk",
+        interval: "month",
+        amount: 5,
+        currency: "EUR",
+        status: "active",
+        payLinkId: "hk_sub_recorded",
+      },
     });
     await client.query(`INSERT INTO quicksystems.rate_limits (key, count, "resetAt") VALUES ('hk:old', 1, now() - interval '2 hours'), ('hk:live', 1, now() + interval '1 hour')`);
 
@@ -152,7 +175,7 @@ test("housekeeping removes expired sessions and old payment links but keeps live
     const sessions = await prisma.session.findMany({ where: { userId: user.id }, select: { sessionToken: true } });
     assert.deepEqual(sessions.map((s) => s.sessionToken), [`hk-live-${process.pid}`]);
     const links = await prisma.payLink.findMany({ where: { id: { startsWith: "hk_" } }, select: { id: true }, orderBy: { id: "asc" } });
-    assert.deepEqual(links.map((l) => l.id), ["hk_held", "hk_recent"]);
+    assert.deepEqual(links.map((l) => l.id), ["hk_held", "hk_recent", "hk_sub_waiting"]);
     const limits = await client.query(`SELECT key FROM quicksystems.rate_limits WHERE key LIKE 'hk:%'`);
     assert.deepEqual(limits.rows.map((r) => r.key), ["hk:live"]);
   } finally {

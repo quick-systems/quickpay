@@ -4,8 +4,10 @@ import { prisma } from "@/lib/prisma";
 import { pruneDeliveries, runDueDeliveries } from "@/lib/webhook-deliveries";
 import { pruneExports, runDueExports } from "@/lib/scheduled-exports";
 import { pruneTeamData } from "@/lib/team";
+import { reconcileRoleSubscriptionCheckouts } from "@/lib/role-subscription-sync";
+import { isStripeConfigured } from "@/lib/stripe";
 
-// Background work: webhook retries, scheduled exports and their clean-up. Every item is claimed with a
+// Background work: webhook retries, scheduled exports, their clean-up and the role subscription backstop. Every item is claimed with a
 // lease (FOR UPDATE SKIP LOCKED), so any number of runs can overlap safely, and an interrupted run's
 // items (a restart, a timeout) are picked up again once their lease runs out. Runs are started by:
 //   - kickJobs(), after the response to the bot's queue poll (every 15 seconds while the bot runs)
@@ -56,6 +58,16 @@ export async function runJobs({ budgetMs = 20_000, maintain = false, db = prisma
       await pruneTeamData(db);
     } catch (error) {
       log.error("[jobs] background clean-up failed:", error?.message || error);
+    }
+    // Role subscription checkouts whose webhooks never arrived are read back from Stripe and recorded.
+    if (isStripeConfigured()) {
+      try {
+        result.roleSubscriptions = await reconcileRoleSubscriptionCheckouts();
+        const { recorded, expired, failed } = result.roleSubscriptions;
+        if (recorded || expired || failed) log.info(`[jobs] role subscription checkouts ${JSON.stringify(result.roleSubscriptions)}`);
+      } catch (error) {
+        log.error("[jobs] role subscription reconciliation failed:", error?.message || error);
+      }
     }
   }
   // One line per run that did something, so the logs show when retries go out and from where.

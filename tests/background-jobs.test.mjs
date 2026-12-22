@@ -12,7 +12,7 @@ function recorder() {
   return { lines, log: { info: (...a) => lines.push(["info", a.join(" ")]), warn: (...a) => lines.push(["warn", a.join(" ")]), error: (...a) => lines.push(["error", a.join(" ")]) } };
 }
 
-async function jobs({ overdue = 0, webhooks = { sent: 0, failed: 0 }, exports = { queued: 0, built: 0, failed: 0 }, failWebhooks = false } = {}) {
+async function jobs({ overdue = 0, webhooks = { sent: 0, failed: 0 }, exports = { queued: 0, built: 0, failed: 0 }, failWebhooks = false, stripe = false } = {}) {
   const calls = [];
   const db = {
     webhookDelivery: { count: async (args) => (calls.push(["count", args]), overdue) },
@@ -33,6 +33,10 @@ async function jobs({ overdue = 0, webhooks = { sent: 0, failed: 0 }, exports = 
       pruneExports: async () => (calls.push(["prune-exports"]), { removed: 1 }),
     },
     "@/lib/team": { pruneTeamData: async () => calls.push(["prune-team"]) },
+    "@/lib/role-subscription-sync": {
+      reconcileRoleSubscriptionCheckouts: async () => (calls.push(["reconcile-subscriptions"]), { checked: 0, recorded: 0, expired: 0, failed: 0 }),
+    },
+    "@/lib/stripe": { isStripeConfigured: () => stripe },
   }, { Math, JSON, Object, Number });
   return { lib, db, calls };
 }
@@ -80,6 +84,21 @@ test("the daily fallback also prunes, and one failing part does not stop the oth
   assert.equal(result.webhooks, undefined);
   assert.deepEqual(lines[0], ["error", "[jobs] webhook retries failed: database is down"]);
   assert.match(lines[1][1], /^\[jobs\] source=cron-daily webhooks sent=0 failed=0 exports=\{"queued":1,"built":1,"failed":0\}/);
+});
+
+test("maintenance reads back role subscription checkouts whose webhooks never arrived, only with Stripe configured", async () => {
+  const off = await jobs();
+  await off.lib.runJobs({ maintain: true, db: off.db, source: "cron-daily", log: recorder().log });
+  assert.ok(!off.calls.some(([name]) => name === "reconcile-subscriptions"));
+
+  const on = await jobs({ stripe: true });
+  const result = await on.lib.runJobs({ maintain: true, db: on.db, source: "cron-daily", log: recorder().log });
+  assert.equal(on.calls.at(-1)[0], "reconcile-subscriptions", "after the clean-up");
+  assert.deepEqual(plain(result.roleSubscriptions), { checked: 0, recorded: 0, expired: 0, failed: 0 });
+
+  const short = await jobs({ stripe: true });
+  await short.lib.runJobs({ maintain: false, db: short.db, source: "cron-5m", log: recorder().log });
+  assert.ok(!short.calls.some(([name]) => name === "reconcile-subscriptions"), "not on the 5-minute run");
 });
 
 test("the bot's polls start at most one short run every 30 seconds per server", async () => {

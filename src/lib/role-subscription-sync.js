@@ -6,9 +6,11 @@ import { notifyGuild } from "@/lib/notify";
 import { fromMinorUnits, isCurrency } from "@/lib/currencies";
 import { lockRoleStack } from "@/lib/deliveries";
 import { invoiceForPayment } from "@/lib/billing-documents";
+import { markCheckout } from "@/lib/pay-link";
 import {
   DEFAULT_GRACE_DAYS,
   ROLE_SUBSCRIPTION,
+  SUBSCRIPTION_PRODUCT_PREFIX,
   roleEndFor,
   subscriptionPeriod,
   subscriptionPrice,
@@ -349,16 +351,103 @@ export async function syncRoleSubscriptionFee(account, invoice) {
   }
 }
 
-// Whether a refund or dispute that arrived before its invoice was recorded belongs to a role subscription,
-// so the webhook asks Stripe to send it again later.
+// Whether a refund or dispute that arrived before its invoice was recorded belongs to a role subscription that is
+// recorded, so the webhook asks Stripe to send it again later. A subscription nobody recorded yet (its events all
+// failed) is recorded here, with the invoice the payment belongs to, so the retry finds the sale. One that cannot be
+// matched to its checkout is never recorded: waiting for it would only answer Stripe with errors for days.
 export async function awaitedRoleSubscriptionPayment(paymentIntentId, account) {
   const stripe = getStripe();
   const options = { stripeAccount: account };
   const invoice = await invoiceForPayment(stripe, paymentIntentId, options).catch(() => null);
   const subscriptionId = invoiceSubscriptionId(invoice);
   if (!subscriptionId) return false;
-  if (await prisma.roleSubscription.findUnique({ where: { stripeSubscriptionId: subscriptionId }, select: { id: true } })) return true;
-  return ownSubscription(await stripe.subscriptions.retrieve(subscriptionId, {}, options));
+  const known = { where: { stripeSubscriptionId: subscriptionId }, select: { id: true } };
+  if (await prisma.roleSubscription.findUnique(known)) return true;
+  if (!ownSubscription(await stripe.subscriptions.retrieve(subscriptionId, {}, options))) return false;
+  await recordRoleSubscriptionInvoice(account, invoice);
+  return Boolean(await prisma.roleSubscription.findUnique(known));
+}
+
+const RECONCILE_WINDOW_MS = 35 * 24 * 60 * 60 * 1000;
+const RECONCILE_PAGE = 200;
+const RECONCILE_SCAN_LIMIT = 2_000;
+
+// The closed role subscription checkouts that have no recorded subscription, oldest first: the ones whose webhooks
+// never arrived. A checkout is closed once its pay link expires (the link expires with its Checkout Session).
+async function unrecordedCheckouts(now, limit) {
+  const found = [];
+  let cursor = null;
+  for (let scanned = 0; scanned < RECONCILE_SCAN_LIMIT && found.length < limit; scanned += RECONCILE_PAGE) {
+    const links = await prisma.payLink.findMany({
+      where: {
+        productId: { startsWith: SUBSCRIPTION_PRODUCT_PREFIX },
+        status: { in: ["PENDING", "CANCELED"] },
+        expiresAt: { lt: now, gt: new Date(now.getTime() - RECONCILE_WINDOW_MS) },
+        sellerId: { not: null },
+        ...(cursor ? { id: { gt: cursor } } : {}),
+      },
+      select: { id: true, sessionId: true, sellerId: true },
+      orderBy: { id: "asc" },
+      take: RECONCILE_PAGE,
+    });
+    if (!links.length) break;
+    cursor = links.at(-1).id;
+    const recorded = await prisma.roleSubscription.findMany({
+      where: { payLinkId: { in: links.map((link) => link.id) } },
+      select: { payLinkId: true },
+    });
+    const done = new Set(recorded.map((row) => row.payLinkId));
+    found.push(...links.filter((link) => !done.has(link.id)));
+    if (links.length < RECONCILE_PAGE) break;
+  }
+  return found.slice(0, limit);
+}
+
+// The backstop for a role subscription checkout whose webhooks never arrived (Stripe stops retrying after three
+// days): each closed checkout without a recorded subscription is read back from Stripe on the seller's account. A
+// completed one has its subscription recorded and every paid invoice delivered, exactly as the webhooks would have
+// (each step is idempotent, so a webhook arriving at the same time changes nothing); an expired one is marked expired.
+// Nothing trusts the pay link alone: the subscription still has to be quickpay's own and match the link it names.
+// A checkout that cannot be recorded is asked about again on later runs for 35 days, then left to its own webhooks.
+export async function reconcileRoleSubscriptionCheckouts({ now = new Date(), limit = 25 } = {}) {
+  const result = { checked: 0, recorded: 0, expired: 0, failed: 0 };
+  const links = await unrecordedCheckouts(now, limit);
+  if (!links.length) return result;
+  const sellers = await prisma.user.findMany({
+    where: { id: { in: [...new Set(links.map((link) => link.sellerId))] } },
+    select: { id: true, stripeAccountId: true },
+  });
+  const accountOf = new Map(sellers.map((seller) => [seller.id, seller.stripeAccountId]));
+  const stripe = getStripe();
+
+  for (const link of links) {
+    const account = accountOf.get(link.sellerId);
+    if (!account) continue;
+    result.checked += 1;
+    try {
+      const options = { stripeAccount: account };
+      const session = await stripe.checkout.sessions.retrieve(link.sessionId, {}, options);
+      if (session?.status === "expired") {
+        if (await markCheckout({ id: link.id }, "EXPIRED")) result.expired += 1;
+        continue;
+      }
+      const subscriptionId = idOf(session?.subscription);
+      if (session?.status !== "complete" || session.mode !== "subscription" || !subscriptionId) continue;
+      if (session.metadata?.quickpay !== ROLE_SUBSCRIPTION || session.metadata?.pay_link_id !== link.id) continue;
+
+      const synced = await syncRoleSubscription(account, subscriptionId, now);
+      if (!synced) continue;
+      const invoices = await stripe.invoices.list({ subscription: subscriptionId, status: "paid", limit: 24 }, options);
+      const paid = [...(invoices?.data ?? [])].sort((a, b) => Number(a.created ?? 0) - Number(b.created ?? 0));
+      for (const invoice of paid) await recordRoleSubscriptionInvoice(account, invoice, now);
+      result.recorded += 1;
+      console.info(`role subscription ${subscriptionId} on ${account} was recorded from its checkout, not its webhooks`);
+    } catch (error) {
+      result.failed += 1;
+      console.error(`could not reconcile role subscription checkout ${link.id}:`, error?.code ?? error?.message ?? error);
+    }
+  }
+  return result;
 }
 
 // Every Connect event about role subscriptions. Answers false for events it does not handle.
