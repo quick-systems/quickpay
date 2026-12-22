@@ -495,7 +495,7 @@ test("sold out products are shown as sold out to the embed and the product page"
   for (const locale of i18n.PRODUCT_LOCALES) {
     for (const key of i18n.PRODUCT_KEYS) {
       const text = i18n.productText(locale, key);
-      assert.ok(text && text !== key && !/[–—]/.test(text), `${locale}.${key}`);
+      assert.ok(text && text !== key && !/[\u2013\u2014]/.test(text), `${locale}.${key}`);
     }
   }
 });
