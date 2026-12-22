@@ -47,3 +47,6 @@ legacy/
 
 # local-only production runbook (contains deployment specifics, not for GitHub)
 PRODUCTION.md
+
+# local-only owner notes on what to submit to Google Search Console and Bing
+INDEXING.md

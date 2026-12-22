@@ -451,7 +451,7 @@ export const en = {
             "next-auth.csrf-token (over HTTPS: __Host-next-auth.csrf-token) and next-auth.callback-url (over HTTPS: __Secure-next-auth.callback-url): protection and flow of sign in, until the browser session ends,",
             "next-auth.state, next-auth.pkce.code_verifier, next-auth.nonce (with the __Secure- prefix over HTTPS): only during Discord sign in, at most 15 minutes,",
             "qs_github_oauth (quickshop, HttpOnly, sent only to /api/github): protects connecting a GitHub account for theme submissions against forged requests, at most 10 minutes, deleted after connecting,",
-            "qp_admin (quickpay) and qs_admin (quickshop): access to the admin panel, only for running the services, 8 hours.",
+            "__Host-qp_admin (quickpay) and qs_admin (quickshop): access to the admin panel, only for running the services, 8 hours.",
           ],
           "These cookies are strictly necessary to provide the service you ask for and do not require consent (Article 399(3) of the Polish Electronic Communications Law).",
         ],

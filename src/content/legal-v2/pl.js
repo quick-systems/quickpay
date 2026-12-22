@@ -451,7 +451,7 @@ export const pl = {
             "next-auth.csrf-token (w HTTPS: __Host-next-auth.csrf-token) i next-auth.callback-url (w HTTPS: __Secure-next-auth.callback-url): ochrona i przebieg logowania, do końca sesji przeglądarki,",
             "next-auth.state, next-auth.pkce.code_verifier, next-auth.nonce (z prefiksem __Secure- w HTTPS): tylko w trakcie logowania przez Discord, najdłużej 15 minut,",
             "qs_github_oauth (quickshop, HttpOnly, wysyłany tylko do /api/github): ochrona łączenia konta GitHub do zgłaszania motywów przed sfałszowanymi żądaniami, najdłużej 10 minut, usuwany po połączeniu,",
-            "qp_admin (quickpay) i qs_admin (quickshop): dostęp do panelu administracyjnego, tylko dla obsługi serwisów, 8 godzin.",
+            "__Host-qp_admin (quickpay) i qs_admin (quickshop): dostęp do panelu administracyjnego, tylko dla obsługi serwisów, 8 godzin.",
           ],
           "Te pliki są niezbędne do świadczenia usługi, o którą prosisz, i nie wymagają zgody (art. 399 ust. 3 ustawy Prawo komunikacji elektronicznej).",
         ],
