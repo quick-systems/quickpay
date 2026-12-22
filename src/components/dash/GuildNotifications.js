@@ -15,6 +15,9 @@ const EVENTS = [
   { key: "checkoutStarted", label: msg("Checkout started"), desc: msg("A customer opened checkout.") },
   { key: "refund", label: msg("Refund issued"), desc: msg("You refunded a payment.") },
   { key: "disputes", label: msg("Disputes"), desc: msg("A buyer disputed a payment, or a dispute closed.") },
+  // Automations (Pro and Network): turning one on needs the plan, one already on keeps posting.
+  { key: "lowStock", label: msg("Running low on codes"), desc: msg("A product that delivers codes has 5 or fewer left. Posted once until you add more."), pro: true },
+  { key: "milestones", label: msg("Sales milestones"), desc: msg("Every 100 sales on this server. Each milestone is posted once."), pro: true },
 ];
 
 const DEFAULT_EVENTS = {
@@ -23,9 +26,11 @@ const DEFAULT_EVENTS = {
   checkoutStarted: false,
   refund: false,
   disputes: true,
+  lowStock: false,
+  milestones: false,
 };
 
-export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, notifications }) {
+export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, notifications, automations = false }) {
   const t = useT();
   const [enabled, setEnabled] = useState(notifyOnSale);
   const [savedUrl, setSavedUrl] = useState(webhookUrl || "");
@@ -155,12 +160,13 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
                   {t(event.label)}
                 </p>
                 <p className="mt-0.5 text-xs font-medium text-white/45">{t(event.desc)}</p>
+                {event.pro && !automations && !savedEvents[event.key] && <p className="mt-0.5 text-xs font-semibold text-qp-accent-text">{t("Pro and Network")}</p>}
               </div>
               <Switch
                 size="sm"
                 on={Boolean(events[event.key])}
                 onChange={() => toggleEvent(event.key)}
-                disabled={!enabled}
+                disabled={!enabled || (event.pro && !automations && !savedEvents[event.key])}
                 aria-labelledby={`event-${event.key}`}
               />
             </li>

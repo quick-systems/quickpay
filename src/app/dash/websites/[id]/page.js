@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
 import { requireWorkspace, workspaceSeller } from "@/lib/workspace";
-import { quickpayLimits } from "@/lib/plan-features";
+import { featureCheck, quickpayLimits } from "@/lib/plan-features";
+import { websiteNotificationsOf } from "@/lib/notification-settings";
 import CheckoutIdentity from "@/components/dash/CheckoutIdentity";
 import { getBaseUrl } from "@/lib/stripe";
 import { chargesEnabled } from "@/lib/guilds";
@@ -15,13 +16,14 @@ import { tipSettingsOf } from "@/lib/tip-input";
 import { currencySummary, dominantCurrency, websiteLabel } from "@/lib/website-settings";
 import { getT } from "@/lib/i18n-server";
 import { setupPlaces } from "@/lib/setup-places";
-import { websiteWebhookSecret } from "@/lib/stored-secret";
+import { openSecret, websiteWebhookSecret } from "@/lib/stored-secret";
 import WebsiteSetupHost from "@/components/dash/setup/WebsiteSetupHost";
 import WebsiteButtons from "@/components/dash/WebsiteButtons";
 import WebsiteDiscounts from "@/components/dash/WebsiteDiscounts";
 import LinkOnlySettings from "@/components/dash/LinkOnlySettings";
 import WebsiteSettings from "@/components/dash/WebsiteSettings";
 import WebsiteWebhook from "@/components/dash/WebsiteWebhook";
+import WebsiteNotifications from "@/components/dash/WebsiteNotifications";
 import WebsiteDomain from "@/components/dash/WebsiteDomain";
 import { domainVerified, newDomainToken, verificationRecord } from "@/lib/domain-verification";
 import WebsiteLanguage from "@/components/dash/WebsiteLanguage";
@@ -68,6 +70,8 @@ export default async function WebsitePage({ params, searchParams }) {
       locale: true,
       webhookUrl: true,
       webhookSecret: true,
+      notifyWebhookUrl: true,
+      notifications: true,
       linkOnly: true,
       domainToken: true,
       domainVerifiedAt: true,
@@ -308,6 +312,11 @@ export default async function WebsitePage({ params, searchParams }) {
               <Link href={`/dash/websites/${website.id}/webhooks`} className={`self-start text-sm ${textLinkClass}`}>
                 {t("Delivery history and retries")}
               </Link>
+              <WebsiteNotifications
+                websiteId={website.id}
+                allowed={featureCheck(user, "automations").allowed}
+                initial={{ webhookUrl: openSecret("websiteNotifyWebhookUrl", website.id, website.notifyWebhookUrl) || "", ...websiteNotificationsOf(website.notifications) }}
+              />
             </div>
           ),
         }}
