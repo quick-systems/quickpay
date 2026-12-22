@@ -122,6 +122,9 @@ async function main() {
 
     console.log(`done: ${pending.length} new, ${changed.length} re-applied migration(s)`);
   } finally {
+    // The lock is held by the session. Through a pooler the server session outlives this client, so it is released
+    // here explicitly; otherwise the next run finds it taken until the pooler drops that connection.
+    if (!statusOnly) await client.query("SELECT pg_advisory_unlock_all()").catch(() => {});
     await client.end();
   }
 }
