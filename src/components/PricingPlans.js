@@ -132,7 +132,7 @@ function PlanFeatures({ card, t }) {
     <div className="relative mt-6 space-y-5">
       {groups.map((group) => (
         <div key={group.name}>
-          <p className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.18em] text-white/40">
+          <p className="flex items-center gap-2 text-[12.5px] font-semibold text-white/60">
             <span className={`h-1.5 w-1.5 rounded-full ${group.dot}`} aria-hidden="true" />
             {group.name}
           </p>

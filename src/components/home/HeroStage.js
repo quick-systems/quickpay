@@ -192,7 +192,7 @@ function Checkout({ channel, phase, t }) {
 function StripeCard({ channel, phase, t }) {
   const landed = phase >= 5;
   return (
-    <div className="lp-float p-4">
+    <div className="lp-float lp-bob p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-[12px] font-medium text-white/70">
           <ChannelIcon kind="stripe" className="h-4 w-4 text-[#a5a1ff]" /> {t("Your Stripe account")}
@@ -236,7 +236,7 @@ function DeliveryCard({ channel, phase, t }) {
     );
   }
   return (
-    <div className={`lp-float p-4 transition-[opacity,transform] duration-700 ${done ? "" : "opacity-60"}`}>
+    <div className={`lp-float lp-bob p-4 transition-opacity duration-700 ${done ? "" : "opacity-60"}`} style={{ "--bob-delay": "-3.5s" }}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-[12px] font-medium text-white/70">
           <ChannelIcon kind="bolt" className="h-4 w-4 text-[#d9c2ff]" /> {t("Delivered automatically")}
@@ -271,7 +271,7 @@ export default function HeroStage() {
   const Source = channel.id === "discord" ? DiscordSource : channel.id === "website" ? WebsiteSource : PageSource;
 
   return (
-    <div ref={ref} className="relative mx-auto max-w-[1180px]">
+    <div ref={ref} data-parallax className="relative mx-auto max-w-[1180px]">
       <div className="relative z-30 flex items-center justify-center gap-2">
         <Segmented
           label={t("Where the buyer pays")}
@@ -306,22 +306,23 @@ export default function HeroStage() {
       <div className="relative mt-6 sm:mt-6 lg:h-[400px]" aria-live="polite">
         <div className="pointer-events-none absolute left-[42%] top-[40%] hidden h-72 w-[36%] rounded-full bg-[#8b3dff]/30 blur-[90px] lg:block" aria-hidden="true" />
 
-        <div key={`source-${channel.id}`} className="lp-pop-in relative h-[240px] overflow-hidden rounded-2xl border border-white/10 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.95)] sm:h-[300px] lg:absolute lg:left-0 lg:top-0 lg:h-[360px] lg:w-[54%]">
+        <div key={`source-${channel.id}`} style={{ "--depth": -6 }} className="lp-depth lp-pop-in relative h-[240px] overflow-hidden rounded-2xl border border-white/10 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.95)] sm:h-[300px] lg:absolute lg:left-0 lg:top-0 lg:h-[360px] lg:w-[54%]">
           <Source phase={phase} t={t} />
         </div>
 
         <div
           data-on={phase >= 2}
-          className="lp-swap relative z-20 mx-auto -mt-8 w-[88%] max-lg:data-[on=false]:transform-none max-lg:data-[on=false]:opacity-40 max-lg:data-[on=false]:blur-none max-w-[360px] sm:-mt-28 lg:absolute lg:left-[44%] lg:top-[44px] lg:mt-0 lg:w-[30%] lg:max-w-none"
+          style={{ "--depth": 12 }}
+          className="lp-depth lp-swap relative z-20 mx-auto -mt-8 w-[88%] max-lg:data-[on=false]:transform-none max-lg:data-[on=false]:opacity-40 max-lg:data-[on=false]:blur-none max-w-[360px] sm:-mt-28 lg:absolute lg:left-[44%] lg:top-[44px] lg:mt-0 lg:w-[30%] lg:max-w-none"
         >
           <Checkout channel={channel} phase={phase} t={t} />
         </div>
 
         <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:contents">
-          <div className="relative z-20 lg:absolute lg:right-0 lg:top-0 lg:w-[24%]">
+          <div style={{ "--depth": 20 }} className="lp-depth relative z-20 lg:absolute lg:right-0 lg:top-0 lg:w-[24%]">
             <StripeCard channel={channel} phase={phase} t={t} />
           </div>
-          <div className="relative z-30 lg:absolute lg:right-[1%] lg:top-[244px] lg:w-[31%]">
+          <div style={{ "--depth": 26 }} className="lp-depth relative z-30 lg:absolute lg:right-[1%] lg:top-[244px] lg:w-[31%]">
             <DeliveryCard channel={channel} phase={phase} t={t} />
           </div>
         </div>

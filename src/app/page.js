@@ -7,12 +7,13 @@ import StatsStrip from "@/components/StatsStrip";
 import SiteNav from "@/components/home/SiteNav";
 import HeroStage from "@/components/home/HeroStage";
 import ProductShowcase from "@/components/home/ProductShowcase";
-import Journey from "@/components/home/Journey";
 import EarnExplorer from "@/components/home/EarnExplorer";
 import DevShowcase from "@/components/home/DevShowcase";
 import QuickshopShowcase from "@/components/home/QuickshopShowcase";
-import ScrollReveal from "@/components/home/ScrollReveal";
-import { FinalCta, FirstSale, MethodsBand, MoneyFlow, SectionHeading } from "@/components/home/Sections";
+import Motion from "@/components/home/Motion";
+import { FinalCta, MethodsBand, SectionHeading } from "@/components/home/Sections";
+import { HowItWorks, PaymentFlow } from "@/components/home/Story";
+import { ChannelIcon } from "@/components/home/ui";
 import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
 import PolishProvider from "@/components/i18n/PolishProvider";
@@ -30,7 +31,7 @@ const STATUS_URL = "https://status.kotelek.dev";
 const PLANS = planCatalog();
 
 const footerLinkClass =
-  "rounded text-sm font-medium text-white/40 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60";
+  "rounded text-sm font-medium text-white/50 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60";
 
 // Every language has its own address, /?lang=xx, so search engines can list each one; plain / follows the visitor.
 const LANGUAGE_ALTERNATES = Object.freeze({ ...Object.fromEntries(SITE_LANGS.map((code) => [htmlLang(code), `/?lang=${code}`])), "x-default": "/" });
@@ -57,7 +58,7 @@ export default async function Home() {
     <Provider key={lang} lang={lang}>
       <div className="lp relative min-h-screen overflow-x-clip bg-black">
         <SiteNav />
-        <ScrollReveal />
+        <Motion />
 
         <main>
           {/* Hero: two lines, one action, and the product doing the talking. */}
@@ -71,10 +72,17 @@ export default async function Home() {
             <div className="lp-horizon top-[58%]" aria-hidden="true" />
 
             <div className="lp-hero-out relative mx-auto flex max-w-6xl flex-col items-center px-5 text-center sm:px-6">
-              {/* Who it is for, before what it does. */}
-              <p className="lp-fade-up mb-6 inline-flex max-w-full items-center gap-2 rounded-[1.1rem] border border-white/10 bg-white/[0.04] py-1 pl-2.5 pr-3.5 text-left text-[12.5px] font-medium leading-snug text-white/70 backdrop-blur-sm sm:mb-7 sm:rounded-full" style={{ "--i": 0 }}>
-                <span className="lp-live-dot shrink-0" aria-hidden="true" />
-                <span className="min-w-0">{t("For Discord servers, creators and stores")}</span>
+              {/* Both products, before what they share. */}
+              <p className="lp-fade-up mb-6 inline-flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-[1.1rem] border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[13px] font-medium leading-snug text-white/75 backdrop-blur-sm sm:mb-7 sm:rounded-full" style={{ "--i": 0 }}>
+                <span className="inline-flex items-center gap-1.5">
+                  <ChannelIcon kind="discord" className="h-4 w-4 text-[#a5adff]" />
+                  {t("Discord bot")}
+                </span>
+                <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5">
+                  <ChannelIcon kind="website" className="h-4 w-4 text-[#d9c2ff]" />
+                  {t("Website checkout")}
+                </span>
               </p>
               <h1 className="lp-h1 lp-h1-hero">
                 <span className="lp-line">
@@ -110,27 +118,26 @@ export default async function Home() {
             <StatsStrip />
           </div>
 
-          {/* The product, hands on. */}
-          <section id="product" className="lp-section scroll-mt-16">
-            <SectionHeading eyebrow={t("Try it")} title={t("Checkout, right where they are.")} lead={t("Two real flows. Click through them, nothing is charged.")} className="px-5 sm:px-6" />
-            <div className="lp-reveal-scale mx-auto mt-14 max-w-6xl px-5 sm:px-6">
-              <ProductShowcase />
+          {/* The two products side by side, then each one hands on. */}
+          <section id="product" data-band className="lp-section lp-band scroll-mt-16">
+            <div className="lp-glow lp-drift left-[12%] top-[18%] h-96 w-[34rem] bg-[#5865f2]/15" aria-hidden="true" />
+            <div className="lp-glow lp-drift-rev right-[10%] top-[30%] h-96 w-[34rem] bg-[#b66dff]/15" aria-hidden="true" />
+            <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
+              <SectionHeading eyebrow={t("Two ways to sell")} title={t("Checkout, right where they are.")} />
+              <div className="mt-14">
+                <ProductShowcase />
+              </div>
             </div>
           </section>
 
-          {/* The life of a sale, told by scrolling. */}
-          <section id="journey" className="relative scroll-mt-16 border-t border-white/[0.06] pt-[clamp(4.25rem,13vw,10.5rem)] pb-[clamp(4.25rem,8vw,6rem)] lg:pb-0 lg:pt-[clamp(5rem,8vw,7.5rem)]">
-            <SectionHeading eyebrow={t("How it works")} title={t("The life of a sale")} lead={t("Follow one sale from the first click to delivery.")} className="px-5 sm:px-6" />
-            <div className="mt-16 lg:mt-0">
-              <Journey />
-            </div>
-          </section>
+          {/* Setup: two shared steps, then a path per product. */}
+          <HowItWorks />
 
-          {/* Where the money goes: straight to the seller's Stripe account. */}
-          <MoneyFlow fees={[PLANS.BASIC.feePercent, PLANS.PRO.feePercent, PLANS.NETWORK.feePercent]} />
+          {/* One payment, step by step, and where the money goes: straight to the seller's Stripe account. */}
+          <PaymentFlow fees={[PLANS.BASIC.feePercent, PLANS.PRO.feePercent, PLANS.NETWORK.feePercent]} />
 
           {/* More ways to earn. */}
-          <section id="earn" className="lp-section scroll-mt-16">
+          <section id="earn" data-band className="lp-section lp-band scroll-mt-16">
             <div className="mx-auto max-w-6xl px-5 sm:px-6">
               <SectionHeading align="left" eyebrow={t("More ways to earn")} title={t("Not just one checkout.")} />
               <div className="mt-14">
@@ -140,16 +147,8 @@ export default async function Home() {
             <MethodsBand />
           </section>
 
-          {/* Onboarding. */}
-          <section id="start" className="lp-section scroll-mt-16">
-            <div className="mx-auto max-w-6xl px-5 sm:px-6">
-              <SectionHeading eyebrow={t("Getting started")} title={t("From zero to your first sale")} />
-              <FirstSale />
-            </div>
-          </section>
-
           {/* Developers. */}
-          <section id="developers" className="lp-section scroll-mt-16 border-t border-white/[0.06]">
+          <section id="developers" data-band className="lp-section lp-band scroll-mt-16">
             <div className="lp-noise" aria-hidden="true" />
             <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
               <SectionHeading align="left" eyebrow={t("For developers")} title={t("One tag. One webhook.")} lead={t("Add a checkout button. Receive verified payment events. Fulfil orders on your backend.")} />
@@ -160,7 +159,7 @@ export default async function Home() {
           </section>
 
           {/* quickshop, built on quickpay. */}
-          <section className="lp-section relative overflow-hidden border-t border-white/[0.06]">
+          <section data-band className="lp-section lp-band relative overflow-hidden">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-[38rem] bg-[radial-gradient(55%_60%_at_50%_0%,rgb(45_212_167/0.11),transparent_70%)]" aria-hidden="true" />
             <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
               <QuickshopShowcase />
@@ -168,7 +167,7 @@ export default async function Home() {
           </section>
 
           {/* Pricing. */}
-          <section id="pricing" className="lp-section scroll-mt-16 border-t border-white/[0.06]">
+          <section id="pricing" data-band className="lp-section lp-band scroll-mt-16">
             <div className="lp-glow left-1/2 top-40 h-96 w-[44rem] -translate-x-1/2 bg-[#8b3dff]/15" aria-hidden="true" />
             <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
               <SectionHeading
@@ -185,7 +184,8 @@ export default async function Home() {
         </main>
 
         <footer className="relative border-t border-white/[0.08]">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-12 sm:px-6 md:flex-row md:items-start md:justify-between">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#b66dff]/50 to-transparent" aria-hidden="true" />
+          <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 pb-10 pt-14 sm:px-6 md:grid-cols-[1.2fr_2fr] md:gap-12">
             <div className="max-w-xs">
               <Link href="/" className="flex w-fit items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
                 <Image src="/logo.webp" width={24} height={24} alt={t("quickpay logo")} />
@@ -193,45 +193,89 @@ export default async function Home() {
                   quick<span className="text-[#b66dff]">pay</span>
                 </span>
               </Link>
-              <p className="mt-4 text-sm leading-relaxed text-white/40">{t("Payments for Discord servers and websites, paid straight to your own Stripe account.")}</p>
+              <p className="mt-4 text-sm leading-relaxed text-white/50">{t("Payments for Discord servers and websites, paid straight to your own Stripe account.")}</p>
             </div>
-            <div className="flex flex-col gap-6 md:items-end">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                <Link href="/docs" className={footerLinkClass}>
-                  {t("Docs")}
-                </Link>
-                <Link href={`/terms?lang=${legalLang}`} className={footerLinkClass}>
-                  {t("Terms")}
-                </Link>
-                <Link href={`/privacy?lang=${legalLang}`} className={footerLinkClass}>
-                  {t("Privacy")}
-                </Link>
-                <Link href={`/seller-terms?lang=${legalLang}`} className={footerLinkClass}>
-                  {t("Seller terms")}
-                </Link>
-                <Link href={`/cookies?lang=${legalLang}`} className={footerLinkClass}>
-                  {t("Cookies")}
-                </Link>
-                <Link href={`/dpa?lang=${legalLang}`} className={footerLinkClass}>
-                  {t("Data processing")}
-                </Link>
-                <Link href={SUPPORT_URL} target="_blank" className={footerLinkClass}>
-                  {t("Support")}
-                </Link>
-                <a href={STATUS_URL} target="_blank" rel="noopener noreferrer" className={footerLinkClass}>
-                  {t("Status")}
-                </a>
+            <nav aria-label={t("Footer")} className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
+              <div>
+                <p className="text-[13px] font-semibold text-white/85">{t("Product")}</p>
+                <ul className="mt-4 flex flex-col gap-3">
+                  <li>
+                    <Link href="#product" className={footerLinkClass}>
+                      {t("Features")}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="#journey" className={footerLinkClass}>
+                      {t("How it works")}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="#pricing" className={footerLinkClass}>
+                      {t("nav::Pricing")}
+                    </Link>
+                  </li>
+                </ul>
               </div>
-              <div className="flex flex-wrap items-center gap-4">
-                <LanguageSwitch value={lang} langs={SITE_LANGS} label={t("Language")} />
-                <p className="text-sm font-medium text-white/40">
-                  Copyright &copy; 2024-{new Date().getFullYear()}{" "}
-                  <Link href="https://kotelek.dev" target="_blank" className="rounded font-bold text-[#c99bff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
-                    xKotelek
-                  </Link>
-                </p>
+              <div>
+                <p className="text-[13px] font-semibold text-white/85">{t("Resources")}</p>
+                <ul className="mt-4 flex flex-col gap-3">
+                  <li>
+                    <Link href="/docs" className={footerLinkClass}>
+                      {t("Docs")}
+                    </Link>
+                  </li>
+                  <li>
+                    <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className={footerLinkClass}>
+                      {t("Support")}
+                    </a>
+                  </li>
+                  <li>
+                    <a href={STATUS_URL} target="_blank" rel="noopener noreferrer" className={footerLinkClass}>
+                      {t("Status")}
+                    </a>
+                  </li>
+                </ul>
               </div>
-            </div>
+              <div>
+                <p className="text-[13px] font-semibold text-white/85">{t("Legal")}</p>
+                <ul className="mt-4 flex flex-col gap-3">
+                  <li>
+                    <Link href={`/terms?lang=${legalLang}`} className={footerLinkClass}>
+                      {t("Terms")}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/privacy?lang=${legalLang}`} className={footerLinkClass}>
+                      {t("Privacy")}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/seller-terms?lang=${legalLang}`} className={footerLinkClass}>
+                      {t("Seller terms")}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/cookies?lang=${legalLang}`} className={footerLinkClass}>
+                      {t("Cookies")}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/dpa?lang=${legalLang}`} className={footerLinkClass}>
+                      {t("Data processing")}
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </nav>
+          </div>
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-white/[0.06] px-5 py-6 sm:px-6">
+            <LanguageSwitch value={lang} langs={SITE_LANGS} label={t("Language")} />
+            <p className="text-sm font-medium text-white/50">
+              Copyright &copy; 2024-{new Date().getFullYear()}{" "}
+              <Link href="https://kotelek.dev" target="_blank" className="rounded font-bold text-[#c99bff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
+                xKotelek
+              </Link>
+            </p>
           </div>
         </footer>
       </div>

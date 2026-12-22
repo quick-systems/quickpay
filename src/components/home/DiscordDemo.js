@@ -260,7 +260,7 @@ export default function DiscordDemo() {
 function SellerView({ product, t }) {
   return (
     <aside aria-live="polite">
-      <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#d9c2ff]">{t("What you see")}</p>
+      <p className="mb-2.5 text-[13px] font-semibold text-[#d9c2ff]">{t("What you see")}</p>
       <div className="lp-discord rounded-2xl border border-white/10 p-4 shadow-[0_30px_70px_-24px_rgba(0,0,0,0.9)]">
         <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#dbdee1]">
           <span className="text-lg leading-none text-[#80848e]">#</span> sales

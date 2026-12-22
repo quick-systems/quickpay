@@ -306,7 +306,7 @@ export default function DevShowcase() {
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <div className="lp-panel overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2.5 sm:px-5 sm:py-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Renders as")}</p>
+              <p className="text-[13px] font-semibold text-white/60">{t("Renders as")}</p>
               <span className="font-mono text-[11px] text-white/30">pixelforge.dev</span>
             </div>
             <div className="flex items-center justify-between gap-4 px-4 py-4 sm:p-5">
@@ -328,7 +328,7 @@ export default function DevShowcase() {
 
           <div ref={cardRef} className="lp-panel flex flex-1 flex-col overflow-hidden">
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-2.5 sm:px-5 sm:py-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Webhook delivery")}</p>
+              <p className="text-[13px] font-semibold text-white/60">{t("Webhook delivery")}</p>
               <StatusPill tone="gray">{t("Simulated")}</StatusPill>
             </div>
             <div className="flex-1 px-4 py-4 sm:px-5 sm:py-5">
@@ -361,8 +361,8 @@ export default function DevShowcase() {
 
       <div className="lp-reveal mt-10 grid gap-8 sm:mt-12 lg:grid-cols-[1.3fr_1fr] lg:gap-10">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Events your endpoint receives")}</p>
-          <dl data-stagger className="lp-panel mt-4 divide-y divide-white/[0.06] overflow-hidden">
+          <p className="text-[13px] font-semibold text-white/60">{t("Events your endpoint receives")}</p>
+          <dl data-reveal-stagger="up" className="lp-panel mt-4 divide-y divide-white/[0.06] overflow-hidden">
             {EVENTS.map((event) => (
               <div key={event.name} className="grid gap-0.5 px-4 py-3 sm:grid-cols-[minmax(0,13.5rem)_minmax(0,1fr)] sm:items-baseline sm:gap-4">
                 <dt className="flex min-w-0 items-center gap-2.5 font-mono text-[12.5px] text-[#e3cfff]">
@@ -375,8 +375,8 @@ export default function DevShowcase() {
           </dl>
         </div>
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/35">{t("Built in, no code")}</p>
-          <ul data-stagger className="mt-4 grid grid-cols-2 gap-2">
+          <p className="text-[13px] font-semibold text-white/60">{t("Built in, no code")}</p>
+          <ul data-reveal-stagger="up" className="mt-4 grid grid-cols-2 gap-2">
             {BUILT_IN.map((item) => (
               <li key={item} className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-[13px] font-medium leading-snug text-white/70">
                 <CheckIcon className="h-3.5 w-3.5 shrink-0 text-[#c99bff]" />

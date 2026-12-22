@@ -347,17 +347,9 @@ function CodesVisual({ t }) {
 
 const VISUALS = { pages: PagesVisual, subs: SubsVisual, affiliates: AffiliatesVisual, tips: TipsVisual, goals: GoalsVisual, obs: ObsVisual, codes: CodesVisual };
 
-// Wide screens with motion: the list and the demo stay pinned while the page scrolls, and the scroll position
-// picks the feature. Everywhere else (phones, reduced motion) the same markup is a plain set of tabs.
-const PINNED = "(min-width: 1024px) and (prefers-reduced-motion: no-preference)";
-// Scroll distance per feature while pinned, in viewport heights.
-const STEP_VH = 42;
-
 export default function EarnExplorer() {
   const t = useT();
   const id = useId();
-  const trackRef = useRef(null);
-  const railRef = useRef(null);
   // The feature on stage and the one fading out under it, kept by id so the outgoing demo is not remounted.
   const [view, setView] = useState({ current: "pages", previous: null, direction: 1 });
   const index = TABS.findIndex((tab) => tab.id === view.current);
@@ -372,8 +364,7 @@ export default function EarnExplorer() {
     });
   const settle = (tabId) => setView((state) => (state.previous === tabId ? { ...state, previous: null } : state));
 
-  // Not pinned (phones, tablets): the features play by themselves once, one after another, while the demo is on
-  // screen. The progress bar's own CSS animation paces it, so pausing off screen is animation-play-state and there
+  // The features play by themselves once, one after another, while the demo is on screen. The progress bar's own CSS animation paces it, so pausing off screen is animation-play-state and there
   // are no timers. Any tap or swipe hands control to the reader for good. Reduced motion never starts it.
   const [auto, setAuto] = useState(true);
   const [stageRef, stageInView] = useInView({ threshold: 0.5 });
@@ -388,7 +379,7 @@ export default function EarnExplorer() {
   const currentId = view.current;
   useEffect(() => {
     const list = tablistRef.current;
-    if (!list || window.matchMedia(PINNED).matches || list.scrollWidth <= list.clientWidth) return;
+    if (!list || list.scrollWidth <= list.clientWidth) return;
     const tab = list.querySelector('[aria-selected="true"]');
     if (!tab) return;
     const left = Math.max(0, tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2);
@@ -402,7 +393,7 @@ export default function EarnExplorer() {
   const onTouchEnd = (event) => {
     const start = touch.current;
     touch.current = null;
-    if (!start || window.matchMedia(PINNED).matches) return;
+    if (!start) return;
     const point = event.changedTouches[0];
     const dx = point.clientX - start.x;
     const dy = point.clientY - start.y;
@@ -411,53 +402,7 @@ export default function EarnExplorer() {
     select(TABS[(index + (dx < 0 ? 1 : -1) + TABS.length) % TABS.length].id);
   };
 
-  // One rect read per animation frame, only while the track is near the screen; React updates only on a new step.
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    const media = window.matchMedia(PINNED);
-    let frame = 0;
-    let near = false;
-    const measure = () => {
-      frame = 0;
-      if (!media.matches) return;
-      const box = track.getBoundingClientRect();
-      const span = box.height - window.innerHeight;
-      if (span <= 0) return;
-      const progress = Math.min(1, Math.max(0, -box.top / span));
-      railRef.current?.style.setProperty("--progress", String(progress));
-      select(TABS[Math.min(TABS.length - 1, Math.floor(progress * TABS.length))].id);
-    };
-    const queue = () => {
-      if (near && !frame) frame = window.requestAnimationFrame(measure);
-    };
-    const observer = new IntersectionObserver(([entry]) => {
-      near = entry.isIntersecting;
-      queue();
-    }, { rootMargin: "50% 0px" });
-    observer.observe(track);
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    media.addEventListener("change", queue);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-      media.removeEventListener("change", queue);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, []);
-
-  // Pinned, a label scrolls the page to its feature and the scroll picks it; otherwise it switches directly.
   const choose = (next) => {
-    const track = trackRef.current;
-    if (track && window.matchMedia(PINNED).matches) {
-      const step = TABS.findIndex((tab) => tab.id === next);
-      const top = track.getBoundingClientRect().top + window.scrollY;
-      const span = track.offsetHeight - window.innerHeight;
-      window.scrollTo({ top: top + ((step + 0.5) / TABS.length) * span, behavior: "smooth" });
-      return;
-    }
     setAuto(false);
     select(next);
   };
@@ -473,8 +418,8 @@ export default function EarnExplorer() {
   const layers = [view.previous, view.current].filter(Boolean);
 
   return (
-    <div ref={trackRef} className="relative lg:motion-safe:h-[var(--track)]" style={{ "--track": `calc(${TABS.length * STEP_VH}vh + 100vh)` }}>
-      <div className="lg:motion-safe:sticky lg:motion-safe:top-0 lg:motion-safe:flex lg:motion-safe:h-screen lg:motion-safe:items-center lg:motion-safe:pt-14">
+    <div className="relative">
+      <div>
         <div className="grid w-full items-center gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div className="min-w-0">
             <div
@@ -485,7 +430,7 @@ export default function EarnExplorer() {
               onKeyDown={onKeyDown}
               className="relative -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0 lg:pl-7"
             >
-              <span ref={railRef} className="lp-rail hidden lg:block" aria-hidden="true" style={{ "--step": index, "--steps": TABS.length }}>
+              <span className="lp-rail hidden lg:block" aria-hidden="true" style={{ "--step": index, "--steps": TABS.length }}>
                 <span className="lp-rail-fill" />
                 <span className="lp-rail-dot" />
               </span>
@@ -511,8 +456,8 @@ export default function EarnExplorer() {
                 );
               })}
             </div>
-            {/* Not pinned: where the tour is, one segment per feature, the current one filling while it plays. */}
-            <div className="mt-4 flex items-center gap-3 lg:motion-safe:hidden" aria-hidden="true">
+            {/* Where the tour is, one segment per feature, the current one filling while it plays. */}
+            <div className="mt-4 flex items-center gap-3 lg:mt-8 lg:pl-7" aria-hidden="true">
               <div className="flex flex-1 gap-1">
                 {TABS.map((tab, step) => (
                   <span key={tab.id} className="lp-earn-seg h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
@@ -529,13 +474,6 @@ export default function EarnExplorer() {
                 {String(index + 1).padStart(2, "0")} / {String(TABS.length).padStart(2, "0")}
               </span>
             </div>
-            <p className="mt-8 hidden items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-white/35 lg:motion-safe:flex">
-              <span className="tabular-nums text-white/70">
-                {String(index + 1).padStart(2, "0")} / {String(TABS.length).padStart(2, "0")}
-              </span>
-              <span className="h-px w-8 bg-white/15" aria-hidden="true" />
-              {t("Scroll to explore")}
-            </p>
           </div>
 
           <div
@@ -569,7 +507,7 @@ export default function EarnExplorer() {
             </div>
             <div className="relative flex flex-col gap-3 border-t border-white/[0.06] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
               {/* The texts run one to three lines (three only below 1280px), so the line count is reserved and the
-                  card keeps its height as the tour or the scroll moves between features. */}
+                  card keeps its height as the tour moves between features. */}
               <p key={view.current} className="lp-xfade min-h-[3lh] max-w-md text-[15px] leading-snug text-white/65 xl:min-h-[2lh]" style={{ "--dy": "6px" }}>
                 {t(current.text)}
               </p>

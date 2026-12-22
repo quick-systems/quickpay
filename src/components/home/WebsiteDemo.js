@@ -264,7 +264,7 @@ export default function WebsiteDemo() {
 function SellerSide({ sale, t }) {
   return (
     <aside aria-live="polite">
-      <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#d9c2ff]">{t("What you see")}</p>
+      <p className="mb-2.5 text-[13px] font-semibold text-[#d9c2ff]">{t("What you see")}</p>
       <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0b10] shadow-[0_30px_70px_-24px_rgba(0,0,0,0.9)]">
         <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
           <p className="text-[13px] font-semibold text-white">{t("Sales")}</p>
