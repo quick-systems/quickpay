@@ -82,3 +82,25 @@ export function useThumb(active) {
   }, [active]);
   return [ref, box];
 }
+
+/**
+ * Keeps a closing menu on screen for its exit animation. Returns [mounted, closing]: render while mounted, and mark
+ * the element with data-closing while closing so the CSS plays it out. A timer ends it rather than animationend, so
+ * a menu whose animation never runs (reduced motion hides it at once) still goes.
+ */
+export function usePresence(open, ms = 160) {
+  const [closing, setClosing] = useState(false);
+  const [was, setWas] = useState(open);
+  // Adjusting state while rendering, as React suggests for a value that follows a prop: no extra frame with the
+  // menu gone before its exit starts.
+  if (was !== open) {
+    setWas(open);
+    setClosing(!open);
+  }
+  useEffect(() => {
+    if (!closing) return;
+    const id = window.setTimeout(() => setClosing(false), ms);
+    return () => window.clearTimeout(id);
+  }, [closing, ms]);
+  return [open || closing, closing];
+}

@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
 import PlanCurrencySwitch, { usePlanCurrency } from "@/components/PlanCurrencySwitch";
-import Segmented from "@/components/home/Segmented";
+import { AnimatedDetails } from "@/components/home/FaqList";
 import { ArrowIcon, CheckIcon } from "@/components/home/ui";
 import { formatPlanAmount } from "@/lib/plans";
 import { useT } from "@/components/i18n/I18nProvider";
@@ -13,146 +13,210 @@ import { useT } from "@/components/i18n/I18nProvider";
 // Sale amounts for the fee example, per plan currency.
 const AMOUNTS = { PLN: [20, 50, 100, 250], EUR: [10, 25, 50, 100], USD: [10, 25, 50, 100] };
 
-// The same rounding as applicationFee() in src/lib/fees.js: whole minor units, rounded half up.
-const platformFee = (amount, percent) => Math.round((Math.round(amount * 100) * percent) / 100) / 100;
+// The same rounding as applicationFee() in src/lib/fees.js, in whole minor units, rounded half up. Plan currencies all
+// have two decimals, so the minor unit is always a hundredth.
+function splitSale(amount, percent) {
+  const minor = Math.round(amount * 100);
+  const fee = Math.round((minor * percent) / 100);
+  return { fee: fee / 100, kept: (minor - fee) / 100 };
+}
 
-// The plan is shared with the plan switch above on phones, so the example always matches the card on screen.
-function FeeExample({ cards, currency, planId, setPlanId, t }) {
-  const amounts = AMOUNTS[currency] ?? AMOUNTS.USD;
-  const [pick, setPick] = useState(1);
-  const card = cards.find((item) => item.id === planId) ?? cards[0];
-  const amount = amounts[pick];
-  const fee = platformFee(amount, card.feePercent);
-  const kept = amount - fee;
-  const feeShare = amount > 0 ? (fee / amount) * 100 : 0;
+/**
+ * A pill group with a sliding thumb that behaves as radio buttons: one choice is checked, Tab reaches only that one and
+ * the arrow keys, Home and End move the choice. Items: { id, label }. With `stretch`, phones get a full-width group of
+ * equal buttons instead of one that runs off the screen.
+ */
+function Choice({ items, value, onChange, label, stretch = false }) {
+  const ref = useRef(null);
+  const [box, setBox] = useState(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const measure = () => {
+      const button = node.querySelector('[aria-checked="true"]');
+      if (button) setBox({ x: button.offsetLeft, w: button.offsetWidth });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [value]);
+
+  const onKeyDown = (event) => {
+    const steps = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    const current = Math.max(0, items.findIndex((item) => item.id === value));
+    let next;
+    if (event.key in steps) next = (current + steps[event.key] + items.length) % items.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = items.length - 1;
+    else return;
+    event.preventDefault();
+    onChange(items[next].id);
+    ref.current?.querySelectorAll('[role="radio"]')[next]?.focus();
+  };
 
   return (
-    <div id="fees" className="lp-reveal mt-6 scroll-mt-24 overflow-hidden rounded-[1.75rem] border border-white/[0.08] bg-[#08070b]">
-      <div className="flex flex-col gap-4 border-b border-white/[0.06] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-        <div>
-          <p className="text-lg font-semibold tracking-tight text-white">{t("What one sale looks like")}</p>
-          <p className="mt-1 text-[13px] text-white/45">{t("Pick a plan and a price.")}</p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <Segmented stretch label={t("Plan")} value={planId} onChange={setPlanId} items={cards.map((item) => ({ id: item.id, label: item.name }))} />
-          <div className="flex items-center gap-2">
-            <Segmented
-              stretch
-              label={t("Sale amount")}
-              value={String(pick)}
-              onChange={(value) => setPick(Number(value))}
-              items={amounts.map((value, index) => ({
-                id: String(index),
-                // Phones show the bare numbers with the currency once beside them, so all four fit.
-                label: (
-                  <>
-                    <span className="sm:hidden">{value}</span>
-                    <span className="max-sm:hidden">{formatPlanAmount(value, currency)}</span>
-                  </>
-                ),
-              }))}
-            />
-            <span className="shrink-0 font-mono text-[11px] text-white/40 sm:hidden">{currency}</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="p-5 sm:p-8">
-        <div className="flex h-12 overflow-hidden rounded-2xl sm:h-14" aria-hidden="true">
-          <div className="flex items-center rounded-l-2xl bg-gradient-to-r from-[#2dd4a7]/25 to-[#2dd4a7]/45 px-4 text-[13px] font-semibold text-[#c8fff0] transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ width: `${100 - feeShare}%` }}>
-            {t("You")}
-          </div>
-          <div className="bg-[#b66dff] transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ width: `${feeShare}%`, minWidth: fee > 0 ? 6 : 0 }} />
-        </div>
-
-        <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.06] text-[14px] sm:mt-6 sm:grid-cols-4" aria-live="polite">
-          <div className="bg-[#08070b] p-4">
-            <dt className="text-white/45">{t("Sale")}</dt>
-            <dd className="mt-1 whitespace-nowrap text-lg font-semibold tabular-nums sm:text-xl text-white">{t.money(amount, currency)}</dd>
-          </div>
-          <div className="bg-[#08070b] p-4">
-            <dt className="flex items-start gap-2 text-white/45">
-              <span className="mt-[0.45em] h-2 w-2 shrink-0 rounded-full bg-[#b66dff]" aria-hidden="true" />
-              <span>{t("Platform fee")} ({t.percent(card.feePercent)})</span>
-            </dt>
-            <dd className="mt-1 whitespace-nowrap text-lg font-semibold tabular-nums sm:text-xl text-white">{fee > 0 ? `-${t.money(fee, currency)}` : t.money(0, currency)}</dd>
-          </div>
-          <div className="bg-[#08070b] p-4">
-            <dt className="flex items-start gap-2 text-white/45">
-              <span className="mt-[0.45em] h-2 w-2 shrink-0 rounded-full border border-white/40" aria-hidden="true" />
-              <span>{t("Stripe processing fee")}</span>
-            </dt>
-            <dd className="mt-1 text-[13px] leading-snug text-white/70">{t("Set by Stripe, the same on every plan")}</dd>
-          </div>
-          <div className="bg-[#08070b] p-4">
-            <dt className="flex items-start gap-2 text-white/45">
-              <span className="mt-[0.45em] h-2 w-2 shrink-0 rounded-full bg-[#2dd4a7]" aria-hidden="true" />
-              <span>{t("You receive")}</span>
-            </dt>
-            <dd className="mt-1 whitespace-nowrap text-lg font-semibold tabular-nums sm:text-xl text-[#5ef0c6]">{t.money(kept, currency)}</dd>
-            <dd className="text-[12px] text-white/40">{t("minus Stripe's fee")}</dd>
-          </div>
-        </dl>
-        <p className="mt-4 text-[12px] leading-relaxed text-white/40">
-          {t("quickpay's share of each sale, set by your plan. Taken from the sale through Stripe, never billed separately.")}{" "}
-          {t("Charged by Stripe on your own account, the same on every plan. Your rate is shown on Payouts.")}
-        </p>
-      </div>
+    <div ref={ref} role="radiogroup" aria-label={label} onKeyDown={onKeyDown} className={`lp-seg ${stretch ? "max-sm:flex max-sm:w-full" : ""}`}>
+      {box && <span className="lp-seg-thumb" style={{ width: box.w, transform: `translateX(${box.x}px)` }} aria-hidden="true" />}
+      {items.map((item) => {
+        const checked = item.id === value;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            tabIndex={checked ? 0 : -1}
+            onClick={() => onChange(item.id)}
+            className={`lp-seg-btn aria-checked:text-white ${stretch ? "max-sm:flex-1 max-sm:justify-center max-sm:px-2" : ""} ${!box && checked ? "bg-white/10" : ""}`}
+          >
+            {item.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-// What a plan adds in each app, from the shared plan catalog through planCards, so it matches what the apps enforce.
-function PlanFeatures({ card, t }) {
-  const { shops, historyDays, proThemes, customDomain, teamMembers, exportSchedules, exportRetentionDays, webhookHistoryDays, checkoutIdentity } = card.limits;
-  const groups = [
-    {
-      name: "quickpay",
-      dot: "bg-[#b66dff]",
-      lines: [
-        t("Sales charts for {count} days", { count: historyDays }),
-        t("Webhook retries, {count} days of history", { count: webhookHistoryDays }),
-        teamMembers > 0 && t.n(teamMembers, "Team access for {count} person", "Team access for {count} people"),
-        exportSchedules > 0 &&
-          t.n(exportSchedules, "{count} scheduled export, kept {days} days", "{count} scheduled exports, kept {days} days", { days: exportRetentionDays }),
-        checkoutIdentity && t("Checkout name and logo per website"),
-      ].filter(Boolean),
-    },
-    {
-      name: "quickshop",
-      dot: "bg-[#5eead4]",
-      lines: [
-        shops == null ? t("Unlimited shops") : t("Up to {count} shops", { count: shops }),
-        t("Sales charts for {count} days", { count: historyDays }),
-        proThemes && customDomain && t("Pro themes and a custom domain"),
-      ].filter(Boolean),
-    },
-  ];
+// The calculator is optional, so it starts closed. Links to #fees elsewhere on the page ("Work out one sale") open
+// it, on arrival and on a click while already here, since a click on the current hash fires no hashchange.
+function useOpenOnHash(hash) {
+  useEffect(() => {
+    const open = () => {
+      const details = document.getElementById(hash.slice(1));
+      if (details instanceof HTMLDetailsElement) details.open = true;
+    };
+    if (window.location.hash === hash) open();
+    const onClick = (event) => {
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (link && link.getAttribute("href") === hash) open();
+    };
+    const onHash = () => {
+      if (window.location.hash === hash) open();
+    };
+    document.addEventListener("click", onClick);
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, [hash]);
+}
+
+// The plan is shared with the plan switch above on phones, so the example always matches the card on screen. It sits
+// in a native <details>, so without scripts it still opens and shows the default example.
+function FeeExample({ cards, currency, planId, setPlanId, t }) {
+  useOpenOnHash("#fees");
+  const amounts = AMOUNTS[currency] ?? AMOUNTS.USD;
+  const [pick, setPick] = useState(1);
+  const card = cards.find((item) => item.id === planId) ?? cards[0];
+  const amount = amounts[pick];
+  const { fee, kept } = splitSale(amount, card.feePercent);
+  const feeShare = amount > 0 ? (fee / amount) * 100 : 0;
+
   return (
-    <div className="relative mt-6 space-y-5">
-      {groups.map((group) => (
-        <div key={group.name}>
-          <p className="flex items-center gap-2 text-[12.5px] font-semibold text-white/60">
-            <span className={`h-1.5 w-1.5 rounded-full ${group.dot}`} aria-hidden="true" />
-            {group.name}
-          </p>
-          <ul className="mt-2.5 space-y-2">
-            {group.lines.map((line) => (
-              <li key={line} className="flex gap-2.5 text-[13.5px] leading-snug text-white/75">
-                <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c99bff]" />
-                {line}
-              </li>
-            ))}
-          </ul>
+    <AnimatedDetails
+      id="fees"
+      className="lp-reveal mx-auto mt-6 max-w-3xl scroll-mt-24 overflow-hidden rounded-[1.5rem] border border-white/[0.08] bg-[#08070b]"
+      summaryClassName="px-5 py-4 transition-colors duration-200 hover:bg-white/[0.02] sm:px-6"
+      bodyClassName="border-t border-white/[0.06] p-5 sm:p-6"
+      summary={<span className="text-[14.5px] font-semibold text-white">{t("Work out one sale")}</span>}
+    >
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <Choice stretch label={t("Plan")} value={planId} onChange={setPlanId} items={cards.map((item) => ({ id: item.id, label: item.name }))} />
+        <div className="flex items-center gap-2">
+          <Choice
+            stretch
+            label={t("Sale amount")}
+            value={String(pick)}
+            onChange={(value) => setPick(Number(value))}
+            items={amounts.map((value, index) => ({
+              id: String(index),
+              // Phones show the bare numbers with the currency once beside them, so all four fit.
+              label: (
+                <>
+                  <span className="sm:hidden">{value}</span>
+                  <span className="max-sm:hidden">{formatPlanAmount(value, currency)}</span>
+                </>
+              ),
+            }))}
+          />
+          <span className="shrink-0 font-mono text-[11px] text-white/40 sm:hidden">{currency}</span>
         </div>
+      </div>
+
+      <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-white/[0.04]" aria-hidden="true">
+        <div className="rounded-l-full bg-gradient-to-r from-[#2dd4a7]/40 to-[#2dd4a7]/70 transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" style={{ width: `${100 - feeShare}%` }} />
+        <div className="bg-[#b66dff] transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" style={{ width: `${feeShare}%`, minWidth: fee > 0 ? 4 : 0 }} />
+      </div>
+
+      {/* Phones read the three figures as rows, label beside value, so long labels and amounts never squeeze into a
+          third of the screen; wider screens put them side by side. */}
+      <dl className="mt-4 grid grid-cols-1 gap-2.5 text-[13px] sm:grid-cols-3 sm:gap-4" aria-live="polite">
+        <div className="flex items-baseline justify-between gap-3 sm:block">
+          <dt className="text-white/45">{t("Sale")}</dt>
+          <dd className="font-semibold tabular-nums text-white sm:mt-1 sm:text-lg">{t.money(amount, currency)}</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3 sm:block">
+          <dt className="flex items-start gap-1.5 text-white/45">
+            <span className="mt-[0.45em] h-1.5 w-1.5 shrink-0 rounded-full bg-[#b66dff]" aria-hidden="true" />
+            <span className="[overflow-wrap:anywhere]">
+              {t("Platform fee")} ({t.percent(card.feePercent)})
+            </span>
+          </dt>
+          <dd className="whitespace-nowrap font-semibold tabular-nums text-white sm:mt-1 sm:text-lg">{fee > 0 ? `-${t.money(fee, currency)}` : t.money(0, currency)}</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3 sm:block">
+          <dt className="flex items-start gap-1.5 text-white/45">
+            <span className="mt-[0.45em] h-1.5 w-1.5 shrink-0 rounded-full bg-[#2dd4a7]" aria-hidden="true" />
+            <span className="[overflow-wrap:anywhere]">
+              {t("You receive")} <span className="text-[12px] text-white/35">({t("minus Stripe's fee")})</span>
+            </span>
+          </dt>
+          <dd className="whitespace-nowrap font-semibold tabular-nums text-[#5ef0c6] sm:mt-1 sm:text-lg">{t.money(kept, currency)}</dd>
+        </div>
+      </dl>
+    </AnimatedDetails>
+  );
+}
+
+// The few things that set the plans apart, from the shared plan catalog through planCards, so they match what the
+// apps enforce. Every card lists the same rows in the same order, so the plans compare line by line; the full list
+// of limits is in the docs.
+function planRows(card, t) {
+  const { historyDays, teamMembers, checkoutIdentity, proThemes, customDomain } = card.limits;
+  return [
+    { id: "charts", on: true, text: t.n(historyDays, "{count} days of sales charts", "{count} days of sales charts") },
+    {
+      id: "team",
+      on: teamMembers > 0,
+      text: teamMembers > 0 ? t.n(teamMembers, "Team access for {count} person", "Team access for {count} people") : t("Team access"),
+    },
+    { id: "identity", on: checkoutIdentity, text: t("Checkout name and logo per website") },
+    { id: "shop", on: proThemes && customDomain, text: t("Pro themes and a custom domain"), app: "quickshop" },
+    { id: "support", on: card.prioritySupport, text: t("Priority support") },
+  ];
+}
+
+function PlanRows({ card, t }) {
+  return (
+    <ul className="relative mt-6 space-y-2.5">
+      {planRows(card, t).map((row) => (
+        <li key={row.id} className={`flex gap-2.5 text-[13.5px] leading-snug ${row.on ? "text-white/80" : "text-white/30"}`}>
+          {row.on ? (
+            <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c99bff]" />
+          ) : (
+            <span className="mt-[0.55em] h-px w-3.5 shrink-0 bg-white/25" aria-hidden="true" />
+          )}
+          <span>
+            {!row.on && <span className="sr-only">{t("Not included")}: </span>}
+            {row.text}
+            {row.app && <span className="ml-1.5 whitespace-nowrap rounded-full border border-white/10 px-1.5 py-px align-[1px] font-mono text-[10.5px] text-white/45">{row.app}</span>}
+          </span>
+        </li>
       ))}
-      {card.prioritySupport && (
-        <p className="flex gap-2.5 border-t border-white/[0.07] pt-4 text-[13.5px] font-medium text-white/85">
-          <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c99bff]" />
-          {t("Priority support")}
-        </p>
-      )}
-    </div>
+    </ul>
   );
 }
 
@@ -174,7 +238,7 @@ export default function PricingPlans({ cards }) {
       </div>
 
       <div className="mt-8 flex justify-center lg:hidden">
-        <Segmented stretch label={t("Plan")} value={shown} onChange={setShown} items={cards.map((item) => ({ id: item.id, label: item.name }))} />
+        <Choice stretch label={t("Plan")} value={shown} onChange={setShown} items={cards.map((item) => ({ id: item.id, label: item.name }))} />
       </div>
 
       {/* Phones and tablets stack the three cards in one grid cell and show the picked one, so the row is always as
@@ -194,7 +258,7 @@ export default function PricingPlans({ cards }) {
             >
               {/* Picked after a switch, the card's content fades up: the animation is only set on the picked card, so it
                   starts again each time a card becomes the picked one. */}
-              <div className={`relative flex h-full flex-col overflow-hidden rounded-[calc(1.75rem-1px)] p-6 max-lg:group-data-[shown=true]:animate-[lpXIn_0.45s_cubic-bezier(0.16,1,0.3,1)_backwards] sm:p-8 ${free ? "bg-[#0e0918]" : "bg-[#09090c]"}`}>
+              <div className={`relative flex h-full flex-col overflow-hidden rounded-[calc(1.75rem-1px)] p-6 max-lg:group-data-[shown=true]:animate-[lpXIn_0.45s_cubic-bezier(0.16,1,0.3,1)_backwards] motion-reduce:animate-none! sm:p-8 ${free ? "bg-[#0e0918]" : "bg-[#09090c]"}`}>
                 {free && <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-[#8b3dff]/30 blur-3xl" aria-hidden="true" />}
                 <div className="relative flex items-center justify-between gap-3">
                   <h3 className="text-lg font-semibold text-white">{card.name}</h3>
@@ -205,10 +269,10 @@ export default function PricingPlans({ cards }) {
                   )}
                 </div>
 
-                <p className="relative mt-6 text-[4.5rem] font-semibold leading-[0.85] tabular-nums tracking-[-0.06em] text-white sm:mt-8 sm:text-[5.5rem]">{t.percent(card.feePercent)}</p>
+                <p className="relative mt-6 text-[4rem] font-semibold leading-[0.85] tabular-nums tracking-[-0.06em] text-white sm:text-[4.75rem]">{t.percent(card.feePercent)}</p>
                 <p className="relative mt-3 text-sm text-white/50">{card.feePercent === 0 ? t("No platform fee") : t("platform fee per sale")}</p>
 
-                <div className="relative mt-7 flex items-baseline gap-1.5 border-t border-white/[0.07] pt-5">
+                <div className="relative mt-6 flex items-baseline gap-1.5 border-t border-white/[0.07] pt-5">
                   {free ? (
                     <>
                       <span className="text-xl font-semibold text-white">{formatPlanAmount(0, currency)}</span>
@@ -222,7 +286,7 @@ export default function PricingPlans({ cards }) {
                   )}
                 </div>
 
-                <PlanFeatures card={card} t={t} />
+                <PlanRows card={card} t={t} />
 
                 <div className="relative mt-auto pt-8">
                   {free ? (
@@ -242,15 +306,25 @@ export default function PricingPlans({ cards }) {
         })}
       </div>
 
-      <p className="lp-reveal mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-white/50">
-        <span className="text-white/35">{t("Every plan")}:</span>
-        <span className="flex items-center gap-1.5">
-          <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Unlimited servers, websites and products")}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Sales list, exports and webhooks")}
-        </span>
-      </p>
+      {/* What every plan shares, and the two things worth saying once: Stripe's fee is not ours, and the plan is shared
+          with quickshop. */}
+      <div className="lp-reveal mx-auto mt-6 flex max-w-3xl flex-col items-center gap-2 text-center text-[13px] leading-relaxed text-white/50">
+        <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+          <span className="text-white/35">{t("Every plan")}:</span>
+          <span className="flex items-center gap-1.5">
+            <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Unlimited servers, websites and products")}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Sales list, exports and webhooks")}
+          </span>
+        </p>
+        <p className="text-white/40">
+          {t("Stripe's processing fee is separate, set by Stripe and the same on every plan.")} {t("One plan covers quickpay and quickshop.")}{" "}
+          <Link href="/docs#fees" className="lp-link whitespace-nowrap">
+            {t("Compare every limit")}
+          </Link>
+        </p>
+      </div>
 
       <FeeExample cards={cards} currency={currency} planId={shown} setPlanId={setShown} t={t} />
     </div>

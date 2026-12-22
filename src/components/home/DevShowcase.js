@@ -384,9 +384,14 @@ export default function DevShowcase() {
               </li>
             ))}
           </ul>
-          <Link href="/docs#payment-webhooks" className="lp-link mt-6 inline-flex text-sm">
-            {t("Webhook docs")} <ArrowIcon />
-          </Link>
+          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3">
+            <Link href="/docs#payment-webhooks" className="lp-link text-sm">
+              {t("Webhook docs")} <ArrowIcon />
+            </Link>
+            <Link href="/webhooks" className="lp-link text-sm">
+              {t("How quickpay webhooks work")} <ArrowIcon />
+            </Link>
+          </div>
         </div>
       </div>
     </div>

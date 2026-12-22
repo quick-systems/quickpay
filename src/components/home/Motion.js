@@ -5,7 +5,8 @@ import { useEffect } from "react";
 // The homepage's one motion helper. It renders nothing and only writes attributes and custom properties, so the
 // sections stay server components and describe their motion in markup:
 //
-//   data-reveal="up|left|right|scale|rise|fade"        reveals once as it scrolls into view
+//   data-reveal="up|left|right|scale|rise|fade"        reveals once as it scrolls into view, from a short blur
+//                                                       to crisp; an inline --i delays it by that many steps
 //   data-reveal-stagger="up|..."                        reveals each child in turn
 //   data-band                                           the section's top hairline lights up as it arrives
 //   .lp-reveal, .lp-reveal-scale                        the same as data-reveal="up" and "scale"
@@ -13,15 +14,31 @@ import { useEffect } from "react";
 //                                                       in order; data-steps="free" lets parallel paths light
 //                                                       each on its own
 //   data-parallax (with .lp-depth layers inside)        layers follow a fine pointer by their --depth
+//   data-magnet (and primary or white .lp-btn-lg)       the button leans a few pixels towards a fine pointer
+//   data-tilt (and .lp-mode-card, .lp-lift)             the card tips towards a fine pointer
 //
 // Nothing is hidden until this runs, and only blocks still below the screen are hidden then, so the page reads in
 // full without JavaScript and nothing that is already visible blinks. Reduced motion skips all of it: every step
-// shows as reached and every block as revealed, straight from the CSS.
+// shows as reached and every block as revealed, straight from the CSS. globals.css keeps the full list of motion
+// primitives, at the top of the landing section.
 const REVEAL = "[data-reveal], .lp-reveal, .lp-reveal-scale";
 const STAGGER = "[data-reveal-stagger]";
+const MAGNET = "[data-magnet], .lp-btn-primary.lp-btn-lg, .lp-btn-white.lp-btn-lg";
+const TILT = "[data-tilt], .lp-mode-card, .lp-lift";
 const STEP_MS = 80;
 const MAX_STEPS = 6;
 const SETTLE_MS = 1300;
+// How far a magnetic button moves, in pixels, with the pointer at its edge.
+const PULL_X = 6;
+const PULL_Y = 4;
+
+const clamp = (value) => Math.max(-1, Math.min(1, value));
+
+// The block's own place in an order: --ri from a stagger group, or an --i written in the markup.
+function placeOf(node) {
+  const value = node.style.getPropertyValue("--ri") || node.style.getPropertyValue("--i");
+  return value === "" ? null : Math.min(Number(value) || 0, MAX_STEPS);
+}
 
 function kindOf(node, group) {
   if (group) return group.getAttribute("data-reveal-stagger") || "up";
@@ -75,7 +92,7 @@ function setupReveals(cleanups) {
     node.style.removeProperty("--rk");
   };
   const show = (node, order) => {
-    const delay = order * STEP_MS + Number(node.style.getPropertyValue("--ri") || 0) * STEP_MS;
+    const delay = (order + (placeOf(node) ?? 0)) * STEP_MS;
     node.style.setProperty("--rd", `${delay}ms`);
     node.dataset.revealState = "in";
     // Back to the element's own styles once it has settled, so hover transitions are not delayed.
@@ -90,12 +107,12 @@ function setupReveals(cleanups) {
     (entries) => {
       const entering = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target);
       // Blocks that arrive together step in order; one arriving alone shows at once. Children of one stagger
-      // group already carry their own order.
+      // group, and blocks with an --i of their own, already carry their order.
       entering.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
       let order = 0;
       for (const node of entering) {
         observer.unobserve(node);
-        show(node, node.style.getPropertyValue("--ri") ? 0 : Math.min(order++, MAX_STEPS));
+        show(node, placeOf(node) !== null ? 0 : Math.min(order++, MAX_STEPS));
       }
     },
     // A block the page jumps past (a link to #pricing, a fast fling) counts as seen: the root reaches far above.
@@ -199,6 +216,89 @@ function setupParallax(cleanups) {
   }
 }
 
+// Pointer effects on single elements (magnets, tilts). Each element reads its box and writes its custom
+// properties once per animation frame at most, reading before writing, and only for a mouse or a pen on a screen
+// that can hover: touch never sees them.
+function follow(cleanups, nodes, { attribute, enter, move, leave }) {
+  const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+  for (const node of nodes) {
+    const had = node.hasAttribute(attribute);
+    if (!had) node.setAttribute(attribute, "");
+    let frame = 0;
+    let last = null;
+    const apply = () => {
+      frame = 0;
+      if (last) move(node, last);
+    };
+    const onMove = (event) => {
+      if (event.pointerType === "touch" || !fine.matches) return;
+      if (!last) enter?.(node);
+      last = event;
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    const onLeave = () => {
+      last = null;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      leave(node);
+    };
+    node.addEventListener("pointermove", onMove, { passive: true });
+    node.addEventListener("pointerleave", onLeave);
+    cleanups.push(() => {
+      node.removeEventListener("pointermove", onMove);
+      node.removeEventListener("pointerleave", onLeave);
+      onLeave();
+      if (!had) node.removeAttribute(attribute);
+    });
+  }
+}
+
+// Primary calls to action lean towards the pointer. The pull is subtracted back out of the measured box, so the
+// button's own movement never feeds into the next frame.
+function setupMagnets(cleanups) {
+  const pulls = new WeakMap();
+  follow(cleanups, document.querySelectorAll(MAGNET), {
+    attribute: "data-magnet",
+    move(node, event) {
+      const [px, py] = pulls.get(node) ?? [0, 0];
+      const rect = node.getBoundingClientRect();
+      const x = clamp((event.clientX - (rect.left - px + rect.width / 2)) / (rect.width / 2)) * PULL_X;
+      const y = clamp((event.clientY - (rect.top - py + rect.height / 2)) / (rect.height / 2)) * PULL_Y;
+      pulls.set(node, [x, y]);
+      node.style.setProperty("--mx", x.toFixed(2));
+      node.style.setProperty("--my", y.toFixed(2));
+    },
+    leave(node) {
+      pulls.delete(node);
+      node.style.removeProperty("--mx");
+      node.style.removeProperty("--my");
+    },
+  });
+}
+
+// Feature cards tip a couple of degrees towards the pointer. The tilt turns about the card's centre, which stays
+// put, so the box measured while tilted still gives the right centre; the untilted size gives the scale. A card
+// still revealing is left alone, so the two transforms never meet.
+function setupTilt(cleanups) {
+  follow(cleanups, document.querySelectorAll(TILT), {
+    attribute: "data-tilt",
+    move(node, event) {
+      if (node.dataset.revealState) return;
+      const rect = node.getBoundingClientRect();
+      const x = clamp((event.clientX - (rect.left + rect.width / 2)) / (node.offsetWidth / 2 || 1));
+      const y = clamp((event.clientY - (rect.top + rect.height / 2)) / (node.offsetHeight / 2 || 1));
+      node.style.setProperty("--tx", x.toFixed(3));
+      node.style.setProperty("--ty", y.toFixed(3));
+      node.dataset.tilt = "on";
+    },
+    leave(node) {
+      node.dataset.tilt = "";
+      node.style.removeProperty("--tx");
+      node.style.removeProperty("--ty");
+    },
+  });
+}
+
 // Section joins: a band still below the screen keeps its top hairline dark until it arrives.
 function setupBands(cleanups) {
   const fold = window.innerHeight;
@@ -232,6 +332,8 @@ export default function Motion() {
     setupBands(cleanups);
     setupSteps(cleanups);
     setupParallax(cleanups);
+    setupMagnets(cleanups);
+    setupTilt(cleanups);
     return () => cleanups.forEach((cleanup) => cleanup());
   }, []);
 

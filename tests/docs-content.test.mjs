@@ -149,6 +149,8 @@ test(".env.example documents every variable the app reads, and nothing it does n
   }
   used.delete("NODE_ENV");
   used.delete("PGHOST");
+  // The verification samples on /webhooks read the seller's own secret on the seller's server; quickpay never does.
+  used.delete("QUICKPAY_WEBHOOK_SECRET");
 
   const example = await readFile(new URL(".env.example", root), "utf8");
   const documented = new Set([...example.matchAll(/^([A-Z][A-Z0-9_]+)=/gm)].map((m) => m[1]));

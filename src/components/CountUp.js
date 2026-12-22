@@ -49,10 +49,17 @@ export default function CountUp({ value, decimals = 0, suffix = "", currency, fo
     return `${t.number(Number(fixed), options)}${suffix}`;
   };
 
+  // The final value sits invisibly in the same grid cell as the counting one, so the number holds its full width
+  // from the first frame and nothing beside it shifts while it counts.
   return (
-    <span ref={ref} className={`tabular-nums ${className ?? ""}`}>
+    <span ref={ref} className={`inline-grid tabular-nums ${className ?? ""}`}>
       <span className="sr-only">{render(value)}</span>
-      <span aria-hidden="true">{render(reduced ? value : display)}</span>
+      <span aria-hidden="true" className="invisible [grid-area:1/1]">
+        {render(value)}
+      </span>
+      <span aria-hidden="true" className="[grid-area:1/1]">
+        {render(reduced ? value : display)}
+      </span>
     </span>
   );
 }

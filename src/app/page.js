@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import GetStartedButton from "@/components/GetStartedButton";
@@ -11,27 +10,32 @@ import EarnExplorer from "@/components/home/EarnExplorer";
 import DevShowcase from "@/components/home/DevShowcase";
 import QuickshopShowcase from "@/components/home/QuickshopShowcase";
 import Motion from "@/components/home/Motion";
-import { FinalCta, MethodsBand, SectionHeading } from "@/components/home/Sections";
+import Faq, { faqJsonLd } from "@/components/home/Faq";
+import SiteFooter from "@/components/home/SiteFooter";
+import JsonLd from "@/components/seo/JsonLd";
+import { SolutionsColumn } from "@/components/seo/MarketingPage";
+import { FinalCta, SectionHeading, UseCases } from "@/components/home/Sections";
 import { HowItWorks, PaymentFlow } from "@/components/home/Story";
 import { ChannelIcon } from "@/components/home/ui";
-import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
 import PolishProvider from "@/components/i18n/PolishProvider";
 import SiteProvider from "@/components/i18n/SiteProvider";
 import { planCatalog } from "@/lib/plans";
+import { organizationJsonLd, softwareApplicationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { planCards } from "@/lib/plan-view";
 import { getSiteLang, getT } from "@/lib/i18n-server";
+import { msg } from "@/lib/i18n";
 import { normaliseSiteLang, SITE_LANGS } from "@/lib/site-lang";
 import { htmlLang } from "@/lib/locales";
 
-const SUPPORT_URL = "https://discord.gg/HJJtYx3jJT";
-// Shared with quickshop: shows whether quickpay, its API and checkout are up.
-const STATUS_URL = "https://status.kotelek.dev";
-
 const PLANS = planCatalog();
 
-const footerLinkClass =
-  "rounded text-sm font-medium text-white/50 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60";
+// Who the hero speaks to, in the pill above the headline.
+const HERO_AUDIENCES = [
+  { kind: "discord", label: msg("Discord servers"), tone: "text-[#a5adff]" },
+  { kind: "page", label: msg("Creators"), tone: "text-[#f0abfc]" },
+  { kind: "website", label: msg("Websites"), tone: "text-[#d9c2ff]" },
+];
 
 // Every language has its own address, /?lang=xx, so search engines can list each one; plain / follows the visitor.
 const LANGUAGE_ALTERNATES = Object.freeze({ ...Object.fromEntries(SITE_LANGS.map((code) => [htmlLang(code), `/?lang=${code}`])), "x-default": "/" });
@@ -50,12 +54,12 @@ export async function generateMetadata({ searchParams }) {
 
 export default async function Home() {
   const [lang, t] = await Promise.all([getSiteLang(), getT()]);
-  // The legal documents are in English and Polish; every other language links to the English ones.
-  const legalLang = lang === "pl" ? "pl" : "en";
   const Provider = lang === "pl" ? PolishProvider : lang === "en" ? I18nProvider : SiteProvider;
 
   return (
     <Provider key={lang} lang={lang}>
+      {/* What the page is, for search engines: the site, its publisher, the product and the questions below. */}
+      <JsonLd data={[websiteJsonLd(), organizationJsonLd(), softwareApplicationJsonLd(), faqJsonLd(t, PLANS)]} />
       <div className="lp relative min-h-screen overflow-x-clip bg-black">
         <SiteNav />
         <Motion />
@@ -72,17 +76,17 @@ export default async function Home() {
             <div className="lp-horizon top-[58%]" aria-hidden="true" />
 
             <div className="lp-hero-out relative mx-auto flex max-w-6xl flex-col items-center px-5 text-center sm:px-6">
-              {/* Both products, before what they share. */}
+              {/* Who it is for, before what it does. */}
               <p className="lp-fade-up mb-6 inline-flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-[1.1rem] border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[13px] font-medium leading-snug text-white/75 backdrop-blur-sm sm:mb-7 sm:rounded-full" style={{ "--i": 0 }}>
-                <span className="inline-flex items-center gap-1.5">
-                  <ChannelIcon kind="discord" className="h-4 w-4 text-[#a5adff]" />
-                  {t("Discord bot")}
-                </span>
-                <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
-                <span className="inline-flex items-center gap-1.5">
-                  <ChannelIcon kind="website" className="h-4 w-4 text-[#d9c2ff]" />
-                  {t("Website checkout")}
-                </span>
+                {HERO_AUDIENCES.map((audience, index) => (
+                  <span key={audience.kind} className="inline-flex items-center gap-x-3">
+                    {index > 0 && <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />}
+                    <span className="inline-flex items-center gap-1.5">
+                      <ChannelIcon kind={audience.kind} className={`h-4 w-4 ${audience.tone}`} />
+                      {t(audience.label)}
+                    </span>
+                  </span>
+                ))}
               </p>
               <h1 className="lp-h1 lp-h1-hero">
                 <span className="lp-line">
@@ -97,7 +101,7 @@ export default async function Home() {
                 </span>
               </h1>
               <p className="lp-lead lp-fade-up mt-5 max-w-2xl" style={{ "--i": 2 }}>
-                {t("Discord stores, website checkout and product pages. Paid into your Stripe account, delivered automatically.")}
+                {t("Sell roles, subscriptions and digital products in Discord, on your website or on a product page. Buyers pay into your own Stripe account, and orders deliver automatically.")}
               </p>
               <div className="lp-fade-up mt-7 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row" style={{ "--i": 3 }}>
                 <GetStartedButton className="w-full sm:w-auto" />
@@ -118,17 +122,24 @@ export default async function Home() {
             <StatsStrip />
           </div>
 
-          {/* The two products side by side, then each one hands on. */}
+          {/* One showcase, three places to buy: each tab runs a whole sale in the browser, nothing is charged. */}
           <section id="product" data-band className="lp-section lp-band scroll-mt-16">
             <div className="lp-glow lp-drift left-[12%] top-[18%] h-96 w-[34rem] bg-[#5865f2]/15" aria-hidden="true" />
             <div className="lp-glow lp-drift-rev right-[10%] top-[30%] h-96 w-[34rem] bg-[#b66dff]/15" aria-hidden="true" />
             <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
-              <SectionHeading eyebrow={t("Two ways to sell")} title={t("Checkout, right where they are.")} />
-              <div className="mt-14">
+              <SectionHeading
+                eyebrow={t("See it in action")}
+                title={t("Checkout, right where they are.")}
+                lead={t("Three real flows: Discord, a website and a product page. Click through them, nothing is charged.")}
+              />
+              <div className="mt-12">
                 <ProductShowcase />
               </div>
             </div>
           </section>
+
+          {/* Who sells with quickpay, each with a page of its own. */}
+          <UseCases />
 
           {/* Setup: two shared steps, then a path per product. */}
           <HowItWorks />
@@ -136,7 +147,7 @@ export default async function Home() {
           {/* One payment, step by step, and where the money goes: straight to the seller's Stripe account. */}
           <PaymentFlow fees={[PLANS.BASIC.feePercent, PLANS.PRO.feePercent, PLANS.NETWORK.feePercent]} />
 
-          {/* More ways to earn. */}
+          {/* More ways to earn: every extra in one explorer instead of a section each. */}
           <section id="earn" data-band className="lp-section lp-band scroll-mt-16">
             <div className="mx-auto max-w-6xl px-5 sm:px-6">
               <SectionHeading align="left" eyebrow={t("More ways to earn")} title={t("Not just one checkout.")} />
@@ -144,7 +155,6 @@ export default async function Home() {
                 <EarnExplorer />
               </div>
             </div>
-            <MethodsBand />
           </section>
 
           {/* Developers. */}
@@ -173,9 +183,19 @@ export default async function Home() {
               <SectionHeading
                 eyebrow={t("nav::Pricing")}
                 title={t("Pay only when you sell")}
-                lead={t("Start free. Paid plans lower the platform fee and reach further back in your sales charts. One plan covers quickpay and quickshop.")}
+                lead={t("Start free. Paid plans lower the platform fee and reach further back in your sales charts.")}
               />
               <PricingPlans cards={planCards(PLANS, t)} />
+            </div>
+          </section>
+
+          {/* Questions people ask before they connect Stripe, right after the prices. */}
+          <section id="faq" data-band className="lp-section lp-band scroll-mt-16">
+            <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
+              <SectionHeading eyebrow={t("FAQ")} title={t("Questions before you start")} />
+              <div className="mx-auto mt-12 max-w-3xl">
+                <Faq />
+              </div>
             </div>
           </section>
 
@@ -183,101 +203,7 @@ export default async function Home() {
           <FinalCta feePercent={PLANS.BASIC.feePercent} />
         </main>
 
-        <footer className="relative border-t border-white/[0.08]">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#b66dff]/50 to-transparent" aria-hidden="true" />
-          <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 pb-10 pt-14 sm:px-6 md:grid-cols-[1.2fr_2fr] md:gap-12">
-            <div className="max-w-xs">
-              <Link href="/" className="flex w-fit items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
-                <Image src="/logo.webp" width={24} height={24} alt={t("quickpay logo")} />
-                <span className="font-mono text-xs font-bold tracking-[0.2em] text-white">
-                  quick<span className="text-[#b66dff]">pay</span>
-                </span>
-              </Link>
-              <p className="mt-4 text-sm leading-relaxed text-white/50">{t("Payments for Discord servers and websites, paid straight to your own Stripe account.")}</p>
-            </div>
-            <nav aria-label={t("Footer")} className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
-              <div>
-                <p className="text-[13px] font-semibold text-white/85">{t("Product")}</p>
-                <ul className="mt-4 flex flex-col gap-3">
-                  <li>
-                    <Link href="#product" className={footerLinkClass}>
-                      {t("Features")}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="#journey" className={footerLinkClass}>
-                      {t("How it works")}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="#pricing" className={footerLinkClass}>
-                      {t("nav::Pricing")}
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-              <div>
-                <p className="text-[13px] font-semibold text-white/85">{t("Resources")}</p>
-                <ul className="mt-4 flex flex-col gap-3">
-                  <li>
-                    <Link href="/docs" className={footerLinkClass}>
-                      {t("Docs")}
-                    </Link>
-                  </li>
-                  <li>
-                    <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className={footerLinkClass}>
-                      {t("Support")}
-                    </a>
-                  </li>
-                  <li>
-                    <a href={STATUS_URL} target="_blank" rel="noopener noreferrer" className={footerLinkClass}>
-                      {t("Status")}
-                    </a>
-                  </li>
-                </ul>
-              </div>
-              <div>
-                <p className="text-[13px] font-semibold text-white/85">{t("Legal")}</p>
-                <ul className="mt-4 flex flex-col gap-3">
-                  <li>
-                    <Link href={`/terms?lang=${legalLang}`} className={footerLinkClass}>
-                      {t("Terms")}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href={`/privacy?lang=${legalLang}`} className={footerLinkClass}>
-                      {t("Privacy")}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href={`/seller-terms?lang=${legalLang}`} className={footerLinkClass}>
-                      {t("Seller terms")}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href={`/cookies?lang=${legalLang}`} className={footerLinkClass}>
-                      {t("Cookies")}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href={`/dpa?lang=${legalLang}`} className={footerLinkClass}>
-                      {t("Data processing")}
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-            </nav>
-          </div>
-          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-white/[0.06] px-5 py-6 sm:px-6">
-            <LanguageSwitch value={lang} langs={SITE_LANGS} label={t("Language")} />
-            <p className="text-sm font-medium text-white/50">
-              Copyright &copy; 2024-{new Date().getFullYear()}{" "}
-              <Link href="https://kotelek.dev" target="_blank" className="rounded font-bold text-[#c99bff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">
-                xKotelek
-              </Link>
-            </p>
-          </div>
-        </footer>
+        <SiteFooter lang={lang} extra={<SolutionsColumn />} />
       </div>
     </Provider>
   );

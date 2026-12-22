@@ -206,11 +206,12 @@ function Actor({ kind, children }) {
   return <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-semibold ${tone}`}>{children}</span>;
 }
 
+// Who does what with one payment, in order: the buyer, Stripe on the seller's own account, quickpay's fee, delivery.
 const STAGES = [
   { id: "pay", title: msg("The buyer checks out."), text: msg("From Discord, your website or a product page, into one checkout."), Visual: PayStage },
-  { id: "stripe", title: msg("Stripe confirms."), text: msg("A direct charge on your Stripe account."), Visual: StripeStage },
-  { id: "record", title: msg("quickpay records the sale."), text: msg("Straight from Stripe, never from the browser, so closing the tab cannot lose an order."), Visual: RecordStage },
-  { id: "deliver", title: msg("Delivery runs itself."), text: msg("Roles and DMs in Discord, a signed event to your website."), Visual: DeliveryStage },
+  { id: "stripe", title: msg("Stripe confirms."), text: msg("A direct charge on your own Stripe account, with you as the merchant of record."), Visual: StripeStage },
+  { id: "record", title: msg("quickpay records the sale."), text: msg("Straight from Stripe, never from the browser. Only your plan's platform fee comes off: {fees}."), Visual: RecordStage },
+  { id: "deliver", title: msg("Delivery runs itself."), text: msg("A role in Discord, a signed webhook to your website and a sale alert for you."), Visual: DeliveryStage },
 ];
 
 function actorFor(id, t) {
@@ -252,11 +253,12 @@ function actorFor(id, t) {
 
 export async function PaymentFlow({ fees = [] }) {
   const t = await getT();
+  const feeList = fees.map((fee) => t.percent(fee)).join(" · ");
   // What comes off one payment before it is paid out, and who takes it. Amounts are never invented here: Stripe's
   // fee is Stripe's own pricing, quickpay's is the plan's percentage, and the calculator in Pricing works one out.
   const deductions = [
     { label: t("Stripe processing fee"), value: t("Stripe's own pricing, on your account") },
-    { label: t("quickpay platform fee"), value: t("{fees} by plan", { fees: fees.map((fee) => t.percent(fee)).join(" · ") }) },
+    { label: t("quickpay platform fee"), value: t("{fees} by plan", { fees: feeList }) },
   ];
   return (
     <section id="payouts" className="lp-money relative scroll-mt-16 overflow-hidden">
@@ -290,10 +292,10 @@ export async function PaymentFlow({ fees = [] }) {
               <div className="lp-flow-text min-w-0 lg:pt-1">
                 {actorFor(id, t)}
                 <h3 className="lp-h3 mt-4 text-white">{t(title)}</h3>
-                <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/58">{t(text)}</p>
+                <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/58">{t(text, { fees: feeList })}</p>
               </div>
               <div className="lp-flow-visual flex min-w-0 justify-center lg:justify-end">
-                <Visual t={t} />
+                <Visual t={t} fees={fees} />
               </div>
             </li>
           ))}
@@ -325,7 +327,12 @@ export async function PaymentFlow({ fees = [] }) {
           </div>
         </div>
 
-        <div data-reveal="up" className="mt-10 flex flex-wrap items-center justify-center gap-3">
+        {/* The one place the page speaks of payment methods: which ones a buyer sees is the seller's own Stripe setting. */}
+        <p data-reveal="up" className="mx-auto mt-8 max-w-xl text-center text-[13px] leading-relaxed text-white/45">
+          {t("Payments powered by Stripe. Available payment methods depend on your Stripe account and region.")}
+        </p>
+
+        <div data-reveal="up" className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link href="#fees" className="lp-btn lp-btn-ghost lp-btn-sm">
             {t("Work out one sale")} <ArrowIcon />
           </Link>

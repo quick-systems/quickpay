@@ -3,7 +3,7 @@ import { LANG_COOKIE_NAME, normaliseSiteLang, pickSiteLang } from "@/lib/site-la
 // A page whose address names its language (/docs?lang=pl) tells the root layout through this request header, set by
 // the proxy: layouts get no search params, and the first HTML should already carry the page's <html lang>.
 export const PAGE_LANG_HEADER = "x-qp-page-lang";
-export const PAGE_LANG_PATHS = Object.freeze(["/docs"]);
+export const PAGE_LANG_PATHS = Object.freeze(["/docs", "/discord-shop", "/sell-digital-products", "/website-checkout", "/webhooks", "/creators"]);
 // The public site speaks 19 languages: the homepage always gets one, from ?lang= or the visitor's signals.
 export const SITE_LANG_PATHS = Object.freeze(["/"]);
 

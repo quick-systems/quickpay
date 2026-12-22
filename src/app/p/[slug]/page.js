@@ -10,6 +10,8 @@ import { chargesEnabled } from "@/lib/guilds";
 import { getBaseUrl, getStripe, isStripeConfigured } from "@/lib/stripe";
 import { buyerLegalLinks } from "@/lib/buyer-legal";
 import { productPagePath, shortDescription } from "@/lib/product-pages";
+import { absoluteUrl, productJsonLd, productPageIndexable } from "@/lib/seo";
+import JsonLd from "@/components/seo/JsonLd";
 import { normaliseAffiliateCode } from "@/lib/affiliates";
 import { countAffiliateVisitSafely } from "@/lib/affiliate-visits";
 import { clientIp, statusClientAllowed, statusSiteAllowed } from "@/lib/rate-limit";
@@ -28,20 +30,37 @@ function priceText(price, currency, locale) {
   }
 }
 
+// Search engines may list a page only while it is switched on, its seller is active and Stripe takes payments for
+// them (productPageIndexable in lib/seo). Anything else, an unknown address included, is noindex, and the page
+// itself answers 404 through notFound(). Product pages live only on quickpay's own domain, at /p/<slug>.
+async function sellableNow(page) {
+  return page?.owner?.stripeAccountId ? chargesEnabled(page.owner.stripeAccountId) : false;
+}
+
+const previewImage = (page) =>
+  page.imageUrl ? { url: page.imageUrl, alt: page.name } : { url: absoluteUrl(`${productPagePath(page.slug)}/og`), width: 1200, height: 630, alt: page.name };
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const page = await loadProductPage(slug);
   if (!page) return { title: "Not found", robots: { index: false, follow: false } };
-  const price = priceText(page.price, page.currency, page.locale);
-  const description = page.description ? shortDescription(page.description) : `${price}. ${payStrings(page.locale)("pageSecure")}.`;
+  const indexable = productPageIndexable(page, { sellable: await sellableNow(page) });
+  const locale = normaliseLocale(page.locale);
+  const t = payStrings(locale);
+  const price = page.tip
+    ? tipText(locale, "tipAmountHint", { min: priceText(page.tip.min, page.currency, locale), max: priceText(page.tip.max, page.currency, locale) })
+    : priceText(page.price, page.currency, locale);
+  // The product's own words first; without a description, its price and who sells it, as the page shows them.
+  const description = page.description ? shortDescription(page.description) : `${price}. ${t("pageSoldBy", { shop: page.shop })}.`;
   const title = `${page.name} - ${page.shop}`;
-  const image = page.imageUrl ? { url: page.imageUrl, alt: page.name } : { url: `${productPagePath(page.slug)}/og`, width: 1200, height: 630, alt: page.name };
+  const url = absoluteUrl(productPagePath(page.slug));
+  const image = previewImage(page);
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: productPagePath(page.slug) },
-    robots: { index: false, follow: false },
-    openGraph: { type: "website", siteName: page.shop, url: productPagePath(page.slug), title, description, images: [image] },
+    alternates: { canonical: url },
+    robots: indexable ? { index: true, follow: true } : { index: false, follow: false },
+    openGraph: { type: "website", siteName: page.shop, url, title, description, images: [image] },
     twitter: { card: page.imageUrl ? "summary" : "summary_large_image", title, description, images: [image.url] },
   };
 }
@@ -152,10 +171,14 @@ export default async function ProductPage({ params, searchParams }) {
   };
   const paragraphs = (page.description ?? "").split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
   const base = getBaseUrl();
+  // Structured data only where search engines may list the page; its offer is what the page itself shows.
+  const url = absoluteUrl(productPagePath(page.slug));
+  const structured = productPageIndexable(page, { sellable: Boolean(sellable) }) ? productJsonLd(page, { sellable: Boolean(sellable), url, image: previewImage(page).url }) : null;
 
   return (
     <main lang={htmlLang(locale)} style={vars} className="qp-product relative flex min-h-dvh flex-col bg-[var(--pp-bg)] text-[var(--pp-text)] antialiased">
       <style>{PAGE_CSS}</style>
+      <JsonLd data={structured} />
       <header className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 pb-2 pt-6 sm:px-8 sm:pt-10">
         {branding.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element

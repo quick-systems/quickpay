@@ -2,10 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 
 import GetStartedButton from "@/components/GetStartedButton";
-import { CURRENCIES } from "@/lib/currencies";
 import { getT } from "@/lib/i18n-server";
-import { paymentMethodName } from "@/lib/payment-methods";
-import { intlLocale } from "@/lib/i18n";
+import { intlLocale, msg } from "@/lib/i18n";
 import { currencyForLocale } from "@/lib/plans";
 import { ArrowIcon, ChannelIcon, CheckIcon } from "@/components/home/ui";
 
@@ -21,52 +19,87 @@ export function SectionHeading({ eyebrow, title, lead, align = "center", tone = 
   );
 }
 
-/* Currencies and payment methods, as two slow bands of type. ------------------------------------- */
+/* Use cases: who sells with quickpay, each with a page of its own. -------------------------------------- */
 
-// The order the dashboard lists them in. Which ones a buyer sees comes from the seller's own Stripe settings.
-const METHOD_TYPES = ["card", "apple_pay", "google_pay", "link", "blik", "p24", "ideal", "bancontact", "eps", "klarna", "revolut_pay"];
-const PLAN_CODES = new Set(["PLN", "EUR", "USD"]);
+// What each place to sell does on its own. Payments, delivery and the shared extras are told once, further down.
+const USE_CASES = [
+  {
+    kind: "discord",
+    label: msg("Discord servers"),
+    title: msg("A shop inside your server."),
+    points: [msg("Members shop with /buy"), msg("Timed or permanent roles"), msg("Unique codes and stock limits")],
+    href: "/discord-shop",
+    link: msg("Sell in your Discord server"),
+  },
+  {
+    kind: "website",
+    label: msg("Websites"),
+    title: msg("One tag. Checkout on your page."),
+    points: [msg("WordPress, Wix, Webflow or plain HTML"), msg("Buyers pay without leaving your page"), msg("Styled to match your brand")],
+    href: "/website-checkout",
+    link: msg("Add checkout to your website"),
+  },
+  {
+    kind: "page",
+    label: msg("Digital products"),
+    title: msg("A page for every product."),
+    points: [msg("No website needed"), msg("A link and a QR code to share"), msg("A webhook for your own delivery")],
+    href: "/sell-digital-products",
+    link: msg("Sell digital products"),
+    extra: { href: "/payment-links", label: msg("Share a payment link") },
+  },
+];
 
-export async function MethodsBand() {
+const USE_CASE_TONE = {
+  discord: { icon: "border-[#5865f2]/40 bg-[#5865f2]/15 text-[#c9cdfb]", check: "text-[#a5adff]" },
+  website: { icon: "border-[#b66dff]/40 bg-[#b66dff]/12 text-[#e3cfff]", check: "text-[#c99bff]" },
+  page: { icon: "border-[#e879f9]/35 bg-[#e879f9]/10 text-[#f5d0fe]", check: "text-[#f0abfc]" },
+};
+
+export async function UseCases() {
   const t = await getT();
-  const methods = METHOD_TYPES.map((type) => (type === "card" ? t("Cards") : paymentMethodName(type)));
-  const codes = CURRENCIES.map((currency) => currency.code);
   return (
-    <div className="mt-24 sm:mt-32">
-      <p className="lp-reveal mx-auto max-w-2xl px-5 text-center text-[15px] text-white/50">
-        <span className="font-semibold text-white">{t.n(codes.length, "{count} currency", "{count} currencies")}</span> ·{" "}
-        {t("Payment methods come from your own Stripe settings.")}
-      </p>
-      <div className="lp-marquee mt-10">
-        <div className="lp-marquee-track" style={{ "--dur": "70s" }}>
-          {[0, 1].map((copy) => (
-            <p key={copy} aria-hidden={copy === 1 ? "true" : undefined} className="flex shrink-0 items-center gap-10 pr-10 sm:gap-16 sm:pr-16">
-              {codes.map((code) => (
-                <span
-                  key={code}
-                  className={`text-6xl font-semibold tracking-[-0.05em] sm:text-8xl ${PLAN_CODES.has(code) ? "lp-ink-violet" : "text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.22)]"}`}
-                >
-                  {code}
+    <section id="use-cases" data-band className="lp-section lp-band scroll-mt-16">
+      <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
+        <SectionHeading
+          eyebrow={t("Use cases")}
+          title={t("For Discord servers, creators and websites.")}
+          lead={t("Start with one place to sell and add the others when you need them. One dashboard runs them all.")}
+        />
+        <ul data-reveal-stagger="up" className="mt-14 grid gap-4 lg:grid-cols-3 lg:gap-5">
+          {USE_CASES.map((item) => {
+            const tone = USE_CASE_TONE[item.kind];
+            return (
+              <li key={item.kind} className="lp-panel lp-lift flex flex-col p-6 sm:p-7">
+                <span className={`flex h-12 w-12 items-center justify-center rounded-2xl border ${tone.icon}`}>
+                  <ChannelIcon kind={item.kind} className="h-5 w-5" />
                 </span>
-              ))}
-            </p>
-          ))}
-        </div>
+                <h3 className="mt-5 text-[13px] font-semibold text-white/55">{t(item.label)}</h3>
+                <p className="mt-1 text-xl font-semibold leading-tight tracking-tight text-white sm:text-2xl">{t(item.title)}</p>
+                <ul className="mt-6 flex flex-1 flex-col gap-2.5 border-t border-white/[0.06] pt-5">
+                  {item.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-[14px] leading-snug text-white/70">
+                      <CheckIcon className={`mt-0.5 h-4 w-4 shrink-0 ${tone.check}`} />
+                      {t(point)}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-6 flex flex-col items-start gap-2.5">
+                  <Link href={item.href} className="lp-link text-[14px]">
+                    {t(item.link)} <ArrowIcon />
+                  </Link>
+                  {item.extra && (
+                    <Link href={item.extra.href} className="lp-link text-[14px]">
+                      {t(item.extra.label)} <ArrowIcon />
+                    </Link>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
-      <div className="lp-marquee mt-6">
-        <div className="lp-marquee-track" data-reverse="true" style={{ "--dur": "55s" }}>
-          {[0, 1].map((copy) => (
-            <p key={copy} aria-hidden={copy === 1 ? "true" : undefined} className="flex shrink-0 items-center gap-3 pr-3">
-              {methods.map((name) => (
-                <span key={name} className="whitespace-nowrap rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-[14px] font-medium text-white/70">
-                  {name}
-                </span>
-              ))}
-            </p>
-          ))}
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }
 

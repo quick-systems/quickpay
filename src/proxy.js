@@ -64,5 +64,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ["/", "/dash/:path*", "/api/:path*", "/docs"],
+  matcher: ["/", "/dash/:path*", "/api/:path*", "/docs", "/discord-shop", "/sell-digital-products", "/website-checkout", "/webhooks", "/creators"],
 };

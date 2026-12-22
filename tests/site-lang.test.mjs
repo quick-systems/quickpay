@@ -104,9 +104,13 @@ test("the root layout, the homepage and the switch all follow the site's languag
   ]);
   assert.match(layout, /const lang = htmlLang\(await getDocumentLang\(\)\);/);
   assert.match(home, /const \[lang, t\] = await Promise\.all\(\[getSiteLang\(\), getT\(\)\]\);/);
-  assert.match(home, /<LanguageSwitch value=\{lang\} langs=\{SITE_LANGS\}/);
+  // The footer, shared with the landing pages, holds the switch; the homepage hands it the page's language.
+  const footer = await read("src/components/home/SiteFooter.js");
+  assert.match(home, /<SiteFooter lang=\{lang\}/);
+  assert.match(footer, /export default async function SiteFooter\(\{ lang: pageLang, langs = SITE_LANGS,/);
+  assert.match(footer, /<LanguageSwitch value=\{lang\} langs=\{langs\}/);
   assert.match(home, /const Provider = lang === "pl" \? PolishProvider : lang === "en" \? I18nProvider : SiteProvider;/);
   assert.match(server, /if \(site && site !== "en" && site !== "pl"\) return createT\(site, await loadSiteMessages\(site\)\);/);
   assert.match(provider, /document\.documentElement\.lang = htmlLang\(t\.lang\);/);
-  assert.match(sitemap, /SITE_LANGS\.map\(\(lang\) => \(\{\n\s+url: `\$\{SITE_URL\}\/\?lang=\$\{lang\}`/);
+  assert.match(sitemap, /SITE_LANGS\.map\(\(lang\) => \(\{ url: absoluteUrl\(`\/\?lang=\$\{lang\}`\)/);
 });

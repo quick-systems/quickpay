@@ -128,10 +128,23 @@ test("the old v1 documents, their page component, the preview route and the flag
 
 test("the homepage footer and the sitemap list every legal page, the footer in the page's language", async () => {
   const home = await readFile(new URL("../src/app/page.js", import.meta.url), "utf8");
+  const footer = await readFile(new URL("../src/components/home/SiteFooter.js", import.meta.url), "utf8");
+  assert.match(home, /<SiteFooter lang=\{lang\}/, "the homepage uses the shared footer");
   // The legal documents exist in English and Polish; the other 17 site languages link to the English ones.
-  assert.match(home, /const legalLang = lang === "pl" \? "pl" : "en";/);
-  for (const slug of SLUGS) assert.ok(home.includes(`<Link href={\`/${slug}?lang=\${legalLang}\`} className={footerLinkClass}>`), slug);
-  const sitemap = (await loadModule("src/app/sitemap.js", {}, { process: { env: {} }, Date, URL })).default().map((entry) => new URL(entry.url).pathname);
+  assert.match(footer, /const legalLang = lang === "pl" \? "pl" : "en";/);
+  for (const slug of SLUGS) assert.ok(footer.includes(`<Link href={\`/${slug}?lang=\${legalLang}\`} className={footerLinkClass}>`), slug);
+  const pure = { Intl, Math, JSON, URL, Date, process: { env: {} } };
+  const sitemapModule = await loadModule(
+    "src/app/sitemap.js",
+    {
+      "@/lib/prisma": { prisma: { checkoutButton: { findMany: async () => [] } } },
+      "@/lib/seo": await loadModule("src/lib/seo.js", {}, pure),
+      "@/lib/site-lang": await loadModule("src/lib/site-lang.js", {}, pure),
+      "@/lib/locales": await loadModule("src/lib/locales.js", {}, pure),
+    },
+    pure
+  );
+  const sitemap = (await sitemapModule.default()).map((entry) => new URL(entry.url).pathname);
   for (const slug of SLUGS) assert.ok(sitemap.includes(`/${slug}`), slug);
 });
 

@@ -347,9 +347,23 @@ function CodesVisual({ t }) {
 
 const VISUALS = { pages: PagesVisual, subs: SubsVisual, affiliates: AffiliatesVisual, tips: TipsVisual, goals: GoalsVisual, obs: ObsVisual, codes: CodesVisual };
 
+// Wide screens with motion: the list and the demo stay pinned while the page scrolls, and the scroll position
+// picks the feature. Everywhere else (phones, reduced motion) the same markup is a plain set of tabs.
+const PINNED = "(min-width: 1024px) and (prefers-reduced-motion: no-preference)";
+// Scroll distance per feature while pinned, in viewport heights.
+const STEP_VH = 48;
+// How far past a boundary the scroll must go before the feature changes, as a share of one step, so a page resting
+// on a boundary does not flicker between two features.
+const HYSTERESIS = 0.12;
+
 export default function EarnExplorer() {
   const t = useT();
   const id = useId();
+  const trackRef = useRef(null);
+  const railRef = useRef(null);
+  // The step the scroll last chose, read by the scroll handler without waiting for a render.
+  const scrollStep = useRef(0);
+  const [pinned, setPinned] = useState(false);
   // The feature on stage and the one fading out under it, kept by id so the outgoing demo is not remounted.
   const [view, setView] = useState({ current: "pages", previous: null, direction: 1 });
   const index = TABS.findIndex((tab) => tab.id === view.current);
@@ -364,7 +378,8 @@ export default function EarnExplorer() {
     });
   const settle = (tabId) => setView((state) => (state.previous === tabId ? { ...state, previous: null } : state));
 
-  // The features play by themselves once, one after another, while the demo is on screen. The progress bar's own CSS animation paces it, so pausing off screen is animation-play-state and there
+  // Not pinned (phones, tablets): the features play by themselves once, one after another, while the demo is on
+  // screen. The progress bar's own CSS animation paces it, so pausing off screen is animation-play-state and there
   // are no timers. Any tap or swipe hands control to the reader for good. Reduced motion never starts it.
   const [auto, setAuto] = useState(true);
   const [stageRef, stageInView] = useInView({ threshold: 0.5 });
@@ -379,7 +394,7 @@ export default function EarnExplorer() {
   const currentId = view.current;
   useEffect(() => {
     const list = tablistRef.current;
-    if (!list || list.scrollWidth <= list.clientWidth) return;
+    if (!list || window.matchMedia(PINNED).matches || list.scrollWidth <= list.clientWidth) return;
     const tab = list.querySelector('[aria-selected="true"]');
     if (!tab) return;
     const left = Math.max(0, tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2);
@@ -393,7 +408,7 @@ export default function EarnExplorer() {
   const onTouchEnd = (event) => {
     const start = touch.current;
     touch.current = null;
-    if (!start) return;
+    if (!start || window.matchMedia(PINNED).matches) return;
     const point = event.changedTouches[0];
     const dx = point.clientX - start.x;
     const dy = point.clientY - start.y;
@@ -402,7 +417,62 @@ export default function EarnExplorer() {
     select(TABS[(index + (dx < 0 ? 1 : -1) + TABS.length) % TABS.length].id);
   };
 
+  // One rect read per animation frame, only while the track is near the screen; React updates only on a new step.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const media = window.matchMedia(PINNED);
+    let frame = 0;
+    let near = false;
+    const sync = () => setPinned(media.matches);
+    sync();
+    const measure = () => {
+      frame = 0;
+      if (!media.matches) return;
+      const box = track.getBoundingClientRect();
+      const span = box.height - window.innerHeight;
+      if (span <= 0) return;
+      const progress = Math.min(1, Math.max(0, -box.top / span));
+      railRef.current?.style.setProperty("--progress", String(progress));
+      const position = progress * TABS.length;
+      const now = scrollStep.current;
+      if (position < now - HYSTERESIS || position > now + 1 + HYSTERESIS) {
+        scrollStep.current = Math.min(TABS.length - 1, Math.floor(position));
+        select(TABS[scrollStep.current].id);
+      }
+    };
+    const queue = () => {
+      if (near && !frame) frame = window.requestAnimationFrame(measure);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      near = entry.isIntersecting;
+      queue();
+    }, { rootMargin: "50% 0px" });
+    observer.observe(track);
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    media.addEventListener("change", queue);
+    media.addEventListener("change", sync);
+    return () => {
+      media.removeEventListener("change", sync);
+      observer.disconnect();
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+      media.removeEventListener("change", queue);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // Pinned, a label scrolls the page to its feature and the scroll picks it; otherwise it switches directly.
   const choose = (next) => {
+    const track = trackRef.current;
+    if (track && window.matchMedia(PINNED).matches) {
+      const step = TABS.findIndex((tab) => tab.id === next);
+      const top = track.getBoundingClientRect().top + window.scrollY;
+      const span = track.offsetHeight - window.innerHeight;
+      window.scrollTo({ top: top + ((step + 0.5) / TABS.length) * span, behavior: "smooth" });
+      return;
+    }
     setAuto(false);
     select(next);
   };
@@ -418,8 +488,8 @@ export default function EarnExplorer() {
   const layers = [view.previous, view.current].filter(Boolean);
 
   return (
-    <div className="relative">
-      <div>
+    <div ref={trackRef} className="relative lg:motion-safe:h-[var(--track)]" style={{ "--track": `calc(${TABS.length * STEP_VH}vh + 100vh)` }}>
+      <div className="lg:motion-safe:sticky lg:motion-safe:top-0 lg:motion-safe:flex lg:motion-safe:h-screen lg:motion-safe:items-center lg:motion-safe:pt-14">
         <div className="grid w-full items-center gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div className="min-w-0">
             <div
@@ -430,7 +500,7 @@ export default function EarnExplorer() {
               onKeyDown={onKeyDown}
               className="relative -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0 lg:pl-7"
             >
-              <span className="lp-rail hidden lg:block" aria-hidden="true" style={{ "--step": index, "--steps": TABS.length }}>
+              <span ref={railRef} className="lp-rail hidden lg:block" aria-hidden="true" style={{ "--step": index, "--steps": TABS.length }}>
                 <span className="lp-rail-fill" />
                 <span className="lp-rail-dot" />
               </span>
@@ -456,13 +526,14 @@ export default function EarnExplorer() {
                 );
               })}
             </div>
-            {/* Where the tour is, one segment per feature, the current one filling while it plays. */}
+            {/* Where the tour is, one segment per feature. Not pinned, the current one fills while it plays; pinned, the
+                scroll fills them. */}
             <div className="mt-4 flex items-center gap-3 lg:mt-8 lg:pl-7" aria-hidden="true">
               <div className="flex flex-1 gap-1">
                 {TABS.map((tab, step) => (
                   <span key={tab.id} className="lp-earn-seg h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
                     <span
-                      data-state={step < index ? "done" : step === index ? (auto ? "run" : "done") : "todo"}
+                      data-state={step < index ? "done" : step === index ? (auto && !pinned ? "run" : "done") : "todo"}
                       data-paused={!stageInView || undefined}
                       onAnimationEnd={(event) => event.target === event.currentTarget && advance()}
                       className="block h-full w-full origin-left rounded-full bg-gradient-to-r from-[#b66dff] to-[#e3cfff]"
@@ -498,7 +569,9 @@ export default function EarnExplorer() {
                     data-leaving={leaving}
                     onAnimationEnd={(event) => leaving && event.target === event.currentTarget && settle(tabId)}
                     className={`lp-xfade col-start-1 row-start-1 flex w-full justify-center ${leaving ? "motion-reduce:hidden" : ""}`}
-                    style={{ "--dy": `${view.direction * 18}px` }}
+                    // The sign follows the travel: scrolling or stepping on, the new demo rises from below and the
+                    // old one leaves upwards; going back, the other way. Each passes through a short blur.
+                    style={{ "--dy": `${view.direction * 22}px` }}
                   >
                     <Visual t={t} />
                   </div>
@@ -507,8 +580,8 @@ export default function EarnExplorer() {
             </div>
             <div className="relative flex flex-col gap-3 border-t border-white/[0.06] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
               {/* The texts run one to three lines (three only below 1280px), so the line count is reserved and the
-                  card keeps its height as the tour moves between features. */}
-              <p key={view.current} className="lp-xfade min-h-[3lh] max-w-md text-[15px] leading-snug text-white/65 xl:min-h-[2lh]" style={{ "--dy": "6px" }}>
+                  card keeps its height as the tour or the scroll moves between features. */}
+              <p key={view.current} className="lp-xfade min-h-[3lh] max-w-md text-[15px] leading-snug text-white/65 xl:min-h-[2lh]" style={{ "--dy": `${view.direction * 6}px` }}>
                 {t(current.text)}
               </p>
               <Link href={`/docs#${current.doc}`} className="lp-link shrink-0 text-sm">

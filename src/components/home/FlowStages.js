@@ -1,8 +1,9 @@
+import { applicationFee } from "@/lib/fees";
 import { msg } from "@/lib/i18n";
 import { ChannelIcon, CheckIcon, LockIcon, MockField, PopupShell, StatusPill } from "@/components/home/ui";
 
 // The four moments of one sale, as the dashboard, Stripe and Discord show them. No hooks and no text of their own,
-// so server components render them with their own t().
+// so server components render them with their own t(). fees are the plans' platform fees, Free plan first.
 
 const METHODS = ["Card", "Apple Pay", "Google Pay", "BLIK", "Przelewy24"];
 
@@ -60,11 +61,17 @@ export function PayStage({ t }) {
   );
 }
 
-export function StripeStage({ t }) {
+// The sale every stage follows, in minor units as Stripe counts it.
+const SALE_CENTS = 999;
+
+export function StripeStage({ t, fees = [] }) {
+  // The fee is worked out the way checkout does it, from the Free plan's percentage, so it never drifts from the plans.
+  const feePercent = fees[0];
+  const fee = feePercent === undefined ? null : `${t.money(applicationFee(SALE_CENTS, feePercent) / 100, "USD")} (${t.percent(feePercent)})`;
   const rows = [
     [t("Account"), t("Blockhaven (your Stripe account)")],
     [t("Charge type"), t("Direct charge")],
-    [t("quickpay fee"), t.money(0.5, "USD")],
+    ...(fee ? [[t("quickpay fee"), fee]] : []),
     [t("Event"), "checkout.session.completed"],
   ];
   return (
@@ -77,7 +84,7 @@ export function StripeStage({ t }) {
           <CheckIcon className="h-3 w-3" /> {t("Succeeded")}
         </StatusPill>
       </div>
-      <p className="mt-4 text-4xl font-semibold tabular-nums tracking-tight text-white">{t.money(9.99, "USD")}</p>
+      <p className="mt-4 text-4xl font-semibold tabular-nums tracking-tight text-white">{t.money(SALE_CENTS / 100, "USD")}</p>
       <p className="mt-1 text-[12px] text-white/40">{t("VIP rank")} · mira@example.com</p>
       <dl className="mt-5 divide-y divide-white/[0.06] border-t border-white/[0.06] text-[12px]">
         {rows.map(([label, value]) => (
@@ -122,35 +129,46 @@ export function RecordStage({ t }) {
   );
 }
 
+// Delivery for the same sale, wherever it was made: the role in Discord, the signed webhook to the seller's backend,
+// and the alerts. Sale alerts go to the server's own channel, in English, as the Stripe webhook route writes them.
 export function DeliveryStage({ t }) {
+  const groups = [
+    {
+      kind: "discord",
+      name: "Discord",
+      dark: true,
+      lines: [t("Role {role} granted", { role: "@VIP" }), t("DM sent with the order")],
+    },
+    {
+      kind: "website",
+      name: t("Your website"),
+      lines: [
+        t("Signed {event} webhook", { event: <code key="e" className="font-mono text-[12px] text-[#e3cfff]">payment.completed</code> }),
+        t("Order sent to {site}", { site: "pixelforge.dev" }),
+      ],
+    },
+    {
+      kind: "bell",
+      name: t("Notifications"),
+      lines: [t("Sale alert in {channel}", { channel: "#sales" }), t("Stripe emailed the receipt")],
+    },
+  ];
   return (
     <div className="grid w-full max-w-md gap-3 text-left">
-      <div className="lp-discord rounded-xl p-4">
-        <p className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-[#b5bac1]">
-          <ChannelIcon kind="discord" className="h-3.5 w-3.5" /> Discord
-        </p>
-        <ul className="space-y-1.5 text-[13px]">
-          <li className="flex items-center gap-2">
-            <CheckIcon className="h-4 w-4 text-[#23a55a]" /> {t("Role {role} granted", { role: "@VIP" })}
-          </li>
-          <li className="flex items-center gap-2">
-            <CheckIcon className="h-4 w-4 text-[#23a55a]" /> {t("DM sent with the order")}
-          </li>
-        </ul>
-      </div>
-      <div className="rounded-xl border border-white/[0.08] bg-[#0c0b10] p-4">
-        <p className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-white/55">
-          <ChannelIcon kind="website" className="h-3.5 w-3.5" /> {t("Your website")}
-        </p>
-        <ul className="space-y-1.5 text-[13px] text-white/85">
-          <li className="flex items-center gap-2">
-            <CheckIcon className="h-4 w-4 text-emerald-300" /> {t("Order sent to {site}", { site: "pixelforge.dev" })}
-          </li>
-          <li className="flex items-center gap-2">
-            <CheckIcon className="h-4 w-4 text-emerald-300" /> {t("Stripe emailed the receipt")}
-          </li>
-        </ul>
-      </div>
+      {groups.map((group) => (
+        <div key={group.kind} className={group.dark ? "lp-discord rounded-xl p-4" : "rounded-xl border border-white/[0.08] bg-[#0c0b10] p-4"}>
+          <p className={`mb-2 flex items-center gap-2 text-[12px] font-semibold ${group.dark ? "text-[#b5bac1]" : "text-white/55"}`}>
+            <ChannelIcon kind={group.kind} className="h-3.5 w-3.5" /> {group.name}
+          </p>
+          <ul className={`space-y-1.5 text-[13px] ${group.dark ? "" : "text-white/85"}`}>
+            {group.lines.map((line, index) => (
+              <li key={index} className="flex items-center gap-2">
+                <CheckIcon className={`h-4 w-4 shrink-0 ${group.dark ? "text-[#23a55a]" : "text-emerald-300"}`} /> <span className="min-w-0 [overflow-wrap:anywhere]">{line}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }

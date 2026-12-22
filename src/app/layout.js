@@ -45,11 +45,12 @@ export const metadata = {
   applicationName: "quickpay",
   authors: [{ name: "xKotelek", url: "https://kotelek.dev" }],
   creator: "xKotelek",
-  alternates: { canonical: "/" },
+  publisher: "Quick Systems",
+  // No canonical or og:url here: every page that does not set its own would inherit them and point search engines
+  // and link previews at the homepage. The homepage, landing, docs, legal and product pages each set their own.
   openGraph: {
     type: "website",
     siteName: "quickpay",
-    url: SITE_URL,
     title: "quickpay - payments for Discord servers and websites",
     description:
       "Take payments on your Discord server or website. Sellers keep their own Stripe account and get paid out automatically. Free to start.",
