@@ -7,6 +7,7 @@ import { deliverWebhook } from "@/lib/deliver-webhook";
 import { websiteWebhookSecret } from "@/lib/stored-secret";
 import { invoiceForPayment, stripeDocumentUrl } from "@/lib/billing-documents";
 import { manageUrlFor } from "@/lib/website-subscription-portal";
+import { notifySeller, notifySubscriptionEvent } from "@/lib/seller-notifications";
 import {
   BILLING_STATUSES,
   DEFAULT_GRACE_DAYS,
@@ -154,22 +155,37 @@ async function coverageRevoked(db, rowId) {
 
 // Sends subscription.* events to the website's endpoint, each recorded once under its key.
 async function announce(events, row, now) {
-  if (!events.length) return;
+  if (!events.length) return [];
   const website = await prisma.website.findUnique({
     where: { id: row.websiteId },
     select: { id: true, ownerId: true, webhookUrl: true, webhookSecret: true },
   });
-  if (!website || website.ownerId !== row.sellerId) return;
+  if (!website || website.ownerId !== row.sellerId) return [];
   const manageUrl = website.webhookUrl ? await manageUrlFor(row.stripeAccountId) : null;
+  const results = [];
   for (const item of events) {
-    await deliverWebhook(
+    const result = await deliverWebhook(
       website.webhookUrl,
       websiteWebhookSecret(website),
       item.event,
       subscriptionPayload(row, { manageUrl, now, extra: item.extra ?? {} }),
       { websiteId: website.id, sellerId: website.ownerId, saleId: item.saleId ?? null, dedupeKey: `${item.event}:${item.key}` }
     );
+    results.push(result);
   }
+  return results;
+}
+
+// The seller's own Discord post about a subscription payment (opt-in, see lib/seller-notifications). It never throws.
+async function tellSeller(kind, row, { amount, currency }) {
+  await notifySubscriptionEvent({
+    websiteId: row.websiteId,
+    kind,
+    product: row.productName,
+    amount,
+    currency: currency ?? row.currency,
+    buyer: row.customerEmail ?? null,
+  }).catch(() => {});
 }
 
 // subscription.ended, once per stretch of access: the first worker to mark the end sends it, and access that starts
@@ -325,6 +341,9 @@ export async function recordWebsiteSubscriptionInvoice(account, invoiceRef, now 
     console.info(`invoice ${invoice.id} was already refunded when it was recorded; subscription.renewed not sent`);
     return sale;
   }
+  // The sale was created just now, by this call only, so the seller hears about this payment once.
+  if (invoice.billing_reason === "subscription_create") await notifySeller({ event: "sale", saleId: sale.id }).catch(() => {});
+  else await tellSeller("renewed", after?.row ?? row, { amount, currency });
   if (invoice.billing_reason !== "subscription_create") {
     await announce(
       [
@@ -356,7 +375,7 @@ export async function websiteSubscriptionPaymentFailed(account, invoice, now = n
   const synced = await syncWebsiteSubscription(account, subscriptionId, { now });
   if (!synced || invoice.billing_reason === "subscription_create") return;
   const attempt = Number(invoice.attempt_count) > 0 ? Number(invoice.attempt_count) : 1;
-  await announce(
+  const results = await announce(
     [
       {
         event: "subscription.payment_failed",
@@ -372,6 +391,10 @@ export async function websiteSubscriptionPaymentFailed(account, invoice, now = n
     synced.row,
     now
   );
+  // A replayed event finds its delivery already recorded; only a new failed attempt reaches the seller's Discord.
+  if (!results.some((result) => result?.duplicate)) {
+    await tellSeller("failed", synced.row, { amount: fromMinorUnits(invoice.amount_due ?? 0, String(invoice.currency ?? synced.row.currency).toUpperCase()), currency: invoice.currency ? String(invoice.currency).toUpperCase() : null });
+  }
 }
 
 // Each renewal pays the platform fee of the seller's plan at that moment, so a plan change reaches existing subscribers.
