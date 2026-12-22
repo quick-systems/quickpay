@@ -2,6 +2,7 @@ import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { deliverWebhook } from "@/lib/deliver-webhook";
+import { websiteWebhookSecret } from "@/lib/stored-secret";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function POST(request, { params }) {
   if (!website) return fail("Unknown website", 404);
   if (!website.webhookUrl) return fail("Add a webhook URL first", 422);
 
-  const result = await deliverWebhook(website.webhookUrl, website.webhookSecret, "test", {
+  const result = await deliverWebhook(website.webhookUrl, websiteWebhookSecret(website), "test", {
     website_id: website.id,
     message: "This is a test event from quickpay.",
   }, { websiteId: website.id, sellerId: workspace.sellerId, test: true });

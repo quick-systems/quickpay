@@ -18,6 +18,7 @@ import { creditRefunds, invoiceApp, paymentDocuments, stripeDocumentUrl } from "
 import { awaitedRoleSubscriptionPayment, handleRoleSubscriptionEvent } from "@/lib/role-subscription-sync";
 import { extendHold, recordCommerce, releaseHold, saleDiscountFields, syncReferralRefund, syncReferralReversal } from "@/lib/commerce";
 import { announceTip } from "@/lib/tip-feed";
+import { websiteWebhookSecret } from "@/lib/stored-secret";
 import { tipCreate } from "@/lib/tip-text";
 import { parseTipAmount, tipSettingsOf } from "@/lib/tip-input";
 
@@ -225,7 +226,7 @@ async function recordSale(event) {
     const invoice = idOf(session.invoice)
       ? await paymentDocuments(getStripe(), { invoiceId: idOf(session.invoice), stripeAccount: event.account })
       : null;
-    await deliverWebhook(website.webhookUrl, website.webhookSecret, "payment.completed", {
+    await deliverWebhook(website.webhookUrl, websiteWebhookSecret(website), "payment.completed", {
       sale_id: sale.id,
       website_id: website.id,
       button_id: meta.button_id || null,
@@ -242,7 +243,7 @@ async function recordSale(event) {
     }, deliveryFor(website, sale.id, "payment.completed", sale.id));
     if (sale.slot) {
       const closed = Boolean(sale.slot.disputeClosedAt);
-      await deliverWebhook(website.webhookUrl, website.webhookSecret, closed ? "payment.dispute_closed" : "payment.disputed", {
+      await deliverWebhook(website.webhookUrl, websiteWebhookSecret(website), closed ? "payment.dispute_closed" : "payment.disputed", {
         sale_id: sale.id,
         website_id: website.id,
         product: meta.button_name || "Checkout",
@@ -983,7 +984,7 @@ async function announceRefund(sale, paymentIntentId, result) {
   }
 
   if (sale.website) {
-    await deliverWebhook(sale.website.webhookUrl, sale.website.webhookSecret, "payment.refunded", {
+    await deliverWebhook(sale.website.webhookUrl, websiteWebhookSecret(sale.website), "payment.refunded", {
       sale_id: sale.id,
       website_id: sale.website.id,
       product: sale.itemName,
@@ -1253,7 +1254,7 @@ async function handleDisputeOpen(event) {
   if (sale.website) {
     await deliverWebhook(
       sale.website.webhookUrl,
-      sale.website.webhookSecret,
+      websiteWebhookSecret(sale.website),
       "payment.disputed",
       disputePayload(sale, dispute, paymentIntentId),
       deliveryFor(sale.website, sale.id, "payment.disputed", dispute.id)
@@ -1310,7 +1311,7 @@ async function handleDisputeClosed(event) {
   }
 
   if (sale.website) {
-    await deliverWebhook(sale.website.webhookUrl, sale.website.webhookSecret, "payment.dispute_closed", {
+    await deliverWebhook(sale.website.webhookUrl, websiteWebhookSecret(sale.website), "payment.dispute_closed", {
       ...disputePayload(sale, dispute, paymentIntentId),
       outcome,
     }, deliveryFor(sale.website, sale.id, "payment.dispute_closed", dispute.id));

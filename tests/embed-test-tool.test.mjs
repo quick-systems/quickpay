@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { test } from "node:test";
 
-import { checkoutThemeModule, loadModule, workspaceFromSession } from "./helpers.mjs";
+import { checkoutThemeModule, loadModule, workspaceFromSession, adminSessionDb } from "./helpers.mjs";
 
 const ENV = { ADMIN_PASSWORD: "owner-password", ADMIN_SESSION_SECRET: "cookie-key", NEXTAUTH_URL: "https://quickpay.test" };
 const WRITES = /\.(create|createMany|update|updateMany|upsert|delete|deleteMany|\$executeRaw|\$queryRaw)$/;
@@ -86,6 +86,7 @@ async function load(w) {
     "src/lib/admin-auth.js",
     {
       crypto: { default: crypto },
+      "@/lib/prisma": { prisma: adminSessionDb() },
       "next/headers": { cookies: async () => ({ get: (name) => (name === "qp_admin" && w.state.cookie ? { value: w.state.cookie } : undefined) }) },
     },
     { ...globals, console }
@@ -113,7 +114,7 @@ async function load(w) {
   const sameOrigin = await loadModule("src/lib/same-origin.js", {}, globals);
   const start = await loadModule(
     "src/app/api/admin/embed-test/route.js",
-    { "@/lib/api": api, "@/lib/embed-test": embedTest, "@/lib/rate-limit": limiter, "@/lib/same-origin": sameOrigin },
+    { "@/lib/admin-auth": adminAuth, "@/lib/api": api, "@/lib/embed-test": embedTest, "@/lib/rate-limit": limiter, "@/lib/same-origin": sameOrigin },
     globals
   );
   const page = await loadModule(
@@ -145,8 +146,8 @@ const get = (path) => {
   return request;
 };
 
-function signIn(w, mods, userId = "user_owner") {
-  w.state.cookie = mods.adminAuth.sessionCookie().value;
+async function signIn(w, mods, userId = "user_owner") {
+  w.state.cookie = (await mods.adminAuth.sessionCookie()).value;
   w.state.session = userId ? { user: { id: userId } } : null;
 }
 
@@ -166,11 +167,11 @@ test("the checkout test needs both the admin password session and the admin's ow
   w.state.cookie = "123.forged";
   assert.equal((await mods.start.POST(post({ websiteId: "web_1", buttonId: "btn_1" }))).status, 404);
 
-  signIn(w, mods, null);
+  await signIn(w, mods, null);
   assert.equal((await mods.start.POST(post({ websiteId: "web_1", buttonId: "btn_1" }))).status, 401, "admin cookie without an account");
-  signIn(w, mods, "user_gone");
+  await signIn(w, mods, "user_gone");
   assert.equal((await mods.start.POST(post({ websiteId: "web_1", buttonId: "btn_1" }))).status, 401, "a deleted account");
-  signIn(w, mods);
+  await signIn(w, mods);
   assert.equal((await mods.start.POST(post({ websiteId: "web_1", buttonId: "btn_1" }, "https://evil.example"))).status, 403);
   assert.equal(w.state.audit.length, 0);
 });
@@ -178,7 +179,7 @@ test("the checkout test needs both the admin password session and the admin's ow
 test("the admin can only test websites and buttons of their own account, and each start is audited", async () => {
   const w = world();
   const mods = await load(w);
-  signIn(w, mods);
+  await signIn(w, mods);
 
   for (const body of [{ websiteId: "web_2", buttonId: "btn_2" }, { websiteId: "web_1", buttonId: "btn_2" }, { websiteId: "web_1" }, { websiteId: "web_1", buttonId: "../btn_1" }, null]) {
     const res = await mods.start.POST(post(body));
@@ -207,7 +208,7 @@ test("the admin can only test websites and buttons of their own account, and eac
 test("starting a test is rate limited per admin before anything is looked up or audited", async () => {
   const w = world();
   const mods = await load(w);
-  signIn(w, mods);
+  await signIn(w, mods);
   for (let i = 0; i < 10; i++) assert.equal((await mods.start.POST(post({ websiteId: "web_1", buttonId: "btn_1" }))).status, 200);
   const limited = await mods.start.POST(post({ websiteId: "web_1", buttonId: "btn_1" }));
   assert.equal(limited.status, 429);
@@ -219,7 +220,7 @@ test("starting a test is rate limited per admin before anything is looked up or 
 test("the sandbox page needs a fresh token issued to the same admin and renders the real embed for it", async () => {
   const w = world();
   const mods = await load(w);
-  signIn(w, mods);
+  await signIn(w, mods);
   const { token } = await (await mods.start.POST(post({ websiteId: "web_1", buttonId: "btn_1" }))).json();
   const calls = w.state.calls.length;
 
@@ -229,7 +230,7 @@ test("the sandbox page needs a fresh token issued to the same admin and renders 
     `/admin/embed-sandbox?t=${mods.adminAuth.signAdminToken({ uid: "user_other", w: "web_1", b: "btn_1" }, 60_000)}`,
     `/admin/embed-sandbox?t=${mods.adminAuth.signAdminToken({ uid: "user_owner", w: "web_1", b: "btn_1" }, -1)}`,
     `/admin/embed-sandbox?t=${mods.adminAuth.signAdminToken({ uid: "user_owner", w: "web_2", b: "btn_2" }, 60_000)}`,
-    `/admin/embed-sandbox?t=${mods.adminAuth.sessionCookie().value}`,
+    `/admin/embed-sandbox?t=${(await mods.adminAuth.sessionCookie()).value}`,
   ];
   for (const path of bad) assert.equal((await mods.page.GET(get(path))).status, 404, path);
 
@@ -247,7 +248,7 @@ test("the sandbox page needs a fresh token issued to the same admin and renders 
 
   w.state.cookie = null;
   assert.equal((await mods.page.GET(get(`/admin/embed-sandbox?t=${token}`))).status, 404, "the token alone is not enough");
-  signIn(w, mods, "user_other");
+  await signIn(w, mods, "user_other");
   assert.equal((await mods.page.GET(get(`/admin/embed-sandbox?t=${token}`))).status, 404, "another admin account cannot reuse it");
 
   assert.equal(w.state.calls.slice(calls).filter((call) => WRITES.test(call)).length, 0, "loading the sandbox writes nothing");
@@ -257,7 +258,7 @@ test("the sandbox page needs a fresh token issued to the same admin and renders 
 test("sandbox page loads are rate limited too", async () => {
   const w = world();
   const mods = await load(w);
-  signIn(w, mods);
+  await signIn(w, mods);
   const { token } = await (await mods.start.POST(post({ websiteId: "web_1", buttonId: "btn_1" }))).json();
   for (let i = 0; i < 120; i++) assert.equal((await mods.page.GET(get(`/admin/embed-sandbox?t=${token}`))).status, 200);
   assert.equal((await mods.page.GET(get(`/admin/embed-sandbox?t=${token}`))).status, 429);
@@ -305,7 +306,7 @@ async function checkoutSession(body) {
               price: 10,
               currency: "PLN",
               redirectUrl: null,
-              website: { domain: "https://shop.example", redirectUrl: null, checkoutTheme: null, locale: "pl", owner: { stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
+              website: { domainVerifiedAt: new Date(0), domain: "https://shop.example", redirectUrl: null, checkoutTheme: null, locale: "pl", owner: { stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
             }),
           },
         },

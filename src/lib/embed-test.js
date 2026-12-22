@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { isAdmin, isAdminConfigured, signAdminToken } from "@/lib/admin-auth";
+import { adminSession, isAdminConfigured, signAdminToken } from "@/lib/admin-auth";
 import { isSandboxId } from "@/lib/embed-sandbox";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
@@ -12,13 +12,15 @@ export const EMBED_PAGE_LIMIT = Object.freeze({ limit: 120, windowMs: 10 * 60_00
 
 // The admin panel is gated by the admin password; the test tool also needs the admin's own quickpay account.
 export async function adminUser() {
-  if (!isAdminConfigured() || !(await isAdmin())) return { status: 404 };
+  if (!isAdminConfigured()) return { status: 404 };
+  const admin = await adminSession();
+  if (!admin) return { status: 404 };
   const session = await getSession();
   const id = session?.user?.id;
   if (!id) return { status: 401 };
   const user = await prisma.user.findUnique({ where: { id }, select: { id: true, deletedAt: true } });
   if (!user || user.deletedAt) return { status: 401 };
-  return { user };
+  return { user, session: admin.tag };
 }
 
 export async function ownWebsites(userId) {

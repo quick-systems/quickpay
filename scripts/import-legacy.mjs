@@ -296,7 +296,9 @@ async function importWebsites() {
       if (COMMIT) await prisma.website.update({ where: { id: existing.id }, data });
     } else {
       note(`  create  ${origin}  owner=${email} sub=${data.subscribed}`);
-      if (COMMIT) await prisma.website.create({ data });
+      // A site carried over from the old app was in use before domain verification existed, so it counts as verified,
+      // like every website the verification migration found.
+      if (COMMIT) await prisma.website.create({ data: { ...data, domainVerifiedAt: new Date(), domainClaimedAt: new Date() } });
     }
   }
 

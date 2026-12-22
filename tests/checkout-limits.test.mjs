@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkoutThemeModule, loadModule } from "./helpers.mjs";
+import { checkoutThemeModule, loadModule, adminAuthStubs } from "./helpers.mjs";
 
 function memoryLimits() {
   const rows = new Map();
@@ -40,7 +40,7 @@ async function checkoutRoute() {
     price: 10,
     currency: "PLN",
     redirectUrl: null,
-    website: { domain: "https://shop.example", redirectUrl: null, owner: { stripeAccountId: "acct_victim", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
+    website: { domainVerifiedAt: new Date(0), domain: "https://shop.example", redirectUrl: null, owner: { stripeAccountId: "acct_victim", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
   };
   const route = await loadModule("src/app/api/checkout-session/route.js", {
     "@/lib/guilds": { chargesEnabled: async () => true },
@@ -271,7 +271,7 @@ test("admin login has a global cap on attempts in addition to the per-address li
   const store = memoryLimits();
   const limiter = await limiterWith(store.prisma);
   const { POST } = await loadModule("src/app/api/admin/login/route.js", {
-    "@/lib/admin-auth": { checkPassword: () => false, isAdminConfigured: () => true, sessionCookie: () => ({}) },
+    "@/lib/admin-auth": { ...adminAuthStubs, checkPassword: () => false, isAdminConfigured: () => true, sessionCookie: () => ({}) },
     "@/lib/rate-limit": limiter,
   });
   const statuses = [];
@@ -284,7 +284,7 @@ test("admin login has a global cap on attempts in addition to the per-address li
 
   const failing = await limiterWith({ $queryRaw: async () => { throw new Error("db down"); } });
   const closed = await loadModule("src/app/api/admin/login/route.js", {
-    "@/lib/admin-auth": { checkPassword: () => true, isAdminConfigured: () => true, sessionCookie: () => ({}) },
+    "@/lib/admin-auth": { ...adminAuthStubs, checkPassword: () => true, isAdminConfigured: () => true, sessionCookie: () => ({}) },
     "@/lib/rate-limit": failing,
   });
   assert.equal((await closed.POST(new Request("https://quickpay.example", { method: "POST", body: "{}" }))).status, 429);
@@ -295,7 +295,7 @@ test("a flood of wrong admin passwords slows every address down and the owner ge
   const limiter = await limiterWith(store.prisma);
   const errors = [];
   const { POST } = await loadModule("src/app/api/admin/login/route.js", {
-    "@/lib/admin-auth": { checkPassword: (password) => password === "owner-secret", isAdminConfigured: () => true, sessionCookie: () => ({ name: "qp_admin", value: "v", options: { path: "/", maxAge: 60 } }) },
+    "@/lib/admin-auth": { ...adminAuthStubs, checkPassword: (password) => password === "owner-secret", isAdminConfigured: () => true, sessionCookie: () => ({ name: "qp_admin", value: "v", options: { path: "/", maxAge: 60 } }) },
     "@/lib/rate-limit": limiter,
   }, { console: { ...console, error: (...args) => errors.push(args.join(" ")) } });
   const login = (ip, password) => POST(new Request("https://quickpay.example", { method: "POST", headers: { "x-vercel-forwarded-for": ip }, body: JSON.stringify({ password }) }));
@@ -324,7 +324,7 @@ test("admin login limits group IPv6 by /48 and cap checked guesses platform-wide
   const limiter = await limiterWith(store.prisma);
   let checked = 0;
   const { POST } = await loadModule("src/app/api/admin/login/route.js", {
-    "@/lib/admin-auth": {
+    "@/lib/admin-auth": { ...adminAuthStubs,
       checkPassword: (password) => { checked += 1; return password === "owner-secret"; },
       isAdminConfigured: () => true,
       sessionCookie: () => ({ name: "qp_admin", value: "v", options: { path: "/", maxAge: 60 } }),
@@ -373,7 +373,7 @@ test("a concurrent burst that crosses the admin failure cap cannot get more pass
   const limiter = await limiterWith(store.prisma);
   let checked = 0;
   const { POST } = await loadModule("src/app/api/admin/login/route.js", {
-    "@/lib/admin-auth": { checkPassword: () => { checked += 1; return false; }, isAdminConfigured: () => true, sessionCookie: () => ({}) },
+    "@/lib/admin-auth": { ...adminAuthStubs, checkPassword: () => { checked += 1; return false; }, isAdminConfigured: () => true, sessionCookie: () => ({}) },
     "@/lib/rate-limit": limiter,
   }, { console: { ...console, error: () => {} } });
   const burst = [];
@@ -391,7 +391,7 @@ test("refused owner retries while the checked guess window is held do not use up
   const store = memoryLimits();
   const limiter = await limiterWith(store.prisma);
   const { POST } = await loadModule("src/app/api/admin/login/route.js", {
-    "@/lib/admin-auth": { checkPassword: (password) => password === "owner-secret", isAdminConfigured: () => true, sessionCookie: () => ({ name: "qp_admin", value: "v", options: { path: "/", maxAge: 60 } }) },
+    "@/lib/admin-auth": { ...adminAuthStubs, checkPassword: (password) => password === "owner-secret", isAdminConfigured: () => true, sessionCookie: () => ({ name: "qp_admin", value: "v", options: { path: "/", maxAge: 60 } }) },
     "@/lib/rate-limit": limiter,
   }, { console: { ...console, error: () => {} } });
   const login = (ip, password) => POST(new Request("https://quickpay.example", { method: "POST", headers: { "x-vercel-forwarded-for": ip }, body: JSON.stringify({ password }) }));

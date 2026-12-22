@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runEmbed } from "./fake-dom.mjs";
-import { loadModule, ownerWorkspace, workspaceFromSession } from "./helpers.mjs";
+import { loadModule, ownerWorkspace, workspaceFromSession, adminAuthStubs } from "./helpers.mjs";
 
 const roles = await loadModule("src/lib/roles.js", {});
 const origin = await loadModule("src/lib/origin.js", {});
@@ -347,7 +347,7 @@ test("admin login and public checkout key their limits on the verified client ad
   const limiter = { rateLimit: async (key) => { keys.push(key); return { ok: false, retryAfter: 5 }; }, tooManyRequests: (s) => new Response(null, { status: 429, headers: { "Retry-After": String(s) } }) };
   const real = await loadModule("src/lib/rate-limit.js", { "node:crypto": await import("node:crypto"), "@/lib/housekeeping": await import("../src/lib/housekeeping.js"), "@/lib/prisma": { prisma: {} } });
   const { POST } = await loadModule("src/app/api/admin/login/route.js", {
-    "@/lib/admin-auth": { checkPassword: () => false, isAdminConfigured: () => true, sessionCookie: () => ({}) },
+    "@/lib/admin-auth": { ...adminAuthStubs, checkPassword: () => false, isAdminConfigured: () => true, sessionCookie: () => ({}) },
     "@/lib/rate-limit": { ...limiter, clientIp: real.clientIp, networkKey: real.networkKey, currentCount: async () => 0 },
   });
   const response = await POST(new Request("https://quickpay.example", { method: "POST", headers: { "x-vercel-forwarded-for": "203.0.113.5", "x-forwarded-for": "6.6.6.6, 203.0.113.5" }, body: "{}" }));

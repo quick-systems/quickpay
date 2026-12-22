@@ -155,7 +155,7 @@ test("product pages need a valid address and are only public while on and while 
   const button = (overrides = {}, owner = {}) => ({
     pageEnabled: true,
     pageSlug: "vip-rank",
-    website: { domain: "https://shop.example", owner: { deletedAt: null, deletionRequestedAt: null, ...owner } },
+    website: { domainVerifiedAt: new Date(0), domain: "https://shop.example", owner: { deletedAt: null, deletionRequestedAt: null, ...owner } },
     ...overrides,
   });
   assert.equal(pages.pageVisible(button()), true);
@@ -233,6 +233,7 @@ async function sessionRoute({ db, button: overrides = {}, owner = {}, stripeDown
       checkoutTheme: null,
       locale: "en",
       linkOnly: false,
+      domainVerifiedAt: new Date(0),
       ...overrides.website,
       owner: { id: "seller_1", stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: null, deletedAt: null, affiliateCookieDays: 30, ...owner },
     },
@@ -404,6 +405,16 @@ test("affiliates are attributed from a typed code or a remembered link, never fr
   assert.equal((await post({ code: "ZED" })).status, 422);
 });
 
+test("a website that has not verified its domain sells through its product pages only, never its buttons", async () => {
+  const unverified = await sessionRoute({ db: memoryDb(), button: { pageEnabled: true, pageSlug: "vip-rank", website: { domainVerifiedAt: null } } });
+  const refused = await unverified.post({});
+  assert.equal(refused.status, 409);
+  assert.equal(refused.body.message, "This website has not verified its domain yet");
+  assert.equal(unverified.created.length, 0, "no Stripe session");
+  assert.equal((await unverified.post({ page: "vip-rank" })).status, 200);
+  assert.equal(unverified.created.length, 1);
+});
+
 test("a product page checkout returns to the page, and a link-only shop only sells there", async () => {
   const page = await sessionRoute({ db: memoryDb(), button: { pageEnabled: true, pageSlug: "vip-rank" } });
   assert.equal((await page.post({ page: "vip-rank", return_url: "https://quickpay.example/p/vip-rank?ref=X" })).status, 200);
@@ -416,7 +427,7 @@ test("a product page checkout returns to the page, and a link-only shop only sel
   await off.post({ page: "vip-rank" });
   assert.match(off.created[0].params.return_url, /^https:\/\/shop\.example\//, "a page that is off cannot redirect");
 
-  const linkOnly = await sessionRoute({ db: memoryDb(), button: { pageEnabled: true, pageSlug: "vip-rank", website: { domain: "https://pages-abc.invalid", linkOnly: true } } });
+  const linkOnly = await sessionRoute({ db: memoryDb(), button: { pageEnabled: true, pageSlug: "vip-rank", website: { domainVerifiedAt: new Date(0), domain: "https://pages-abc.invalid", linkOnly: true } } });
   assert.equal((await linkOnly.post({})).status, 409);
   assert.equal((await linkOnly.post({ page: "vip-rank" })).status, 200);
   assert.equal(linkOnly.created.length, 1);

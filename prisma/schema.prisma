@@ -566,6 +566,11 @@ model Website {
   locale      String @default("en")
   // No site of its own: sells through product pages only, under a placeholder domain.
   linkOnly    Boolean @default(false)
+  // The DNS TXT record that proves the owner controls the domain, when the domain was set and when it was last proven.
+  // Checkout buttons on the site take payments only once it is verified; product pages do not depend on it.
+  domainToken      String?
+  domainClaimedAt  DateTime?
+  domainVerifiedAt DateTime?
 
   webhookUrl    String?
   webhookSecret String?

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { prisma } from "@/lib/prisma";
+import { inviteState } from "@/lib/bot-invite-state";
 
 const DISCORD_API = "https://discord.com/api/v10";
 
@@ -16,7 +17,8 @@ export function guildIconUrl(guild) {
   return `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.${ext}?size=128`;
 }
 
-export function botInviteUrl(guildId, returnUrl) {
+// With a returnUrl Discord sends the user back to /dash/guilds/added, with a state signed for this user and server.
+export function botInviteUrl(guildId, returnUrl, userId) {
   const params = new URLSearchParams({
     client_id: BOT_CLIENT_ID ?? "",
     permissions: BOT_PERMISSIONS,
@@ -28,7 +30,8 @@ export function botInviteUrl(guildId, returnUrl) {
   if (returnUrl) {
     params.set("response_type", "code");
     params.set("redirect_uri", returnUrl);
-    params.set("state", guildId);
+    const state = inviteState(guildId, userId);
+    if (state) params.set("state", state);
   }
 
   return `https://discord.com/oauth2/authorize?${params.toString()}`;

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { attemptWebhook, newEventId, webhookBody } from "@/lib/deliver-webhook";
 import { DataBoxError, openText, sealText } from "@/lib/data-box";
 import { quickpayLimits, PLAN_FIELDS } from "@/lib/plan-features";
+import { websiteWebhookSecret } from "@/lib/stored-secret";
 
 // The life of a website webhook delivery:
 //   pending   recorded, the first attempt is running or about to run
@@ -141,26 +142,50 @@ export async function recordAndSend({ url, secret, event, data, websiteId, selle
   }
 }
 
-/** Takes up to `limit` due deliveries for this worker. Rows another worker holds are skipped, never waited for. */
-export async function claimDue(db = prisma, { now = new Date(), limit = 20 } = {}) {
+// How many of one claim's slots a single seller's deliveries take first. A batch is sent in parallel and lasts as long as
+// its slowest attempt (up to the attempt timeout), so without this one seller with a backlog of slow endpoints could
+// fill every slot of every batch and hold back everyone else's retries. Slots no other seller needs still go to that
+// seller, so a lone backlog drains at full speed.
+export const CLAIM_SHARE_PER_SELLER = 3;
+
+/**
+ * Takes up to `limit` due deliveries for this worker, oldest first but at most `perSeller` of one seller's before
+ * every other seller with due deliveries had theirs. Rows another worker holds are skipped, never waited for.
+ */
+export async function claimDue(db = prisma, { now = new Date(), limit = 20, perSeller = CLAIM_SHARE_PER_SELLER } = {}) {
   const until = new Date(now.getTime() + LEASE_MS);
   return db.$queryRaw`
     UPDATE "quicksystems"."webhook_deliveries" d
     SET "lockedUntil" = ${until}
     WHERE d."id" IN (
-      SELECT "id" FROM "quicksystems"."webhook_deliveries"
-      WHERE "status" IN ('pending', 'retrying')
-        AND "nextAttemptAt" <= ${now}
-        AND ("lockedUntil" IS NULL OR "lockedUntil" < ${now})
-      ORDER BY "nextAttemptAt"
+      SELECT ranked."id" FROM (
+        SELECT due."id", due."nextAttemptAt",
+          row_number() OVER (PARTITION BY sellers."sellerId" ORDER BY due."nextAttemptAt", due."id") AS "place"
+        FROM (
+          SELECT DISTINCT "sellerId" FROM "quicksystems"."webhook_deliveries"
+          WHERE "status" IN ('pending', 'retrying')
+            AND "nextAttemptAt" <= ${now}
+            AND ("lockedUntil" IS NULL OR "lockedUntil" < ${now})
+        ) sellers
+        CROSS JOIN LATERAL (
+          SELECT "id", "nextAttemptAt" FROM "quicksystems"."webhook_deliveries" w
+          WHERE w."sellerId" = sellers."sellerId"
+            AND w."status" IN ('pending', 'retrying')
+            AND w."nextAttemptAt" <= ${now}
+            AND (w."lockedUntil" IS NULL OR w."lockedUntil" < ${now})
+          ORDER BY w."nextAttemptAt", w."id"
+          LIMIT ${limit}
+          FOR UPDATE SKIP LOCKED
+        ) due
+      ) ranked
+      ORDER BY (ranked."place" > ${perSeller}), ranked."nextAttemptAt", ranked."id"
       LIMIT ${limit}
-      FOR UPDATE SKIP LOCKED
     )
     RETURNING d."id", d."websiteId", d."eventId", d."event", d."attempts", d."test", d."payload"`;
 }
 
 async function websiteEndpoint(db, websiteId) {
-  return db.website.findUnique({ where: { id: websiteId }, select: { webhookUrl: true, webhookSecret: true } });
+  return db.website.findUnique({ where: { id: websiteId }, select: { id: true, webhookUrl: true, webhookSecret: true } });
 }
 
 async function giveUp(db, id, error) {
@@ -173,7 +198,8 @@ async function giveUp(db, id, error) {
 /** Sends one claimed delivery to the website's endpoint as it is configured now. */
 export async function sendClaimed(db, delivery, { manual = false } = {}) {
   const site = await websiteEndpoint(db, delivery.websiteId);
-  if (!site?.webhookUrl || !site?.webhookSecret) {
+  const secret = websiteWebhookSecret(site);
+  if (!site?.webhookUrl || !secret) {
     await giveUp(db, delivery.id, "not_configured");
     return { ok: false, reason: "not_configured" };
   }
@@ -184,7 +210,7 @@ export async function sendClaimed(db, delivery, { manual = false } = {}) {
     await giveUp(db, delivery.id, "body_unavailable");
     return { ok: false, reason: "body_unavailable" };
   }
-  return performAttempt(db, delivery, { url: site.webhookUrl, secret: site.webhookSecret, body, manual });
+  return performAttempt(db, delivery, { url: site.webhookUrl, secret, body, manual });
 }
 
 /** Works through due retries until there are none or the time budget is spent. */

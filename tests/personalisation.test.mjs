@@ -200,7 +200,7 @@ async function checkoutSession(theme, stripeBehaviour = {}, identity = {}, owner
             price: 12.5,
             currency: "EUR",
             redirectUrl: null,
-            website: { domain: "https://shop.example", redirectUrl: null, checkoutTheme: theme, ...identity, owner: { stripeAccountId: "acct_seller", accountType: "BASIC", feePercentOverride: null, deletedAt: null, ...owner } },
+            website: { domainVerifiedAt: new Date(0), domain: "https://shop.example", redirectUrl: null, checkoutTheme: theme, ...identity, owner: { stripeAccountId: "acct_seller", accountType: "BASIC", feePercentOverride: null, deletedAt: null, ...owner } },
           }),
         },
       },

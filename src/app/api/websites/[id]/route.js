@@ -7,11 +7,13 @@ import { isLocale } from "@/lib/locales";
 import { websiteName } from "@/lib/website-name";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { expireWebsiteCheckouts } from "@/lib/website-checkouts";
+import { newDomainToken, takeDomain, verifiedFromStart } from "@/lib/domain-verification";
 
 const CLOSED = Symbol("closed");
+const TAKEN = Symbol("taken");
 
 async function ownedWebsite(id, userId) {
-  return prisma.website.findFirst({ where: { id, ownerId: userId }, select: { id: true, domain: true } });
+  return prisma.website.findFirst({ where: { id, ownerId: userId }, select: { id: true, domain: true, linkOnly: true } });
 }
 
 export async function PATCH(request, { params }) {
@@ -45,9 +47,13 @@ export async function PATCH(request, { params }) {
   if ("domain" in (body || {})) {
     const origin = normaliseOrigin(body.domain);
     if (!origin) return fail("Enter a valid website URL, for example https://shop.example.com");
-    const clash = await prisma.website.findUnique({ where: { domain: origin }, select: { id: true } });
-    if (clash && clash.id !== id) return fail("This website is already registered", 409);
-    data.domain = origin;
+    if (origin !== normaliseOrigin(current.domain)) {
+      data.domain = origin;
+      // A new domain is proven again, with a new record, before the buttons sell on it.
+      data.domainVerifiedAt = verifiedFromStart(origin, current.linkOnly) ? new Date() : null;
+      data.domainToken = newDomainToken();
+      data.domainClaimedAt = new Date();
+    }
   }
 
   if ("redirectUrl" in (body || {})) {
@@ -76,14 +82,16 @@ export async function PATCH(request, { params }) {
       data: { updatedAt: new Date() },
     });
     if (live.count === 0) return CLOSED;
+    if (data.domain && (await takeDomain(tx, data.domain, userId, { exceptId: id })) !== "free") return TAKEN;
     const updated = await tx.website.updateMany({ where: { id, ownerId: userId }, data });
     if (updated.count === 0) return null;
     return tx.website.findUnique({
       where: { id },
-      select: { id: true, name: true, domain: true, redirectUrl: true, webhookUrl: true, locale: true },
+      select: { id: true, name: true, domain: true, redirectUrl: true, webhookUrl: true, locale: true, domainVerifiedAt: true },
     });
   });
   if (website === CLOSED) return fail("This account is being deleted", 409);
+  if (website === TAKEN) return fail("This website is already registered", 409);
   if (!website) return fail("Unknown website", 404);
 
   return ok({ website });

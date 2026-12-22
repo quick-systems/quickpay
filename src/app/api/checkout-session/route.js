@@ -12,6 +12,7 @@ import {
   tooManyRequests,
 } from "@/lib/rate-limit";
 import { normaliseOrigin } from "@/lib/origin";
+import { domainVerified } from "@/lib/domain-verification";
 import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies";
 import { buyerLegalLinks } from "@/lib/buyer-legal";
 import { stripeBranding } from "@/lib/checkout-theme";
@@ -175,6 +176,7 @@ export async function POST(request) {
           checkoutMessage: true,
           locale: true,
           linkOnly: true,
+          domainVerifiedAt: true,
           owner: {
             select: { id: true, stripeAccountId: true, ...PLAN_FIELDS, feePercentOverride: true, deletedAt: true, affiliateCookieDays: true },
           },
@@ -215,6 +217,10 @@ export async function POST(request) {
   const page = typeof body?.page === "string" && button.pageEnabled && button.pageSlug && body.page === button.pageSlug ? button.pageSlug : null;
   if (button.website.linkOnly && !page) {
     return json({ error: true, message: "This product is sold on its product page" }, 409);
+  }
+  // Buttons on the seller's own site sell only once the site proved its domain; its product pages never depend on it.
+  if (!page && !domainVerified(button.website)) {
+    return json({ error: true, message: "This website has not verified its domain yet" }, 409);
   }
 
   const owner = button.website.owner;

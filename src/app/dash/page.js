@@ -422,7 +422,7 @@ export default async function DashOverview({ searchParams }) {
   websites.sort((a, b) => websiteLabel(a, t).localeCompare(websiteLabel(b, t)));
   const withBot = guilds.filter((guild) => guild.botAdded).length;
   const returnUrl = `${getBaseUrl()}/dash/guilds/added`;
-  const guildsWithInvites = guilds.map((guild) => ({ ...guild, inviteUrl: botInviteUrl(guild.id, returnUrl) }));
+  const guildsWithInvites = guilds.map((guild) => ({ ...guild, inviteUrl: botInviteUrl(guild.id, returnUrl, user.id) }));
   const totalSales = totalCount(data.allTime);
   const firstName = String(user.name ?? "").trim().split(/\s+/)[0];
   const single = data.attentionCount === 1;

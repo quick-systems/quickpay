@@ -66,6 +66,17 @@ export default function AdminPanel({ stats, tester, grants = [], incomeAlert = n
     router.push("/");
   }
 
+  // Also ends sessions on other devices, for a cookie that may have been copied.
+  async function endAllSessions() {
+    if (!window.confirm("End every admin session, this one included? Everyone logs in again with the password.")) return;
+    const response = await fetch("/api/admin/sessions", { method: "DELETE" });
+    if (!response.ok) {
+      window.alert("The sessions could not be ended. Try again.");
+      return;
+    }
+    router.push("/");
+  }
+
   const { fees, subscriptions, sales, users, inventory, sellers } = stats;
 
   return (
@@ -81,6 +92,9 @@ export default function AdminPanel({ stats, tester, grants = [], incomeAlert = n
                 Income
               </Link>
               <Button onClick={() => router.refresh()}>Refresh</Button>
+              <Button variant="dangerGhost" onClick={endAllSessions}>
+                End all sessions
+              </Button>
               <Button variant="dangerGhost" onClick={signOut}>
                 Sign out
               </Button>

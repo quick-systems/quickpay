@@ -29,7 +29,7 @@ async function checkoutSession(legal) {
     price: 10,
     currency: "PLN",
     redirectUrl: null,
-    website: { domain: "https://shop.example", redirectUrl: null, owner: { stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
+    website: { domainVerifiedAt: new Date(0), domain: "https://shop.example", redirectUrl: null, owner: { stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
   };
   const route = await loadModule("src/app/api/checkout-session/route.js", {
     "@/lib/guilds": { chargesEnabled: async () => true },

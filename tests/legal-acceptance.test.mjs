@@ -56,6 +56,10 @@ function world() {
         state.websites.push(data);
         return { id: `web_${state.websites.length}`, domain: data.domain };
       },
+      update: async ({ where, data }) => {
+        Object.assign(state.websites[Number(where.id.slice(4)) - 1], data);
+        return { id: where.id };
+      },
     },
     guild: {
       updateMany: async ({ data }) => {

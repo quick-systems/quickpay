@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { test } from "node:test";
 
-import { loadModule, workspaceFromSession } from "./helpers.mjs";
+import { loadModule, workspaceFromSession, adminSessionDb } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
 const ENV = { ADMIN_PASSWORD: "owner-password", ADMIN_SESSION_SECRET: "cookie-key", NEXTAUTH_URL: "https://quickpay.test" };
@@ -164,6 +164,7 @@ async function adminRoute(world, state) {
     "src/lib/admin-auth.js",
     {
       crypto: { default: crypto },
+      "@/lib/prisma": { prisma: adminSessionDb() },
       "next/headers": { cookies: async () => ({ get: (name) => (name === "qp_admin" && state.cookie ? { value: state.cookie } : undefined) }) },
     },
     { ...globals, console }
@@ -188,6 +189,7 @@ async function adminRoute(world, state) {
   const route = await loadModule(
     "src/app/api/admin/plan-grants/route.js",
     {
+      "@/lib/admin-auth": adminAuth,
       "@/lib/api": api,
       "@/lib/embed-test": embedTest,
       "@/lib/plan-grants": await grantsLib(world),
@@ -225,7 +227,7 @@ test("only a signed in admin can look up, grant, change or revoke plans", async 
   assert.deepEqual(await statuses(), [404, 404, 404], "a signed in seller without the admin cookie");
   state.cookie = "123.forged";
   assert.deepEqual(await statuses(), [404, 404, 404], "a forged cookie");
-  state.cookie = adminAuth.sessionCookie().value;
+  state.cookie = (await adminAuth.sessionCookie()).value;
   state.session = null;
   assert.deepEqual(await statuses(), [401, 401, 401], "admin cookie without an account");
   state.session = { user: { id: "user_gone" } };

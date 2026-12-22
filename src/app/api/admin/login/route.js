@@ -1,4 +1,4 @@
-import { checkPassword, isAdminConfigured, sessionCookie } from "@/lib/admin-auth";
+import { adminAudit, adminCookieValue, checkPassword, clearCookieHeaders, cookieHeader, endSession, isAdminConfigured, sessionCookie } from "@/lib/admin-auth";
 import { rateLimit, clientIp, networkKey, currentCount, tooManyRequests } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,10 @@ export async function POST(request) {
     windowMs: 60_000,
     failClosed: true,
   });
-  if (!limit.ok) return tooManyRequests(limit.retryAfter);
+  if (!limit.ok) {
+    adminAudit("login_throttled", { network: client });
+    return tooManyRequests(limit.retryAfter);
+  }
 
   const attempt = await rateLimit(ATTEMPTS_KEY, {
     limit: FAILED_LIMIT,
@@ -65,30 +68,40 @@ export async function POST(request) {
     if (failed.count === FAILED_LIMIT + 1) {
       console.error(`admin login: more than ${FAILED_LIMIT} wrong passwords in 15 minutes, slowing every address down`);
     }
+    adminAudit("login_failure", { network: client });
     if (!failed.ok) return tooManyRequests(failed.retryAfter);
     return Response.json({ error: true, message: "Incorrect password" }, { status: 401 });
   }
 
-  const cookie = sessionCookie();
+  let cookie;
+  try {
+    cookie = await sessionCookie();
+  } catch (error) {
+    // Without its server-side row a session could not be ended later, so none is handed out.
+    console.error("admin login: the session could not be stored:", error?.code || error?.message || error);
+    return Response.json({ error: true, message: "Try again in a minute" }, { status: 503 });
+  }
+  adminAudit("login_success", { network: client, session: cookie.tag });
   const response = Response.json({ error: false });
-  response.headers.append(
-    "Set-Cookie",
-    [
-      `${cookie.name}=${cookie.value}`,
-      `Path=${cookie.options.path}`,
-      `Max-Age=${cookie.options.maxAge}`,
-      "HttpOnly",
-      "SameSite=Lax",
-      cookie.options.secure ? "Secure" : null,
-    ]
-      .filter(Boolean)
-      .join("; "),
-  );
+  for (const header of clearCookieHeaders()) {
+    if (!header.startsWith(`${cookie.name}=`)) response.headers.append("Set-Cookie", header);
+  }
+  response.headers.append("Set-Cookie", cookieHeader(cookie));
   return response;
 }
 
-export async function DELETE() {
+// Logging out ends the session on the server too, so a copy of the cookie stops working at the same moment.
+export async function DELETE(request) {
+  let ended = null;
+  try {
+    ended = await endSession(await adminCookieValue());
+  } catch (error) {
+    console.error("admin logout: the session could not be ended:", error?.code || error?.message || error);
+    const failed = Response.json({ error: true, message: "Could not log out. Try again." }, { status: 503 });
+    return failed;
+  }
+  adminAudit("logout", { network: networkKey(clientIp(request)), session: ended ?? undefined });
   const response = Response.json({ error: false });
-  response.headers.append("Set-Cookie", "qp_admin=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax");
+  for (const header of clearCookieHeaders()) response.headers.append("Set-Cookie", header);
   return response;
 }

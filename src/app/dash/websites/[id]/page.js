@@ -15,12 +15,15 @@ import { tipSettingsOf } from "@/lib/tip-input";
 import { currencySummary, dominantCurrency, websiteLabel } from "@/lib/website-settings";
 import { getT } from "@/lib/i18n-server";
 import { setupPlaces } from "@/lib/setup-places";
+import { websiteWebhookSecret } from "@/lib/stored-secret";
 import WebsiteSetupHost from "@/components/dash/setup/WebsiteSetupHost";
 import WebsiteButtons from "@/components/dash/WebsiteButtons";
 import WebsiteDiscounts from "@/components/dash/WebsiteDiscounts";
 import LinkOnlySettings from "@/components/dash/LinkOnlySettings";
 import WebsiteSettings from "@/components/dash/WebsiteSettings";
 import WebsiteWebhook from "@/components/dash/WebsiteWebhook";
+import WebsiteDomain from "@/components/dash/WebsiteDomain";
+import { domainVerified, newDomainToken, verificationRecord } from "@/lib/domain-verification";
 import WebsiteLanguage from "@/components/dash/WebsiteLanguage";
 import WebsitePayments from "@/components/dash/WebsitePayments";
 import DeleteWebsite from "@/components/dash/DeleteWebsite";
@@ -66,6 +69,8 @@ export default async function WebsitePage({ params, searchParams }) {
       webhookUrl: true,
       webhookSecret: true,
       linkOnly: true,
+      domainToken: true,
+      domainVerifiedAt: true,
       checkoutDisplayName: true,
       checkoutLogoUrl: true,
       checkoutIconUrl: true,
@@ -127,6 +132,17 @@ export default async function WebsitePage({ params, searchParams }) {
     expiresAt: code.expiresAt ? code.expiresAt.toISOString() : null,
   }));
   const linkOnly = website.linkOnly;
+  // A website from before domain verification gets its record the first time its page is opened.
+  if (!website.domainToken) {
+    const token = newDomainToken();
+    await prisma.website.updateMany({ where: { id: website.id, domainToken: null }, data: { domainToken: token } });
+    website.domainToken = (await prisma.website.findUnique({ where: { id: website.id }, select: { domainToken: true } }))?.domainToken ?? token;
+  }
+  const domainState = {
+    verified: domainVerified(website),
+    verifiedAt: website.domainVerifiedAt?.toISOString() ?? null,
+    record: linkOnly ? null : verificationRecord(website.domain, website.domainToken),
+  };
   const livePages = buttons.filter((button) => button.pageEnabled && button.pageSlug).length;
   const currencies = currencySummary(buttons);
   const mainCurrency = dominantCurrency(buttons);
@@ -208,6 +224,20 @@ export default async function WebsitePage({ params, searchParams }) {
         </Notice>
       )}
 
+      {!domainState.verified && (
+        <Notice
+          tone="warning"
+          title={t("Verify your domain")}
+          action={
+            <Link href={`/dash/websites/${website.id}?tab=settings#website-domain`} className={primaryLinkClass}>
+              {t("Verify domain")}
+            </Link>
+          }
+        >
+          {t("Checkout buttons on {domain} take payments once a DNS TXT record proves the domain is yours.", { domain: website.domain })}
+        </Notice>
+      )}
+
       <StatGrid label={t("Website numbers")} columns={3}>
         <StatCard label={t("REVENUE, {days} DAYS", { days: TREND_DAYS })} trend={primary?.trend} t={t}>
           {t.money(primary?.amount ?? 0, primary?.currency ?? mainCurrency)}
@@ -243,12 +273,15 @@ export default async function WebsitePage({ params, searchParams }) {
               {linkOnly ? (
                 <LinkOnlySettings websiteId={website.id} initialName={website.name} />
               ) : (
-                <WebsiteSettings
-                  websiteId={website.id}
-                  initialDomain={website.domain}
-                  initialRedirectUrl={website.redirectUrl}
-                  initialName={website.name}
-                />
+                <>
+                  <WebsiteSettings
+                    websiteId={website.id}
+                    initialDomain={website.domain}
+                    initialRedirectUrl={website.redirectUrl}
+                    initialName={website.name}
+                  />
+                  <WebsiteDomain key={`${website.domain}:${website.domainToken}`} websiteId={website.id} initial={domainState} />
+                </>
               )}
               <WebsitePayments state={stripeState} feePercent={feePercentForUser(user)} currencies={currencies} t={t} />
               <WebsiteLanguage websiteId={website.id} initialLocale={website.locale ?? "en"} />
@@ -269,7 +302,7 @@ export default async function WebsitePage({ params, searchParams }) {
           ),
           webhook: (
             <div className="flex flex-col gap-4">
-              <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={website.webhookSecret || ""} />
+              <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={websiteWebhookSecret(website) || ""} />
               <Link href={`/dash/websites/${website.id}/webhooks`} className={`self-start text-sm ${textLinkClass}`}>
                 {t("Delivery history and retries")}
               </Link>

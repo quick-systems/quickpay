@@ -4,10 +4,11 @@ import { ok, fail } from "@/lib/api";
 import { discordWebhookUrl } from "@/lib/discord-webhook";
 import { rateLimit } from "@/lib/rate-limit";
 import { newOverlayToken, tipSettingsFor } from "@/lib/tips";
+import { openSecret, sealSecret } from "@/lib/stored-secret";
 
 const view = (settings) => ({
   alertToken: settings.alertToken,
-  announceWebhookUrl: settings.announceWebhookUrl ?? null,
+  announceWebhookUrl: openSecret("tipAnnounceWebhookUrl", settings.userId, settings.announceWebhookUrl),
 });
 
 async function liveSeller(session) {
@@ -33,7 +34,7 @@ export async function PATCH(request) {
   if (raw && !url) return fail("That is not a Discord webhook URL");
 
   await tipSettingsFor(user.id);
-  const settings = await prisma.tipSettings.update({ where: { userId: user.id }, data: { announceWebhookUrl: url } });
+  const settings = await prisma.tipSettings.update({ where: { userId: user.id }, data: { announceWebhookUrl: sealSecret("tipAnnounceWebhookUrl", user.id, url) } });
   return ok({ settings: view(settings) });
 }
 
@@ -62,7 +63,7 @@ export async function POST(request) {
   }
   if (body?.action === "announce-test") {
     const settings = await prisma.tipSettings.findUnique({ where: { userId: user.id }, select: { announceWebhookUrl: true } });
-    const url = discordWebhookUrl(settings?.announceWebhookUrl);
+    const url = discordWebhookUrl(openSecret("tipAnnounceWebhookUrl", user.id, settings?.announceWebhookUrl));
     if (!url) return fail("Add a Discord webhook URL and save it first.");
     const limit = await rateLimit(`tip-announce-test:${user.id}`, { limit: 5, windowMs: 60_000, failClosed: true });
     if (!limit.ok) return fail("Too many test messages. Wait a minute and try again.", 429);

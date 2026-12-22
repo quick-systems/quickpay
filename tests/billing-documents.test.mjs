@@ -133,7 +133,7 @@ test("website checkouts carry invoice, billing address and VAT ID only for selle
       "@/lib/guilds": { chargesEnabled: async () => true },
       "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({
         id: "btn_1", name: "VIP", price: 10, currency: "PLN", redirectUrl: null,
-        website: { domain: "https://shop.example", redirectUrl: null, locale: "en", owner: { stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
+        website: { domainVerifiedAt: new Date(0), domain: "https://shop.example", redirectUrl: null, locale: "en", owner: { stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
       }) } } },
       "@/lib/stripe": {
         getStripe: () => ({

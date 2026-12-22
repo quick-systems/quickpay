@@ -1,10 +1,12 @@
 import { fail } from "@/lib/api";
-import { isAdmin, isAdminConfigured } from "@/lib/admin-auth";
+import { adminAudit, adminSession, isAdminConfigured } from "@/lib/admin-auth";
 import { currentQuarter, ewidencjaCsv, inPeriod, parsePeriod } from "@/lib/income";
 import { loadIncome } from "@/lib/income-data";
 
 export async function GET(request) {
-  if (!isAdminConfigured() || !(await isAdmin())) return fail("Not found", 404);
+  if (!isAdminConfigured()) return fail("Not found", 404);
+  const session = await adminSession();
+  if (!session) return fail("Not found", 404);
 
   const period = parsePeriod(new URL(request.url).searchParams.get("period"));
   if (!period || period.quarter > currentQuarter()) return fail("period must be a month or quarter so far, like 2026-11 or 2026-Q4");
@@ -19,6 +21,7 @@ export async function GET(request) {
   const missing = data.entries.filter((item) => inPeriod(item, period) && item.grosze == null).length;
   if (missing) return fail(`NBP gave no rate for ${missing} ${missing === 1 ? "entry" : "entries"} yet. Try again in a minute.`, 503);
 
+  adminAudit("income_exported", { session: session.tag, period: period.id });
   return new Response(ewidencjaCsv(data.entries, period), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

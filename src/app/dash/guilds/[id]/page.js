@@ -15,6 +15,7 @@ import { subscriptionsStaying } from "@/lib/handover-subscriptions";
 import GuildWorkspace from "@/components/dash/guild/GuildWorkspace";
 import AddBotIntro from "@/components/dash/guild/AddBotIntro";
 import { getT } from "@/lib/i18n-server";
+import { openSecret } from "@/lib/stored-secret";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ export default async function GuildPage({ params, searchParams }) {
   const icon = guildIconUrl(discordGuild);
 
   if (!record?.botAdded) {
-    const inviteUrl = botInviteUrl(id, `${getBaseUrl()}/dash/guilds/added`);
+    const inviteUrl = botInviteUrl(id, `${getBaseUrl()}/dash/guilds/added`, user.id);
 
     return <AddBotIntro guild={{ name: discordGuild.name, icon }} inviteUrl={inviteUrl} t={await getT()} />;
   }
@@ -208,7 +209,7 @@ export default async function GuildPage({ params, searchParams }) {
       region={{ locale: guild.locale ?? "en", currency: guild.currency ?? "PLN" }}
       notifications={{
         notifyOnSale: guild.notifyOnSale ?? true,
-        webhookUrl: guild.webhookUrl ?? "",
+        webhookUrl: openSecret("guildWebhookUrl", id, guild.webhookUrl) ?? "",
         notifications: guild.notifications ?? null,
       }}
     />

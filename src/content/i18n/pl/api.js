@@ -199,6 +199,7 @@ const pl = {
   "The return address must be a full URL on {origin}": "Adres powrotu musi być pełnym adresem URL na {origin}",
   "Enter a valid website URL, for example https://shop.example.com": "Wpisz poprawny adres strony, na przykład https://shop.example.com",
   "This website is already registered": "Ta strona jest już zarejestrowana",
+  "This website has not verified its domain yet": "Ta strona nie zweryfikowała jeszcze swojej domeny",
   "You have already added this website": "Ta strona jest już dodana do Twojego konta",
   "Someone is paying on this website right now. Try again in a few minutes.":
     "Ktoś właśnie płaci na tej stronie. Spróbuj ponownie za kilka minut.",

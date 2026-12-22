@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { discordWebhookUrl } from "@/lib/discord-webhook";
+import { openSecret } from "@/lib/stored-secret";
 
 const COLORS = {
   success: 0x57f287,
@@ -21,7 +22,7 @@ export async function notifyGuild(guildId, eventKey, { title, description, color
     });
 
     if (!guild || !guild.notifyOnSale) return;
-    const url = discordWebhookUrl(guild.webhookUrl);
+    const url = discordWebhookUrl(openSecret("guildWebhookUrl", guildId, guild.webhookUrl));
     if (!url) return;
     if (!eventEnabled(guild.notifications, eventKey)) return;
 

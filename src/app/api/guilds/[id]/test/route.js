@@ -4,6 +4,7 @@ import { ok, fail } from "@/lib/api";
 import { assertGuildManager } from "@/lib/guilds";
 import { rateLimit } from "@/lib/rate-limit";
 import { discordWebhookUrl } from "@/lib/discord-webhook";
+import { openSecret } from "@/lib/stored-secret";
 
 const TEST_LIMITS = (userId, guildId) => [
   [`webhook-test:user:${userId}`, 5, 60_000],
@@ -22,7 +23,7 @@ export async function POST(request, { params }) {
     select: { webhookUrl: true },
   });
 
-  const url = discordWebhookUrl(guild?.webhookUrl);
+  const url = discordWebhookUrl(openSecret("guildWebhookUrl", id, guild?.webhookUrl));
   if (!url) {
     return fail("Add a Discord webhook URL and save it first.");
   }

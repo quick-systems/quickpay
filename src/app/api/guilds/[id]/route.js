@@ -5,6 +5,7 @@ import { discordWebhookUrl } from "@/lib/discord-webhook";
 import { assertGuildManager } from "@/lib/guilds";
 import { isLocale } from "@/lib/locales";
 import { isCurrency } from "@/lib/currencies";
+import { openSecret, sealSecret } from "@/lib/stored-secret";
 
 export async function PATCH(request, { params }) {
   const session = await getSession();
@@ -26,7 +27,8 @@ export async function PATCH(request, { params }) {
     const raw = body.webhookUrl.trim();
     const url = raw ? discordWebhookUrl(raw) : null;
     if (raw && !url) return fail("That is not a Discord webhook URL");
-    data.webhookUrl = url;
+    // Anyone holding a Discord webhook address can post into that channel, so it is stored sealed.
+    data.webhookUrl = sealSecret("guildWebhookUrl", id, url);
   }
   if (body?.notifications !== undefined) {
     const n = body.notifications || {};
@@ -57,5 +59,5 @@ export async function PATCH(request, { params }) {
     select: { id: true, notifyOnSale: true, webhookUrl: true, notifications: true, locale: true, currency: true },
   });
 
-  return ok({ guild });
+  return ok({ guild: { ...guild, webhookUrl: openSecret("guildWebhookUrl", guild.id, guild.webhookUrl) } });
 }

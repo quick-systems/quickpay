@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 const NO_ROLE_SUBSCRIPTIONS = { handleRoleSubscriptionEvent: async () => false, awaitedRoleSubscriptionPayment: async () => false };
 
-import { checkoutThemeModule, loadModule, ownerWorkspace, workspaceFromSession } from "./helpers.mjs";
+import { checkoutThemeModule, loadModule, ownerWorkspace, workspaceFromSession, storedSecretModule } from "./helpers.mjs";
 import { memoryPrisma } from "./memory-prisma.mjs";
 
 const api = {
@@ -220,7 +220,7 @@ test("website buttons are unavailable and refuse checkout until Stripe accepts p
   const buttonRoute = await loadModule("src/app/api/checkout-button/route.js", {
     "@/lib/affiliate-visits": { countAffiliateVisitSafely: async () => false },
     "@/lib/guilds": { chargesEnabled: async (account) => account === "acct_1" && ready },
-    "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "VIP", price: 5, currency: "PLN", website: { checkoutTheme: null, locale: "en", owner } }) } } },
+    "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "VIP", price: 5, currency: "PLN", website: { checkoutTheme: null, locale: "en", domainVerifiedAt: new Date(0), owner } }) } } },
     "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit: async () => ({ ok: true }), clientIp: () => "1.1.1.1", tooManyRequests: () => null },
     "@/lib/checkout-theme": { publicCheckoutTheme: () => null },
   }, { URL });
@@ -231,7 +231,7 @@ test("website buttons are unavailable and refuse checkout until Stripe accepts p
   let created = 0;
   const sessionRoute = await loadModule("src/app/api/checkout-session/route.js", {
     "@/lib/guilds": { chargesEnabled: async () => ready },
-    "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "VIP", price: 5, currency: "PLN", redirectUrl: null, website: { domain: "https://shop.example", redirectUrl: null, checkoutTheme: null, locale: "en", owner: { ...owner, accountType: "BASIC", feePercentOverride: null } } }) } } },
+    "@/lib/prisma": { prisma: { checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "VIP", price: 5, currency: "PLN", redirectUrl: null, website: { domainVerifiedAt: new Date(0), domain: "https://shop.example", redirectUrl: null, checkoutTheme: null, locale: "en", owner: { ...owner, accountType: "BASIC", feePercentOverride: null } } }) } } },
     "@/lib/stripe": { getStripe: () => ({ checkout: { sessions: { create: async () => { created += 1; return { client_secret: "cs_secret" }; } } } }), isStripeConfigured: () => true, platformApplicationId: () => "ca_1" },
     "@/lib/fees": { feePercentForUser: () => 5, applicationFee: () => 25 },
     "@/lib/rate-limit": { currentCount: async () => 0, statusClientAllowed: async () => ({ ok: true }), statusSiteAllowed: async () => ({ ok: true }), rateLimit: async () => ({ ok: true, count: 1 }), clientIp: () => "203.0.113.1", networkKey: (value) => value, tooManyRequests: () => new Response(null, { status: 429 }) },
@@ -286,8 +286,13 @@ test("sale alert webhook URLs from Discord, Canary, PTB and discordapp.com are a
     "@/lib/guilds": { assertGuildManager: async () => true },
   }, { URL });
   const patch = (body) => route.PATCH(new Request("https://quickpay.test/api", { method: "PATCH", body: JSON.stringify(body) }), params("g1"));
-  assert.equal((await patch({ webhookUrl: `https://canary.discord.com/api/webhooks/${id}/${token}` })).status, 200);
-  assert.equal(updates.at(-1).webhookUrl, `https://discord.com/api/webhooks/${id}/${token}`);
+  const saved = await patch({ webhookUrl: `https://canary.discord.com/api/webhooks/${id}/${token}` });
+  assert.equal(saved.status, 200);
+  // Stored sealed to this server, shown back to the seller in plain text.
+  assert.match(updates.at(-1).webhookUrl, /^sec1:/);
+  assert.ok(!updates.at(-1).webhookUrl.includes(token));
+  assert.equal((await storedSecretModule()).openSecret("guildWebhookUrl", "g1", updates.at(-1).webhookUrl), `https://discord.com/api/webhooks/${id}/${token}`);
+  assert.equal((await saved.json()).guild.webhookUrl, `https://discord.com/api/webhooks/${id}/${token}`);
   assert.equal((await patch({ webhookUrl: "https://hooks.slack.com/services/x" })).status, 400);
   assert.equal((await patch({ webhookUrl: "" })).status, 200);
   assert.equal(updates.at(-1).webhookUrl, null);

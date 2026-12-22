@@ -196,6 +196,12 @@ export async function attemptWebhook(url, secret, { event, eventId = null, body,
   const started = Date.now();
   const done = (result) => ({ ...result, durationMs: Date.now() - started });
   if (!url || !secret) return done({ ok: false, reason: "not_configured" });
+  // A secret still sealed for storage was not opened by the caller: signing with it would send a signature the
+  // receiver can never check, so nothing is sent.
+  if (String(secret).startsWith("sec1:")) {
+    console.error("webhook not sent: the signing secret was passed while still sealed");
+    return done({ ok: false, reason: "not_configured" });
+  }
 
   const target = webhookTarget(url);
   if (!target) return done({ ok: false, reason: "invalid_url" });

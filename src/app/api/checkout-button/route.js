@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { domainVerified } from "@/lib/domain-verification";
 import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit";
 import { publicCheckoutTheme } from "@/lib/checkout-theme";
 import { normaliseLocale } from "@/lib/locales";
@@ -46,6 +47,8 @@ export async function GET(request) {
         select: {
           checkoutTheme: true,
           locale: true,
+          linkOnly: true,
+          domainVerifiedAt: true,
           owner: { select: { id: true, stripeAccountId: true, deletedAt: true, affiliateCookieDays: true } },
         },
       },
@@ -59,7 +62,8 @@ export async function GET(request) {
   const owner = button.website.owner;
   const ref = normaliseAffiliateCode(params.get("ref"));
   const [sellable, codes, referral] = await Promise.all([
-    (async () => Boolean(owner.stripeAccountId) && (await chargesEnabled(owner.stripeAccountId)))(),
+    // A button sells only on a verified domain and with Stripe ready; otherwise the embed shows it as unavailable.
+    (async () => domainVerified(button.website) && Boolean(owner.stripeAccountId) && (await chargesEnabled(owner.stripeAccountId)))(),
     acceptsCodes(websiteId, owner.id),
     ref && owner.id ? prisma.affiliate.findFirst({ where: { sellerId: owner.id, code: ref, active: true }, select: { id: true, code: true } }) : null,
   ]);

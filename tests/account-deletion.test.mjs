@@ -402,7 +402,7 @@ test("website buttons of a deleted seller are gone: no name, price, branding or 
     "@/lib/guilds": { chargesEnabled: async () => true },
     "@/lib/prisma": {
       prisma: {
-        checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "Rank", price: 5, currency: "PLN", website: { checkoutTheme: theme, owner } }) },
+        checkoutButton: { findFirst: async () => ({ id: "btn_1", name: "Rank", price: 5, currency: "PLN", website: { checkoutTheme: theme, domainVerifiedAt: new Date(0), owner } }) },
         affiliate: { findFirst: async () => ({ id: "aff_1", code: "FRIEND" }) },
         discountCode: { findFirst: async () => null },
       },

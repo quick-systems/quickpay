@@ -13,6 +13,7 @@ export const PURE_MODULES = {
   "@/lib/tip-input": "src/lib/tip-input.js",
   "@/lib/product-input": "src/lib/product-input.js",
   "@/lib/role-subscriptions": "src/lib/role-subscriptions.js",
+  "@/lib/domain-verification": "src/lib/domain-verification.js",
   "@/lib/discord-webhook": "src/lib/discord-webhook.js",
   "@/lib/notice-i18n": "src/lib/notice-i18n.js",
   "@/lib/website-name": "src/lib/website-name.js",
@@ -45,9 +46,10 @@ export const PURE_MODULES = {
   "@/lib/account-extras": "src/lib/account-extras.js",
   "@/lib/account-extras-quickpay": "src/lib/account-extras-quickpay.js",
   "@/lib/i18n": "src/lib/i18n.js",
+  "@/lib/bot-invite-state": "src/lib/bot-invite-state.js",
 };
 
-const PACKAGES = { react: () => import("react") };
+const PACKAGES = { react: () => import("react"), "node:crypto": () => import("node:crypto") };
 
 // Stands in for @/lib/workspace next to a test's @/lib/session stand-in: whoever getSession returns acts in their own workspace.
 export function workspaceFromSession(sessionModule) {
@@ -81,6 +83,10 @@ export async function loadModule(path, dependencies, globals = {}) {
     let exports = dependencies[specifier];
     if (!exports && PURE_MODULES[specifier]) exports = await loadModule(PURE_MODULES[specifier], {}, { Intl, Math, JSON, URL, ...globals });
     if (!exports && PACKAGES[specifier]) exports = await PACKAGES[specifier]();
+    // Node's own modules, when a test does not stand in for them.
+    if (!exports && specifier.startsWith("node:")) exports = await import(specifier);
+    // The real sealing code, with the test's environment when it passes one.
+    if (!exports && specifier === "@/lib/stored-secret") exports = await storedSecretModule({ ...TEST_SECRET_ENV, ...(globals.process?.env ?? {}) });
     if (!exports) throw new Error(`Missing test dependency: ${specifier}`);
     return new vm.SyntheticModule(Object.keys(exports), function () {
       for (const [name, value] of Object.entries(exports)) this.setExport(name, value);
@@ -93,4 +99,68 @@ export async function loadModule(path, dependencies, globals = {}) {
 export async function checkoutThemeModule(globals = {}) {
   const color = await loadModule("src/lib/color.js", {}, globals);
   return loadModule("src/lib/checkout-theme.js", { "@/lib/color": color }, { URL, ...globals });
+}
+
+// Stands in for the database behind admin sessions (rows in rate_limits, see src/lib/admin-auth.js): the four
+// statements admin-auth sends, kept in a Map. `clock` is the database's now().
+export function adminSessionDb(clock = () => Date.now()) {
+  const rows = new Map();
+  const sql = (strings) => strings.join("?");
+  return {
+    rows,
+    calls: 0,
+    failing: false,
+    async $executeRaw(strings, ...values) {
+      this.calls += 1;
+      if (this.failing) throw new Error("database unavailable");
+      const text = sql(strings);
+      if (text.includes("INSERT INTO")) {
+        rows.set(values[0], { count: 1, resetAt: new Date(values[1]) });
+        return 1;
+      }
+      if (text.includes("LIKE")) {
+        const prefix = String(values[0]).replace(/%$/, "");
+        let ended = 0;
+        for (const [key, row] of [...rows]) {
+          if (key.startsWith(prefix) && row.resetAt.getTime() > clock()) {
+            rows.delete(key);
+            ended += 1;
+          }
+        }
+        return ended;
+      }
+      if (text.includes("DELETE")) return rows.delete(values[0]) ? 1 : 0;
+      throw new Error(`unexpected statement: ${text}`);
+    },
+    async $queryRaw(strings, ...values) {
+      this.calls += 1;
+      if (this.failing) throw new Error("database unavailable");
+      const [resetAt, key] = values;
+      const row = rows.get(key);
+      if (!row || row.resetAt.getTime() <= clock()) return [];
+      row.resetAt = new Date(resetAt);
+      return [{ key }];
+    },
+  };
+}
+
+// The parts of @/lib/admin-auth a login route test does not look at, next to its own checkPassword and sessionCookie.
+export const adminAuthStubs = Object.freeze({
+  adminAudit: () => {},
+  adminCookieValue: async () => undefined,
+  clearCookieHeaders: () => [],
+  cookieHeader: (cookie) => `${cookie.name}=${cookie.value}; Path=/`,
+  endSession: async () => null,
+});
+
+// A fixed test key for stored secrets (32 bytes, base64) and a test NEXTAUTH_SECRET for the data box.
+export const TEST_SECRET_ENV = Object.freeze({
+  NEXTAUTH_SECRET: "test-secret-for-the-data-box-0123456789",
+  STORED_SECRETS_KEY: Buffer.alloc(32, 7).toString("base64"),
+});
+
+/** src/lib/stored-secret.js, sealing under `env` (the test STORED_SECRETS_KEY by default). */
+export async function storedSecretModule(env = TEST_SECRET_ENV, consoleImpl = console) {
+  const crypto = await import("node:crypto");
+  return loadModule("src/lib/stored-secret.js", { "node:crypto": crypto }, { process: { env }, Buffer, console: consoleImpl });
 }

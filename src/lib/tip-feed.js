@@ -1,4 +1,5 @@
 import { discordWebhookUrl } from "@/lib/discord-webhook";
+import { openSecret } from "@/lib/stored-secret";
 import { formatMoney } from "@/lib/currencies";
 import { maskTipText } from "@/lib/tip-text";
 import { tipText } from "@/lib/tip-i18n";
@@ -74,7 +75,7 @@ export async function announceTip(db, saleId, fetchImpl = fetch) {
     });
     if (!tip) return false;
     const settings = await db.tipSettings.findUnique({ where: { userId: tip.sellerId }, select: { announceWebhookUrl: true } });
-    const url = discordWebhookUrl(settings?.announceWebhookUrl);
+    const url = discordWebhookUrl(openSecret("tipAnnounceWebhookUrl", tip.sellerId, settings?.announceWebhookUrl));
     if (!url) return false;
 
     const locale = tip.sale.guild?.locale ?? tip.sale.website?.locale ?? "en";

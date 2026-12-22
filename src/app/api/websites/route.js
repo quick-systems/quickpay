@@ -8,6 +8,8 @@ import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
 import { websiteName } from "@/lib/website-name";
 import { linkOnlyDomain } from "@/lib/product-pages";
+import { sealSecret } from "@/lib/stored-secret";
+import { newDomainToken, takeDomain, verifiedFromStart } from "@/lib/domain-verification";
 
 const CLOSED = Symbol("closed");
 const TAKEN = Symbol("taken");
@@ -57,19 +59,30 @@ export async function POST(request) {
       data: { updatedAt: new Date() },
     });
     if (live.count === 0) return CLOSED;
-    const existing = await tx.website.findUnique({ where: { domain }, select: { ownerId: true } });
-    if (existing) return existing.ownerId === userId ? null : TAKEN;
-    return tx.website.create({
+    const claim = await takeDomain(tx, domain, userId);
+    if (claim !== "free") return claim === "own" ? null : TAKEN;
+    // A product-pages-only shop has no domain of its own to prove; any other site verifies it before its buttons sell.
+    const created = await tx.website.create({
       data: {
         ownerId: userId,
         domain,
         name: name.value,
         redirectUrl: redirect.value,
         linkOnly,
-        webhookSecret: `whsec_${crypto.randomBytes(24).toString("hex")}`,
+        domainToken: newDomainToken(),
+        domainClaimedAt: new Date(),
+        domainVerifiedAt: verifiedFromStart(domain, linkOnly) ? new Date() : null,
       },
       select: { id: true, name: true, domain: true, linkOnly: true },
     });
+    // The signing secret is sealed to its row, so it is written once the row has its id, in the same transaction.
+    const secret = `whsec_${crypto.randomBytes(24).toString("hex")}`;
+    await tx.website.update({
+      where: { id: created.id },
+      data: { webhookSecret: sealSecret("websiteWebhookSecret", created.id, secret) },
+      select: { id: true },
+    });
+    return created;
   });
   if (website === CLOSED) return fail("This account is being deleted", 409);
   if (website === TAKEN) return fail("This website is already registered", 409);

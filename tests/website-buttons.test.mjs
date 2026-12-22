@@ -187,7 +187,7 @@ test("checkout never returns a buyer to a stored address on another origin", asy
     price: 10,
     currency: "PLN",
     redirectUrl: "https://evil.example/landing",
-    website: { domain: "https://shop.example", redirectUrl: "https://shop.example/thanks", checkoutTheme: null, locale: "en", owner: { stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
+    website: { domainVerifiedAt: new Date(0), domain: "https://shop.example", redirectUrl: "https://shop.example/thanks", checkoutTheme: null, locale: "en", owner: { stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
   };
   const route = await loadModule("src/app/api/checkout-session/route.js", {
     "@/lib/guilds": { chargesEnabled: async () => true },

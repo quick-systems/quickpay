@@ -18,6 +18,7 @@ import OverlayPanel from "@/components/dash/tips/OverlayPanel";
 import TipProducts from "@/components/dash/tips/TipProducts";
 import TipsSetupHost from "@/components/dash/tips/TipsSetupHost";
 import SetupStart from "@/components/dash/setup/SetupStart";
+import { openSecret } from "@/lib/stored-secret";
 
 export const dynamic = "force-dynamic";
 
@@ -90,7 +91,7 @@ async function loadTips(userId, t) {
       .sort((a, b) => b.amount - a.amount),
     goals: await Promise.all(goals.map(async (goal) => serialiseGoal(goal, await progressOf(goal)))),
     alertToken: settings.alertToken,
-    announceWebhookUrl: settings.announceWebhookUrl ?? "",
+    announceWebhookUrl: openSecret("tipAnnounceWebhookUrl", userId, settings.announceWebhookUrl) ?? "",
     products,
   };
 }

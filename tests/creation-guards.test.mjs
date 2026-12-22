@@ -4,7 +4,7 @@ import { after, before, test } from "node:test";
 
 import pg from "pg";
 
-import { loadModule, workspaceFromSession } from "./helpers.mjs";
+import { loadModule, storedSecretModule, workspaceFromSession } from "./helpers.mjs";
 import { acceptedLegalModule } from "./legal-helpers.mjs";
 import { isLocalDatabase } from "../src/lib/database-config.mjs";
 
@@ -40,6 +40,11 @@ function world(users) {
         return { count: 1 };
       },
       findFirst: async ({ where }) => state.websites.find((w) => w.id === where.id && w.ownerId === where.ownerId) ?? null,
+      update: async ({ where, data }) => {
+        const row = state.websites.find((w) => w.id === where.id);
+        Object.assign(row, data);
+        return { id: row.id };
+      },
       create: async ({ data }) => {
         const row = { id: `web_${state.websites.length + 1}`, ...data };
         state.websites.push(row);
@@ -153,6 +158,9 @@ test("a live account still adds websites and buttons, and duplicate domains keep
   const created = await r.websites.POST(post({ domain: "https://shop.example" }));
   assert.equal(created.status, 201);
   const { website } = await created.json();
+  const row = w.state.websites.find((candidate) => candidate.id === website.id);
+  assert.match(row.webhookSecret, /^sec1:/, "a new website's signing secret is stored sealed");
+  assert.match((await storedSecretModule()).openSecret("websiteWebhookSecret", website.id, row.webhookSecret), /^whsec_[0-9a-f]{48}$/);
   assert.equal((await r.websites.POST(post({ domain: "https://shop.example" }))).status, 409);
   const other = await routes(w, "user_other");
   const taken = await other.websites.POST(post({ domain: "https://shop.example" }));
@@ -248,7 +256,14 @@ test("a closed account cannot rotate its website webhook secret, a live owner ca
   assert.equal(live.state.websites[0].webhookSecret, "whsec_old");
   const res = await (await load(live, "user_live")).POST(post({}), params);
   assert.equal(res.status, 200);
-  assert.equal(live.state.websites[0].webhookSecret, (await res.json()).secret);
+  // The seller gets the new secret in plain text; the row keeps it sealed to this website.
+  const { secret } = await res.json();
+  const stored = live.state.websites[0].webhookSecret;
+  assert.match(secret, /^whsec_[0-9a-f]{48}$/);
+  assert.match(stored, /^sec1:/);
+  assert.ok(!stored.includes(secret));
+  const box = await storedSecretModule();
+  assert.equal(box.openSecret("websiteWebhookSecret", "web_1", stored), secret);
 });
 
 test("a stored http webhook URL is never delivered to in production, and a closed account cannot edit its website", async () => {

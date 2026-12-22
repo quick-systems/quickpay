@@ -326,7 +326,7 @@ test("a tip checkout charges the supporter's amount, carries the message and ref
     currency: "EUR",
     tipSettings: { min: 2, max: 500, suggested: [5, 10] },
     redirectUrl: null,
-    website: { domain: "https://nova.example", redirectUrl: null, checkoutTheme: null, locale: "en", owner: { stripeAccountId: "acct_nova", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
+    website: { domainVerifiedAt: new Date(0), domain: "https://nova.example", redirectUrl: null, checkoutTheme: null, locale: "en", owner: { stripeAccountId: "acct_nova", accountType: "BASIC", feePercentOverride: null, deletedAt: null } },
   };
   const route = await loadModule("src/app/api/checkout-session/route.js", {
     "@/lib/guilds": { chargesEnabled: async () => true },
