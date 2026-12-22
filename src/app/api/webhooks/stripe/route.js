@@ -73,6 +73,9 @@ const ROLE_SUBSCRIPTION_EVENTS = new Set([
   "invoice.payment_failed",
 ]);
 
+// Not needed for charge.refunded to work; with them, a refund that fails or is canceled later is undone.
+const REFUND_EVENTS = new Set(["refund.created", "refund.updated", "refund.failed", "charge.refund.updated"]);
+
 const codeRef = (link, meta) =>
   link ? { codeId: link.codeId, holder: link.id } : { codeId: meta.code_id || null, holder: meta.pay_link_id || null };
 
@@ -123,6 +126,8 @@ export async function POST(request) {
       await handleFailed(event);
     } else if (event.type === "charge.refunded") {
       await handleRefund(event);
+    } else if (REFUND_EVENTS.has(event.type)) {
+      await handleRefundChange(event);
     } else if (event.type === "charge.dispute.created" || event.type === "charge.dispute.updated") {
       await handleDisputeOpen(event);
     } else if (event.type === "charge.dispute.closed") {
@@ -768,62 +773,207 @@ async function creditRefund(paymentIntentId, stripeAccount) {
   }
 }
 
+// Refund statuses that may still return money to the buyer. Only used to decide whether a refund event for a sale
+// not recorded yet is worth a retry; the amounts always come from the charge.
+const LIVE_REFUND = new Set(["succeeded", "pending", "requires_action"]);
+
+// The sale lock is held while Stripe is asked for the charge, so it may take a few seconds.
+const REFUND_TRANSACTION = { maxWait: 10_000, timeout: 30_000 };
+
+const REFUND_SALE_SELECT = {
+  id: true,
+  guildId: true,
+  websiteId: true,
+  itemName: true,
+  amount: true,
+  currency: true,
+  customerEmail: true,
+  discordUserId: true,
+  grantRoleId: true,
+  seller: { select: { stripeAccountId: true } },
+  website: { select: { id: true, ownerId: true, webhookUrl: true, webhookSecret: true } },
+  referral: { select: { id: true } },
+};
+
+const REFUND_STATE_SELECT = {
+  amount: true,
+  currency: true,
+  refundedAt: true,
+  productId: true,
+  payLinkId: true,
+  grantRoleId: true,
+  roleDurationDays: true,
+  roleExpiresAt: true,
+  roleRemovedAt: true,
+  roleSubscriptionId: true,
+  delivered: true,
+  deliveredAt: true,
+  deliveryCode: true,
+  deliveryError: true,
+  disputeOutcome: true,
+};
+
+// charge.refunded: a refund was created, full or partial.
 async function handleRefund(event) {
   const charge = event.data.object;
+  const paymentIntentId = idOf(charge?.payment_intent);
   if (!event.account) {
-    await creditRefund(idOf(charge?.payment_intent), null);
+    await creditRefund(paymentIntentId, null);
     return;
   }
-  const paymentIntentId = typeof charge?.payment_intent === "string" ? charge.payment_intent : null;
   if (!paymentIntentId) return;
+  await syncRefunds(event, paymentIntentId, charge.refunded === true || Number(charge.amount_refunded) > 0);
+}
 
-  const sale = await prisma.sale.findUnique({
-    where: { paymentIntentId },
-    select: {
-      id: true,
-      guildId: true,
-      websiteId: true,
-      itemName: true,
-      amount: true,
-      currency: true,
-      customerEmail: true,
-      refundedAt: true,
-      grantRoleId: true,
-      delivered: true,
-      discordUserId: true,
-      roleDurationDays: true,
-      roleExpiresAt: true,
-      roleRemovedAt: true,
-      disputeOutcome: true,
-      seller: { select: { stripeAccountId: true } },
-      website: { select: { id: true, ownerId: true, webhookUrl: true, webhookSecret: true } },
-      referral: { select: { id: true } },
-    },
-  });
+// refund.created, refund.updated, refund.failed and charge.refund.updated: a refund changed status, for example
+// it failed or was canceled after charge.refunded was handled. The refund object looks the same in the API version of
+// the webhook endpoint (2022-08-01) and in the pinned SDK version: `payment_intent` and `charge` are ids.
+async function handleRefundChange(event) {
+  const refund = event.data.object;
+  if (!refund?.id) return;
+  const options = event.account ? { stripeAccount: event.account } : undefined;
+  let paymentIntentId = idOf(refund.payment_intent);
+  if (!paymentIntentId && idOf(refund.charge)) {
+    const charge = typeof refund.charge === "object" ? refund.charge : await getStripe().charges.retrieve(refund.charge, {}, options);
+    paymentIntentId = idOf(charge?.payment_intent);
+  }
+  if (!event.account) {
+    await creditRefund(paymentIntentId, null);
+    return;
+  }
+  if (!paymentIntentId) return;
+  await syncRefunds(event, paymentIntentId, LIVE_REFUND.has(refund.status) && Number(refund.amount) > 0);
+}
+
+// The charge as Stripe sees it now, whatever event brought us here and in whatever order events arrived.
+async function currentCharge(paymentIntentId, account) {
+  const intent = await getStripe().paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] }, { stripeAccount: account });
+  const charge = intent?.latest_charge;
+  if (charge && typeof charge === "object") return charge;
+  if (typeof charge === "string") return getStripe().charges.retrieve(charge, {}, { stripeAccount: account });
+  return null;
+}
+
+// Brings a sale's refund state in line with Stripe. Every refund event lands here, and none of them is trusted for
+// the amount: the charge is read from Stripe while the sale is locked, so duplicates, retries, events that arrive out
+// of order and deliveries that run at the same time all end on what Stripe holds, and each change is acted on once.
+// charge.amount_refunded counts succeeded and pending refunds and leaves out failed and canceled ones, which is
+// exactly what charge.refunded already did before refund.* events were enabled, so a pending refund counts from the
+// moment it is made (the seller's balance is debited then) and stops counting if it fails.
+async function syncRefunds(event, paymentIntentId, refundedHint) {
+  const sale = await prisma.sale.findUnique({ where: { paymentIntentId }, select: REFUND_SALE_SELECT });
   if (!sale) {
-    // A partial refund counts too: answered with a retry, it is applied once the sale is recorded.
-    if (charge.refunded || Number(charge.amount_refunded) > 0) await reversalBeforeSale(event, paymentIntentId, "refunded");
+    // A partial refund counts too: answered with a retry, it is applied once the sale is recorded. A failed refund
+    // of a sale not recorded yet needs nothing: the sale is recorded from the charge as it is then.
+    if (refundedHint) await reversalBeforeSale(event, paymentIntentId, "refunded");
     return;
   }
   if (sale.seller.stripeAccountId !== event.account) return;
-  await noteRefundedAmount(sale, charge);
-  if (sale.referral) await syncReferralRefund(prisma, sale.id, charge.amount_refunded);
-  await creditRefund(paymentIntentId, event.account);
-  if (!charge.refunded || sale.refundedAt) return;
 
-  const claimed = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     await lockRoleStack(tx, sale);
-    const now = new Date();
-    const marked = await tx.sale.updateMany({
-      where: { id: sale.id, refundedAt: null },
-      data: { refundedAt: now },
-    });
-    if (!marked.count) return false;
-    if (sale.grantRoleId && !sale.roleRemovedAt && sale.disputeOutcome !== "lost") await endRole(tx, sale.id, now);
-    return true;
-  });
-  if (!claimed) return;
+    await lockSale(tx, sale.id);
+    const charge = await currentCharge(paymentIntentId, event.account);
+    return applyRefundState(tx, sale, charge, new Date());
+  }, REFUND_TRANSACTION);
 
+  await creditRefund(paymentIntentId, event.account);
+  if (result.change === "refunded") await announceRefund(sale, paymentIntentId, result);
+  if (result.change === "restored") {
+    if (result.codePending) await attachCode(sale.id, { codeId: null, holder: result.payLinkId });
+    await announceFailedRefund(sale, paymentIntentId, result);
+  }
+}
+
+async function applyRefundState(tx, sale, charge, now) {
+  if (!charge) {
+    console.error(`payment ${sale.id} has no charge in Stripe; its refund state is left as it is`);
+    return { change: null };
+  }
+  const row = await tx.sale.findUnique({ where: { id: sale.id }, select: REFUND_STATE_SELECT });
+  const chargeMinor = Math.max(0, Number(charge?.amount) || 0);
+  const refundedMinor = Math.min(chargeMinor, Math.max(0, Number(charge?.amount_refunded) || 0));
+  const full = charge?.refunded === true;
+  const refundedAmount = full && (!refundedMinor || refundedMinor >= chargeMinor)
+    ? row.amount
+    : refundedMinor > 0
+      ? fromMinorUnits(refundedMinor, row.currency)
+      : null;
+
+  let change = null;
+  let restored = null;
+  if (full && !row.refundedAt) {
+    change = "refunded";
+  } else if (!full && row.refundedAt) {
+    change = "restored";
+    restored = await accessAfterFailedRefund(tx, row);
+  }
+  // The lock already serialises this; the refundedAt condition also keeps a change from being claimed twice.
+  const written = await tx.sale.updateMany({
+    where: { id: sale.id, refundedAt: row.refundedAt },
+    data: { refundedAmount, ...(change === "refunded" ? { refundedAt: now } : {}), ...(change === "restored" ? { refundedAt: null, ...restored.data } : {}) },
+  });
+  if (!written.count) return { change: null };
+  if (change === "refunded" && row.grantRoleId && !row.roleRemovedAt && row.disputeOutcome !== "lost") {
+    await endRole(tx, sale.id, now);
+  }
+  if (sale.referral) await syncReferralRefund(tx, sale.id, full ? Math.max(refundedMinor, chargeMinor) : refundedMinor);
+  return {
+    change,
+    refundedAmount: refundedAmount === null ? 0 : Number(refundedAmount),
+    access: restored?.access ?? null,
+    codePending: Boolean(restored?.codePending),
+    payLinkId: row.payLinkId ?? null,
+    at: now,
+  };
+}
+
+// Each change of a sale's refund state is its own website event: a sale can be refunded again after a refund failed.
+const refundKey = (saleId, at) => `${saleId}:${at.getTime()}`;
+
+// A full refund that failed or was canceled leaves the buyer with neither the money nor the order, so the sale counts
+// as paid again. What the refund took away is handed back only where that is exact and sends the buyer nothing twice:
+// - an order never delivered goes back into the delivery queue as it was (its role expiry is set on delivery, so the
+//   refund's expiry is simply cleared), and a code order recorded after its refund gets its one code now;
+// - a permanent role the bot has not removed yet keeps its open end, so it is never removed;
+// - a timed role, a role subscription's role or a role the bot already removed is not handed back: the refund cut
+//   the order's window and the stacked purchases after it, which cannot be rebuilt exactly, and granting it again
+//   means delivering the order again. The seller is told and decides (grant it by hand, or refund another way).
+// A code already delivered was never taken back, and none is sent or claimed again.
+async function accessAfterFailedRefund(tx, row) {
+  const neverDelivered = !row.delivered && !row.deliveredAt;
+  const data = {};
+  let access = "none";
+  if (row.grantRoleId && row.disputeOutcome !== "lost" && !row.roleSubscriptionId) {
+    if (neverDelivered) {
+      data.roleExpiresAt = null;
+      data.roleRemovedAt = null;
+      access = "queued";
+    } else if (!row.roleRemovedAt && !row.roleDurationDays) {
+      data.roleExpiresAt = null;
+      access = "kept";
+    } else {
+      access = "removed";
+    }
+  } else if (row.grantRoleId) {
+    access = "removed";
+  } else if (neverDelivered) {
+    access = "queued";
+  }
+
+  let codePending = false;
+  if (neverDelivered && row.productId && !row.deliveryCode && row.deliveryError !== LIMIT_EXCEEDED) {
+    const product = await tx.guildProduct.findUnique({ where: { id: row.productId }, select: { useCodes: true } });
+    if (product?.useCodes) {
+      // Held until the code is claimed, so the bot cannot deliver the order without it in between.
+      data.deliveryError = CODE_PENDING;
+      codePending = true;
+    }
+  }
+  return { data, access, codePending };
+}
+
+async function announceRefund(sale, paymentIntentId, result) {
   if (sale.guildId) {
     await notifyGuild(sale.guildId, "refund", {
       title: "Refund issued",
@@ -841,19 +991,41 @@ async function handleRefund(event) {
       currency: sale.currency,
       customer_email: sale.customerEmail,
       payment_intent: paymentIntentId,
-    }, deliveryFor(sale.website, sale.id, "payment.refunded", sale.id));
+    }, deliveryFor(sale.website, sale.id, "payment.refunded", refundKey(sale.id, result.at)));
   }
 }
 
-// Partial refunds keep the sale but lower what it counts towards a fundraising goal.
-async function noteRefundedAmount(sale, charge) {
-  const minor = Number(charge?.amount_refunded);
-  if (!Number.isFinite(minor) || minor <= 0) return;
-  const refunded = fromMinorUnits(minor, sale.currency);
-  await prisma.sale.updateMany({
-    where: { id: sale.id, OR: [{ refundedAmount: null }, { refundedAmount: { lt: refunded } }] },
-    data: { refundedAmount: refunded },
-  });
+const FAILED_REFUND_ACCESS = {
+  queued: "The order was not delivered yet, so it is delivered as usual.",
+  kept: "The role stays with the buyer.",
+  removed: "The role the refund removed is not handed back automatically: give it back in Discord, or refund the buyer another way.",
+  none: "",
+};
+
+async function announceFailedRefund(sale, paymentIntentId, result) {
+  console.warn(`full refund of sale ${sale.id} (${paymentIntentId}) failed or was canceled in Stripe; the sale counts as paid again`);
+  if (sale.guildId) {
+    await notifyGuild(sale.guildId, "refund", {
+      title: "Refund failed",
+      description:
+        `The refund of **${sale.itemName}** failed or was canceled in Stripe, so the buyer was not paid back and the sale counts as paid again. ` +
+        FAILED_REFUND_ACCESS[result.access ?? "none"],
+      color: "failure",
+    });
+  }
+
+  if (sale.website) {
+    await deliverWebhook(sale.website.webhookUrl, sale.website.webhookSecret, "payment.refund_failed", {
+      sale_id: sale.id,
+      website_id: sale.website.id,
+      product: sale.itemName,
+      amount: Number(sale.amount),
+      currency: sale.currency,
+      refunded_amount: result.refundedAmount,
+      customer_email: sale.customerEmail,
+      payment_intent: paymentIntentId,
+    }, deliveryFor(sale.website, sale.id, "payment.refund_failed", refundKey(sale.id, result.at)));
+  }
 }
 
 async function reversalBeforeSale(event, paymentIntentId, what) {

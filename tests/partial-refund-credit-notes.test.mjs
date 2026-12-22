@@ -14,7 +14,15 @@ function fakeStripe({ invoice, refunds }) {
     invoicePayments: { list: async () => ({ data: invoice ? [{ invoice }] : [] }) },
     invoices: { retrieve: async () => invoice },
     refunds: { list: async () => ({ data: refunds }) },
+    // The charge as Stripe keeps it: succeeded and pending refunds count, failed and canceled ones do not.
+    paymentIntents: {
+      retrieve: async () => {
+        const refundedMinor = refunds.filter((refund) => refund.status === "succeeded" || refund.status === "pending").reduce((sum, refund) => sum + refund.amount, 0);
+        return { id: "pi_1", application: "ca_platform", latest_charge: { id: "ch_1", amount: 5000, amount_refunded: refundedMinor, refunded: refundedMinor >= 5000 } };
+      },
+    },
     creditNotes: {
+      update: async (id, params) => Object.assign(notes.find((note) => note.id === id), params),
       list: async () => ({ data: notes }),
       create: async (params, options) => {
         if (keys.has(options.idempotencyKey)) return keys.get(options.idempotencyKey);
@@ -37,8 +45,10 @@ function fakePrisma(sale) {
         Object.assign(sale, data);
         return { count: 1 };
       },
+      update: async ({ data }) => Object.assign(sale, data),
     },
     $transaction: async (run) => run(prisma),
+    $executeRaw: async () => 0,
   };
   return prisma;
 }

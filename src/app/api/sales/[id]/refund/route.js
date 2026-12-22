@@ -7,6 +7,15 @@ import { creditRefunds } from "@/lib/billing-documents";
 
 export const dynamic = "force-dynamic";
 
+async function unsuccessfulRefunds(paymentIntentId, stripeAccount) {
+  try {
+    const list = await getStripe().refunds.list({ payment_intent: paymentIntentId, limit: 100 }, { stripeAccount });
+    return (list?.data ?? []).filter((refund) => refund.status === "failed" || refund.status === "canceled").length;
+  } catch {
+    return 0;
+  }
+}
+
 /** Refunds one of the seller's sales through Stripe (on their connected account). */
 export async function POST(request, { params }) {
   const workspace = await apiWorkspace("sales.refund");
@@ -31,11 +40,15 @@ export async function POST(request, { params }) {
   });
   if (!seller?.stripeAccountId) return fail("No connected Stripe account", 409);
 
+  // A refund that failed or was canceled leaves the sale refundable again. Stripe answers a repeated idempotency key
+  // with the first refund for 24 hours, so a new attempt after a failure needs its own key.
+  const unsuccessful = await unsuccessfulRefunds(sale.paymentIntentId, seller.stripeAccountId);
+
   try {
     await refundPayment(getStripe(), {
       paymentIntentId: sale.paymentIntentId,
       stripeAccount: seller.stripeAccountId,
-      idempotencyKey: `sale-refund-${sale.id}`,
+      idempotencyKey: unsuccessful ? `sale-refund-${sale.id}:after-${unsuccessful}` : `sale-refund-${sale.id}`,
     });
   } catch (e) {
     if (!refundAlreadyDone(e)) {

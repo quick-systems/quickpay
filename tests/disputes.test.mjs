@@ -61,7 +61,13 @@ async function world({ product = {}, application = "ca_platform", platformApp = 
   let event;
 
   const stripe = {
-    paymentIntents: { retrieve: async () => ({ application_fee_amount: 50, application: state.application }) },
+    paymentIntents: {
+      retrieve: async () => ({
+        application_fee_amount: 50,
+        application: state.application,
+        ...(state.refunded ? { latest_charge: { id: "ch_1", amount: 2500, amount_refunded: 2500, refunded: true } } : {}),
+      }),
+    },
     charges: {
       retrieve: async (id, _params, options) => {
         if (options?.stripeAccount !== "acct_1" || !charges.has(id)) throw new Error(`Unknown charge ${id}`);
@@ -135,8 +141,11 @@ async function world({ product = {}, application = "ca_platform", platformApp = 
       data: { object: { id, object: "dispute", payment_intent: "pi_1", charge: "ch_1", status, reason, created: Math.floor(Date.now() / 1000) - 60, ...rest } },
     });
 
-  const refund = () =>
-    send({ type: "charge.refunded", account: "acct_1", data: { object: { payment_intent: "pi_1", refunded: true } } });
+  // Stripe's charge is refunded before its event is sent; the webhook reads the charge.
+  const refund = () => {
+    state.refunded = true;
+    return send({ type: "charge.refunded", account: "acct_1", data: { object: { payment_intent: "pi_1", refunded: true } } });
+  };
 
   const poll = async () => (await queue.GET(new Request("https://quickpay.example"))).json();
 

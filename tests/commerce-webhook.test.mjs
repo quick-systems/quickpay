@@ -20,7 +20,8 @@ async function harness() {
   let charge = { id: "ch_1", refunded: false, amount_refunded: 0 };
 
   const where = (row, filter) => Object.entries(filter).every(([key, value]) =>
-    value === undefined || (value && typeof value === "object" && "lt" in value ? row[key] < value.lt : row[key] === value));
+    value === undefined ||
+    (key === "NOT" ? !where(row, value) : value && typeof value === "object" && "lt" in value ? row[key] < value.lt : row[key] === value));
   const prisma = {
     sale: {
       findUnique: async ({ where: filter }) => {
@@ -40,6 +41,7 @@ async function harness() {
         Object.assign(sale, data);
         return { count: 1 };
       },
+      update: async ({ where: filter, data }) => Object.assign(sales.find((row) => row.id === filter.id), data),
     },
     discountCode: {
       findFirst: async ({ where: filter }) => codes.find((row) => where(row, filter)) ?? null,
@@ -150,14 +152,20 @@ test("a paid website checkout records the discount, uses the held code once and 
   assert.equal(h.referrals.length, 1);
 });
 
+// Stripe's charge moves first and the event follows, as in production; the webhook reads the charge, not the event.
+const refundEvent = (h, refunded, minor) => {
+  h.setCharge({ id: "ch_1", amount: 800, refunded, amount_refunded: minor });
+  return h.send({ type: "charge.refunded", account: "acct_1", data: { object: { id: "ch_1", payment_intent: "pi_1", refunded, amount_refunded: minor } } });
+};
+
 test("refunds lower the commission as they happen and a full refund cancels it", async () => {
   const h = await harness();
   await h.send(completed());
-  await h.send({ type: "charge.refunded", account: "acct_1", data: { object: { id: "ch_1", payment_intent: "pi_1", refunded: false, amount_refunded: 300 } } });
+  await refundEvent(h, false, 300);
   assert.equal(h.referrals[0].refundedMinor, 300);
   assert.equal(affiliates.commissionMinor(h.referrals[0]), 63);
   assert.equal(h.sales[0].refundedAt, null, "a partial refund does not mark the sale refunded");
-  await h.send({ type: "charge.refunded", account: "acct_1", data: { object: { id: "ch_1", payment_intent: "pi_1", refunded: true, amount_refunded: 800 } } });
+  await refundEvent(h, true, 800);
   assert.equal(affiliates.commissionMinor(h.referrals[0]), 0);
   assert.ok(h.sales[0].refundedAt);
 });
@@ -165,15 +173,29 @@ test("refunds lower the commission as they happen and a full refund cancels it",
 test("refund events that arrive late or out of order never bring commission back", async () => {
   const h = await harness();
   await h.send(completed());
-  const refund = (refunded, minor) => h.send({ type: "charge.refunded", account: "acct_1", data: { object: { id: "ch_1", payment_intent: "pi_1", refunded, amount_refunded: minor } } });
-  await refund(false, 500);
-  await refund(false, 300);
+  const stale = (refunded, minor) => h.send({ type: "charge.refunded", account: "acct_1", data: { object: { id: "ch_1", payment_intent: "pi_1", refunded, amount_refunded: minor } } });
+  await refundEvent(h, false, 500);
+  await stale(false, 300);
   assert.equal(h.referrals[0].refundedMinor, 500, "an older partial refund does not lower the refunded total");
-  await refund(true, 800);
+  await refundEvent(h, true, 800);
   assert.equal(affiliates.commissionMinor(h.referrals[0]), 0);
-  await refund(false, 300);
+  await stale(false, 300);
   assert.equal(h.referrals[0].refundedMinor, 800);
   assert.equal(affiliates.commissionMinor(h.referrals[0]), 0, "a stale partial refund after the full one keeps the commission at zero");
+});
+
+test("a partial refund that fails gives the commission back; the stale event that announced it does not take it again", async () => {
+  const h = await harness();
+  await h.send(completed());
+  await refundEvent(h, false, 300);
+  assert.equal(h.referrals[0].refundedMinor, 300);
+  h.setCharge({ id: "ch_1", amount: 800, refunded: false, amount_refunded: 0 });
+  await h.send({ type: "refund.failed", account: "acct_1", data: { object: { id: "re_1", object: "refund", payment_intent: "pi_1", charge: "ch_1", amount: 300, status: "failed", failure_reason: "expired_or_canceled_card" } } });
+  assert.equal(h.referrals[0].refundedMinor, 0);
+  assert.equal(affiliates.commissionMinor(h.referrals[0]), 100);
+  await h.send({ type: "charge.refunded", account: "acct_1", data: { object: { id: "ch_1", payment_intent: "pi_1", refunded: false, amount_refunded: 300 } } });
+  assert.equal(h.referrals[0].refundedMinor, 0, "Stripe retrying the old charge.refunded does not count the failed refund again");
+  assert.equal(h.sales[0].refundedAmount, null);
 });
 
 test("an affiliate of another seller is never credited, and a checkout without a code or affiliate stays as before", async () => {

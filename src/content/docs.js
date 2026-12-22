@@ -681,6 +681,7 @@ export const DOCS = [
         rows: [
           ["`payment.completed`", "A payment succeeded. For delayed payment methods, once the money arrived.", "As above. `amount` is what the buyer paid, in major units (9.99, not 999), after any discount. `discount_code` is added when the buyer used a website discount code. `receipt_url` is Stripe's receipt from your account; `invoice_url` and `invoice_pdf` link the invoice when Invoices for buyers is on, otherwise `null`."],
           ["`payment.refunded`", "The payment was fully refunded, from quickpay or from Stripe. A partial refund sends nothing.", "`sale_id`, `website_id`, `product`, `amount`, `currency`, `customer_email`, `payment_intent`."],
+          ["`payment.refund_failed`", "A full refund you were sent `payment.refunded` for failed or was canceled in Stripe, so the buyer was not paid back and the sale counts as paid again.", "The refund fields plus `refunded_amount`: what is still refunded, in major units."],
           ["`payment.disputed`", "The buyer opened a dispute, or Stripe updated it.", "The refund fields plus `dispute_id`, `status` and `reason`, with Stripe's values."],
           ["`payment.dispute_closed`", "The dispute closed.", "The disputed fields plus `outcome`: `won`, `lost` or `other`."],
           ["`test`", "You clicked \"Send test event\".", "`website_id` and `message`."],
@@ -900,6 +901,7 @@ export const DOCS = [
           "A delivered code is not taken back.",
           "A partial refund made in Stripe does not mark the sale refunded and changes nothing else in quickpay.",
           "When the payment has an invoice (Invoices for buyers), every refund gets a credit note on your Stripe account, partial refunds made in the Stripe Dashboard too.",
+          "A refund can still fail or be canceled after it was made, for example when the buyer's card was closed. quickpay then counts only what Stripe still refunds: the sale counts as paid again, a \"Refund failed\" notification is sent and websites get `payment.refund_failed`. An order not delivered yet is delivered as usual and a permanent role not removed yet stays; a role already removed is not handed back automatically. A credit note issued for the failed refund stays (Stripe cannot void it once the invoice is paid) and is marked `quicksystems_refund_failed` in its metadata.",
           "A refund can be refused, for example when your Stripe balance is too low or the payment is disputed. The message then ends with \"No money was returned.\"",
         ],
       },

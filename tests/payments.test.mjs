@@ -159,9 +159,16 @@ async function harness() {
     rejectSignature: () => { signatureValid = false; },
     send: async (next) => {
       event = next;
+      // Stripe's charge changes before its event is sent; the webhook reads the charge.
+      if (next?.type === "charge.refunded" && next.account === "acct_1") latestCharge = chargeAfter(latestCharge, next.data.object);
       return route.POST(new Request("https://quickpay.example/api/webhooks/stripe", { method: "POST", body: "{}" }));
     },
   };
+}
+
+function chargeAfter(current, object) {
+  const amount = Number(object.amount ?? current?.amount ?? 1000);
+  return { ...(current ?? {}), id: object.id ?? current?.id ?? "ch_1", amount, refunded: object.refunded === true, amount_refunded: Number(object.amount_refunded ?? (object.refunded ? amount : 0)) };
 }
 
 function checkout(type = "checkout.session.completed", overrides = {}, account = "acct_1") {

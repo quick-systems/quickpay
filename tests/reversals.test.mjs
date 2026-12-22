@@ -205,8 +205,11 @@ async function world({ product = {}, guild = {}, users = [] } = {}) {
         metadata: { guild_id: "guild_1", product_id: "product_1", product_name: "VIP", discord_user_id: BUYER, ...metadata },
       } },
     });
-  const refund = (n, { created = now() } = {}) =>
-    send({ type: "charge.refunded", created, account: "acct_1", data: { object: { payment_intent: `pi_${n}`, refunded: true } } });
+  // Stripe's charge is refunded before its event is sent; the webhook reads the charge.
+  const refund = (n, { created = now() } = {}) => {
+    refundedIntents.add(`pi_${n}`);
+    return send({ type: "charge.refunded", created, account: "acct_1", data: { object: { payment_intent: `pi_${n}`, refunded: true } } });
+  };
   const dispute = (type, n, { id = `dp_${n}`, status = "needs_response", created = now() } = {}) =>
     send({
       type: `charge.dispute.${type}`,

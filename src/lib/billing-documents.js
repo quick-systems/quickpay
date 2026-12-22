@@ -4,6 +4,8 @@ export const BUYER_INVOICES_KEY = "quicksystems_buyer_invoices";
 const INVOICE_STATUS = { paid: "Paid", open: "Due", void: "Void", uncollectible: "Unpaid" };
 const CREDIT_REASON = { duplicate: "duplicate", fraudulent: "fraudulent" };
 const LINKABLE_REFUND = new Set(["succeeded", "pending"]);
+const FAILED_REFUND = new Set(["failed", "canceled"]);
+const REFUND_FAILED_KEY = "quicksystems_refund_failed";
 // https://docs.stripe.com/currencies#zero-decimal
 export const ZERO_DECIMAL = new Set(["BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "MGA", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"]);
 
@@ -163,11 +165,20 @@ export async function creditRefunds(stripe, { paymentIntentId, stripeAccount = n
     stripe.refunds.list({ payment_intent: paymentIntentId, limit: 100 }, options),
     stripe.creditNotes.list({ invoice: invoice.id, limit: 100 }, options),
   ]);
-  const linked = new Set(
-    (notes?.data ?? [])
-      .filter((note) => note.status !== "void")
-      .flatMap((note) => (note.refunds ?? []).map((entry) => idOf(entry.refund)))
-  );
+  const issued = (notes?.data ?? []).filter((note) => note.status !== "void");
+  const linked = new Set(issued.flatMap((note) => (note.refunds ?? []).map((entry) => idOf(entry.refund))));
+
+  // A note issued while its refund was pending stays when the refund then fails or is canceled: Stripe only voids
+  // credit notes of open invoices, and these invoices are paid. The note is kept as issued (it is a tax document)
+  // and marked in its metadata, once, so the seller can see which notes no money went out for.
+  for (const refund of refunds?.data ?? []) {
+    if (!FAILED_REFUND.has(refund.status)) continue;
+    for (const note of issued) {
+      if (note.metadata?.[REFUND_FAILED_KEY] || !(note.refunds ?? []).some((entry) => idOf(entry.refund) === refund.id)) continue;
+      await stripe.creditNotes.update(note.id, { metadata: { [REFUND_FAILED_KEY]: refund.status } }, options);
+      console.warn(`credit note ${note.id} stays issued, but its refund ${refund.id} ${refund.status === "canceled" ? "was canceled" : "failed"}`);
+    }
+  }
 
   const created = [];
   for (const refund of refunds?.data ?? []) {

@@ -135,11 +135,12 @@ export function saleDiscountFields(meta, fromMinor, currency) {
   };
 }
 
-// Stripe may deliver refund events late or out of order; the refunded total only ever rises, so an older event
-// cannot bring back commission on money that was refunded since.
+// Sets the refunded total to what Stripe holds as refunded right now (succeeded and pending refunds), so a refund
+// that later fails or is canceled gives the commission back. The caller reads that total from Stripe while holding
+// the sale's lock, which is what keeps a late or out of order event from writing an older total.
 export const syncReferralRefund = (db, saleId, refundedMinor) => {
-  const minor = Math.max(0, Number(refundedMinor) || 0);
-  return db.affiliateReferral.updateMany({ where: { saleId, refundedMinor: { lt: minor } }, data: { refundedMinor: minor } });
+  const minor = Math.max(0, Math.floor(Number(refundedMinor) || 0));
+  return db.affiliateReferral.updateMany({ where: { saleId, NOT: { refundedMinor: minor } }, data: { refundedMinor: minor } });
 };
 
 export const syncReferralReversal = (db, saleId, reversed) =>

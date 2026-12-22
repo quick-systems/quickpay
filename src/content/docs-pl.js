@@ -687,6 +687,7 @@ export const DOCS_PL = [
         rows: [
           ["`payment.completed`", "Płatność się powiodła. Przy metodach płatności z opóźnieniem: gdy pieniądze dotrą.", "Jak wyżej. `amount` to kwota zapłacona przez kupującego, w jednostkach głównych (9.99, nie 999), po ewentualnym rabacie. Pole `discount_code` pojawia się, gdy kupujący użył kodu rabatowego strony. `receipt_url` to potwierdzenie Stripe z Twojego konta; `invoice_url` i `invoice_pdf` prowadzą do faktury, gdy włączone są faktury dla kupujących, a w przeciwnym razie mają wartość `null`."],
           ["`payment.refunded`", "Płatność została w całości zwrócona, z quickpay albo ze Stripe. Częściowy zwrot niczego nie wysyła.", "`sale_id`, `website_id`, `product`, `amount`, `currency`, `customer_email`, `payment_intent`."],
+          ["`payment.refund_failed`", "Pełny zwrot, o którym przyszło `payment.refunded`, nie powiódł się albo został anulowany w Stripe, więc kupujący nie dostał pieniędzy, a sprzedaż znów liczy się jako opłacona.", "Pola zwrotu oraz `refunded_amount`: kwota, która nadal jest zwrócona, w jednostkach głównych."],
           ["`payment.disputed`", "Kupujący otworzył spór albo Stripe go zaktualizował.", "Pola zdarzenia zwrotu oraz `dispute_id`, `status` i `reason`, z wartościami ze Stripe."],
           ["`payment.dispute_closed`", "Spór został zamknięty.", "Pola zdarzenia sporu oraz `outcome`: `won`, `lost` albo `other`."],
           ["`test`", "Po kliknięciu „Wyślij zdarzenie testowe”.", "`website_id` i `message`."],
@@ -906,6 +907,7 @@ export const DOCS_PL = [
           "Dostarczony kod nie jest odbierany.",
           "Częściowy zwrot zrobiony w Stripe nie oznacza sprzedaży jako zwróconej i nie zmienia niczego innego w quickpay.",
           "Gdy płatność ma fakturę („Faktury dla kupujących”), każdy zwrot dostaje fakturę korygującą na Twoim koncie Stripe, także częściowe zwroty zrobione w panelu Stripe.",
+          "Zwrot może się jeszcze nie powieść albo zostać anulowany już po wykonaniu, na przykład gdy karta kupującego została zamknięta. quickpay liczy wtedy tylko to, co Stripe nadal zwraca: sprzedaż znów liczy się jako opłacona, przychodzi powiadomienie „Refund failed”, a strony dostają `payment.refund_failed`. Zamówienie jeszcze niedostarczone jest dostarczane normalnie, a stała rola, której jeszcze nie odebrano, zostaje; rola już odebrana nie jest oddawana automatycznie. Faktura korygująca wystawiona do nieudanego zwrotu zostaje (Stripe nie pozwala jej unieważnić, gdy faktura jest opłacona) i dostaje w metadanych oznaczenie `quicksystems_refund_failed`.",
           "Zwrot może zostać odrzucony, na przykład gdy saldo Stripe jest za niskie albo płatność jest objęta sporem. Komunikat kończy się wtedy zdaniem „Pieniądze nie zostały zwrócone.”",
         ],
       },
