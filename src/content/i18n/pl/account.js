@@ -338,6 +338,11 @@ const pl = {
   "Pick exactly what each team member may do, beyond the four standard roles.": "Wybierz dokładnie, co może każdy członek zespołu, poza czterema standardowymi rolami.",
   "Priority support": "Priorytetowe wsparcie",
   "Your questions are answered first.": "Na Twoje pytania odpowiadamy w pierwszej kolejności.",
+  "unlimited Discord servers and websites": "bez limitu serwerów Discord i stron",
+  "{servers} and {websites}": "{servers} i {websites}",
+  "unlimited active products": "bez limitu aktywnych produktów",
+  "affiliates, scheduled promotions and automations": "partnerzy, zaplanowane promocje i automatyzacje",
+  "API keys and several webhook endpoints per website": "klucze API i kilka adresów webhooków na stronę",
 };
 
 export default pl;

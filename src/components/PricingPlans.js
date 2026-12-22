@@ -9,6 +9,7 @@ import { AnimatedDetails } from "@/components/home/FaqList";
 import { ArrowIcon, CheckIcon } from "@/components/home/ui";
 import { formatPlanAmount } from "@/lib/plans";
 import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/i18n";
 
 // Sale amounts for the fee example, per plan currency.
 const AMOUNTS = { PLN: [20, 50, 100, 250], EUR: [10, 25, 50, 100], USD: [10, 25, 50, 100] };
@@ -183,10 +184,21 @@ function FeeExample({ cards, currency, planId, setPlanId, t }) {
 
 // The few things that set the plans apart, from the shared plan catalog through planCards, so they match what the
 // apps enforce. Every card lists the same rows in the same order, so the plans compare line by line; the full list
-// of limits is in the docs.
+// of limits is in the docs. Nothing here is listed unless the server enforces it.
 function planRows(card, t) {
-  const { historyDays, teamMembers, checkoutIdentity, proThemes, customDomain } = card.limits;
+  const { historyDays, teamMembers, checkoutIdentity, proThemes, customDomain, discordServers, websites, activeProducts, features, webhookEndpoints } = card.limits;
   return [
+    {
+      id: "servers",
+      on: true,
+      text: discordServers == null ? t("Unlimited Discord servers") : t.n(discordServers, "{count} Discord server", "{count} Discord servers"),
+    },
+    { id: "websites", on: true, text: websites == null ? t("Unlimited websites") : t.n(websites, "{count} website", "{count} websites") },
+    {
+      id: "products",
+      on: true,
+      text: activeProducts == null ? t("Unlimited active products") : t.n(activeProducts, "{count} active product", "{count} active products"),
+    },
     { id: "charts", on: true, text: t.n(historyDays, "{count} days of sales charts", "{count} days of sales charts") },
     {
       id: "team",
@@ -194,10 +206,22 @@ function planRows(card, t) {
       text: teamMembers > 0 ? t.n(teamMembers, "Team access for {count} person", "Team access for {count} people") : t("Team access"),
     },
     { id: "identity", on: checkoutIdentity, text: t("Checkout name and logo per website") },
+    { id: "growth", on: features.affiliates, text: t("Affiliates, scheduled promotions and automations") },
+    {
+      id: "developers",
+      on: features.apiAccess,
+      text: features.webhookEndpoints ? t.n(webhookEndpoints, "API keys and {count} webhook endpoint per site", "API keys and {count} webhook endpoints per site") : t("API keys and more webhook endpoints"),
+    },
     { id: "shop", on: proThemes && customDomain, text: t("Pro themes and a custom domain"), app: "quickshop" },
     { id: "support", on: card.prioritySupport, text: t("Priority support") },
   ];
 }
+
+const TAGLINES = {
+  BASIC: msg("For one server or website getting started"),
+  PRO: msg("For growing sellers with a small team"),
+  NETWORK: msg("For many servers and sites, developers and no fee"),
+};
 
 function PlanRows({ card, t }) {
   return (
@@ -269,6 +293,8 @@ export default function PricingPlans({ cards }) {
                   )}
                 </div>
 
+                <p className="relative mt-1.5 text-[13px] text-white/45">{t(TAGLINES[card.id])}</p>
+
                 <p className="relative mt-6 text-[4rem] font-semibold leading-[0.85] tabular-nums tracking-[-0.06em] text-white sm:text-[4.75rem]">{t.percent(card.feePercent)}</p>
                 <p className="relative mt-3 text-sm text-white/50">{card.feePercent === 0 ? t("No platform fee") : t("platform fee per sale")}</p>
 
@@ -312,7 +338,7 @@ export default function PricingPlans({ cards }) {
         <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           <span className="text-white/35">{t("Every plan")}:</span>
           <span className="flex items-center gap-1.5">
-            <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Unlimited servers, websites and products")}
+            <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Checkout, delivery, refunds and disputes")}
           </span>
           <span className="flex items-center gap-1.5">
             <CheckIcon className="h-3.5 w-3.5 text-[#c99bff]" /> {t("Sales list, exports and webhooks")}
@@ -321,7 +347,7 @@ export default function PricingPlans({ cards }) {
         <p className="text-white/40">
           {t("Stripe's processing fee is separate, set by Stripe and the same on every plan.")} {t("One plan covers quickpay and quickshop.")}{" "}
           <Link href="/docs#fees" className="lp-link whitespace-nowrap">
-            {t("Compare every limit")}
+            {t("Compare every limit and feature")}
           </Link>
         </p>
       </div>

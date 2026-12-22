@@ -183,7 +183,7 @@ export default async function Home() {
               <SectionHeading
                 eyebrow={t("nav::Pricing")}
                 title={t("Pay only when you sell")}
-                lead={t("Start free. Paid plans lower the platform fee and reach further back in your sales charts.")}
+                lead={t("Start free with one server or website. Paid plans lower the platform fee and add room to grow, a team and tools for affiliates, promotions and developers.")}
               />
               <PricingPlans cards={planCards(PLANS, t)} />
             </div>

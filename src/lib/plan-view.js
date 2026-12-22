@@ -17,10 +17,21 @@ export function planCards(catalog = planCatalog(), t = englishT) {
     const charts = t.n(plan.analyticsDays, "{count} days of sales charts", "{count} days of sales charts");
     // quickpay-only limits (plan-features.js), the same values the server checks.
     const qp = quickpayLimits(id);
-    const quickpay = [charts];
+    const places =
+      qp.discordServers == null
+        ? t("unlimited Discord servers and websites")
+        : t("{servers} and {websites}", {
+            servers: t.n(qp.discordServers, "{count} Discord server", "{count} Discord servers"),
+            websites: t.n(qp.websites, "{count} website", "{count} websites"),
+          });
+    const products =
+      qp.activeProducts == null ? t("unlimited active products") : t.n(qp.activeProducts, "{count} active product", "{count} active products");
+    const quickpay = [places, products, charts];
     if (qp.teamMembers) quickpay.push(t.n(qp.teamMembers, "{count} team member", "{count} team members"));
     if (qp.exportSchedules) quickpay.push(t.n(qp.exportSchedules, "{count} scheduled export", "{count} scheduled exports"));
     if (qp.checkoutIdentity) quickpay.push(t("a checkout name and logo per website"));
+    if (qp.features.affiliates) quickpay.push(t("affiliates, scheduled promotions and automations"));
+    if (qp.features.apiAccess) quickpay.push(t("API keys and several webhook endpoints per website"));
     quickpay.push(t.n(qp.webhookHistoryDays, "{count} days of webhook history", "{count} days of webhook history"));
     const quickshop = [shopsLine(plan, t), charts];
     if (plan.proThemes) quickshop.push(t("Pro themes"));
@@ -45,6 +56,12 @@ export function planCards(catalog = planCatalog(), t = englishT) {
         exportRetentionDays: qp.exportRetentionDays,
         webhookHistoryDays: qp.webhookHistoryDays,
         checkoutIdentity: qp.checkoutIdentity,
+        discordServers: qp.discordServers,
+        websites: qp.websites,
+        activeProducts: qp.activeProducts,
+        webhookEndpoints: qp.webhookEndpoints,
+        apiKeys: qp.apiKeys,
+        features: { ...plan.features },
       },
     };
   });

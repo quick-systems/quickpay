@@ -1,4 +1,4 @@
-import { formatPercent, formatPlanPrice, PLAN_CURRENCIES, planCatalog } from "@/lib/plans";
+import { FAIR_USE, formatPercent, formatPlanPrice, PLAN_CURRENCIES, planCatalog } from "@/lib/plans";
 import { quickpayLimits } from "@/lib/plan-features";
 import { SELLER_GUIDE } from "@/content/seller-guide";
 
@@ -12,6 +12,8 @@ const shops = (plan) => (PLANS[plan].maxShops == null ? "Unlimited" : `Up to ${P
 const yesNo = (value) => (value ? "Yes" : "No");
 const QP = { BASIC: quickpayLimits("BASIC"), PRO: quickpayLimits("PRO"), NETWORK: quickpayLimits("NETWORK") };
 const count = (value, unit) => (value ? `${value} ${unit}` : "No");
+const limit = (value) => (value == null ? "Unlimited, fair use" : String(value));
+const has = (feature) => ["BASIC", "PRO", "NETWORK"].map((plan) => yesNo(PLANS[plan].features[feature]));
 
 export const DOCS = [
   {
@@ -839,7 +841,7 @@ export const DOCS = [
     title: "Plans and fees",
     summary: "What quickpay costs and what Pro and Network add.",
     blocks: [
-      { type: "p", text: "Every account starts on Free, which costs nothing and takes a percentage of each sale as a platform fee. Pro and Network are monthly plans with a lower platform fee or none, and longer sales charts. Selling works the same on every plan, with unlimited servers, websites and products." },
+      { type: "p", text: "Every account starts on Free, which costs nothing and takes a percentage of each sale as a platform fee. Pro and Network are monthly plans with a lower platform fee or none, more Discord servers, websites and active products, a team, longer sales charts and the tools in the table. Checkout, delivery, refunds, disputes, webhooks and security work the same on every plan." },
       {
         type: "table",
         head: ["", "Free", "Pro", "Network"],
@@ -847,7 +849,19 @@ export const DOCS = [
           ["Platform fee per sale", fee("BASIC"), fee("PRO"), fee("NETWORK")],
           ["Price a month", "Nothing", prices("PRO"), prices("NETWORK")],
           ["Sales charts in quickpay and quickshop", `${PLANS.BASIC.analyticsDays} days`, `${PLANS.PRO.analyticsDays} days`, `${PLANS.NETWORK.analyticsDays} days`],
+          ["Discord servers receiving payments", limit(QP.BASIC.discordServers), limit(QP.PRO.discordServers), limit(QP.NETWORK.discordServers)],
+          ["Websites and product page shops", limit(QP.BASIC.websites), limit(QP.PRO.websites), limit(QP.NETWORK.websites)],
+          ["Active products (website, Discord and role subscriptions together)", limit(QP.BASIC.activeProducts), limit(QP.PRO.activeProducts), limit(QP.NETWORK.activeProducts)],
           ["Team members in quickpay", count(QP.BASIC.teamMembers, "people"), count(QP.PRO.teamMembers, "people"), count(QP.NETWORK.teamMembers, "people")],
+          ["Custom team permissions per member", ...has("advancedRoles")],
+          ["Quantity selector, scheduled publishing and expiry", ...has("advancedProducts")],
+          ["Discount codes with a start date", ...has("scheduledPromotions")],
+          ["Product-scoped and fixed amount discount codes", ...has("advancedCoupons")],
+          ["Affiliates with a commission ledger", ...has("affiliates")],
+          ["Per-product charts, customer notes and segments", ...has("advancedAnalytics")],
+          ["Opt-in Discord notifications for websites", ...has("automations")],
+          ["Webhook endpoints per website", String(QP.BASIC.webhookEndpoints), String(QP.PRO.webhookEndpoints), `${QP.NETWORK.webhookEndpoints}, each with its own secret and event filter`],
+          ["REST API keys", count(QP.BASIC.apiKeys, "keys"), count(QP.PRO.apiKeys, "keys"), `${QP.NETWORK.apiKeys} keys`],
           ["Scheduled exports in quickpay", count(QP.BASIC.exportSchedules, "schedules"), `${QP.PRO.exportSchedules} schedules, files kept ${QP.PRO.exportRetentionDays} days`, `${QP.NETWORK.exportSchedules} schedules, files kept ${QP.NETWORK.exportRetentionDays} days`],
           ["Checkout name, logo and note per website", yesNo(QP.BASIC.checkoutIdentity), yesNo(QP.PRO.checkoutIdentity), yesNo(QP.NETWORK.checkoutIdentity)],
           ["Webhook retries and delivery history", `Yes, ${QP.BASIC.webhookHistoryDays} days`, `Yes, ${QP.PRO.webhookHistoryDays} days`, `Yes, ${QP.NETWORK.webhookHistoryDays} days`],
@@ -858,7 +872,8 @@ export const DOCS = [
         ],
       },
       { type: "p", text: "One plan covers quickpay and quickshop. In quickpay the plan sets the platform fee, how far back the dashboard chart and affiliate reports reach, team seats, scheduled exports, the per-website checkout name and logo, and how long webhook history is kept. Only the charts are limited: every sale stays in Sales, in Export CSV and in your all-time totals on every plan, and webhook retries work on every plan. Shops, themes and custom domains are quickshop features of the same plan, see the quickshop docs." },
-      { type: "p", text: "If a plan ends with more team members or schedules than the new plan has room for, nothing is deleted: the newest members and schedules are paused until you upgrade again or remove some." },
+      { type: "p", text: `Limits only stop new things. If you have more servers, websites or active products than your plan includes, for example after a downgrade or because you had them before the limits existed, everything keeps selling and nothing is hidden or deleted: you just cannot add or switch on more until you upgrade or switch something off. Switched off products do not count. Network is unlimited under fair use: an account is capped at ${FAIR_USE.discordServers} Discord servers, ${FAIR_USE.websites} websites and ${FAIR_USE.activeProducts} active products to stop abuse, and support can raise it.` },
+      { type: "p", text: "If a plan ends with more team members or schedules than the new plan has room for, nothing is deleted: the newest members and schedules are paused until you upgrade again or remove some. Extra webhook endpoints and API keys are kept but paused until you upgrade again. \"Plan and usage\" in the account menu shows your limits and what you use." },
       { type: "p", text: "Stripe charges its own processing fee on every payment, taken from your Stripe balance, since the payment is created on your account. Your current rate is YOUR FEE on \"Payouts\". An account can also have a custom rate, which is shown there as such and applies on every plan." },
       { type: "p", text: "An admin can also grant Pro or Network to an account, with or without an end date. \"Account\" then shows the plan as granted and until when. You get the higher of the plan you pay for and the grant, its fee included, and when the grant ends the plan you pay for applies again." },
       { type: "h", text: "Upgrade, switch, cancel" },

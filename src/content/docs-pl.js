@@ -1,4 +1,4 @@
-import { formatPlanPrice, PLAN_CURRENCIES, planCatalog } from "@/lib/plans";
+import { FAIR_USE, formatPlanPrice, PLAN_CURRENCIES, planCatalog } from "@/lib/plans";
 import { quickpayLimits } from "@/lib/plan-features";
 import { SELLER_GUIDE_PL } from "@/content/seller-guide-pl";
 
@@ -18,6 +18,8 @@ const PLURAL = new Intl.PluralRules("pl");
 const plural = (n, [one, few, many]) => ({ one, few })[PLURAL.select(n)] ?? many;
 const count = (value, forms) => (value ? `${value} ${plural(value, forms)}` : "Nie");
 const days = (n) => `${n} ${plural(n, ["dzień", "dni", "dni"])}`;
+const limit = (value) => (value == null ? "Bez limitu, w granicach uczciwego korzystania" : String(value));
+const has = (feature) => ["BASIC", "PRO", "NETWORK"].map((plan) => yesNo(PLANS[plan].features[feature]));
 
 export const DOCS_PL = [
   {
@@ -845,7 +847,7 @@ export const DOCS_PL = [
     title: "Plany i opłaty",
     summary: "Ile kosztuje quickpay i co dodają Pro i Network.",
     blocks: [
-      { type: "p", text: "Każde konto zaczyna od planu Free, który nic nie kosztuje, a od każdej sprzedaży pobiera procent jako prowizję platformy. Pro i Network to plany miesięczne z niższą prowizją platformy albo bez niej oraz dłuższymi wykresami sprzedaży. Sprzedaż działa tak samo w każdym planie, bez limitu serwerów, stron i produktów." },
+      { type: "p", text: "Każde konto zaczyna od planu Free, który nic nie kosztuje, a od każdej sprzedaży pobiera procent jako prowizję platformy. Pro i Network to plany miesięczne z niższą prowizją platformy albo bez niej, większą liczbą serwerów Discord, stron i aktywnych produktów, zespołem, dłuższymi wykresami sprzedaży i narzędziami z tabeli. Płatności, dostarczanie, zwroty, spory, webhooki i bezpieczeństwo działają tak samo w każdym planie." },
       {
         type: "table",
         head: ["", "Free", "Pro", "Network"],
@@ -853,8 +855,20 @@ export const DOCS_PL = [
           ["Prowizja platformy od sprzedaży", fee("BASIC"), fee("PRO"), fee("NETWORK")],
           ["Cena miesięcznie", "Bezpłatnie", prices("PRO"), prices("NETWORK")],
           ["Wykresy sprzedaży w quickpay i quickshop", days(PLANS.BASIC.analyticsDays), days(PLANS.PRO.analyticsDays), days(PLANS.NETWORK.analyticsDays)],
+          ["Serwery Discord, z których trafiają płatności", limit(QP.BASIC.discordServers), limit(QP.PRO.discordServers), limit(QP.NETWORK.discordServers)],
+          ["Strony i sklepy ze stronami produktów", limit(QP.BASIC.websites), limit(QP.PRO.websites), limit(QP.NETWORK.websites)],
+          ["Aktywne produkty (razem na stronach, na Discordzie i subskrypcje ról)", limit(QP.BASIC.activeProducts), limit(QP.PRO.activeProducts), limit(QP.NETWORK.activeProducts)],
           ["Członkowie zespołu w quickpay", count(QP.BASIC.teamMembers, ["osoba", "osoby", "osób"]), count(QP.PRO.teamMembers, ["osoba", "osoby", "osób"]), count(QP.NETWORK.teamMembers, ["osoba", "osoby", "osób"])],
           ["Zaplanowane eksporty w quickpay", count(QP.BASIC.exportSchedules, ["harmonogram", "harmonogramy", "harmonogramów"]), `${QP.PRO.exportSchedules} ${plural(QP.PRO.exportSchedules, ["harmonogram", "harmonogramy", "harmonogramów"])}, pliki przechowywane ${days(QP.PRO.exportRetentionDays)}`, `${QP.NETWORK.exportSchedules} ${plural(QP.NETWORK.exportSchedules, ["harmonogram", "harmonogramy", "harmonogramów"])}, pliki przechowywane ${days(QP.NETWORK.exportRetentionDays)}`],
+          ["Własne uprawnienia dla każdego członka zespołu", ...has("advancedRoles")],
+          ["Wybór ilości, zaplanowana publikacja i wygaśnięcie", ...has("advancedProducts")],
+          ["Kody rabatowe z datą rozpoczęcia", ...has("scheduledPromotions")],
+          ["Kody rabatowe na wybrane produkty i na stałą kwotę", ...has("advancedCoupons")],
+          ["Partnerzy z rejestrem prowizji", ...has("affiliates")],
+          ["Wykresy produktów, notatki i segmenty klientów", ...has("advancedAnalytics")],
+          ["Włączane powiadomienia na Discordzie dla stron", ...has("automations")],
+          ["Adresy webhooków na stronę", String(QP.BASIC.webhookEndpoints), String(QP.PRO.webhookEndpoints), `${QP.NETWORK.webhookEndpoints}, każdy z własnym sekretem i filtrem zdarzeń`],
+          ["Klucze REST API", count(QP.BASIC.apiKeys, ["klucz", "klucze", "kluczy"]), count(QP.PRO.apiKeys, ["klucz", "klucze", "kluczy"]), `${QP.NETWORK.apiKeys} ${plural(QP.NETWORK.apiKeys, ["klucz", "klucze", "kluczy"])}`],
           ["Nazwa, logo i notka w płatności dla każdej strony", yesNo(QP.BASIC.checkoutIdentity), yesNo(QP.PRO.checkoutIdentity), yesNo(QP.NETWORK.checkoutIdentity)],
           ["Ponowienia webhooków i historia dostarczeń", `Tak, ${days(QP.BASIC.webhookHistoryDays)}`, `Tak, ${days(QP.PRO.webhookHistoryDays)}`, `Tak, ${days(QP.NETWORK.webhookHistoryDays)}`],
           ["Raporty partnerów", days(PLANS.BASIC.analyticsDays), days(PLANS.PRO.analyticsDays), days(PLANS.NETWORK.analyticsDays)],
@@ -864,7 +878,8 @@ export const DOCS_PL = [
         ],
       },
       { type: "p", text: "Jeden plan obejmuje quickpay i quickshop. W quickpay plan określa prowizję platformy, jak daleko wstecz sięgają wykres w panelu i raporty partnerów, miejsca w zespole, zaplanowane eksporty, nazwę i logo w płatności dla każdej strony oraz jak długo przechowywana jest historia webhooków. Ograniczone są tylko wykresy: w każdym planie każda sprzedaż zostaje na stronie „Sprzedaż”, w pliku z „Eksportuj CSV” i w Twoich sumach od początku, a ponowienia webhooków działają w każdym planie. Sklepy, motywy i własne domeny to funkcje quickshop w ramach tego samego planu, opisane w dokumentacji quickshop." },
-      { type: "p", text: "Jeśli plan się skończy, a masz więcej członków zespołu lub harmonogramów, niż mieści nowy plan, nic nie jest usuwane: najnowsi członkowie i harmonogramy zostają wstrzymani, dopóki znów nie przejdziesz na wyższy plan albo części z nich nie usuniesz." },
+      { type: "p", text: `Limity blokują tylko nowe rzeczy. Jeśli masz więcej serwerów, stron lub aktywnych produktów, niż obejmuje Twój plan, na przykład po zmianie na niższy plan albo dlatego, że miałeś je przed wprowadzeniem limitów, wszystko dalej sprzedaje i nic nie jest ukrywane ani usuwane: po prostu nie dodasz ani nie włączysz kolejnych, dopóki nie zmienisz planu na wyższy albo czegoś nie wyłączysz. Wyłączone produkty się nie liczą. Network nie ma limitu w granicach uczciwego korzystania: konto może mieć najwyżej ${FAIR_USE.discordServers} serwerów Discord, ${FAIR_USE.websites} stron i ${FAIR_USE.activeProducts} aktywnych produktów, co chroni przed nadużyciami, a wsparcie może ten próg podnieść.` },
+      { type: "p", text: "Jeśli plan się skończy, a masz więcej członków zespołu lub harmonogramów, niż mieści nowy plan, nic nie jest usuwane: najnowsi członkowie i harmonogramy zostają wstrzymani, dopóki znów nie przejdziesz na wyższy plan albo części z nich nie usuniesz. Dodatkowe adresy webhooków i klucze API zostają zachowane, ale są wstrzymane do ponownej zmiany planu. „Plan i wykorzystanie” w menu konta pokazuje Twoje limity i to, ile z nich wykorzystujesz." },
       { type: "p", text: "Stripe pobiera własną opłatę za obsługę każdej płatności, z Twojego salda Stripe, bo płatność jest tworzona na Twoim koncie. Twoją aktualną stawkę prowizji platformy pokazuje pole TWOJA PROWIZJA na stronie „Wypłaty”. Konto może też mieć indywidualną stawkę: jest tam wtedy oznaczona jako indywidualna i obowiązuje w każdym planie." },
       { type: "p", text: "Administrator może też przyznać kontu plan Pro albo Network, z datą zakończenia lub bez niej. Strona „Konto” pokazuje wtedy plan jako przyznany i datę, do kiedy obowiązuje. Dostajesz wyższy z dwóch planów, opłacanego i przyznanego, razem z jego prowizją, a gdy przyznanie wygaśnie, znów obowiązuje plan, za który płacisz." },
       { type: "h", text: "Zakup, zmiana i anulowanie planu" },

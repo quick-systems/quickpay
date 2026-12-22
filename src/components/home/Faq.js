@@ -79,7 +79,7 @@ export const FAQ_ITEMS = Object.freeze([
     id: "free-plan",
     question: msg("Is there a free plan?"),
     answer: msg(
-      "Yes. Free has no monthly price: quickpay only takes {freeFee} of each sale. Selling works the same on every plan, with unlimited servers, websites and products. Pro and Network lower the fee and add longer sales charts, team seats and more."
+      "Yes. Free has no monthly price: quickpay only takes {freeFee} of each sale, and covers one Discord server, one website and 25 active products. Checkout, delivery and refunds work the same on every plan. Pro and Network lower the fee and add more servers, websites and products, a team, longer sales charts, affiliates, API keys and more."
     ),
     href: "/docs#fees",
   },
