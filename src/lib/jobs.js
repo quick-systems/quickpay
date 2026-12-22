@@ -5,6 +5,7 @@ import { pruneDeliveries, runDueDeliveries } from "@/lib/webhook-deliveries";
 import { pruneExports, runDueExports } from "@/lib/scheduled-exports";
 import { pruneTeamData } from "@/lib/team";
 import { reconcileRoleSubscriptionCheckouts } from "@/lib/role-subscription-sync";
+import { reconcileWebsiteSubscriptions, sweepEndedAccess } from "@/lib/website-subscription-sync";
 import { isStripeConfigured } from "@/lib/stripe";
 
 // Background work: webhook retries, scheduled exports, their clean-up and the role subscription backstop. Every item is claimed with a
@@ -49,6 +50,14 @@ export async function runJobs({ budgetMs = 20_000, maintain = false, db = prisma
   } catch (error) {
     log.error("[jobs] scheduled exports failed:", error?.message || error);
   }
+  // Website subscriptions whose access ran out (a grace period after a failed renewal) tell the seller's backend now,
+  // not at the next Stripe event. Only the database is read.
+  try {
+    const ended = await sweepEndedAccess();
+    if (ended) result.endedAccess = ended;
+  } catch (error) {
+    log.error("[jobs] ending website subscription access failed:", error?.message || error);
+  }
   if (maintain) {
     try {
       result.pruned = {
@@ -67,6 +76,14 @@ export async function runJobs({ budgetMs = 20_000, maintain = false, db = prisma
         if (recorded || expired || failed) log.info(`[jobs] role subscription checkouts ${JSON.stringify(result.roleSubscriptions)}`);
       } catch (error) {
         log.error("[jobs] role subscription reconciliation failed:", error?.message || error);
+      }
+      // Website subscription checkouts and renewals whose webhooks never arrived are read back from Stripe.
+      try {
+        result.websiteSubscriptions = await reconcileWebsiteSubscriptions();
+        const { recorded, refreshed, failed, ended } = result.websiteSubscriptions;
+        if (recorded || refreshed || failed || ended) log.info(`[jobs] website subscriptions ${JSON.stringify(result.websiteSubscriptions)}`);
+      } catch (error) {
+        log.error("[jobs] website subscription reconciliation failed:", error?.message || error);
       }
     }
   }

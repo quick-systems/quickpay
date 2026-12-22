@@ -384,6 +384,12 @@ const pl = {
   "{label} must be a link": "{label} musi być linkiem",
   "{label} link is too long": "{label}: link jest za długi",
   "{label} must be a full https:// link": "{label} musi być pełnym linkiem https://",
+  "Stripe has no customer for this subscription yet": "Stripe nie ma jeszcze klienta dla tej subskrypcji",
+  "Stripe could not open the customer portal. Try again in a moment.": "Stripe nie otworzył portalu klienta. Spróbuj ponownie za chwilę.",
+  "Billing must be once, every month or every year": "Rozliczenie musi być jednorazowe, co miesiąc albo co rok",
+  "A product is either pay what you want or a subscription, not both": "Produkt może mieć dowolną kwotę albo być subskrypcją, nie jedno i drugie",
+  "The free trial must be a whole number of days between 0 and {max}": "Darmowy okres próbny musi być całkowitą liczbą dni od 0 do {max}",
+  "The grace period must be a whole number of days between 0 and {max}": "Okres karencji musi być całkowitą liczbą dni od 0 do {max}",
 };
 
 export default pl;

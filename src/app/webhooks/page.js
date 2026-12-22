@@ -187,7 +187,7 @@ export default async function WebhooksPage() {
         secondary={{ href: "/docs#payment-webhooks", label: t("Read the webhook reference") }}
       />
 
-      <LandingSection id="events" eyebrow={t("Events")} title={t("Six events, one format")}>
+      <LandingSection id="events" eyebrow={t("Events")} title={t("Payments and subscriptions, one format")}>
         <FeatureGrid
           items={[
             { title: "payment.completed", text: t("A payment succeeded. For delayed payment methods, once the money arrived.") },
@@ -195,6 +195,12 @@ export default async function WebhooksPage() {
             { title: "payment.refund_failed", text: t("A full refund failed or was canceled in Stripe, so the buyer was not paid back and the sale counts as paid again.") },
             { title: "payment.disputed", text: t("The buyer opened a dispute, or Stripe updated it. The event carries the dispute id, status and reason.") },
             { title: "payment.dispute_closed", text: t("The dispute closed, with its outcome: won, lost or other.") },
+            { title: "subscription.created", text: t("A buyer subscribed to a recurring product, with or without a free trial.") },
+            { title: "subscription.renewed", text: t("A renewal was paid and access runs for another period.") },
+            { title: "subscription.payment_failed", text: t("A renewal failed. Stripe retries it and access continues for the grace period.") },
+            { title: "subscription.updated", text: t("A cancellation was scheduled or withdrawn, or the price or billing changed.") },
+            { title: "subscription.canceled", text: t("The subscription was canceled in Stripe and bills nothing more.") },
+            { title: "subscription.ended", text: t("The buyer's access ended: after a cancellation, a refund, or a grace period that ran out.") },
             { title: "test", text: t("You clicked Send test event in the dashboard.") },
           ]}
         />

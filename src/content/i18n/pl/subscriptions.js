@@ -172,6 +172,47 @@ const pl = {
   "Listed in /buy.": "Widoczna w /buy.",
   "Paused. New members cannot subscribe; current subscribers keep renewing.":
     "Wstrzymana. Nowi członkowie nie mogą jej wykupić, a obecne subskrypcje odnawiają się dalej.",
+  // Website subscriptions: the button editor and the Subscribers page of a website.
+  "Subscribers": "Subskrybenci",
+  "One-time": "Jednorazowo",
+  "Billing": "Rozliczanie",
+  "Free trial (days)": "Darmowy okres próbny (dni)",
+  "Buyers pay nothing until the trial ends. Up to 30 days.": "Kupujący nic nie płaci, dopóki trwa okres próbny. Najwyżej 30 dni.",
+  "Grace period (days)": "Okres karencji (dni)",
+  "How long buyers keep access after a renewal fails, while Stripe retries.": "Jak długo kupujący zachowuje dostęp po nieudanym odnowieniu, gdy Stripe ponawia płatność.",
+  "Yearly subscription": "Subskrypcja roczna",
+  "Monthly subscription": "Subskrypcja miesięczna",
+  "{count} day trial": { one: "{count} dzień próbny", few: "{count} dni próbne", many: "{count} dni próbnych", other: "{count} dnia próbnego" },
+  "Existing subscribers keep the price and billing they signed up with. Changes apply to new subscriptions.":
+    "Obecni subskrybenci zachowują cenę i okres rozliczeń, na które się zapisali. Zmiany dotyczą nowych subskrypcji.",
+  "Trial": "Okres próbny",
+  "Past due, in grace": "Zaległa, w karencji",
+  "Past due": "Zaległa",
+  "Trial ends {date}": "Okres próbny kończy się {date}",
+  "Access until {date} while Stripe retries": "Dostęp do {date}, Stripe ponawia płatność",
+  "Access ended, Stripe is still retrying": "Dostęp się skończył, Stripe nadal ponawia płatność",
+  "Waiting for the buyer to pay": "Czeka na płatność kupującego",
+  "The buyer keeps {product} until {date}. Nothing is charged after that.": "Kupujący zachowuje {product} do {date}. Potem nic nie jest pobierane.",
+  "The subscription and the buyer's access end today. The last payment for {product} is not refunded.":
+    "Subskrypcja i dostęp kupującego kończą się dzisiaj. Ostatnia płatność za {product} nie jest zwracana.",
+  "The last payment of {amount} goes back to the buyer, and the subscription and their access end today.":
+    "Ostatnia płatność {amount} wraca do kupującego, a subskrypcja i jego dostęp kończą się dzisiaj.",
+  "Could not open the customer portal": "Nie udało się otworzyć portalu klienta",
+  "Open customer portal": "Otwórz portal klienta",
+  "WITH ACCESS": "Z DOSTĘPEM",
+  "Make a product recurring": "Ustaw produkt jako cykliczny",
+  "Make a product bill every month or year, and buyers show up here as soon as they subscribe.":
+    "Ustaw rozliczanie produktu co miesiąc albo co rok, a kupujący pojawią się tutaj, gdy tylko go zasubskrybują.",
+  "Product or email": "Produkt albo e-mail",
+  "Every payment also shows on the {link}, where it can be exported and refunded. Your webhook gets subscription events with the buyer's access.":
+    "Każda płatność widnieje też na {link}, gdzie możesz ją wyeksportować i zwrócić. Twój webhook dostaje zdarzenia subskrypcji z informacją o dostępie kupującego.",
+  "Stripe retries the payment on its own. The buyer keeps access until the grace period ends.":
+    "Stripe sam ponawia płatność. Kupujący zachowuje dostęp do końca okresu karencji.",
+  "ACCESS": "DOSTĘP",
+  "No access": "Brak dostępu",
+  "Until {date}": "Do {date}",
+  "Your role on this team can see subscribers but not cancel or refund them.":
+    "Twoja rola w zespole pozwala widzieć subskrybentów, ale nie anulować ani nie zwracać ich płatności.",
 };
 
 export default pl;

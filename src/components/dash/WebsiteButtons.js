@@ -19,19 +19,40 @@ import TipPricing, { PricingSwitch, tipFormErrors, tipFormFrom, tipPayload } fro
 import { tipAmountText } from "@/lib/tip-input";
 import { useT } from "@/components/i18n/I18nProvider";
 import { useSetup } from "@/components/dash/setup/useSetup";
+import { RecurringFields, recurringFormErrors, recurringFormFrom, recurringPayload } from "@/components/dash/RecurringPricing";
 
-export function buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing = "fixed", tip = null }) {
+export function buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing = "fixed", tip = null, recurring = null }) {
   const tipErrors = pricing === "tip" && tip ? tipFormErrors(tip, currency) : {};
   return {
     name: buttonName(name).error ?? null,
     price: pricing === "tip" ? null : buttonPrice(price, currency).error ?? null,
     redirectUrl: siteOrigin ? returnAddress(redirectUrl, siteOrigin).error ?? null : null,
     tip: Object.keys(tipErrors).length ? tipErrors : null,
+    recurring: pricing === "tip" ? null : recurringFormErrors(recurring),
   };
 }
 
-const buttonBody = ({ name, price, currency, pricing, tip }) =>
-  pricing === "tip" ? { name, currency, tip: tipPayload(tip) } : { name, price, currency, tip: null };
+// Pay what you want and a subscription exclude each other, so a tip product is always one-time.
+const buttonBody = ({ name, price, currency, pricing, tip, recurring }) =>
+  pricing === "tip"
+    ? { name, currency, tip: tipPayload(tip), interval: null }
+    : { name, price, currency, tip: null, ...recurringPayload(recurring) };
+
+const hasErrors = (errors) => Boolean(errors.name || errors.price || errors.redirectUrl || errors.tip || errors.recurring);
+
+function PriceLabel({ button }) {
+  const t = useT();
+  if (!button.recurring) return <span className="font-semibold tabular-nums text-white">{t.money(button.price, button.currency)}</span>;
+  return (
+    <span className="flex flex-col items-end gap-1 text-right">
+      <Badge tone="accent">{button.recurring.interval === "year" ? t("Yearly subscription") : t("Monthly subscription")}</Badge>
+      <span className="text-xs font-semibold tabular-nums text-white/70">
+        {t.money(button.price, button.currency)} / {button.recurring.interval === "year" ? t("year") : t("month")}
+        {button.recurring.trialDays > 0 ? `, ${t.n(button.recurring.trialDays, "{count} day trial", "{count} days trial")}` : ""}
+      </span>
+    </span>
+  );
+}
 
 const priceText = (price, currency) => Number(price).toFixed(ZERO_DECIMAL.has(currency) ? 0 : 2);
 
@@ -79,12 +100,13 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
   const [redirectUrl, setRedirectUrl] = useState(button.redirectUrl ?? "");
   const [pricing, setPricing] = useState(button.tip ? "tip" : "fixed");
   const [tip, setTip] = useState(() => tipFormFrom(button.tip, button.currency));
+  const [recurring, setRecurring] = useState(() => recurringFormFrom(button.recurring));
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing, tip });
-  const invalid = Boolean(errors.name || errors.price || errors.redirectUrl || errors.tip);
+  const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing, tip, recurring });
+  const invalid = hasErrors(errors);
 
   const save = async () => {
     setTouched(true);
@@ -95,7 +117,7 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
       const response = await fetch(`/api/buttons/${encodeURIComponent(button.id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...buttonBody({ name, price, currency, pricing, tip }), redirectUrl: redirectUrl.trim() }),
+        body: JSON.stringify({ ...buttonBody({ name, price, currency, pricing, tip, recurring }), redirectUrl: redirectUrl.trim() }),
       });
       const data = await response.json().catch(() => ({ error: true }));
       if (data.error) {
@@ -194,6 +216,12 @@ function EditButtonModal({ button, siteOrigin, websiteReturn, onClose, linkOnly 
           </Field>
         </div>
         {pricing === "tip" && <TipPricing idPrefix={`edit-${button.id}`} form={tip} currency={currency} errors={touched ? errors.tip ?? {} : {}} onChange={setTip} />}
+        {pricing === "fixed" && (
+          <RecurringFields idPrefix={`edit-${button.id}`} form={recurring} errors={touched ? errors.recurring ?? {} : {}} onChange={setRecurring} />
+        )}
+        {button.recurring && (
+          <p className="text-xs font-medium text-white/45">{t("Existing subscribers keep the price and billing they signed up with. Changes apply to new subscriptions.")}</p>
+        )}
         {!linkOnly && (
           <ReturnPageField
             value={redirectUrl}
@@ -261,6 +289,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
   const [showReturn, setShowReturn] = useState(false);
   const [pricing, setPricing] = useState("fixed");
   const [tip, setTip] = useState(() => tipFormFrom(null, defaultCurrency));
+  const [recurring, setRecurring] = useState(() => recurringFormFrom(null));
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -269,13 +298,13 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
   const [paging, setPaging] = useState(null);
   const guided = useSetup(linkOnly ? "page" : "embed");
 
-  const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing, tip });
+  const errors = buttonFormErrors({ name, price, currency, redirectUrl, siteOrigin, pricing, tip, recurring });
 
   const create = async (event) => {
     event.preventDefault();
     if (busy) return;
     setTouched(true);
-    if (errors.name || errors.price || errors.redirectUrl || errors.tip) {
+    if (hasErrors(errors)) {
       if (errors.redirectUrl) setShowReturn(true);
       return;
     }
@@ -287,7 +316,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
       const response = await fetch(`/api/websites/${encodeURIComponent(websiteId)}/buttons`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...buttonBody({ name, price, currency, pricing, tip }), ...(redirectUrl.trim() ? { redirectUrl: redirectUrl.trim() } : {}) }),
+        body: JSON.stringify({ ...buttonBody({ name, price, currency, pricing, tip, recurring }), ...(redirectUrl.trim() ? { redirectUrl: redirectUrl.trim() } : {}) }),
       });
       const data = await response.json().catch(() => ({ error: true }));
 
@@ -299,6 +328,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
         setRedirectUrl("");
         setPricing("fixed");
         setTip(tipFormFrom(null, currency));
+        setRecurring(recurringFormFrom(null));
         setShowReturn(false);
         setTouched(false);
         setExpanded(linkOnly ? null : data.button?.id ?? null);
@@ -418,6 +448,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
         </div>
 
         {pricing === "tip" && <TipPricing idPrefix="new-button" form={tip} currency={currency} errors={touched ? errors.tip ?? {} : {}} onChange={setTip} />}
+        {pricing === "fixed" && <RecurringFields idPrefix="new-button" form={recurring} errors={touched ? errors.recurring ?? {} : {}} onChange={setRecurring} />}
 
         {showReturn && !linkOnly ? (
           <div className="qp-dash-enter">
@@ -496,7 +527,7 @@ export default function WebsiteButtons({ websiteId, buttons, origin, siteOrigin,
                         <span className="text-xs font-semibold tabular-nums text-white/70">{tipRange(t, button.tip, button.currency)}</span>
                       </span>
                     ) : (
-                      <span className="font-semibold tabular-nums text-white">{t.money(button.price, button.currency)}</span>
+                      <PriceLabel button={button} />
                     )}
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       {!linkOnly && (

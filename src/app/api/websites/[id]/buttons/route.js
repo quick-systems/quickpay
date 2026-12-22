@@ -4,6 +4,7 @@ import { ok, fail } from "@/lib/api";
 import { buttonCurrency, buttonName, buttonPrice } from "@/lib/button-input";
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { parseTipSettings, tipSettingsOf } from "@/lib/tip-input";
+import { parseRecurringInput, recurringOf } from "@/lib/website-subscriptions";
 
 const CLOSED = Symbol("closed");
 
@@ -35,6 +36,9 @@ export async function POST(request, { params }) {
   if (tip.error) return fail(tip.error);
   const price = tip.value ? { value: tip.value.suggested[0] ?? tip.value.min } : buttonPrice(body?.price, currency.value);
   if (price.error) return fail(price.error);
+  // Subscriptions are core on every plan: any seller can make a product recurring.
+  const recurring = parseRecurringInput(body, { tipped: Boolean(tip.value) });
+  if (recurring.error) return fail(recurring.error);
 
   const redirect = returnAddress(body?.redirectUrl, normaliseOrigin(website.domain));
   if (redirect.error) return fail(redirect.error);
@@ -56,13 +60,17 @@ export async function POST(request, { params }) {
         currency: currency.value,
         redirectUrl: redirect.value,
         ...(tip.value ? { tipSettings: tip.value } : {}),
+        ...recurring.data,
       },
-      select: { id: true, name: true, price: true, currency: true, tipSettings: true },
+      select: { id: true, name: true, price: true, currency: true, tipSettings: true, interval: true, trialDays: true, graceDays: true },
     });
   });
   if (button === CLOSED) return fail("This account is being deleted", 409);
   if (!button) return fail("Unknown website", 404);
 
   const { tipSettings, ...created } = button;
-  return ok({ button: { ...created, price: Number(button.price), tip: tipSettingsOf(tipSettings, button.currency) } }, { status: 201 });
+  return ok(
+    { button: { ...created, price: Number(button.price), tip: tipSettingsOf(tipSettings, button.currency), recurring: recurringOf(button) } },
+    { status: 201 }
+  );
 }

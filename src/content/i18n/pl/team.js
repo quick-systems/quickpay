@@ -269,6 +269,7 @@ const pl = {
     many: "{count} dni historii webhooków",
     other: "{count} dnia historii webhooków",
   },
+  "Changed a subscription": "Zmienił(a) subskrypcję",
 };
 
 export default pl;

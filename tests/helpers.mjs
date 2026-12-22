@@ -47,9 +47,31 @@ export const PURE_MODULES = {
   "@/lib/account-extras-quickpay": "src/lib/account-extras-quickpay.js",
   "@/lib/i18n": "src/lib/i18n.js",
   "@/lib/bot-invite-state": "src/lib/bot-invite-state.js",
+  "@/lib/website-subscriptions": "src/lib/website-subscriptions.js",
+  "@/lib/subscription-i18n": "src/lib/subscription-i18n.js",
 };
 
 const PACKAGES = { react: () => import("react"), "node:crypto": () => import("node:crypto") };
+
+// Website subscriptions, as the payment routes see them when a test does not look at subscriptions: every
+// subscription event is a role subscription's, no sale is a subscription's, and no checkout is recurring. A test
+// about website subscriptions passes the real modules.
+const QUIET_MODULES = {
+  "@/lib/website-subscription-sync": {
+    subscriptionEventKind: async () => "role",
+    handleWebsiteSubscriptionEvent: async () => false,
+    awaitedWebsiteSubscriptionPayment: async () => false,
+    websiteSubscriptionSaleChanged: async () => null,
+    reconcileWebsiteSubscriptions: async () => ({ checked: 0, recorded: 0, refreshed: 0, failed: 0, ended: 0 }),
+    sweepEndedAccess: async () => 0,
+  },
+  "@/lib/website-subscription-checkout": {
+    websiteSubscriptionCheckoutParams: async () => {
+      throw new Error("website subscription checkout is not part of this test");
+    },
+    subscriptionReturnInfo: async () => ({}),
+  },
+};
 
 // Stands in for @/lib/workspace next to a test's @/lib/session stand-in: whoever getSession returns acts in their own workspace.
 export function workspaceFromSession(sessionModule) {
@@ -83,6 +105,7 @@ export async function loadModule(path, dependencies, globals = {}) {
     let exports = dependencies[specifier];
     if (!exports && PURE_MODULES[specifier]) exports = await loadModule(PURE_MODULES[specifier], {}, { Intl, Math, JSON, URL, ...globals });
     if (!exports && PACKAGES[specifier]) exports = await PACKAGES[specifier]();
+    if (!exports && QUIET_MODULES[specifier]) exports = QUIET_MODULES[specifier];
     // Node's own modules, when a test does not stand in for them.
     if (!exports && specifier.startsWith("node:")) exports = await import(specifier);
     // The real sealing code, with the test's environment when it passes one.
