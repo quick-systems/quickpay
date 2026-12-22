@@ -211,6 +211,20 @@ model Shop {
   customDomain           String?   @unique
   customDomainVerifiedAt DateTime?
 
+  // Search engines and link previews (quickshop src/lib/store-seo.js). Null keeps the default.
+  // seoIndexing false keeps the store out of search results and sitemaps.
+  seoIndexing     Boolean?
+  seoTitle        String?
+  seoDescription  String?
+  preferredDomain String?
+  // Public server details the owner chose to show: description, game modes, versions, languages and links.
+  serverInfo        Json?
+  showServerDetails Boolean?
+  // Store widgets: announcement bar, sales goal, recent purchases, community links (quickshop src/lib/store-widgets.js).
+  storefront Json?
+  // The owner's own CSS on top of the theme, checked like theme CSS (Network plan).
+  customCss  String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -223,6 +237,7 @@ model Shop {
   members    ShopMember[]
   invites    ShopInvite[]
   pluginKeys Credential[]
+  servers    PluginServer[]
 
   @@index([ownerId])
   @@map("shops")
@@ -234,6 +249,8 @@ model ShopMember {
   shopId String
   userId String
   invitedById String?
+  // What the member may do (src/lib/shop-roles.js). Null is a manager, the access every member had before roles.
+  role        String?
 
   createdAt DateTime @default(now())
 
@@ -290,6 +307,11 @@ model Product {
   hidden         Boolean  @default(false)
   // Most units of this product one order can hold. Null means no extra limit.
   maxPerOrder    Int?
+  // Variants, bundle parts, minimum quantity, scheduled sale, badge, featured flag, publish window and
+  // position (see src/lib/product-config.js). Null keeps the plain product.
+  config         Json?
+  // Units left to sell. Null means no stock limit.
+  stock          Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -324,6 +346,15 @@ model Order {
   delivered   Boolean   @default(false)
   deliveredAt DateTime?
 
+  // The discount code used, and what it took off the order.
+  promoCodeId    String?
+  discountAmount Decimal? @db.Decimal(12, 2)
+
+  // How many times a plugin took the order to run, when it last did, and the last error it reported.
+  deliveryAttempts Int       @default(0)
+  lastAttemptAt    DateTime?
+  deliveryError    String?
+
   // Stripe Connect direct charge bookkeeping.
   paymentIntentId      String? @unique
   applicationFeeAmount Int?
@@ -332,8 +363,10 @@ model Order {
 
   shop    Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
   product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  events  OrderEvent[]
 
   @@index([shopId])
+  @@index([promoCodeId])
   @@index([delivered])
   @@index([createdAt])
   @@map("orders")
@@ -370,6 +403,8 @@ model PromoCode {
   usageLimit Int?
   usedCount  Int  @default(0)
   expiresAt  DateTime?
+  // Fixed amount, start date, minimum cart, product and category limits, per-buyer limit (src/lib/promo-rules.js).
+  rules      Json?
 
   createdAt DateTime @default(now())
 
@@ -619,6 +654,8 @@ model CheckoutButton {
   imageUrl    String?
   // Pay what you want: { min, max, suggested }. Null sells at the fixed price.
   tipSettings Json?
+  // Off: the button and its product page take no new checkouts, and it does not count toward the plan's active products.
+  active Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1463,5 +1500,42 @@ model AffiliateVisit {
   @@id([affiliateId, day])
   @@index([sellerId, day])
   @@map("affiliate_visits")
+  @@schema("quicksystems")
+}
+
+// One game server a store's plugin polls from: server is the internal address it reports, "" when it reports none.
+model PluginServer {
+  shopId        String
+  server        String
+  firstSeenAt   DateTime @default(now())
+  lastSeenAt    DateTime @default(now())
+  players       Int?
+  maxPlayers    Int?
+  platform      String?
+  pluginVersion String?
+  credentialId  String?
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@id([shopId, server])
+  @@map("plugin_servers")
+  @@schema("quicksystems")
+}
+
+// What happened to a quickshop order on its way to the player: created, taken by a plugin, delivered, failed, requeued.
+model OrderEvent {
+  id        String   @id @default(dbgenerated("('oevt_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  orderId   String
+  shopId    String
+  type      String
+  server    String?
+  detail    String?
+  createdAt DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([shopId, createdAt])
+  @@map("order_events")
   @@schema("quicksystems")
 }

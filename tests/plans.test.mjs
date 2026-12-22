@@ -34,7 +34,7 @@ test("fees and prices come from the environment when set, with the approved defa
 });
 
 test("plans gate shops, sales history, Pro themes and custom domains", () => {
-  assert.deepEqual([plans.shopLimitFor("BASIC"), plans.shopLimitFor("PRO"), plans.shopLimitFor("NETWORK")], [10, 10, null]);
+  assert.deepEqual([plans.shopLimitFor("BASIC"), plans.shopLimitFor("PRO"), plans.shopLimitFor("NETWORK")], [1, 5, null]);
   assert.deepEqual([plans.analyticsDaysFor("BASIC"), plans.analyticsDaysFor("PRO"), plans.analyticsDaysFor("NETWORK")], [30, 90, 365]);
   assert.deepEqual([plans.hasProThemes("BASIC"), plans.hasProThemes("PRO"), plans.hasProThemes("NETWORK")], [false, true, true]);
   const catalog = plans.planCatalog({});

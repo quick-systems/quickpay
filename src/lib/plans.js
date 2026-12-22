@@ -28,6 +28,68 @@ function setting(value, fallback) {
   return Number.isFinite(number) && number >= 0 ? number : fallback;
 }
 
+/**
+ * What each plan may hold. Quickshop: shops counts the stores a seller owns, serversPerShop the game servers
+ * (server modes) one store delivers to, activeProductsPerShop the products a store shows. Quickpay, across the
+ * seller's workspace: discordServers, websites and activeProducts. teamMembers is the people besides the owner.
+ * null means no plan limit, only the fair-use cap below. A limit only stops adding more: anything a seller
+ * already has keeps working after a downgrade.
+ */
+const PLAN_LIMITS = Object.freeze({
+  BASIC: Object.freeze({ shops: 1, serversPerShop: 1, activeProductsPerShop: 25, teamMembers: 0, discordServers: 1, websites: 1, activeProducts: 25 }),
+  PRO: Object.freeze({ shops: 5, serversPerShop: 5, activeProductsPerShop: 250, teamMembers: 3, discordServers: 3, websites: 5, activeProducts: 250 }),
+  NETWORK: Object.freeze({ shops: null, serversPerShop: null, activeProductsPerShop: null, teamMembers: 15, discordServers: null, websites: null, activeProducts: null }),
+});
+
+/** Caps that hold even where a plan sets no limit, against abuse. */
+export const FAIR_USE = Object.freeze({
+  shops: 100,
+  serversPerShop: 100,
+  activeProductsPerShop: 5000,
+  teamMembers: 15,
+  discordServers: 100,
+  websites: 100,
+  activeProducts: 5000,
+});
+export const PLAN_LIMIT_KEYS = Object.freeze(Object.keys(FAIR_USE));
+
+/** Everything a plan can switch on. Free has none of them, Network has all. */
+export const PLAN_FEATURES = Object.freeze([
+  "premiumThemes",
+  "customDomain",
+  "advancedAppearance",
+  "customCss",
+  "advancedProducts",
+  "scheduledPromotions",
+  "advancedCoupons",
+  "advancedAnalytics",
+  "exports",
+  "branding",
+  "apiAccess",
+  "advancedRoles",
+  "networkManagement",
+  "prioritySupport",
+  "affiliates",
+  "automations",
+  "webhookEndpoints",
+]);
+
+const PRO_FEATURES = Object.freeze([
+  "premiumThemes",
+  "customDomain",
+  "advancedAppearance",
+  "advancedProducts",
+  "scheduledPromotions",
+  "advancedCoupons",
+  "advancedAnalytics",
+  "exports",
+  "branding",
+  "affiliates",
+  "automations",
+]);
+
+const featureSet = (on) => Object.fromEntries(PLAN_FEATURES.map((feature) => [feature, on.includes(feature)]));
+
 export function planCatalog(vars = PLAN_ENV) {
   return {
     BASIC: {
@@ -35,11 +97,13 @@ export function planCatalog(vars = PLAN_ENV) {
       key: "free",
       name: "Free",
       feePercent: setting(vars.PLAN_FEE_PERCENT_FREE, 5),
-      maxShops: 10,
+      maxShops: PLAN_LIMITS.BASIC.shops,
       analyticsDays: 30,
       proThemes: false,
       customDomain: false,
       prioritySupport: false,
+      limits: { ...PLAN_LIMITS.BASIC },
+      features: featureSet([]),
       prices: { PLN: 0, EUR: 0, USD: 0 },
     },
     PRO: {
@@ -47,11 +111,13 @@ export function planCatalog(vars = PLAN_ENV) {
       key: "pro",
       name: "Pro",
       feePercent: setting(vars.PLAN_FEE_PERCENT_PRO, 1.5),
-      maxShops: 10,
+      maxShops: PLAN_LIMITS.PRO.shops,
       analyticsDays: 90,
       proThemes: true,
       customDomain: true,
       prioritySupport: false,
+      limits: { ...PLAN_LIMITS.PRO },
+      features: featureSet(PRO_FEATURES),
       prices: {
         PLN: setting(vars.PLAN_PRICE_PRO_PLN, 49),
         EUR: setting(vars.PLAN_PRICE_PRO_EUR, 12),
@@ -63,11 +129,13 @@ export function planCatalog(vars = PLAN_ENV) {
       key: "network",
       name: "Network",
       feePercent: setting(vars.PLAN_FEE_PERCENT_NETWORK, 0),
-      maxShops: null,
+      maxShops: PLAN_LIMITS.NETWORK.shops,
       analyticsDays: 365,
       proThemes: true,
       customDomain: true,
       prioritySupport: true,
+      limits: { ...PLAN_LIMITS.NETWORK },
+      features: featureSet(PLAN_FEATURES),
       prices: {
         PLN: setting(vars.PLAN_PRICE_NETWORK_PLN, 119),
         EUR: setting(vars.PLAN_PRICE_NETWORK_EUR, 29),
@@ -163,6 +231,47 @@ export const planName = (value, vars = PLAN_ENV) => planCatalog(vars)[planOf(val
 export const shopLimitFor = (value, vars = PLAN_ENV) => planCatalog(vars)[planOf(value)].maxShops;
 export const analyticsDaysFor = (value, vars = PLAN_ENV) => planCatalog(vars)[planOf(value)].analyticsDays;
 export const hasProThemes = (value, vars = PLAN_ENV) => planCatalog(vars)[planOf(value)].proThemes;
+
+/** The plan's own limit for one resource (see PLAN_LIMITS), or null when the plan sets none. */
+export function planLimit(value, key) {
+  if (!PLAN_LIMIT_KEYS.includes(key)) throw new Error(`Unknown plan limit: ${key}`);
+  return PLAN_LIMITS[planOf(value)][key];
+}
+
+/** The number that is actually enforced: the plan's limit, or the fair-use cap where the plan sets none. */
+export function enforcedLimit(value, key) {
+  const limit = planLimit(value, key);
+  return limit == null ? FAIR_USE[key] : Math.min(limit, FAIR_USE[key]);
+}
+
+/** Whether a plan includes a feature from PLAN_FEATURES. Unknown features are never included. */
+export function planAllows(value, feature) {
+  if (!PLAN_FEATURES.includes(feature)) return false;
+  return planCatalog()[planOf(value)].features[feature] === true;
+}
+
+/** The cheapest plan that includes a feature, for upgrade messages. */
+export function planForFeature(feature) {
+  return PLAN_IDS.find((id) => planCatalog()[id].features[feature] === true) ?? null;
+}
+
+/** Whether one more of a resource fits: used is what exists now. fairUse says only the fair-use cap applies. */
+export function canAddResource(value, key, used) {
+  const limit = enforcedLimit(value, key);
+  return { allowed: Number(used) < limit, limit, used: Number(used), fairUse: planLimit(value, key) == null };
+}
+
+/** The cheapest plan whose catalog entry passes test, for upgrade prompts, or null. */
+export function cheapestPlanWith(test, vars = PLAN_ENV) {
+  const catalog = planCatalog(vars);
+  const id = PLAN_IDS.find((plan) => test(catalog[plan]));
+  return id ? { id, key: catalog[id].key, name: catalog[id].name } : null;
+}
+
+/** The cheapest plan whose limit allows holding count + 1 of a resource, or null when none does. */
+export function planForLimit(key, count) {
+  return PLAN_IDS.find((id) => count < enforcedLimit(id, key)) ?? null;
+}
 
 /** The cut that applies to a seller; a per-seller override always wins. */
 export function feePercentForUser(user, vars = PLAN_ENV) {
