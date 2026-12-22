@@ -145,3 +145,28 @@ test("product pages hand the button over inline and send the page, but only from
   assert.equal(foreign.requests.length, 1, "another site cannot skip the lookup");
   assert.equal(foreign.button().textContent, "Buy VIP - 10.00 EUR");
 });
+
+test("a tip checkout shows the amount the supporter chose, not the button's base price", async () => {
+  const stripe = fakeStripe();
+  const tipButton = { ...BUTTON, id: "btn_tip", name: "Support the stream", price: 5, currency: "PLN", tip: { min: 2, max: 500, suggested: [5, 10, 50] } };
+  const sent = [];
+  const embed = await runEmbed({
+    stripe: stripe.Stripe,
+    buttons: [{ "website-id": "web_1", "checkout-button-id": "btn_tip" }],
+    fetch: async (url, init = {}) => {
+      if (url.includes("/api/checkout-button")) return json({ error: false, button: tipButton, theme: THEME, labels: null, codes: false });
+      sent.push(JSON.parse(init.body));
+      return json(SESSION);
+    },
+  });
+  await embed.button().click();
+  await flush();
+  const root = embed.dialogHost().shadowRoot;
+  root.querySelector(".tip").querySelector(".input").value = "50";
+  await root.querySelector(".tip").dispatch("submit");
+  await flush();
+  assert.equal(Number(sent.at(-1).amount), 50);
+  assert.deepEqual(stripe.calls.mounted, ["cs_1"]);
+  assert.match(root.querySelector(".summary-price").textContent, /50/);
+  assert.doesNotMatch(root.querySelector(".summary-price").textContent, /^\D*5[,.]00/);
+});

@@ -1211,6 +1211,8 @@
         return startSession(websiteId, buttonId, product, choice);
       }
       if (data.error) throw new CheckoutError(data.message || "Checkout could not start", response.status, data.field);
+      // A tip is charged at the supporter's amount, never the button's base price, so the summary shows that amount.
+      if (current) current.tipAmount = choice ? Number(choice.amount) : null;
       if (choice) setSummaryPrice(formatPrice(Number(choice.amount), product.currency));
       await mountSession(data, live, choice ? { ...product, price: Number(choice.amount) } : product);
     } catch (error) {
@@ -1288,6 +1290,8 @@
     price.replaceChildren();
     if (pricing && pricing.discount && Number(pricing.total) < Number(pricing.list)) {
       price.append(element("span", "summary-was", formatPrice(Number(pricing.list), product.currency)), element("span", "", formatPrice(Number(pricing.total), product.currency)));
+    } else if (product.tip) {
+      if (current.tipAmount != null) price.append(formatPrice(current.tipAmount, product.currency));
     } else {
       price.append(formatPrice(product.price, product.currency));
     }
