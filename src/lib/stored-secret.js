@@ -31,6 +31,7 @@ const TAG_BYTES = 16;
 export const STORED_SECRETS = Object.freeze({
   websiteWebhookSecret: { table: "websites", column: "webhookSecret", key: "id" },
   guildWebhookUrl: { table: "guilds", column: "webhookUrl", key: "id" },
+  websiteNotifyWebhookUrl: { table: "websites", column: "notifyWebhookUrl", key: "id" },
   tipAnnounceWebhookUrl: { table: "tip_settings", column: "announceWebhookUrl", key: "userId" },
   webhookEndpointSecret: { table: "webhook_endpoints", column: "secret", key: "id" },
 });

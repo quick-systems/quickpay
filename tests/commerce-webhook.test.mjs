@@ -15,6 +15,14 @@ async function harness() {
     { id: "aff_alex", sellerId: "seller_1", commissionPercent: "10" },
     { id: "aff_other", sellerId: "seller_2", commissionPercent: "50" },
   ];
+  const users = [
+    { id: "seller_1", email: "owner@seller.example" },
+    { id: "user_alex", email: "alex.partner@gmail.com" },
+  ];
+  const accounts = [
+    { userId: "seller_1", provider: "discord", providerAccountId: "111111111111111111" },
+    { userId: "user_alex", provider: "discord", providerAccountId: "222222222222222222" },
+  ];
   const webhooks = [];
   let event;
   let charge = { id: "ch_1", refunded: false, amount_refunded: 0 };
@@ -59,6 +67,8 @@ async function harness() {
       },
     },
     affiliate: { findUnique: async ({ where: filter }) => affiliateRows.find((row) => row.id === filter.id) ?? null },
+    user: { findMany: async ({ where: filter }) => users.filter((row) => filter.id.in.includes(row.id)) },
+    account: { findMany: async ({ where: filter }) => accounts.filter((row) => filter.userId.in.includes(row.userId) && row.provider === filter.provider) },
     affiliateReferral: {
       create: async ({ data }) => {
         if (referrals.some((row) => row.saleId === data.saleId)) throw Object.assign(new Error("duplicate"), { code: "P2002" });

@@ -9,6 +9,7 @@ import { minorToMajor } from "@/lib/affiliates";
 import { commissionSeries } from "@/lib/affiliate-report";
 import { loadAffiliateReport, reportStart } from "@/lib/affiliate-report-data";
 import { DailyBars, Empty, MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, panelClass } from "@/components/dash/ui";
+import { SignalBadges } from "@/components/dash/AffiliatesPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -127,6 +128,18 @@ export default async function AffiliateReportsPage({ searchParams }) {
             </StatCard>
           </StatGrid>
 
+          <StatGrid label={t("Commission by state")} columns={3}>
+            <StatCard t={t} label={t("PENDING")} hint={t("Inside the hold period, or disputed")}>
+              <MoneyLines lines={lines("pendingMinor")} t={t} />
+            </StatCard>
+            <StatCard t={t} label={t("APPROVED")} hint={t("Past the hold period and not reversed")}>
+              <MoneyLines lines={lines("approvedMinor")} t={t} />
+            </StatCard>
+            <StatCard t={t} label={t("REVERSED")} hint={t("Refunds, lost disputes and flagged sales")}>
+              <MoneyLines lines={lines("reversedMinor")} t={t} />
+            </StatCard>
+          </StatGrid>
+
           <StatGrid label={t("Money")} columns={3}>
             <StatCard t={t} label={t("ATTRIBUTED SALES")} hint={t("What buyers paid, before refunds")}>
               <MoneyLines lines={lines("grossMinor")} t={t} />
@@ -174,6 +187,11 @@ export default async function AffiliateReportsPage({ searchParams }) {
                           {entry.affiliate.name}
                         </Link>
                         <span className="ml-2 font-mono text-xs text-white/40">{entry.affiliate.code}</span>
+                        {entry.signals.length > 0 && (
+                          <span className="mt-1 flex flex-wrap gap-1">
+                            <SignalBadges signals={entry.signals} />
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{entry.visits}</td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{entry.sales}</td>
@@ -189,6 +207,7 @@ export default async function AffiliateReportsPage({ searchParams }) {
           </section>
 
           <p className="text-xs text-white/45">
+            {t("You pay affiliates yourself; quickpay only keeps the ledger.")}{" "}
             {t("Link visits are counted from {date}, once per visitor network per affiliate per day, and no addresses are stored. Code sales have no visits, so conversion uses link sales only. Earlier periods show no visits rather than estimates.", { date: trackedLabel })}
           </p>
         </>

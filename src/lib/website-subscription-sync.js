@@ -215,7 +215,7 @@ async function endForDeletedSeller(sub, account, row, now) {
 // Mirrors one subscription from the seller's account: its status, price, period and the buyer's access, and sends the
 // webhook events the change calls for. Pass `sub` to reuse a subscription just read. Answers null for subscriptions
 // quickpay did not open for a website.
-export async function syncWebsiteSubscription(account, subscriptionId, { now = new Date(), sub: known = null } = {}) {
+export async function syncWebsiteSubscription(account, subscriptionId, { now = new Date(), sub: known = null, eventId = null } = {}) {
   if (!account || !subscriptionId) return null;
   const sub = known ?? (await getStripe().subscriptions.retrieve(subscriptionId, { expand: ["customer"] }, { stripeAccount: account }));
   if (!ownWebsiteSubscription(sub)) return null;
@@ -248,7 +248,7 @@ export async function syncWebsiteSubscription(account, subscriptionId, { now = n
     return { previous: before, next: after };
   });
 
-  await announce(lifecycleEvents(created ? null : previous, next), next, now);
+  await announce(lifecycleEvents(created ? null : previous, next, { eventId }), next, now);
   await claimEnded(next, now);
   return { row: next, sub, created };
 }
@@ -445,7 +445,7 @@ export async function handleWebsiteSubscriptionEvent(event) {
     return true;
   }
   if (event.type.startsWith("customer.subscription.")) {
-    await syncWebsiteSubscription(account, object.id);
+    await syncWebsiteSubscription(account, object.id, { eventId: typeof event.id === "string" ? event.id : null });
     return true;
   }
   if (event.type === "invoice.paid") {

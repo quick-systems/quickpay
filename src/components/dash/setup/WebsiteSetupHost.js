@@ -32,7 +32,7 @@ export default function WebsiteSetupHost({ places, ownerName, origin, stripeRead
       )}
       {discountOpen && (
         <DiscountSetup
-          place={{ kind: "website", id: website.id, name: current?.label ?? website.label, currency: current?.currency ?? defaultCurrency, buttons: current?.buttons ?? [] }}
+          place={{ kind: "website", id: website.id, name: current?.label ?? website.label, currency: current?.currency ?? defaultCurrency, buttons: current?.buttons ?? [], promotions: places.promotions }}
           onClose={discount.close}
         />
       )}

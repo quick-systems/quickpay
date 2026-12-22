@@ -1,6 +1,6 @@
 import { apiWorkspace, can } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
-import { PAYOUT_CSV_HEADER, REFERRAL_CSV_HEADER, REFERRAL_EXPORT_SELECT, payoutCsvRow, referralCsvRow, toCsv } from "@/lib/affiliates";
+import { DEFAULT_HOLD_DAYS, PAYOUT_CSV_HEADER, REFERRAL_CSV_HEADER, REFERRAL_EXPORT_SELECT, payoutCsvRow, referralCsvRow, toCsv } from "@/lib/affiliates";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +10,8 @@ export async function GET(request) {
   if (!can(workspace, "sales.export")) return new Response("Not allowed", { status: 403 });
   const sellerId = workspace.sellerId;
   const payouts = new URL(request.url).searchParams.get("type") === "payouts";
+  const seller = payouts ? null : await prisma.user.findUnique({ where: { id: sellerId }, select: { affiliateHoldDays: true } });
+  const hold = { holdDays: seller?.affiliateHoldDays ?? DEFAULT_HOLD_DAYS, now: Date.now() };
 
   const csv = payouts
     ? toCsv(
@@ -30,7 +32,7 @@ export async function GET(request) {
             orderBy: { createdAt: "desc" },
             select: REFERRAL_EXPORT_SELECT,
           })
-        ).map(referralCsvRow)
+        ).map((referral) => referralCsvRow(referral, hold))
       );
 
   return new Response(csv, {

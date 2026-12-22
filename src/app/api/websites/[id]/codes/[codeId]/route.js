@@ -1,7 +1,9 @@
 import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
-import { websiteCodeInput } from "@/lib/discounts";
+import { codeInput } from "@/lib/discounts";
+import { PLAN_FIELDS, PlanLimitError, planErrorResponse } from "@/lib/plan-features";
+import { promotionPlanCheck } from "@/lib/promotions";
 
 const SELECT = {
   id: true,
@@ -10,6 +12,7 @@ const SELECT = {
   percentOff: true,
   amountOff: true,
   currency: true,
+  startsAt: true,
   expiresAt: true,
   productIds: true,
   maxUses: true,
@@ -42,8 +45,11 @@ export async function PATCH(request, { params }) {
     return fail("Body must be JSON");
   }
 
-  const input = websiteCodeInput(body, { productIds: current.website.buttons.map((button) => button.id), current });
+  const input = codeInput(body, { productIds: current.website.buttons.map((button) => button.id), current });
   if (input.error) return fail(input.error);
+  const seller = await prisma.user.findUnique({ where: { id: workspace.sellerId }, select: PLAN_FIELDS });
+  const refused = promotionPlanCheck(seller, input.data, current);
+  if (refused) return planErrorResponse(new PlanLimitError(refused.message, { code: "plan_feature", upgrade: refused.upgrade }));
 
   const updated = await prisma.discountCode.update({ where: { id: codeId }, data: input.data, select: SELECT });
   return ok({ code: view(updated) });

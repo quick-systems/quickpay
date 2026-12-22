@@ -28,8 +28,8 @@ export default async function WebsiteSubscribersPage({ params }) {
   if (!website) notFound();
 
   const data = await websiteSubscribers(website.id, workspace.sellerId);
-  const canManage = can(workspace.role, SUBSCRIBER_PERMISSION);
-  const canEdit = can(workspace.role, "websites.manage");
+  const canManage = can(workspace, SUBSCRIBER_PERMISSION);
+  const canEdit = can(workspace, "websites.manage");
 
   return (
     <div className="flex flex-col gap-6">

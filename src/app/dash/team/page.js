@@ -21,6 +21,8 @@ const EVENT_LABELS = {
   "member.left": msg("Left the team"),
   "sale.refund": msg("Refunded a sale"),
   "subscription.change": msg("Changed a subscription"),
+  "affiliate.referral_flag": msg("Flagged an affiliate sale"),
+  "affiliate.referral_unflag": msg("Cleared the flag on an affiliate sale"),
 };
 
 export default async function TeamPage() {

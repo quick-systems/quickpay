@@ -124,7 +124,7 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
         limit={plan.limit}
         networkExtra={quickpayLimits("NETWORK").webhookEndpoints - 1}
         upgradeName={plan.upgrade?.name ?? null}
-        canManage={can(workspace.role, "websites.manage")}
+        canManage={can(workspace, "websites.manage")}
         primary={{ url: website.webhookUrl }}
       />
 

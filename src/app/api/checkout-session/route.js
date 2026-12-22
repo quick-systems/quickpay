@@ -57,6 +57,7 @@ export const CODE_HOLD_NETWORK_LIMIT = 20;
 
 const CODE_MESSAGES = {
   invalid: "That code is not valid",
+  not_started: "That code is not active yet",
   expired: "That code has expired",
   used_up: "That code has been used up",
   product: "That code does not apply to this product",
@@ -254,7 +255,7 @@ export async function POST(request) {
     const [code, affiliate] = await Promise.all([
       prisma.discountCode.findFirst({
         where: { websiteId, code: typedCode },
-        select: { id: true, code: true, active: true, kind: true, percentOff: true, amountOff: true, currency: true, expiresAt: true, productIds: true, maxUses: true, usedCount: true },
+        select: { id: true, code: true, active: true, kind: true, percentOff: true, amountOff: true, currency: true, startsAt: true, expiresAt: true, productIds: true, maxUses: true, usedCount: true },
       }),
       findAffiliate(owner.id, typedCode),
     ]);

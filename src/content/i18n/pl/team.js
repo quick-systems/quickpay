@@ -298,6 +298,8 @@ const pl = {
   "Choose permissions from the list": "Wybierz uprawnienia z listy",
   "Only the account owner can have that permission": "Tylko właściciel konta może mieć to uprawnienie",
   "Changed a subscription": "Zmienił(a) subskrypcję",
+  "Flagged an affiliate sale": "Oflagowano sprzedaż partnera",
+  "Cleared the flag on an affiliate sale": "Usunięto flagę ze sprzedaży partnera",
 };
 
 export default pl;

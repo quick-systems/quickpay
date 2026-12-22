@@ -3,10 +3,18 @@ import { tipSettingsOf } from "@/lib/tip-input";
 import { dominantCurrency } from "@/lib/website-settings";
 import { websiteLabel } from "@/lib/website-name";
 import { englishT } from "@/lib/i18n";
+import { PLAN_FIELDS, featureCheck } from "@/lib/plan-features";
+
+/** Which discount code options the seller's plan unlocks, for the dashboard to show or lock them. */
+export const promotionsView = (seller) => ({
+  advancedCoupons: featureCheck(seller, "advancedCoupons").allowed,
+  scheduledPromotions: featureCheck(seller, "scheduledPromotions").allowed,
+  upgrade: featureCheck(seller, "advancedCoupons").upgrade?.name ?? null,
+});
 
 // Websites and Discord servers a seller can set a feature up on, for the guided setup flows.
 export async function setupPlaces(userId, t = englishT, db = prisma) {
-  const [websites, guilds] = await Promise.all([
+  const [websites, guilds, seller] = await Promise.all([
     db.website.findMany({
       where: { ownerId: userId },
       orderBy: { createdAt: "asc" },
@@ -23,6 +31,7 @@ export async function setupPlaces(userId, t = englishT, db = prisma) {
       orderBy: { createdAt: "asc" },
       select: { id: true, name: true, currency: true },
     }),
+    db.user.findUnique({ where: { id: userId }, select: PLAN_FIELDS }),
   ]);
 
   return {
@@ -43,5 +52,6 @@ export async function setupPlaces(userId, t = englishT, db = prisma) {
         })),
       })),
     guilds: guilds.map((guild) => ({ id: guild.id, name: guild.name || t("Discord server"), currency: guild.currency ?? "EUR" })),
+    promotions: promotionsView(seller),
   };
 }

@@ -126,7 +126,7 @@ function PaymentBanner({ payments, onOpenSettings }) {
   );
 }
 
-export default function GuildWorkspace({ initialTab, guild, payments, revenue, products, roles, orders, codes, notifications, subscriptions = { products: [], subscribers: [], mrr: [] }, region = { locale: "en", currency: "PLN" } }) {
+export default function GuildWorkspace({ initialTab, guild, payments, revenue, products, roles, orders, codes, notifications, subscriptions = { products: [], subscribers: [], mrr: [] }, region = { locale: "en", currency: "PLN" }, promotions = null, automations = false }) {
   const t = useT();
   const [tab, select] = useTabState(TABS, initialTab);
   const subscriptionSetup = useSetup("subscription");
@@ -139,6 +139,8 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
   const attention = orders.filter((o) => ATTENTION.has(o.status)).length;
   const onSale = products.filter((p) => p.active).length;
   const counts = { products: products.length, subscriptions: subscriptions.products.length, orders: orders.length, discounts: codes.length };
+  // The products a discount code can be limited to, in the shape the code forms share with websites.
+  const codeProducts = products.map((product) => ({ id: product.id, name: product.name, price: Number(product.price), currency: product.currency }));
   const sortedRevenue = [...revenue].sort((a, b) => b.count - a.count || b.amount - a.amount || a.currency.localeCompare(b.currency));
 
   return (
@@ -202,7 +204,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
             <SubscriptionsPanel guildId={guild.id} guildName={guild.name} data={subscriptions} roles={roles} rolesSynced={guild.rolesSynced} defaultCurrency={region.currency} />
           )}
           {tab === "orders" && <OrdersPanel orders={orders} />}
-          {tab === "discounts" && <DiscountsPanel initialCodes={codes} />}
+          {tab === "discounts" && <DiscountsPanel initialCodes={codes} products={codeProducts} promotions={promotions} defaultCurrency={region.currency} />}
           {tab === "design" && <BotThemeEditor guildId={guild.id} />}
           {tab === "settings" && (
             <div className="flex flex-col gap-6">
@@ -213,6 +215,7 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
                 notifyOnSale={notifications.notifyOnSale}
                 webhookUrl={notifications.webhookUrl}
                 notifications={notifications.notifications}
+                automations={automations}
               />
             </div>
           )}
@@ -230,7 +233,10 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
         />
       )}
       {discountSetup.open && !subscriptionSetup.open && (
-        <DiscountSetup place={{ kind: "discord", id: guild.id, name: guild.name, currency: region.currency }} onClose={finishSetup(discountSetup, "discounts")} />
+        <DiscountSetup
+          place={{ kind: "discord", id: guild.id, name: guild.name, currency: region.currency, buttons: codeProducts, promotions }}
+          onClose={finishSetup(discountSetup, "discounts")}
+        />
       )}
     </div>
   );

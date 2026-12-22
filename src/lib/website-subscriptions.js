@@ -169,7 +169,7 @@ const fingerprint = (row) =>
 // or null when this change recorded it. Each event carries the key the delivery history deduplicates on, so a replayed
 // Stripe event or a second worker never sends it twice. Payments (renewed, payment_failed) and the end of access
 // (ended) are sent from their own steps, not from here.
-export function lifecycleEvents(previous, next) {
+export function lifecycleEvents(previous, next, { eventId = null } = {}) {
   const events = [];
   const id = next.stripeSubscriptionId;
   const live = LIVE_STATUSES.has(next.status);
@@ -202,7 +202,9 @@ export function lifecycleEvents(previous, next) {
     changes.push("status");
   }
   if (changes.length && previous.status !== "incomplete") {
-    const since = previous.updatedAt ? new Date(previous.updatedAt).getTime() : 0;
+    // The Stripe event that brought the change names it: a replay or a second worker gets the same key, and a later
+    // change back and forth gets a new one. Without an event (the reconcile backstop) the row's last write time does.
+    const since = eventId ?? (previous.updatedAt ? new Date(previous.updatedAt).getTime() : 0);
     events.push({ event: "subscription.updated", key: `${id}:${fingerprint(previous)}>${fingerprint(next)}:${since}`, extra: { changes } });
   }
   return events;

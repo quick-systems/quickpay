@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { affiliateInput } from "@/lib/affiliates";
 import { AFFILIATE_SELECT, affiliateView } from "@/lib/affiliate-accounts";
+import { PLAN_FIELDS, PlanLimitError, featureCheck, planErrorResponse } from "@/lib/plan-features";
 
 export async function PATCH(request, { params }) {
   const workspace = await apiWorkspace("affiliates.manage");
@@ -10,7 +11,7 @@ export async function PATCH(request, { params }) {
   const sellerId = workspace.sellerId;
 
   const { id } = await params;
-  const current = await prisma.affiliate.findFirst({ where: { id, sellerId }, select: { id: true, email: true } });
+  const current = await prisma.affiliate.findFirst({ where: { id, sellerId }, select: { id: true, email: true, active: true } });
   if (!current) return fail("Unknown affiliate", 404);
 
   let body;
@@ -24,6 +25,13 @@ export async function PATCH(request, { params }) {
   if (input.error) return fail(input.error);
 
   const data = { ...input.data };
+  // Turning an affiliate back on is like adding one, so it needs a plan with affiliates. Editing or turning off an
+  // affiliate a seller kept from an earlier plan always works.
+  if (data.active === true && !current.active) {
+    const seller = await prisma.user.findUnique({ where: { id: sellerId }, select: PLAN_FIELDS });
+    const plan = featureCheck(seller, "affiliates");
+    if (!plan.allowed) return planErrorResponse(new PlanLimitError(plan.message, { code: "plan_feature", upgrade: plan.upgrade }));
+  }
   if ("email" in data && data.email !== current.email) {
     const seller = await prisma.user.findUnique({ where: { id: sellerId }, select: { email: true } });
     if (data.email && data.email === String(seller?.email ?? "").toLowerCase()) return fail("That is your own email. Use the affiliate's email, or leave it empty");

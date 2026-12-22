@@ -63,7 +63,8 @@ function world() {
       },
     },
     guild: {
-      count: async () => 0,
+      // The plan usage count (by owner) is empty; the handover check under the lock (by id) finds the server.
+      count: async ({ where } = {}) => (where?.id ? 1 : 0),
       updateMany: async ({ data }) => {
         state.guildChanges.push(data);
         return { count: 1 };

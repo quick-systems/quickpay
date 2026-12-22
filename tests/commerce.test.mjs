@@ -94,7 +94,8 @@ test("commission follows what the buyer paid, goes down with refunds and disappe
 
   const list = [referral(), referral({ refundedMinor: 400 }), referral({ currency: "PLN", amountMinor: 5000, commissionPercent: 10 }), referral({ paidMinor: 125, refundedMinor: 1000 })];
   const payouts = [{ currency: "EUR", amountMinor: 125 }];
-  const lines = JSON.parse(JSON.stringify(affiliates.balances(list, payouts)));
+  // Without a hold period every commission is approved, so the original fields keep their meaning.
+  const lines = JSON.parse(JSON.stringify(affiliates.balances(list, payouts))).map(({ currency, salesMinor, earnedMinor, paidMinor, owedMinor, count }) => ({ currency, salesMinor, earnedMinor, paidMinor, owedMinor, count }));
   assert.deepEqual(lines, [
     { currency: "PLN", salesMinor: 5000, earnedMinor: 500, paidMinor: 0, owedMinor: 500, count: 1 },
     { currency: "EUR", salesMinor: 1600, earnedMinor: 200, paidMinor: 125, owedMinor: 75, count: 3 },
@@ -133,9 +134,17 @@ test("the commission CSV keeps formulas out of spreadsheets and states every amo
     commissionPercent: 10,
     paidMinor: null,
     paidAt: null,
-  });
+  }, { holdDays: 14, now: NOW.getTime() });
   const csv = affiliates.toCsv(affiliates.REFERRAL_CSV_HEADER, [row]);
-  assert.equal(csv.split("\n")[1], `"2026-12-13T12:00:00.000Z","'=HYPERLINK()","ALEX","link","VIP","JPY","1000","400","10.00","60","unpaid",""`);
+  // The original twelve columns come first, unchanged, so spreadsheets built on them keep working; new ones follow.
+  assert.deepEqual([...affiliates.REFERRAL_CSV_HEADER.slice(0, 12)], ["date", "affiliate", "affiliate_code", "source", "product", "currency", "sale_amount", "refunded", "commission_percent", "commission", "status", "settled_at"]);
+  assert.equal(
+    csv.split("\n")[1],
+    `"2026-12-13T12:00:00.000Z","'=HYPERLINK()","ALEX","link","VIP","JPY","1000","400","10.00","60","unpaid","",` +
+      `"pending","unpaid","2026-12-27T12:00:00.000Z","","100","paid by the seller outside quickpay"`
+  );
+  // Array.map passes an index as the second argument: the default hold applies.
+  assert.equal(affiliates.referralCsvRow({ createdAt: NOW, currency: "EUR", amountMinor: 100, refundedMinor: 0, commissionPercent: 10 }, 3).length, affiliates.REFERRAL_CSV_HEADER.length);
 });
 
 test("product pages need a valid address and are only public while on and while the seller can sell", () => {

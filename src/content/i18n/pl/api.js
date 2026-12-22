@@ -482,6 +482,16 @@ const pl = {
   "API keys: available on the {plan} plan.": "Klucze API: dostępne w planie {plan}.",
   "Your plan includes {count} webhook endpoints per website, the primary one and {extra} more.": "Twój plan obejmuje {count} endpointów webhooka na stronę: główny i {extra} dodatkowe.",
   "Your plan includes {limit} API keys. Revoke one to make another.": "Twój plan obejmuje {limit} kluczy API. Unieważnij jeden, aby utworzyć kolejny.",
+  "No approved commission is waiting in this currency right now": "W tej walucie nie czeka teraz żadna zatwierdzona prowizja",
+  "flagged must be true or false": "Pole flagged musi mieć wartość true albo false",
+  "Unknown referral": "Nie znaleziono polecenia",
+  "The hold period must be {min} to {max} days": "Okres wstrzymania musi wynosić od {min} do {max} dni",
+  "The start must be before the last day": "Początek musi być przed ostatnim dniem",
+  "Enter a valid start date": "Wpisz poprawną datę początku",
+  "Choose which events to post": "Wybierz, które zdarzenia publikować",
+  "Sales milestones must be a whole number from {min} to {max}": "Kamienie milowe sprzedaży muszą być liczbą całkowitą od {min} do {max}",
+  "Revenue milestones must be a whole number from {min} to {max}": "Kamienie milowe przychodu muszą być liczbą całkowitą od {min} do {max}",
+  "The low stock threshold must be a whole number from {min} to {max}": "Próg niskiego stanu musi być liczbą całkowitą od {min} do {max}",
 };
 
 
