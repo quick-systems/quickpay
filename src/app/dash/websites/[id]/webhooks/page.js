@@ -79,7 +79,7 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
     prisma.webhookDelivery.groupBy({ by: ["status"], where: { websiteId: website.id, createdAt: { gte: since } }, _count: { _all: true } }),
   ]);
   const byStatus = Object.fromEntries(counts.map((row) => [row.status, row._count._all]));
-  const retrying = can(workspace.role, "webhooks.retry");
+  const retrying = can(workspace, "webhooks.retry");
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const href = (next) => {
     const params = new URLSearchParams();

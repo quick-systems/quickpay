@@ -14,7 +14,7 @@ export default async function ExportsPage() {
   const seller = await workspaceSeller(workspace);
   const t = await getT();
   const limits = quickpayLimits(seller);
-  const affiliates = can(workspace.role, "affiliates.view");
+  const affiliates = can(workspace, "affiliates.view");
   const now = new Date();
 
   const [schedules, files] = await Promise.all([
@@ -47,7 +47,7 @@ export default async function ExportsPage() {
         })}
       />
       <ExportSchedules
-        canManage={can(workspace.role, "exports.manage")}
+        canManage={can(workspace, "exports.manage")}
         allowAffiliates={affiliates}
         limit={limits.exportSchedules}
         retentionDays={limits.exportRetentionDays}

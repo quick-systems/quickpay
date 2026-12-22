@@ -47,6 +47,7 @@ export const PURE_MODULES = {
   "@/lib/account-extras-quickpay": "src/lib/account-extras-quickpay.js",
   "@/lib/i18n": "src/lib/i18n.js",
   "@/lib/bot-invite-state": "src/lib/bot-invite-state.js",
+  "@/lib/customer-filters": "src/lib/customer-filters.js",
 };
 
 const PACKAGES = { react: () => import("react"), "node:crypto": () => import("node:crypto") };

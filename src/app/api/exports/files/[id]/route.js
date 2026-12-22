@@ -14,7 +14,7 @@ export async function GET(_request, { params }) {
     select: { id: true, kind: true, status: true, content: true, expiresAt: true, periodStart: true, periodEnd: true, schedule: { select: { timezone: true } } },
   });
   if (!file) return new Response("Unknown export", { status: 404 });
-  if (file.kind === "affiliate_referrals" && !can(workspace.role, "affiliates.view")) return new Response("Not allowed", { status: 403 });
+  if (file.kind === "affiliate_referrals" && !can(workspace, "affiliates.view")) return new Response("Not allowed", { status: 403 });
   const csv = fileCsv(file);
   if (csv === null) return new Response("This export is not available any more", { status: 410 });
   return new Response(csv, {

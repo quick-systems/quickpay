@@ -1,13 +1,17 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { msg } from "@/lib/i18n";
-import { PLAN_FIELDS, quickpayLimits } from "@/lib/plan-features";
+import { PLAN_FIELDS, featureCheck, quickpayLimits } from "@/lib/plan-features";
 
 // Team access. The seller's own account is the owner of its workspace and can do everything. Members
 // act inside the seller's workspace with the permissions of their role, checked on the server for every
 // page and API call that supports a workspace. Everything else (billing, the plan, Stripe and payouts,
 // Discord servers, tips settings, account deletion, the team itself) stays with the owner: those pages
 // and routes only ever read the signed-in user's own account.
+//
+// On Network the owner can give a member their own set of permissions instead of the role's (advanced roles).
+// The set can only hold PERMISSIONS: what stays with the owner (OWNER_ONLY) can never be granted. When the plan
+// drops below Network the stored set is kept but ignored, and the role's defaults apply again.
 
 export const TEAM_ROLES = Object.freeze(["admin", "developer", "support", "viewer"]);
 
@@ -22,13 +26,18 @@ export const PERMISSIONS = Object.freeze([
   "webhooks.view",
   "webhooks.retry",
   "exports.manage",
+  "customers.view",
+  "customers.manage",
 ]);
+
+/** What only the account owner can ever do. Never part of a role or a member's own permission set. */
+export const OWNER_ONLY = Object.freeze(["team.manage", "billing.manage", "payouts.manage", "account.delete", "stripe.manage"]);
 
 const ROLE_PERMISSIONS = Object.freeze({
   admin: new Set(PERMISSIONS),
   developer: new Set(["sales.view", "websites.manage", "webhooks.view", "webhooks.retry"]),
-  support: new Set(["sales.view", "sales.redeliver", "affiliates.view", "webhooks.view", "webhooks.retry"]),
-  viewer: new Set(["sales.view", "sales.export", "affiliates.view"]),
+  support: new Set(["sales.view", "sales.redeliver", "affiliates.view", "webhooks.view", "webhooks.retry", "customers.view"]),
+  viewer: new Set(["sales.view", "sales.export", "affiliates.view", "customers.view"]),
 });
 
 export const ROLE_LABELS = Object.freeze({
@@ -40,21 +49,81 @@ export const ROLE_LABELS = Object.freeze({
 });
 
 export const ROLE_SUMMARIES = Object.freeze({
-  admin: msg("Sales, refunds, exports, affiliates, websites and webhooks. No billing, payouts or team changes."),
+  admin: msg("Sales, refunds, customers, exports, affiliates, websites and webhooks. No billing, payouts or team changes."),
   developer: msg("Websites, checkout settings and webhooks, and read-only sales."),
-  support: msg("Sales, redelivering orders and retrying webhooks. No refunds."),
-  viewer: msg("Read-only sales and affiliates, and sales exports."),
+  support: msg("Sales, customers, redelivering orders and retrying webhooks. No refunds."),
+  viewer: msg("Read-only sales, customers and affiliates, and sales exports."),
+});
+
+export const PERMISSION_LABELS = Object.freeze({
+  "sales.view": msg("See sales"),
+  "sales.export": msg("Export sales"),
+  "sales.refund": msg("Refund sales"),
+  "sales.redeliver": msg("Redeliver orders"),
+  "affiliates.view": msg("See affiliates"),
+  "affiliates.manage": msg("Manage affiliates"),
+  "websites.manage": msg("Manage websites"),
+  "webhooks.view": msg("See webhook deliveries"),
+  "webhooks.retry": msg("Retry webhook deliveries"),
+  "exports.manage": msg("Manage scheduled exports"),
+  "customers.view": msg("See customers"),
+  "customers.manage": msg("Manage customers, notes and data requests"),
 });
 
 export const isTeamRole = (value) => TEAM_ROLES.includes(value);
 
-/** Whether a role may do something. The owner may do everything, including what no member can. */
-export function can(role, permission) {
-  if (role === "owner") return true;
-  return Boolean(ROLE_PERMISSIONS[role]?.has(permission));
+const GRANTABLE = new Set(PERMISSIONS);
+
+/**
+ * A member's own permission set as the owner sends it: { value } with the permissions in PERMISSIONS order,
+ * or { error } when it names anything that is not a member permission (owner-only ones included).
+ */
+export function customPermissionsInput(value) {
+  if (value == null) return { value: [] };
+  if (!Array.isArray(value) || value.length > PERMISSIONS.length * 2) return { error: msg("Choose permissions from the list") };
+  const asked = new Set();
+  for (const item of value) {
+    if (typeof item !== "string") return { error: msg("Choose permissions from the list") };
+    if (OWNER_ONLY.includes(item)) return { error: msg("Only the account owner can have that permission") };
+    if (!GRANTABLE.has(item)) return { error: msg("Choose permissions from the list") };
+    asked.add(item);
+  }
+  return { value: PERMISSIONS.filter((permission) => asked.has(permission)) };
 }
 
-export const permissionsOf = (role) => (role === "owner" ? [...PERMISSIONS, "team.manage"] : [...(ROLE_PERMISSIONS[role] ?? [])]);
+/** Whether the seller's plan lets the owner give members their own permissions. */
+export const customPermissionsAllowed = (seller) => featureCheck(seller, "advancedRoles").allowed;
+
+/**
+ * What a member may do in a seller's workspace: their own permission set when the seller's plan includes
+ * advanced roles and one is stored, otherwise the role's defaults. Anything outside PERMISSIONS is dropped,
+ * so a stored set can never reach an owner-only permission.
+ */
+export function effectivePermissions(member, seller) {
+  const stored = Array.isArray(member?.permissions) ? member.permissions.filter((permission) => GRANTABLE.has(permission)) : [];
+  if (stored.length > 0 && customPermissionsAllowed(seller)) return { permissions: PERMISSIONS.filter((permission) => stored.includes(permission)), custom: true };
+  return { permissions: [...(ROLE_PERMISSIONS[member?.role] ?? [])], custom: false };
+}
+
+/**
+ * Whether someone may do something. Takes a workspace from resolveWorkspace (its effective permissions decide)
+ * or a bare role name (the role's defaults). The owner may do everything, including what no member can.
+ */
+export function can(subject, permission) {
+  if (subject === "owner" || (subject && typeof subject === "object" && subject.role === "owner" && subject.own !== false)) return true;
+  if (typeof subject === "string") return Boolean(ROLE_PERMISSIONS[subject]?.has(permission));
+  if (!subject || !GRANTABLE.has(permission)) return false;
+  if (Array.isArray(subject.permissions)) return subject.permissions.includes(permission);
+  return Boolean(ROLE_PERMISSIONS[subject.role]?.has(permission));
+}
+
+/** The permissions of a workspace (its effective set) or of a role name (the role's defaults). */
+export function permissionsOf(subject) {
+  const role = typeof subject === "string" ? subject : subject?.role;
+  if (role === "owner" && (typeof subject === "string" || subject.own !== false)) return [...PERMISSIONS, "team.manage"];
+  if (subject && typeof subject === "object" && Array.isArray(subject.permissions)) return subject.permissions.filter((permission) => GRANTABLE.has(permission));
+  return [...(ROLE_PERMISSIONS[role] ?? [])];
+}
 
 export const WORKSPACE_COOKIE = "qp_workspace";
 export const INVITE_DAYS = 7;
@@ -101,7 +170,7 @@ export function seatState(members, seller) {
   return { limit, active: new Set(ordered.slice(0, limit).map((member) => member.id)), paused: new Set(ordered.slice(limit).map((member) => member.id)) };
 }
 
-const OWN = (userId) => ({ sellerId: userId, role: "owner", own: true, sellerName: null });
+const OWN = (userId) => ({ sellerId: userId, role: "owner", own: true, sellerName: null, permissions: permissionsOf("owner"), custom: false });
 
 /**
  * The workspace the signed-in user acts in. The cookie only says which one they asked for: membership,
@@ -111,12 +180,13 @@ export async function resolveWorkspace(db, userId, requested) {
   if (!requested || requested === userId) return OWN(userId);
   const member = await db.teamMember.findUnique({
     where: { sellerId_userId: { sellerId: String(requested), userId } },
-    select: { id: true, role: true, createdAt: true, seller: { select: { name: true, deletedAt: true, ...PLAN_FIELDS } } },
+    select: { id: true, role: true, permissions: true, createdAt: true, seller: { select: { name: true, deletedAt: true, ...PLAN_FIELDS } } },
   });
   if (!member || member.seller.deletedAt || !isTeamRole(member.role)) return OWN(userId);
   const team = await db.teamMember.findMany({ where: { sellerId: String(requested) }, select: { id: true, createdAt: true } });
   if (!seatState(team, member.seller).active.has(member.id)) return { ...OWN(userId), paused: { sellerId: String(requested), sellerName: member.seller.name } };
-  return { sellerId: String(requested), role: member.role, own: false, sellerName: member.seller.name };
+  const { permissions, custom } = effectivePermissions(member, member.seller);
+  return { sellerId: String(requested), role: member.role, own: false, sellerName: member.seller.name, permissions, custom };
 }
 
 /** The workspaces a user can switch to: their own, then every team they are on. */

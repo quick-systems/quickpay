@@ -384,6 +384,10 @@ const pl = {
   "{label} must be a link": "{label} musi być linkiem",
   "{label} link is too long": "{label}: link jest za długi",
   "{label} must be a full https:// link": "{label} musi być pełnym linkiem https://",
+  "Unknown customer": "Nie znaleziono klienta",
+  "Unknown note": "Nie znaleziono notatki",
+  "Unknown segment": "Nie znaleziono segmentu",
+  "You have saved 20 segments. Delete one first.": "Masz zapisanych 20 segmentów. Najpierw usuń jeden.",
 };
 
 export default pl;

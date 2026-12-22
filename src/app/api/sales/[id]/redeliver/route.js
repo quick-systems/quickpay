@@ -57,7 +57,7 @@ export async function POST(request, { params }) {
   });
   if (!sale?.guildId) return fail("Unknown sale", 404);
   // The seller's own team (with redelivery in its role) or a manager of the Discord server.
-  const sellersTeam = sale.sellerId === workspace.sellerId && can(workspace.role, "sales.redeliver");
+  const sellersTeam = sale.sellerId === workspace.sellerId && can(workspace, "sales.redeliver");
   const manager = sellersTeam ? null : await assertGuildManager(sale.guildId, workspace.userId);
   if (!sellersTeam && !manager) {
     return fail("Unknown sale", 404);
