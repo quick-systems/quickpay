@@ -105,6 +105,7 @@ const pl = {
   "Tips and a goal": "Napiwki i zbiórka",
   "Pay what you want, with stream alerts": "„Zapłać, ile chcesz” z alertami na streamie",
   "A partner link and code": "Link i kod dla partnera",
+  "See what {plan} adds": "Zobacz, co daje plan {plan}",
 };
 
 export default pl;

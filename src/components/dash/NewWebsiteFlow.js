@@ -14,6 +14,7 @@ import { NEW_WEBSITE_STEPS, firstInvalidStep, newWebsiteErrors, newWebsitePayloa
 import { Badge, Button, Field, inputClass } from "@/components/ui/controls";
 import { buttonClass, choiceClass, labelClass, panelClass } from "@/components/ui/styles";
 import { BackLink, CheckIcon, PageHeader, StepProgress, SuccessMark } from "@/components/dash/ui";
+import PlanLimitNote, { isPlanRefusal } from "@/components/dash/PlanLimitNote";
 
 const STRIPE = {
   ready: { tone: "success", label: msg("Stripe ready"), text: msg("Buyers can pay as soon as the snippet is on your page.") },
@@ -284,7 +285,9 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
         const message =
           response.status === 409 && data?.code === "legal_acceptance_required"
             ? t("Accept the seller terms to add a website.")
-            : t.api(data.message, "Could not add the website. Try again.");
+            : isPlanRefusal(data)
+              ? <PlanLimitNote data={data} />
+              : t.api(data.message, "Could not add the website. Try again.");
         const target = NEW_WEBSITE_STEPS.findIndex((item) => item.id === stepForApiError(data.message));
         setCreating(false);
         if (target !== step && target !== -1) go(target);
