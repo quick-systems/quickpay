@@ -840,7 +840,7 @@ export const DOCS_PL = [
           ["`GET /api/v1/sales`", "`sales:read`", "Sprzedaż. Filtry: `created_gte` i `created_lt` (ISO 8601 albo sekundy Unix), `source` (`website` albo `discord`), `website` (id strony) i `status` (`paid`, `refunded` albo `disputed`)."],
           ["`GET /api/v1/sales/{id}`", "`sales:read`", "Jedna sprzedaż, jako `data`."],
           ["`GET /api/v1/products`", "`products:read`", "Produkty na stronach, produkty na Discordzie i subskrypcje ról. Filtry: `type` (`website`, `discord` albo `discord_subscription`) i `active` (`true` albo `false`)."],
-          ["`GET /api/v1/subscriptions`", "`subscriptions:read`", "Subskrypcje. Filtry: `type` i `status`."],
+          ["`GET /api/v1/subscriptions`", "`subscriptions:read`", "Subskrypcje ról na Discordzie i produktów na stronach. Filtry: `type` (`discord_role` albo `website`) i `status`."],
           ["`GET /api/v1/usage`", "`usage:read`", "Zasoby i limity Twojego planu oraz zapytania tego klucza w kolejnych dniach."],
         ],
       },

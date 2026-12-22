@@ -312,6 +312,15 @@ export async function eraseCustomer(db, sellerId, customer) {
       where: { ...roleSubscriptionWhere(sellerId, customer), status: { in: ENDED_STATUSES } },
       data: { customerEmail: null, discordUserId: "" },
     });
+    // Ended website subscriptions lose their email too; eraseBlockers refuses while one is still billing.
+    const emails = customer.emails ?? [];
+    const websiteSubscriptions =
+      tx.websiteSubscription?.updateMany && emails.length
+        ? await tx.websiteSubscription.updateMany({
+            where: { sellerId, OR: emailMatches("customerEmail", emails), status: { in: ENDED_STATUSES } },
+            data: { customerEmail: null },
+          })
+        : { count: 0 };
     // A stored webhook body repeats the buyer's email. Deliveries still on their way keep theirs to finish.
     const deliveries = await tx.webhookDelivery.updateMany({
       where: { sellerId, saleId: { in: saleIds }, status: { in: ["delivered", "failed"] }, payload: { not: null } },
@@ -319,7 +328,7 @@ export async function eraseCustomer(db, sellerId, customer) {
     });
     if (payLinkIds.length) await tx.payLink.updateMany({ where: { id: { in: payLinkIds }, status: { not: "PENDING" } }, data: { discordUserId: null } });
     const notes = await tx.customerNote.deleteMany({ where: { sellerId, customerKey: { in: keys } } });
-    return { sales: erasedSales.count, tips: tips.count, subscriptions: subscriptions.count, deliveries: deliveries.count, notes: notes.count };
+    return { sales: erasedSales.count, tips: tips.count, subscriptions: subscriptions.count + websiteSubscriptions.count, deliveries: deliveries.count, notes: notes.count };
   });
 }
 

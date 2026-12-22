@@ -834,7 +834,7 @@ export const DOCS = [
           ["`GET /api/v1/sales`", "`sales:read`", "Sales. Filters: `created_gte` and `created_lt` (ISO 8601 or Unix seconds), `source` (`website` or `discord`), `website` (a website id) and `status` (`paid`, `refunded` or `disputed`)."],
           ["`GET /api/v1/sales/{id}`", "`sales:read`", "One sale, as `data`."],
           ["`GET /api/v1/products`", "`products:read`", "Website products, Discord products and Discord role subscription products. Filters: `type` (`website`, `discord` or `discord_subscription`) and `active` (`true` or `false`)."],
-          ["`GET /api/v1/subscriptions`", "`subscriptions:read`", "Subscriptions. Filters: `type` and `status`."],
+          ["`GET /api/v1/subscriptions`", "`subscriptions:read`", "Subscriptions to Discord roles and to website products. Filters: `type` (`discord_role` or `website`) and `status`."],
           ["`GET /api/v1/usage`", "`usage:read`", "Your plan's resources and limits, and this key's requests per day."],
         ],
       },
