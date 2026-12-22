@@ -135,9 +135,9 @@ export const DOCS = [
         type: "table",
         head: ["Person", "Can"],
         rows: [
-          ["Anyone who owns the Discord server or has Manage Server or Administrator", "Edit products, unique codes and discount codes, retry or resend deliveries, change the bot design, language, currency and notifications."],
-          ["The payout account (the quickpay account that receives the money)", "Everything above, plus refund the orders paid to it, cancel or refund the subscriptions that pay it, see the buyer emails of those orders and subscriptions, and hand payouts to someone else."],
-          ["The Discord server owner", "Everything a manager can, plus choose which account receives payments and see the payout history."],
+          ["Anyone who owns the Discord server or has Manage Server or Administrator", "Edit products, add unique codes and see how many are left, edit discount codes, retry or resend deliveries, change the bot design, language, currency and notifications."],
+          ["The payout account (the quickpay account that receives the money)", "Everything above, plus see and delete the unsold unique codes, refund the orders paid to it, cancel or refund the subscriptions that pay it, see the buyer emails of those orders and subscriptions, and hand payouts to someone else."],
+          ["The Discord server owner", "Everything a manager can, plus choose which account receives payments and see the payout history. While no account receives payments yet, also see and delete the unsold unique codes."],
         ],
       },
     ],
@@ -492,7 +492,8 @@ export const DOCS = [
         items: [
           "Only the origin is kept: protocol, host and port. A path is dropped, and a missing protocol defaults to https.",
           "`www.example.com` and `example.com` are different origins. Register the one your page actually loads on.",
-          "A website can be registered by one quickpay account only.",
+          "A website can be registered by one quickpay account only. An address another account added but did not verify within 48 hours can be added by you; theirs then loses it.",
+          "Before its checkout buttons take payments, a website proves its domain: \"Domain verification\" in its \"Settings\" shows a TXT record (name `_quickpay-verify.` followed by your domain, value `quickpay-verify=` and a code). Add it at your DNS provider and click \"Check record\". Until then a buyer clicking a button sees an error, while product pages keep working. Changing the website address needs a new check with a new record. A failed later check never turns verification off. Local addresses such as `http://localhost:3000` need no record, and websites added before verification existed count as verified.",
           "After checkout, buyers return to the page they bought on, and only ever to this origin. That is what stops a checkout link from sending them elsewhere.",
         ],
       },

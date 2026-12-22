@@ -1,7 +1,7 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
-import { assertGuildManager } from "@/lib/guilds";
+import { assertGuildManager, canSeeUnsoldCodes } from "@/lib/guilds";
 
 export async function DELETE(request, { params }) {
   const session = await getSession();
@@ -12,9 +12,9 @@ export async function DELETE(request, { params }) {
     where: { id },
     select: { id: true, saleId: true, product: { select: { guildId: true } } },
   });
-  if (!code || !(await assertGuildManager(code.product.guildId, session.user.id))) {
-    return fail("Unknown code", 404);
-  }
+  const guild = code ? await assertGuildManager(code.product.guildId, session.user.id) : null;
+  // Only someone who can see the unsold codes can pick one to delete.
+  if (!guild || !canSeeUnsoldCodes(guild, session.user.id)) return fail("Unknown code", 404);
   if (code.saleId) return fail("This code was already sold and is kept with the order", 409);
 
   const removed = await prisma.productCode.deleteMany({

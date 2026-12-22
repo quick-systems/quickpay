@@ -160,6 +160,7 @@ const pl = {
   "Add at most {max} codes at a time. This paste has {count}.": "Możesz dodać najwyżej {max} kodów naraz. Wklejono {count}.",
   "{count} new code ready": { one: "{count} nowy kod gotowy", few: "{count} nowe kody gotowe", many: "{count} nowych kodów gotowych", other: "{count} nowego kodu gotowe" },
   "{count} already in stock": "Już w puli: {count}",
+  "{count} code in stock.": { one: "W puli jest {count} kod.", few: "W puli są {count} kody.", many: "W puli jest {count} kodów.", other: "W puli jest {count} kodu." },
   "{count} repeated line skipped": {
     one: "Pominięto {count} powtórzoną linię",
     few: "Pominięto {count} powtórzone linie",
@@ -205,6 +206,7 @@ const pl = {
   "Import file": "Importuj plik",
   "Unsold codes": "Niesprzedane kody",
   "Show codes": "Pokaż kody",
+  "Only the server's owner can see unsold codes. You can still add more.": "Niesprzedane kody widzi tylko właściciel serwera. Nadal możesz dodawać nowe.",
   "Could not load codes": "Nie udało się wczytać kodów",
   "No codes in stock": "Brak kodów w puli",
   "Paste codes above. Buyers can't pay for this product while it has no codes.":

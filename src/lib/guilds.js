@@ -37,6 +37,14 @@ async function managedGuild(guildId, guilds) {
     : null;
 }
 
+// Unsold codes are what buyers pay for, so only the server's owner sees them: the account its payouts go to, or while
+// it has none, the Discord owner of the server. Other managers (Manage Server in Discord) can add codes and see how
+// many are left, but never the codes themselves.
+export function canSeeUnsoldCodes(guild, userId) {
+  if (!guild || !userId) return false;
+  return guild.ownerId ? guild.ownerId === userId : guild.isDiscordOwner === true;
+}
+
 export async function financialGuild(guildId, userId) {
   if (!guildId || !userId) return null;
   const record = await prisma.guild.findUnique({

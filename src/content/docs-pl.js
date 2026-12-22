@@ -141,9 +141,9 @@ export const DOCS_PL = [
         type: "table",
         head: ["Osoba", "Może"],
         rows: [
-          ["Każdy, kto jest właścicielem serwera Discord albo ma uprawnienie Zarządzanie serwerem lub Administrator", "Edytować produkty, unikalne kody i kody rabatowe, ponawiać albo ponownie wysyłać dostawy, zmieniać wygląd bota, język, walutę i powiadomienia."],
-          ["Konto wypłat (konto quickpay, które dostaje pieniądze)", "Wszystko powyżej, a do tego zwracać płatności za zamówienia opłacone na to konto, anulować subskrypcje, które płacą na to konto, albo zwracać za nie pieniądze, widzieć e-maile kupujących z tych zamówień i subskrypcji oraz przekazać wypłaty komuś innemu."],
-          ["Właściciel serwera Discord", "Wszystko, co może osoba zarządzająca, a do tego wybrać konto, które dostaje płatności, i widzieć historię wypłat."],
+          ["Każdy, kto jest właścicielem serwera Discord albo ma uprawnienie Zarządzanie serwerem lub Administrator", "Edytować produkty, dodawać unikalne kody i widzieć, ile ich zostało, edytować kody rabatowe, ponawiać albo ponownie wysyłać dostawy, zmieniać wygląd bota, język, walutę i powiadomienia."],
+          ["Konto wypłat (konto quickpay, które dostaje pieniądze)", "Wszystko powyżej, a do tego widzieć i usuwać niesprzedane unikalne kody, zwracać płatności za zamówienia opłacone na to konto, anulować subskrypcje, które płacą na to konto, albo zwracać za nie pieniądze, widzieć e-maile kupujących z tych zamówień i subskrypcji oraz przekazać wypłaty komuś innemu."],
+          ["Właściciel serwera Discord", "Wszystko, co może osoba zarządzająca, a do tego wybrać konto, które dostaje płatności, i widzieć historię wypłat. Dopóki żadne konto nie dostaje płatności, także widzieć i usuwać niesprzedane unikalne kody."],
         ],
       },
     ],
@@ -498,7 +498,8 @@ export const DOCS_PL = [
         items: [
           "Zapisywany jest tylko początek adresu: protokół, host i port. Ścieżka jest pomijana, a gdy brakuje protokołu, przyjmowany jest https.",
           "`www.example.com` i `example.com` to dwa różne adresy. Zarejestruj ten, pod którym naprawdę wczytuje się Twoja strona.",
-          "Stronę może zarejestrować tylko jedno konto quickpay.",
+          "Stronę może zarejestrować tylko jedno konto quickpay. Adres, który dodało inne konto, ale nie zweryfikowało go w ciągu 48 godzin, możesz dodać Ty; tamto konto go wtedy traci.",
+          "Zanim przyciski płatności strony zaczną przyjmować płatności, strona potwierdza swoją domenę: „Weryfikacja domeny” w jej „Ustawieniach” pokazuje rekord TXT (nazwa `_quickpay-verify.` i Twoja domena, wartość `quickpay-verify=` i kod). Dodaj go u swojego dostawcy DNS i kliknij „Sprawdź rekord”. Do tego czasu kupujący po kliknięciu przycisku widzi błąd, a strony produktów działają dalej. Zmiana adresu strony wymaga nowego sprawdzenia z nowym rekordem. Nieudane późniejsze sprawdzenie nigdy nie wyłącza weryfikacji. Adresy lokalne, takie jak `http://localhost:3000`, nie potrzebują rekordu, a strony dodane przed wprowadzeniem weryfikacji liczą się jako zweryfikowane.",
           "Po płatności kupujący wracają na stronę, na której kupili, i zawsze tylko pod ten adres. Dzięki temu link do płatności nie może ich odesłać nigdzie indziej.",
         ],
       },

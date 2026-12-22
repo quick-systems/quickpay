@@ -373,10 +373,12 @@ function CodesBody({ product, onChanged }) {
             {stock && <span className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/50">{totalUnsold}</span>}
             {pending && data && <Spinner className="h-3 w-3 text-white/40" />}
           </h3>
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-white/60">
-            <Switch size="sm" on={showAll} onChange={setShowAll} label={t("Show codes")} />
-            {t("Show codes")}
-          </label>
+          {data?.canSeeCodes !== false && (
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-white/60">
+              <Switch size="sm" on={showAll} onChange={setShowAll} label={t("Show codes")} />
+              {t("Show codes")}
+            </label>
+          )}
         </div>
 
         {result.error && (
@@ -396,7 +398,12 @@ function CodesBody({ product, onChanged }) {
         {firstLoad ? (
           <LoadingState />
         ) : data ? (
-          data.unsold.length === 0 ? (
+          data.canSeeCodes === false ? (
+            <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-6 text-center text-sm font-medium text-white/50">
+              {t.n(totalUnsold, "{count} code in stock.", "{count} codes in stock.")}{" "}
+              {t("Only the server's owner can see unsold codes. You can still add more.")}
+            </p>
+          ) : data.unsold.length === 0 ? (
             <EmptyState title={t("No codes in stock")}>
               {t("Paste codes above. Buyers can't pay for this product while it has no codes.")}
             </EmptyState>
