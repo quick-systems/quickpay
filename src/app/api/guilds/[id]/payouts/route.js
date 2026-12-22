@@ -16,7 +16,7 @@ import { canSeePayoutEvents, payoutEventsFor, recordPayoutChange } from "@/lib/p
 import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
 import { payoutNotice } from "@/lib/notice-i18n";
 import { subscriptionsStayMessage, subscriptionsStaying } from "@/lib/handover-subscriptions";
-import { reserveSlot, slotRefused } from "@/lib/plan-usage";
+import { lockSeller, reserveSlot, slotRefused } from "@/lib/plan-usage";
 
 const NOT_ALLOWED = "Only the account that receives this server's payments can do that.";
 const NEEDS_STRIPE = "Connect Stripe and finish setup on the Payouts page first.";
@@ -66,6 +66,12 @@ async function change(guildId, { where, data, event, notices = [], payee = null 
       // Taking over a server's payouts adds a Discord server to the payee's plan. The payee's row stays locked
       // to the end of the transaction, so two claims cannot both take the last slot. Servers the payee already
       // receives payments for are never affected; only one more is refused.
+      // The lock comes first and the handover is checked under it, so a second concurrent accept sees the
+      // first one's result and gets "changed" rather than a plan refusal counting the server it just lost.
+      const seller = await lockSeller(tx, payee);
+      if (!seller) return CLOSED;
+      const waiting = await tx.guild.count({ where: { id: guildId, ...where } });
+      if (waiting === 0) return false;
       const slot = await reserveSlot(tx, payee, "discordServers");
       if (slot.closed) return CLOSED;
       if (!slot.ok) return { refused: slot };
