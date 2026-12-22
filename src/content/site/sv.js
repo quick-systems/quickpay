@@ -32,6 +32,7 @@ const messages = {
   "Cookies": "Cookies",
   "Data processing": "Databehandling",
   "Support": "Support",
+  "Status": "Status",
   "Language": "Språk",
   "A payment succeeded": "En betalning gick igenom",
   "Fully refunded, from quickpay or Stripe": "Helt återbetald, från quickpay eller Stripe",

@@ -24,6 +24,8 @@ import { normaliseSiteLang, SITE_LANGS } from "@/lib/site-lang";
 import { htmlLang } from "@/lib/locales";
 
 const SUPPORT_URL = "https://discord.gg/HJJtYx3jJT";
+// Shared with quickshop: shows whether quickpay, its API and checkout are up.
+const STATUS_URL = "https://status.kotelek.dev";
 
 const PLANS = planCatalog();
 
@@ -216,6 +218,9 @@ export default async function Home() {
                 <Link href={SUPPORT_URL} target="_blank" className={footerLinkClass}>
                   {t("Support")}
                 </Link>
+                <a href={STATUS_URL} target="_blank" rel="noopener noreferrer" className={footerLinkClass}>
+                  {t("Status")}
+                </a>
               </div>
               <div className="flex flex-wrap items-center gap-4">
                 <LanguageSwitch value={lang} langs={SITE_LANGS} label={t("Language")} />

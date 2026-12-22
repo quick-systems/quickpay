@@ -32,6 +32,7 @@ const messages = {
   "Cookies": "Çerezler",
   "Data processing": "Veri işleme",
   "Support": "Destek",
+  "Status": "Durum",
   "Language": "Dil",
   "A payment succeeded": "Bir ödeme başarılı oldu",
   "Fully refunded, from quickpay or Stripe": "Tamamen iade edildi, quickpay veya Stripe üzerinden",

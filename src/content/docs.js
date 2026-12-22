@@ -42,6 +42,7 @@ export const DOCS = [
         ],
       },
       { type: "note", text: "The dashboard is in English or Polish: it follows your browser and country until you pick a language in the footer or on the Account page. Everything buyers see (the bot, the payment pages and the Stripe checkout) can be in one of 19 languages, chosen per server and per website." },
+      { type: "note", text: "Something not loading at all? The status page at https://status.kotelek.dev shows whether quickpay, its API and checkout are up. Questions go to the quickpay Discord: https://discord.gg/HJJtYx3jJT" },
     ],
   },
   {
@@ -475,7 +476,7 @@ export const DOCS = [
           ["\"That is not a Discord webhook URL\"", "Copy the URL from Server Settings, Integrations, Webhooks, Copy Webhook URL. Only Discord's own `/api/webhooks/` URLs work."],
         ],
       },
-      { type: "note", text: "If nothing answers at all, the status page at https://status.kotelek.dev shows whether quickpay and its API are up." },
+      { type: "note", text: "If nothing answers at all, the status page at https://status.kotelek.dev shows whether quickpay, its API and checkout are up." },
     ],
   },
   {
@@ -721,7 +722,7 @@ export const DOCS = [
           ["Signatures never match", "Verify the raw body, use the current secret (after \"Rotate\", update your server) and keep `sha256=` in the comparison."],
         ],
       },
-      { type: "note", text: "If nothing answers at all, the status page at https://status.kotelek.dev shows whether quickpay and its API are up." },
+      { type: "note", text: "If nothing answers at all, the status page at https://status.kotelek.dev shows whether quickpay, its API and checkout are up." },
     ],
   },
   {
@@ -1177,6 +1178,7 @@ export const DOCS = [
           "Stripe's receipt, and the invoice when the seller issues them, come from the seller's Stripe account. In Discord, the bot's DM after buying has buttons for both. For an invoice with your business details, refunds, delivery problems or questions about what you bought, contact the seller: the server's staff or the website's support.",
         ],
       },
+      { type: "note", text: "Payment page or checkout not loading at all? The status page at https://status.kotelek.dev shows whether quickpay, its API and checkout are up. If they are, contact the seller." },
     ],
   },
 ];

@@ -48,6 +48,7 @@ export const DOCS_PL = [
         ],
       },
       { type: "note", text: "Panel jest po angielsku albo po polsku: dopasowuje się do Twojej przeglądarki i kraju, dopóki nie wybierzesz języka w stopce albo na stronie „Konto”. Wszystko, co widzą kupujący (bot, strony płatności i płatność Stripe), może być w jednym z 19 języków, wybieranym osobno dla każdego serwera i każdej strony." },
+      { type: "note", text: "Coś w ogóle się nie ładuje? Strona statusu https://status.kotelek.dev pokazuje, czy quickpay, jego API i płatności działają. Pytania zadawaj na Discordzie quickpay: https://discord.gg/HJJtYx3jJT" },
     ],
   },
   {
@@ -481,7 +482,7 @@ export const DOCS_PL = [
           ["„To nie jest adres webhooka Discord”", "Skopiuj adres przez Ustawienia serwera, Integracje, Webhooki, Kopiuj URL webhooka. Działają tylko adresy `/api/webhooks/` samego Discorda."],
         ],
       },
-      { type: "note", text: "Jeśli nic nie odpowiada, strona statusu https://status.kotelek.dev pokazuje, czy quickpay i jego API działają." },
+      { type: "note", text: "Jeśli nic w ogóle nie odpowiada, strona statusu https://status.kotelek.dev pokazuje, czy quickpay, jego API i płatności działają." },
     ],
   },
   {
@@ -727,7 +728,7 @@ export const DOCS_PL = [
           ["Podpisy nigdy się nie zgadzają", "Weryfikuj surową treść żądania, używaj aktualnego sekretu (po „Wygeneruj nowy” zaktualizuj go na serwerze) i zostaw `sha256=` w porównaniu."],
         ],
       },
-      { type: "note", text: "Jeśli nic w ogóle nie odpowiada, strona statusu https://status.kotelek.dev pokazuje, czy quickpay i jego API działają." },
+      { type: "note", text: "Jeśli nic w ogóle nie odpowiada, strona statusu https://status.kotelek.dev pokazuje, czy quickpay, jego API i płatności działają." },
     ],
   },
   {
@@ -1183,6 +1184,7 @@ export const DOCS_PL = [
           "Potwierdzenie płatności od Stripe, a także faktura, jeśli sprzedawca je wystawia, pochodzą z konta Stripe sprzedawcy. Na Discordzie wiadomość prywatna od bota po zakupie ma przyciski do obu. W sprawie faktury z danymi Twojej firmy, zwrotów, problemów z dostawą lub pytań o zakup skontaktuj się ze sprzedawcą: z administracją serwera lub obsługą strony.",
         ],
       },
+      { type: "note", text: "Strona płatności w ogóle się nie ładuje? Strona statusu https://status.kotelek.dev pokazuje, czy quickpay, jego API i płatności działają. Jeśli działają, skontaktuj się ze sprzedawcą." },
     ],
   },
 ];

@@ -23,6 +23,7 @@ export const DOCS_UI = Object.freeze({
     next: "Next",
     language: "Language",
     nav: "Documentation pages",
+    status: "Service status",
     copyright: "Copyright \u00a9",
   }),
   pl: Object.freeze({
@@ -38,6 +39,7 @@ export const DOCS_UI = Object.freeze({
     next: "Następna",
     language: "Język",
     nav: "Strony dokumentacji",
+    status: "Status usług",
     copyright: "\u00a9",
   }),
 });

@@ -32,6 +32,7 @@ const messages = {
   "Cookies": "Файли cookie",
   "Data processing": "Обробка даних",
   "Support": "Підтримка",
+  "Status": "Статус",
   "Language": "Мова",
   "A payment succeeded": "Платіж пройшов успішно",
   "Fully refunded, from quickpay or Stripe": "Кошти повернено повністю, з quickpay або Stripe",

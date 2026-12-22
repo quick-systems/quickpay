@@ -32,6 +32,7 @@ const messages = {
   "Cookies": "Cookies",
   "Data processing": "Zpracování údajů",
   "Support": "Podpora",
+  "Status": "Stav",
   "Language": "Jazyk",
   "A payment succeeded": "Platba proběhla",
   "Fully refunded, from quickpay or Stripe": "Plně vráceno, z quickpay nebo ze Stripe",

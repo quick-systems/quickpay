@@ -32,6 +32,7 @@ const messages = {
   "Cookies": "Cookie-uri",
   "Data processing": "Prelucrarea datelor",
   "Support": "Asistență",
+  "Status": "Stare",
   "Language": "Limbă",
   "A payment succeeded": "O plată a reușit",
   "Fully refunded, from quickpay or Stripe": "Rambursat integral, din quickpay sau din Stripe",

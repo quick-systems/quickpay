@@ -32,6 +32,7 @@ const messages = {
   "Cookies": "Sütik",
   "Data processing": "Adatfeldolgozás",
   "Support": "Segítség",
+  "Status": "Állapot",
   "Language": "Nyelv",
   "A payment succeeded": "Sikeres fizetés",
   "Fully refunded, from quickpay or Stripe": "Teljesen visszatérítve (quickpay vagy Stripe)",

@@ -32,6 +32,7 @@ const messages = {
   "Cookies": "Cookie",
   "Data processing": "データ処理",
   "Support": "サポート",
+  "Status": "ステータス",
   "Language": "言語",
   "A payment succeeded": "支払いが成功しました",
   "Fully refunded, from quickpay or Stripe": "quickpayまたはStripeから全額返金されました",

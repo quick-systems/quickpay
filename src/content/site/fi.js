@@ -32,6 +32,7 @@ const messages = {
   "Cookies": "Evästeet",
   "Data processing": "Tietojenkäsittely",
   "Support": "Tuki",
+  "Status": "Tila",
   "Language": "Kieli",
   "A payment succeeded": "Maksu onnistui",
   "Fully refunded, from quickpay or Stripe": "Hyvitetty kokonaan, quickpaysta tai Stripestä",

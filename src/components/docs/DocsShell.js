@@ -266,7 +266,18 @@ export default function DocsShell({ docs, lang = "en", ui = DOCS_UI.en, accent =
           )}
 
           <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-8">
-            <LanguageSwitch value={lang} label={ui.language} onPick={pickLanguage} />
+            <div className="flex flex-wrap items-center gap-4">
+              <LanguageSwitch value={lang} label={ui.language} onPick={pickLanguage} />
+              <a
+                href="https://status.kotelek.dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-white/60 transition-colors hover:border-white/20 hover:text-white ${ringClass}`}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-white/40" aria-hidden="true" />
+                {ui.status}
+              </a>
+            </div>
             <p className="text-sm font-medium text-white/40">
               {ui.copyright} 2024-{new Date().getFullYear()}{" "}
               <a href="https://kotelek.dev" target="_blank" rel="noreferrer" className={`rounded font-bold ${ringClass}`} style={{ color: accent }}>
