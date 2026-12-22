@@ -1283,6 +1283,11 @@ model Goal {
   buttonIds       String[]  @default([])
   guildProductIds String[]  @default([])
   overlayToken    String    @unique
+  // "month" starts the count again on the 1st of every month in timezone (UTC when empty); null counts once.
+  period          String?
+  timezone        String?
+  // Pro look of the goal bar: { label, accent, background, text }. Kept after a downgrade, applied again on upgrade.
+  look            Json?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -1296,6 +1301,10 @@ model TipSettings {
   alertToken         String    @unique
   announceWebhookUrl String?
   testAlertAt        DateTime?
+  // Overlay settings (src/lib/overlay-settings.js). Pro parts are kept after a downgrade but not applied.
+  overlay            Json?
+  supportersToken    String?   @unique
+  supportersTestAt   DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

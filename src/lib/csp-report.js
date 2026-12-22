@@ -26,7 +26,7 @@ function source(value) {
 // logged as their route, and any other long id-like segment is masked too: the route is all a violation needs.
 const ROUTES = [
   [/^\/dash\/team\/join\/[^/]+/, "/dash/team/join/:token"],
-  [/^\/overlay\/(alerts|goal)\/[^/]+/, "/overlay/$1/:token"],
+  [/^\/overlay\/(alerts|goal|supporters)\/[^/]+/, "/overlay/$1/:token"],
   [/^\/pay\/[^/]+/, "/pay/:id"],
   [/^\/p\/[^/]+/, "/p/:slug"],
   [/^\/dash\/(websites|guilds)\/(?!new(?:\/|$))[^/]+/, "/dash/$1/:id"],

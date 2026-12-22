@@ -9,6 +9,9 @@ export function serialiseGoal(goal, progress) {
     buttonIds: [...(goal.buttonIds ?? [])],
     guildProductIds: [...(goal.guildProductIds ?? [])],
     overlayToken: goal.overlayToken,
+    period: goal.period === "month" ? "month" : null,
+    timezone: goal.timezone ?? null,
+    look: goal.look && typeof goal.look === "object" ? goal.look : null,
     createdAt: new Date(goal.createdAt).toISOString(),
     progress,
   };

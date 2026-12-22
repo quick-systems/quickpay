@@ -19,6 +19,8 @@ import TipProducts from "@/components/dash/tips/TipProducts";
 import TipsSetupHost from "@/components/dash/tips/TipsSetupHost";
 import SetupStart from "@/components/dash/setup/SetupStart";
 import { openSecret } from "@/lib/stored-secret";
+import { readOverlay } from "@/lib/overlay-settings";
+import { featureCheck } from "@/lib/plan-features";
 
 export const dynamic = "force-dynamic";
 
@@ -91,6 +93,8 @@ async function loadTips(userId, t) {
       .sort((a, b) => b.amount - a.amount),
     goals: await Promise.all(goals.map(async (goal) => serialiseGoal(goal, await progressOf(goal)))),
     alertToken: settings.alertToken,
+    supportersToken: settings.supportersToken,
+    overlay: readOverlay(settings.overlay),
     announceWebhookUrl: openSecret("tipAnnounceWebhookUrl", userId, settings.announceWebhookUrl) ?? "",
     products,
   };
@@ -102,6 +106,9 @@ export default async function TipsPage({ searchParams }) {
   const { tab } = await searchParams;
   const [data, places, stripeReady] = await Promise.all([loadTips(user.id, t), setupPlaces(user.id, t), chargesEnabled(user.stripeAccountId)]);
   const origin = getBaseUrl();
+  // The custom overlay look is the Pro "branding" feature; the server checks it again on every save.
+  const look = featureCheck(user, "branding");
+  const plan = { pro: look.allowed, upgrade: look.upgrade?.name ?? null };
 
   const tipProducts = [
     ...data.products.buttons.map((product) => ({ ...product, kind: "website" })),
@@ -156,13 +163,16 @@ export default async function TipsPage({ searchParams }) {
         tabs={tabs}
         panels={{
           messages: <TipMessages initialTips={data.tips} hasProducts={tipProducts.length > 0} />,
-          goals: <GoalsPanel initialGoals={data.goals} products={data.products} origin={origin} />,
+          goals: <GoalsPanel initialGoals={data.goals} products={data.products} origin={origin} plan={plan} />,
           overlays: (
             <OverlayPanel
               origin={origin}
               initialToken={data.alertToken}
+              initialSupportersToken={data.supportersToken}
+              initialOverlay={data.overlay}
               initialWebhookUrl={data.announceWebhookUrl}
               currency={mainCurrency}
+              plan={plan}
             />
           ),
           products: <TipProducts products={tipProducts} t={t} />,

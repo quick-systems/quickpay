@@ -4,7 +4,8 @@ import { useState } from "react";
 
 import Modal from "@/components/ui/Modal";
 import { Badge, Button, CopyButton, EmptyState, Field, inputClass } from "@/components/ui/controls";
-import { labelClass } from "@/components/ui/styles";
+import { labelClass, segmentClass, segmentGroupClass } from "@/components/ui/styles";
+import ColorPicker from "@/components/ui/ColorPicker";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import OverlayPreview from "@/components/dash/tips/OverlayPreview";
@@ -13,8 +14,10 @@ import { useT } from "@/components/i18n/I18nProvider";
 import { CURRENCY_CODES, ZERO_DECIMAL } from "@/lib/currencies";
 import { msg } from "@/lib/i18n";
 import { LOCALES } from "@/lib/locales";
+import { GOAL_LABEL_MAX } from "@/lib/overlay-settings";
 
 const TITLE_MAX = 80;
+const NO_LOOK = { label: "", accent: "", background: "", text: "" };
 
 function goalStatus(progress) {
   if (progress.reached) return { tone: "success", label: msg("goal::Reached") };
@@ -36,7 +39,7 @@ function ProgressBar({ percent, reached }) {
 }
 
 function blankGoal(currency) {
-  return { title: "", targetAmount: "", currency, deadline: "", buttonIds: [], guildProductIds: [] };
+  return { title: "", targetAmount: "", currency, deadline: "", buttonIds: [], guildProductIds: [], period: "", timezone: "", look: NO_LOOK };
 }
 
 function formFromGoal(goal) {
@@ -47,7 +50,26 @@ function formFromGoal(goal) {
     deadline: goal.deadline ? goal.deadline.slice(0, 10) : "",
     buttonIds: goal.buttonIds,
     guildProductIds: goal.guildProductIds,
+    period: goal.period ?? "",
+    timezone: goal.timezone ?? "",
+    look: { ...NO_LOOK, ...Object.fromEntries(Object.entries(goal.look ?? {}).map(([key, value]) => [key, value ?? ""])) },
   };
+}
+
+// The look is sent as stored when it is not changed, so a seller without Pro can still edit everything else.
+function lookBody(look) {
+  const clean = Object.fromEntries(Object.entries(look).map(([key, value]) => [key, String(value ?? "").trim() || null]));
+  return Object.values(clean).some(Boolean) ? clean : null;
+}
+
+function zones(current) {
+  let local = null;
+  try {
+    local = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    local = null;
+  }
+  return [...new Set([local, current].filter((zone) => zone && zone !== "UTC"))];
 }
 
 function productLabel(product, t) {
@@ -55,7 +77,7 @@ function productLabel(product, t) {
   return t.money(product.price, product.currency);
 }
 
-function GoalModal({ goal, products, onClose, onSaved }) {
+function GoalModal({ goal, products, onClose, onSaved, plan = { pro: false, upgrade: null } }) {
   const t = useT();
   const { toast } = useToast();
   const all = [...products.buttons.map((p) => ({ ...p, kind: "buttonIds" })), ...products.guildProducts.map((p) => ({ ...p, kind: "guildProductIds" }))];
@@ -90,7 +112,7 @@ function GoalModal({ goal, products, onClose, onSaved }) {
       const response = await fetch(goal ? `/api/goals/${encodeURIComponent(goal.id)}` : "/api/goals", {
         method: goal ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, deadline: form.deadline || null }),
+        body: JSON.stringify({ ...form, deadline: form.deadline || null, period: form.period || null, timezone: form.timezone || null, look: lookBody(form.look) }),
       });
       const data = await response.json().catch(() => ({ error: true }));
       if (data.error) {
@@ -189,6 +211,72 @@ function GoalModal({ goal, products, onClose, onSaved }) {
             />
           )}
         </Field>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-start">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <p className="text-sm font-bold text-white">{t("Repeats")}</p>
+            <div role="radiogroup" aria-label={t("Repeats")} className={segmentGroupClass}>
+              {[
+                ["", t("Once")],
+                ["month", t("Every month")],
+              ].map(([key, name]) => (
+                <button key={key || "once"} type="button" role="radio" aria-checked={form.period === key} onClick={() => update({ period: key })} className={`flex-1 ${segmentClass(form.period === key)}`}>
+                  {name}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs font-medium text-white/45">{t("A monthly goal starts again from zero on the 1st of every month.")}</p>
+          </div>
+          {form.period === "month" && (
+            <Field label={t("Time zone for the reset")}>
+              {({ id }) => (
+                <select id={id} value={form.timezone} onChange={(event) => update({ timezone: event.target.value })} className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}>
+                  <option value="">UTC</option>
+                  {zones(form.timezone).map((zone) => (
+                    <option key={zone} value={zone}>
+                      {zone}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
+        </div>
+
+        <fieldset disabled={!plan.pro} className="flex min-w-0 flex-col gap-3 rounded-qp-control border border-qp-line p-3 disabled:opacity-70">
+          <legend className="flex items-center gap-2 px-1 text-sm font-bold text-white">
+            {t("Look of the bar")}
+            {!plan.pro && <Badge tone="accent">{t("Pro and Network")}</Badge>}
+          </legend>
+          {!plan.pro && <p className="text-xs font-medium text-white/50">{t("A custom label and colors come with the {plan} plan. A look saved before is kept and comes back when you upgrade.", { plan: plan.upgrade ?? "Pro" })}</p>}
+          <Field label={t("Label above the title")} optional counter={`${form.look.label.length}/${GOAL_LABEL_MAX}`}>
+            {({ id }) => (
+              <input
+                id={id}
+                value={form.look.label}
+                maxLength={GOAL_LABEL_MAX}
+                autoComplete="off"
+                placeholder={t("Monthly server costs")}
+                onChange={(event) => update({ look: { ...form.look, label: event.target.value } })}
+                className={inputClass}
+              />
+            )}
+          </Field>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <ColorPicker label={t("Accent")} value={form.look.accent} placeholder="#b66dff" onChange={(accent) => update({ look: { ...form.look, accent } })} hexOnly disabled={!plan.pro} recentKey="overlay" />
+            <ColorPicker
+              label={t("Card background")}
+              value={form.look.background}
+              placeholder="#0d0d0feb"
+              onChange={(background) => update({ look: { ...form.look, background } })}
+              alpha
+              hexOnly
+              disabled={!plan.pro}
+              recentKey="overlay"
+            />
+            <ColorPicker label={t("Text")} value={form.look.text} placeholder="#ffffff" onChange={(text) => update({ look: { ...form.look, text } })} hexOnly disabled={!plan.pro} recentKey="overlay" />
+          </div>
+        </fieldset>
 
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-1 flex w-full items-baseline justify-between gap-3 text-sm font-semibold text-white">
@@ -304,7 +392,7 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
   const names = [...products.buttons, ...products.guildProducts].filter(
     (product) => goal.buttonIds.includes(product.id) || goal.guildProductIds.includes(product.id)
   );
-  const { raised, target, currency, percent, supporters, deadline, ended } = goal.progress;
+  const { raised, target, currency, percent, supporters, deadline, ended, period, resetsAt } = goal.progress;
 
   return (
     <li className={`min-w-0 rounded-qp-panel border bg-qp-surface p-5 transition-colors duration-200 sm:p-6 ${open ? "border-qp-accent/30" : "border-qp-line"}`}>
@@ -319,7 +407,9 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
             </Badge>
           </p>
           <p className="mt-1 text-xs font-medium text-white/40">
-            {deadline
+            {period === "month" && resetsAt && !ended
+              ? t("Every month, starts again {date}", { date: t.date(resetsAt, { ...DATE, timeZone: goal.timezone || "UTC" }) })
+              : deadline
               ? ended
                 ? t("Ended {date}", { date: t.date(deadline, DATE) })
                 : t("Ends {date}", { date: t.date(deadline, DATE) })
@@ -368,7 +458,7 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
   );
 }
 
-export default function GoalsPanel({ initialGoals, products, origin }) {
+export default function GoalsPanel({ initialGoals, products, origin, plan }) {
   const t = useT();
   const { confirm } = usePopup();
   const { toast } = useToast();
@@ -488,7 +578,7 @@ export default function GoalsPanel({ initialGoals, products, origin }) {
         </ul>
       )}
 
-      {editing && <GoalModal key={editing.id} goal={editing} products={products} onClose={() => setEditing(null)} onSaved={saved} />}
+      {editing && <GoalModal key={editing.id} goal={editing} products={products} plan={plan} onClose={() => setEditing(null)} onSaved={saved} />}
     </div>
   );
 }

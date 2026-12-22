@@ -1,3 +1,5 @@
+import { Prisma } from "@prisma/client";
+
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
@@ -5,6 +7,8 @@ import { parseGoalInput } from "@/lib/goal-progress";
 import { GOAL_SELECT, progressOf, sellableProducts } from "@/lib/goals";
 import { newOverlayToken } from "@/lib/tips";
 import { serialiseGoal } from "@/lib/goal-view";
+import { PLAN_FIELDS, planErrorResponse } from "@/lib/plan-features";
+import { goalLookRefusal } from "@/lib/overlay-plan";
 
 const GOALS_MAX = 25;
 
@@ -22,6 +26,10 @@ export async function POST(request) {
 
   const parsed = parseGoalInput(body, await sellableProducts(userId));
   if (parsed.error) return fail(parsed.error);
+  const seller = await prisma.user.findUnique({ where: { id: userId }, select: PLAN_FIELDS });
+  const refused = goalLookRefusal(seller, parsed.data.look, null);
+  if (refused) return planErrorResponse(refused);
+  const data = { ...parsed.data, look: parsed.data.look ?? Prisma.DbNull };
 
   const goal = await prisma.$transaction(async (tx) => {
     const live = await tx.user.updateMany({
@@ -30,7 +38,7 @@ export async function POST(request) {
     });
     if (!live.count) return "closed";
     if ((await tx.goal.count({ where: { ownerId: userId } })) >= GOALS_MAX) return "full";
-    return tx.goal.create({ data: { ownerId: userId, overlayToken: newOverlayToken(), ...parsed.data }, select: GOAL_SELECT });
+    return tx.goal.create({ data: { ownerId: userId, overlayToken: newOverlayToken(), ...data }, select: GOAL_SELECT });
   });
   if (goal === "closed") return fail("This account is being deleted", 409);
   if (goal === "full") return fail(`You can have at most ${GOALS_MAX} goals. Delete one you no longer need.`, 409);

@@ -1,4 +1,5 @@
 import { ZERO_DECIMAL, isCurrency } from "@/lib/currencies";
+import { parseGoalLook } from "@/lib/overlay-settings";
 
 export const GOAL_TITLE_MAX = 80;
 export const GOAL_TARGET_MAX = 10000000;
@@ -8,18 +9,71 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const roundFor = (value, currency) => (ZERO_DECIMAL.has(currency) ? Math.round(value) : Math.round(value * 100) / 100);
 
+export const GOAL_PERIODS = Object.freeze(["month"]);
+
+export function isTimeZone(value) {
+  if (typeof value !== "string" || !value || value.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const PARTS = new Map();
+function partsIn(ms, timeZone) {
+  if (!PARTS.has(timeZone)) {
+    PARTS.set(
+      timeZone,
+      new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" })
+    );
+  }
+  const out = {};
+  for (const part of PARTS.get(timeZone).formatToParts(new Date(ms))) if (part.type !== "literal") out[part.type] = Number(part.value);
+  return out;
+}
+
+// How far the zone's wall clock is ahead of UTC at that instant, in milliseconds.
+function offsetAt(ms, timeZone) {
+  const p = partsIn(ms, timeZone);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000;
+}
+
+// The instant the zone's clock shows midnight on the 1st of a month (month may run past 11; Date.UTC rolls over).
+function monthStartIn(year, month, timeZone) {
+  const wall = Date.UTC(year, month, 1);
+  const first = wall - offsetAt(wall, timeZone);
+  const second = wall - offsetAt(first, timeZone);
+  return second;
+}
+
+/** The calendar month around now in a time zone (UTC when it is missing or unknown): { start, end }, end exclusive. */
+export function monthWindow(now = Date.now(), timeZone = "UTC") {
+  const zone = isTimeZone(timeZone) ? timeZone : "UTC";
+  const p = partsIn(now, zone);
+  return { start: new Date(monthStartIn(p.year, p.month - 1, zone)), end: new Date(monthStartIn(p.year, p.month, zone)) };
+}
+
 // Paid sales of the goal's products, in its currency, between its start and deadline. Full refunds and
-// lost disputes drop out, partial refunds are subtracted from the sum.
-export function goalSalesWhere(goal) {
+// lost disputes drop out, partial refunds are subtracted from the sum. A monthly goal only counts the current
+// calendar month in its time zone, so it starts again from zero on the 1st.
+export function goalSalesWhere(goal, now = Date.now()) {
   const products = [];
   if (goal?.buttonIds?.length) products.push({ source: "WEBSITE", buttonId: { in: [...goal.buttonIds] } });
   if (goal?.guildProductIds?.length) products.push({ source: "GUILD", productId: { in: [...goal.guildProductIds] } });
   if (!products.length) return null;
+  const createdAt = { gte: new Date(goal.startsAt), ...(goal.deadline ? { lte: new Date(goal.deadline) } : {}) };
+  if (goal.period === "month") {
+    const month = monthWindow(now, goal.timezone);
+    if (month.start > createdAt.gte) createdAt.gte = month.start;
+    createdAt.lt = month.end;
+  }
   return {
     sellerId: goal.ownerId,
     currency: goal.currency,
     refundedAt: null,
-    createdAt: { gte: new Date(goal.startsAt), ...(goal.deadline ? { lte: new Date(goal.deadline) } : {}) },
+    createdAt,
     AND: [{ OR: products }, { OR: [{ disputeOutcome: null }, { disputeOutcome: { not: "lost" } }] }],
   };
 }
@@ -40,6 +94,8 @@ export function goalProgress(goal, totals = {}, now = Date.now()) {
     ended: Boolean(deadline && deadline.getTime() < now),
     supporters: Number(totals.count ?? 0),
     deadline: deadline ? deadline.toISOString() : null,
+    period: goal.period === "month" ? "month" : null,
+    resetsAt: goal.period === "month" ? monthWindow(now, goal.timezone).end.toISOString() : null,
   };
 }
 
@@ -104,6 +160,24 @@ export function parseGoalInput(body, owned, { current = null, now = Date.now() }
       if (deadline.error) return deadline;
       data.deadline = deadline.value;
     }
+  }
+
+  if (has("period")) {
+    const period = body?.period ?? null;
+    if (period !== null && period !== "" && !GOAL_PERIODS.includes(period)) return { error: "Pick whether the goal repeats every month" };
+    data.period = period || null;
+  }
+
+  if (has("timezone")) {
+    const zone = body?.timezone ?? null;
+    if (zone !== null && zone !== "" && !isTimeZone(zone)) return { error: "Pick a valid time zone" };
+    data.timezone = zone || null;
+  }
+
+  if (has("look")) {
+    const look = parseGoalLook(body?.look ?? null);
+    if (look.error) return look;
+    data.look = look.value;
   }
 
   if (has("buttonIds") || has("guildProductIds") || data.currency) {

@@ -1,11 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-// Shows an overlay at its real size, scaled down to the panel, over a stand-in for a stream frame.
-export default function OverlayPreview({ src, width, height, title }) {
+// Shows an overlay at its real size, scaled down to the panel, over a stand-in for a stream frame. message, when
+// given, is posted to the overlay (same origin only) whenever it changes, so unsaved settings show at once.
+export default function OverlayPreview({ src, width, height, title, message }) {
   const box = useRef(null);
+  const frame = useRef(null);
   const [scale, setScale] = useState(0);
+  const text = message ? JSON.stringify(message) : null;
+
+  const post = useCallback(() => {
+    if (!text) return;
+    frame.current?.contentWindow?.postMessage({ type: "qp-overlay-preview", ...JSON.parse(text) }, window.location.origin);
+  }, [text]);
+
+  useEffect(() => {
+    post();
+  }, [post]);
 
   useEffect(() => {
     const node = box.current;
@@ -29,6 +41,8 @@ export default function OverlayPreview({ src, width, height, title }) {
     >
       {scale > 0 && (
         <iframe
+          ref={frame}
+          onLoad={post}
           src={src}
           title={title}
           width={width}

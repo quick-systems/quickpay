@@ -118,6 +118,22 @@ export function maskTipText(value) {
   return flagged ? text : value;
 }
 
+// The same folding the built-in list uses (case, accents and leetspeak), for a seller's own word list.
+export const foldWord = (word) => fold(String(word ?? ""));
+
+// Masks the words a seller listed for their overlays. A listed word hides the same word in any case or
+// spelling; one of four letters or more also hides longer words that start with it ("spoil" hides "spoiler").
+export function maskSellerWords(value, words) {
+  if (typeof value !== "string" || !value || !words?.length) return value ?? null;
+  const folded = words.map(foldWord).filter(Boolean);
+  if (!folded.length) return value;
+  return value.replace(TOKEN, (word) => {
+    const token = fold(word);
+    if (!token) return word;
+    return folded.some((listed) => token === listed || (listed.length >= 4 && token.startsWith(listed))) ? mask(word) : word;
+  });
+}
+
 export function isFlagged(value) {
   return typeof value === "string" && maskTipText(value) !== value;
 }

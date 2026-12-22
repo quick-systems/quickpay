@@ -19,6 +19,9 @@ const TIPS = {
     goalEnds: "Ends {date}",
     goalEnded: "Ended",
     goalReached: "Goal reached",
+    recentSupporters: "Recent supporters",
+    topSupporters: "Top supporters this month",
+    goalResets: "Starts again {date}",
   },
   pl: {
     tipChoose: "Wybierz kwotę",
@@ -37,6 +40,9 @@ const TIPS = {
     goalEnds: "Kończy się {date}",
     goalEnded: "Zakończono",
     goalReached: "Cel osiągnięty",
+    recentSupporters: "Ostatni wspierający",
+    topSupporters: "Najwięksi wspierający w tym miesiącu",
+    goalResets: "Liczy od nowa {date}",
   },
   de: {
     tipChoose: "Betrag wählen",
@@ -55,6 +61,9 @@ const TIPS = {
     goalEnds: "Endet am {date}",
     goalEnded: "Beendet",
     goalReached: "Ziel erreicht",
+    recentSupporters: "Neueste Unterstützer",
+    topSupporters: "Top-Unterstützer diesen Monat",
+    goalResets: "Beginnt neu am {date}",
   },
   fr: {
     tipChoose: "Choisissez un montant",
@@ -73,6 +82,9 @@ const TIPS = {
     goalEnds: "Se termine le {date}",
     goalEnded: "Terminé",
     goalReached: "Objectif atteint",
+    recentSupporters: "Derniers soutiens",
+    topSupporters: "Meilleurs soutiens du mois",
+    goalResets: "Repart à zéro le {date}",
   },
   es: {
     tipChoose: "Elige un importe",
@@ -91,6 +103,9 @@ const TIPS = {
     goalEnds: "Termina el {date}",
     goalEnded: "Finalizado",
     goalReached: "Objetivo alcanzado",
+    recentSupporters: "Últimos seguidores",
+    topSupporters: "Mejores seguidores del mes",
+    goalResets: "Se reinicia el {date}",
   },
   it: {
     tipChoose: "Scegli un importo",
@@ -109,6 +124,9 @@ const TIPS = {
     goalEnds: "Termina il {date}",
     goalEnded: "Terminato",
     goalReached: "Obiettivo raggiunto",
+    recentSupporters: "Ultimi sostenitori",
+    topSupporters: "Migliori sostenitori del mese",
+    goalResets: "Riparte il {date}",
   },
   pt: {
     tipChoose: "Escolha um valor",
@@ -127,6 +145,9 @@ const TIPS = {
     goalEnds: "Termina em {date}",
     goalEnded: "Encerrada",
     goalReached: "Meta atingida",
+    recentSupporters: "Apoiadores recentes",
+    topSupporters: "Maiores apoiadores do mês",
+    goalResets: "Recomeça em {date}",
   },
   nl: {
     tipChoose: "Kies een bedrag",
@@ -145,6 +166,9 @@ const TIPS = {
     goalEnds: "Eindigt op {date}",
     goalEnded: "Afgelopen",
     goalReached: "Doel bereikt",
+    recentSupporters: "Recente supporters",
+    topSupporters: "Topsupporters deze maand",
+    goalResets: "Begint opnieuw op {date}",
   },
   sv: {
     tipChoose: "Välj ett belopp",
@@ -163,6 +187,9 @@ const TIPS = {
     goalEnds: "Slutar {date}",
     goalEnded: "Avslutat",
     goalReached: "Målet uppnått",
+    recentSupporters: "Senaste supportrar",
+    topSupporters: "Toppsupportrar denna månad",
+    goalResets: "Börjar om {date}",
   },
   nb: {
     tipChoose: "Velg et beløp",
@@ -181,6 +208,9 @@ const TIPS = {
     goalEnds: "Avsluttes {date}",
     goalEnded: "Avsluttet",
     goalReached: "Målet er nådd",
+    recentSupporters: "Siste støttespillere",
+    topSupporters: "Største støttespillere denne måneden",
+    goalResets: "Starter på nytt {date}",
   },
   da: {
     tipChoose: "Vælg et beløb",
@@ -199,6 +229,9 @@ const TIPS = {
     goalEnds: "Slutter {date}",
     goalEnded: "Afsluttet",
     goalReached: "Målet er nået",
+    recentSupporters: "Seneste støtter",
+    topSupporters: "Største støtter denne måned",
+    goalResets: "Starter forfra {date}",
   },
   fi: {
     tipChoose: "Valitse summa",
@@ -217,6 +250,9 @@ const TIPS = {
     goalEnds: "Päättyy {date}",
     goalEnded: "Päättynyt",
     goalReached: "Tavoite saavutettu",
+    recentSupporters: "Viimeisimmät tukijat",
+    topSupporters: "Kuukauden suurimmat tukijat",
+    goalResets: "Alkaa alusta {date}",
   },
   cs: {
     tipChoose: "Vyber částku",
@@ -235,6 +271,9 @@ const TIPS = {
     goalEnds: "Končí {date}",
     goalEnded: "Ukončeno",
     goalReached: "Cíl splněn",
+    recentSupporters: "Poslední podporovatelé",
+    topSupporters: "Největší podporovatelé tohoto měsíce",
+    goalResets: "Začíná znovu {date}",
   },
   sk: {
     tipChoose: "Vyber sumu",
@@ -253,6 +292,9 @@ const TIPS = {
     goalEnds: "Končí {date}",
     goalEnded: "Ukončené",
     goalReached: "Cieľ splnený",
+    recentSupporters: "Poslední podporovatelia",
+    topSupporters: "Najväčší podporovatelia tohto mesiaca",
+    goalResets: "Začína znova {date}",
   },
   hu: {
     tipChoose: "Válassz összeget",
@@ -271,6 +313,9 @@ const TIPS = {
     goalEnds: "Véget ér: {date}",
     goalEnded: "Lezárult",
     goalReached: "Cél elérve",
+    recentSupporters: "Legutóbbi támogatók",
+    topSupporters: "A hónap legnagyobb támogatói",
+    goalResets: "Újraindul: {date}",
   },
   ro: {
     tipChoose: "Alege o sumă",
@@ -289,6 +334,9 @@ const TIPS = {
     goalEnds: "Se încheie pe {date}",
     goalEnded: "Încheiat",
     goalReached: "Obiectiv atins",
+    recentSupporters: "Susținători recenți",
+    topSupporters: "Cei mai mari susținători ai lunii",
+    goalResets: "Reîncepe pe {date}",
   },
   tr: {
     tipChoose: "Bir tutar seç",
@@ -307,6 +355,9 @@ const TIPS = {
     goalEnds: "Bitiş: {date}",
     goalEnded: "Sona erdi",
     goalReached: "Hedefe ulaşıldı",
+    recentSupporters: "Son destekçiler",
+    topSupporters: "Bu ayın en çok destekleyenleri",
+    goalResets: "{date} tarihinde yeniden başlar",
   },
   uk: {
     tipChoose: "Обери суму",
@@ -325,6 +376,9 @@ const TIPS = {
     goalEnds: "Завершується {date}",
     goalEnded: "Завершено",
     goalReached: "Ціль досягнуто",
+    recentSupporters: "Останні прихильники",
+    topSupporters: "Найбільші прихильники цього місяця",
+    goalResets: "Починається знову {date}",
   },
   ja: {
     tipChoose: "金額を選択",
@@ -343,6 +397,9 @@ const TIPS = {
     goalEnds: "{date}に終了",
     goalEnded: "終了",
     goalReached: "目標達成",
+    recentSupporters: "最近のサポーター",
+    topSupporters: "今月のトップサポーター",
+    goalResets: "{date}にリセット",
   },
 };
 
@@ -379,6 +436,9 @@ export function overlayLabels(locale) {
     goalEnds: t("goalEnds"),
     goalEnded: t("goalEnded"),
     goalReached: t("goalReached"),
+    goalResets: t("goalResets"),
+    recentSupporters: t("recentSupporters"),
+    topSupporters: t("topSupporters"),
   };
 }
 

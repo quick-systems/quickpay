@@ -1,3 +1,5 @@
+import { Prisma } from "@prisma/client";
+
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
@@ -5,6 +7,8 @@ import { parseGoalInput } from "@/lib/goal-progress";
 import { GOAL_SELECT, progressOf, sellableProducts } from "@/lib/goals";
 import { newOverlayToken } from "@/lib/tips";
 import { serialiseGoal } from "@/lib/goal-view";
+import { PLAN_FIELDS, planErrorResponse } from "@/lib/plan-features";
+import { goalLookRefusal } from "@/lib/overlay-plan";
 
 async function ownedGoal(id, userId) {
   return prisma.goal.findFirst({ where: { id, ownerId: userId }, select: GOAL_SELECT });
@@ -32,6 +36,12 @@ export async function PATCH(request, { params }) {
     const parsed = parseGoalInput(body, await sellableProducts(session.user.id), { current });
     if (parsed.error) return fail(parsed.error);
     data = parsed.data;
+    if (Object.prototype.hasOwnProperty.call(data, "look")) {
+      const seller = await prisma.user.findUnique({ where: { id: session.user.id }, select: PLAN_FIELDS });
+      const refused = goalLookRefusal(seller, data.look, current.look);
+      if (refused) return planErrorResponse(refused);
+      data.look = data.look ?? Prisma.DbNull;
+    }
   }
   if (!Object.keys(data).length) return fail("Nothing to update");
 
