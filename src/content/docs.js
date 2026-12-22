@@ -899,7 +899,7 @@ export const DOCS = [
         items: [
           "A full refund marks the sale refunded, removes the role (unless the buyer had it before or another purchase covers it), DMs the buyer and sends `payment.refunded` to the website webhook.",
           "A delivered code is not taken back.",
-          "A partial refund made in Stripe does not mark the sale refunded and changes nothing else in quickpay.",
+          "A partial refund made in Stripe does not mark the sale refunded and keeps the buyer's role or code; quickpay records the refunded part, which lowers your stats and any affiliate commission.",
           "When the payment has an invoice (Invoices for buyers), every refund gets a credit note on your Stripe account, partial refunds made in the Stripe Dashboard too.",
           "A refund can still fail or be canceled after it was made, for example when the buyer's card was closed. quickpay then counts only what Stripe still refunds: the sale counts as paid again, a \"Refund failed\" notification is sent and websites get `payment.refund_failed`. An order not delivered yet is delivered as usual and a permanent role not removed yet stays; a role already removed is not handed back automatically. A credit note issued for the failed refund stays (Stripe cannot void it once the invoice is paid) and is marked `quicksystems_refund_failed` in its metadata.",
           "A refund can be refused, for example when your Stripe balance is too low or the payment is disputed. The message then ends with \"No money was returned.\"",

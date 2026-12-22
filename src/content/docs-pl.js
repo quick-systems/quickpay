@@ -905,7 +905,7 @@ export const DOCS_PL = [
         items: [
           "Pełny zwrot oznacza sprzedaż jako zwróconą, odbiera rolę (chyba że kupujący miał ją wcześniej albo obejmuje ją inny zakup), wysyła kupującemu wiadomość prywatną i wysyła `payment.refunded` do webhooka strony.",
           "Dostarczony kod nie jest odbierany.",
-          "Częściowy zwrot zrobiony w Stripe nie oznacza sprzedaży jako zwróconej i nie zmienia niczego innego w quickpay.",
+          "Częściowy zwrot zrobiony w Stripe nie oznacza sprzedaży jako zwróconej i zostawia kupującemu rolę albo kod; quickpay zapisuje zwróconą część, która obniża Twoje statystyki i ewentualną prowizję partnera.",
           "Gdy płatność ma fakturę („Faktury dla kupujących”), każdy zwrot dostaje fakturę korygującą na Twoim koncie Stripe, także częściowe zwroty zrobione w panelu Stripe.",
           "Zwrot może się jeszcze nie powieść albo zostać anulowany już po wykonaniu, na przykład gdy karta kupującego została zamknięta. quickpay liczy wtedy tylko to, co Stripe nadal zwraca: sprzedaż znów liczy się jako opłacona, przychodzi powiadomienie „Refund failed”, a strony dostają `payment.refund_failed`. Zamówienie jeszcze niedostarczone jest dostarczane normalnie, a stała rola, której jeszcze nie odebrano, zostaje; rola już odebrana nie jest oddawana automatycznie. Faktura korygująca wystawiona do nieudanego zwrotu zostaje (Stripe nie pozwala jej unieważnić, gdy faktura jest opłacona) i dostaje w metadanych oznaczenie `quicksystems_refund_failed`.",
           "Zwrot może zostać odrzucony, na przykład gdy saldo Stripe jest za niskie albo płatność jest objęta sporem. Komunikat kończy się wtedy zdaniem „Pieniądze nie zostały zwrócone.”",
