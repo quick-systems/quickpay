@@ -9,6 +9,9 @@ import { normaliseAffiliateCode } from "@/lib/affiliates";
 import { countAffiliateVisitSafely } from "@/lib/affiliate-visits";
 import { publicTipSettings, tipSettingsOf } from "@/lib/tip-input";
 import { tipPopupLabels } from "@/lib/tip-i18n";
+import { productPopupLabels } from "@/lib/product-i18n";
+import { publicAvailability } from "@/lib/product-availability";
+import { STOCK_FIELDS } from "@/lib/checkout-stock";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -43,6 +46,7 @@ export async function GET(request) {
       price: true,
       currency: true,
       tipSettings: true,
+      ...STOCK_FIELDS,
       website: {
         select: {
           checkoutTheme: true,
@@ -61,11 +65,12 @@ export async function GET(request) {
 
   const owner = button.website.owner;
   const ref = normaliseAffiliateCode(params.get("ref"));
-  const [sellable, codes, referral] = await Promise.all([
+  const [sellable, codes, referral, availability] = await Promise.all([
     // A button sells only on a verified domain and with Stripe ready; otherwise the embed shows it as unavailable.
     (async () => domainVerified(button.website) && Boolean(owner.stripeAccountId) && (await chargesEnabled(owner.stripeAccountId)))(),
     acceptsCodes(websiteId, owner.id),
     ref && owner.id ? prisma.affiliate.findFirst({ where: { sellerId: owner.id, code: ref, active: true }, select: { id: true, code: true } }) : null,
+    publicAvailability(button),
   ]);
   // The embed sends ref only when the page was opened from a referral link, so this is a link visit.
   if (referral?.id) await countAffiliateVisitSafely({ affiliateId: referral.id, sellerId: owner.id, client: clientIp(request) });
@@ -79,15 +84,19 @@ export async function GET(request) {
       price: Number(button.price),
       currency: button.currency,
       sellable,
+      ...availability,
       ...(tip ? { tip } : {}),
     },
     codes: tip ? false : codes,
     ...(referral ? { referral: { code: referral.code, days: owner.affiliateCookieDays ?? 30 } } : {}),
     theme: publicCheckoutTheme(button.website.checkoutTheme),
     locale: normaliseLocale(button.website.locale),
-    labels: tip
-      ? { ...popupLabels(button.website.locale), ...tipPopupLabels(button.website.locale), tipContinue: payText(button.website.locale, "continueToPayment") }
-      : popupLabels(button.website.locale),
+    labels: {
+      ...(tip
+        ? { ...popupLabels(button.website.locale), ...tipPopupLabels(button.website.locale), tipContinue: payText(button.website.locale, "continueToPayment") }
+        : popupLabels(button.website.locale)),
+      ...productPopupLabels(button.website.locale),
+    },
   });
 }
 

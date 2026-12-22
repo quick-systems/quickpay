@@ -384,6 +384,25 @@ const pl = {
   "{label} must be a link": "{label} musi być linkiem",
   "{label} link is too long": "{label}: link jest za długi",
   "{label} must be a full https:// link": "{label} musi być pełnym linkiem https://",
+
+  // Website product management and the shared active-product limit.
+  "Pick at least one product": "Wybierz co najmniej jeden produkt",
+  "Pick at most {count} products at once": "Wybierz najwyżej {count} produktów naraz",
+  "Confirm the deletion first": "Najpierw potwierdź usunięcie",
+  "Could not pick a page address for the copy. Try again": "Nie udało się dobrać adresu strony dla kopii. Spróbuj ponownie",
+  "{label} must be a whole number from {min} to {max}": "{label}: podaj liczbę całkowitą od {min} do {max}",
+  "{label} must be a date": "{label}: podaj datę",
+  "{label} can be at most five years ahead": "{label}: najwyżej pięć lat naprzód",
+  "Start date": "Data rozpoczęcia",
+  "Pay what you want products are sold one at a time": "Produkty z dowolną kwotą sprzedaje się po jednej sztuce",
+  "The end date must be after the start date": "Data zakończenia musi być późniejsza niż data rozpoczęcia",
+  "Advanced product options: available on the {plan} plan.": "Zaawansowane opcje produktów: dostępne w planie {plan}.",
+  "Advanced analytics: available on the {plan} plan.": "Zaawansowana analityka: dostępna w planie {plan}.",
+  "Your plan includes {limit} active products. Upgrade to {plan} to add more.": "Twój plan obejmuje {limit} aktywnych produktów. Przejdź na {plan}, aby dodać więcej.",
+  "Your plan includes {limit} active products.": "Twój plan obejmuje {limit} aktywnych produktów.",
+  "This account has reached the fair-use limit of {limit} active products. Contact support to raise it.":
+    "To konto osiągnęło limit uczciwego użytkowania: {limit} aktywnych produktów. Napisz do wsparcia, aby go zwiększyć.",
 };
+
 
 export default pl;

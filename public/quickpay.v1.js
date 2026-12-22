@@ -92,6 +92,13 @@
     tipAmountError: "Enter an amount from {min} to {max}.",
     tipLinkError: "Links are not allowed in your name or message.",
     tipContinue: "Continue to payment",
+    soldOut: "Sold out",
+    notYetAvailable: "Not available yet",
+    noLongerAvailable: "No longer available",
+    notAvailable: "Not available",
+    quantity: "Quantity",
+    quantityLess: "One less",
+    quantityMore: "One more",
   };
   let labels = DEFAULT_LABELS;
 
@@ -296,6 +303,12 @@
     .wrap[data-tone="dark"] .button:disabled{background:rgba(255,255,255,.08);color:rgba(255,255,255,.42)}
     .note{max-width:34ch;font:400 12px/1.4 var(--qp-font,${SYSTEM_FONT});color:#6e6e73}
     .wrap[data-tone="dark"] .note{color:rgba(255,255,255,.56)}
+    .qty{display:inline-flex;align-items:center;gap:2px;border:1px solid rgba(0,0,0,.14);border-radius:var(--qp-button-radius,12px);font:600 14px/1 var(--qp-font,${SYSTEM_FONT});color:#1d1d1f}
+    .wrap[data-tone="dark"] .qty{border-color:rgba(255,255,255,.16);color:#fff}
+    .qty button{min-width:40px;min-height:40px;border:0;background:transparent;color:inherit;font:inherit;font-size:18px;cursor:pointer;border-radius:inherit}
+    .qty button:disabled{opacity:.35;cursor:not-allowed}
+    .qty button:focus-visible{outline:2px solid var(--qp-accent,#b66dff);outline-offset:-2px}
+    .qty output{min-width:2.5ch;text-align:center;font-variant-numeric:tabular-nums}
     .skeleton{display:block;width:200px;max-width:100%;height:44px;border-radius:var(--qp-button-radius,12px);
       background:linear-gradient(90deg,rgba(0,0,0,.05),rgba(0,0,0,.1),rgba(0,0,0,.05));background-size:200% 100%;animation:qp-shimmer 1.4s ease-in-out infinite}
     .wrap[data-tone="dark"] .skeleton{background-image:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.11),rgba(255,255,255,.05))}
@@ -691,6 +704,48 @@
     host.removeAttribute("aria-busy");
   }
 
+  const AVAILABILITY_LABELS = { sold_out: "soldOut", not_yet: "notYetAvailable", ended: "noLongerAvailable", inactive: "notAvailable" };
+
+  // The buyer's words for why a product cannot be bought now, or null when it can.
+  function availabilityNote(availability) {
+    const key = AVAILABILITY_LABELS[availability];
+    return key ? labels[key] : null;
+  }
+
+  // A stepper for products sold more than one at a time. Returns a function that reads the chosen quantity.
+  function quantityPicker(wrap, max) {
+    let value = 1;
+    const box = element("div", "qty");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", labels.quantity);
+    box.setAttribute("part", "quantity");
+    const less = element("button", "", "\u2212");
+    const more = element("button", "", "+");
+    const shown = element("output", "", "1");
+    less.type = "button";
+    more.type = "button";
+    less.setAttribute("aria-label", labels.quantityLess);
+    more.setAttribute("aria-label", labels.quantityMore);
+    shown.setAttribute("aria-live", "polite");
+    const sync = () => {
+      shown.textContent = String(value);
+      less.disabled = value <= 1;
+      more.disabled = value >= max;
+    };
+    less.addEventListener("click", () => {
+      value = Math.max(1, value - 1);
+      sync();
+    });
+    more.addEventListener("click", () => {
+      value = Math.min(max, value + 1);
+      sync();
+    });
+    sync();
+    box.append(less, shown, more);
+    wrap.appendChild(box);
+    return () => value;
+  }
+
   function renderButton(host, data, theme, onClick) {
     const wrap = buttonShell(host);
     wrap.setAttribute("part", "wrap");
@@ -705,9 +760,19 @@
     button.textContent = host.getAttribute("label") || (data.button.tip ? String(data.button.name) : fillLabel(labels.buy, { name: data.button.name, price, currency: data.button.currency }));
     wrap.appendChild(button);
 
+    const max = Math.min(100, Math.floor(Number(data.button.maxQuantity) || 1));
+    if (data.button.sellable && !data.button.tip && max > 1) {
+      const quantity = quantityPicker(wrap, max);
+      wrap.insertBefore(wrap.lastChild, button);
+      button.addEventListener("click", () => onClick(button, quantity()));
+      button.setAttribute("aria-haspopup", "dialog");
+      button.setAttribute("aria-expanded", "false");
+      return button;
+    }
+
     if (!data.button.sellable) {
       button.disabled = true;
-      const note = element("span", "note", labels.cannotPay);
+      const note = element("span", "note", availabilityNote(data.button.availability) || labels.cannotPay);
       note.id = "quickpay-note";
       note.setAttribute("part", "note");
       button.setAttribute("aria-describedby", "quickpay-note");
@@ -1104,10 +1169,11 @@
   }
 
   class CheckoutError extends Error {
-    constructor(message, status, field) {
+    constructor(message, status, field, availability) {
       super(message);
       this.status = status;
       this.field = field || null;
+      this.availability = availability || null;
     }
   }
 
@@ -1119,6 +1185,7 @@
       body.tip_message = choice.message;
     }
     if (current && current.page) body.page = current.page;
+    if (current && current.quantity > 1) body.quantity = current.quantity;
     if (code) body.code = code;
     const referral = referralFor(websiteId);
     if (referral) {
@@ -1210,7 +1277,7 @@
         current.codeOpen = true;
         return startSession(websiteId, buttonId, product, choice);
       }
-      if (data.error) throw new CheckoutError(data.message || "Checkout could not start", response.status, data.field);
+      if (data.error) throw new CheckoutError(data.message || "Checkout could not start", response.status, data.field, data.availability);
       // A tip is charged at the supporter's amount, never the button's base price, so the summary shows that amount.
       if (current) current.tipAmount = choice ? Number(choice.amount) : null;
       if (choice) setSummaryPrice(formatPrice(Number(choice.amount), product.currency));
@@ -1223,7 +1290,8 @@
         showTipForm(websiteId, buttonId, product, choice, error.field === "amount" ? fillLabel(labels.tipAmountError, range) : labels.tipLinkError);
         return;
       }
-      const message = error instanceof CheckoutError && error.status === 409 ? labels.cannotPay : labels.errorText;
+      const message =
+        error instanceof CheckoutError && error.status === 409 ? availabilityNote(error.availability) || labels.cannotPay : labels.errorText;
       setState("error", { message, retry: () => startSession(websiteId, buttonId, product, choice) });
     }
   }
@@ -1365,9 +1433,12 @@
     }
   }
 
-  function openCheckout(websiteId, buttonId, product, opener, page) {
+  function openCheckout(websiteId, buttonId, item, opener, page, quantity) {
     if (checkoutOpen) return;
-    current = { websiteId, buttonId, product, page: page || null, code: null, pricing: null, codeOpen: false, codeError: null, busy: false, draft: "" };
+    const count = Number.isInteger(quantity) && quantity > 1 && !item.tip ? quantity : 1;
+    // The summary shows the whole order; the server prices it again from the product and the quantity.
+    const product = count > 1 ? { ...item, name: `${count} \u00d7 ${item.name}`, price: Math.round(item.price * count * 100) / 100 } : item;
+    current = { websiteId, buttonId, product, quantity: count, page: page || null, code: null, pricing: null, codeOpen: false, codeError: null, busy: false, draft: "" };
     showDialog(themes.get(websiteId) || null, product, opener, websiteId);
     renderCodeRow();
     if (product.tip) return showTipForm(websiteId, buttonId, product, null, null);
@@ -1427,9 +1498,10 @@
       const currency = String(data.button.currency);
       const tip = cleanTip(data.button.tip, currency);
       const product = { name: String(data.button.name), price: Number(data.button.price), currency, ...(tip ? { tip } : {}) };
-      const sellable = TEST.state === "unavailable" ? false : Boolean(data.button.sellable);
+      const available = !data.button.availability || data.button.availability === "available";
+      const sellable = TEST.state === "unavailable" ? false : Boolean(data.button.sellable) && available;
       if (sellable) products.set(`${websiteId}:${buttonId}`, product);
-      renderButton(host, { button: { ...data.button, tip, sellable } }, theme, (button) => openCheckout(websiteId, buttonId, product, button, page));
+      renderButton(host, { button: { ...data.button, tip, sellable } }, theme, (button, quantity) => openCheckout(websiteId, buttonId, product, button, page, quantity));
       if (TEST.open && sellable) openCheckout(websiteId, buttonId, product, null, page);
     } catch (error) {
       warn(`button ${buttonId} failed to load:`, error.message);

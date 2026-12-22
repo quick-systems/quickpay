@@ -12,7 +12,7 @@ function recorder() {
   return { lines, log: { info: (...a) => lines.push(["info", a.join(" ")]), warn: (...a) => lines.push(["warn", a.join(" ")]), error: (...a) => lines.push(["error", a.join(" ")]) } };
 }
 
-async function jobs({ overdue = 0, webhooks = { sent: 0, failed: 0 }, exports = { queued: 0, built: 0, failed: 0 }, failWebhooks = false, stripe = false } = {}) {
+async function jobs({ overdue = 0, webhooks = { sent: 0, failed: 0 }, exports = { queued: 0, built: 0, failed: 0 }, failWebhooks = false, stripe = false, staleHolds = 0 } = {}) {
   const calls = [];
   const db = {
     webhookDelivery: { count: async (args) => (calls.push(["count", args]), overdue) },
@@ -37,6 +37,7 @@ async function jobs({ overdue = 0, webhooks = { sent: 0, failed: 0 }, exports = 
       reconcileRoleSubscriptionCheckouts: async () => (calls.push(["reconcile-subscriptions"]), { checked: 0, recorded: 0, expired: 0, failed: 0 }),
     },
     "@/lib/stripe": { isStripeConfigured: () => stripe },
+    "@/lib/product-stock": { sweepStockHolds: async () => (calls.push(["stock"]), staleHolds) },
   }, { Math, JSON, Object, Number });
   return { lib, db, calls };
 }
@@ -46,7 +47,7 @@ test("the 5-minute run sends due retries and exports without the clean-up, and s
   const { lines, log } = recorder();
   const result = await lib.runJobs({ budgetMs: 90_000, maintain: false, db, source: "cron-5m", log });
   assert.deepEqual(plain(result), { overdue: 0, webhooks: { sent: 3, failed: 1 }, exports: { queued: 0, built: 0, failed: 0 } });
-  assert.deepEqual(calls.map(([name]) => name), ["count", "webhooks", "exports"], "no pruning outside the daily run");
+  assert.deepEqual(calls.map(([name]) => name), ["count", "webhooks", "exports", "stock"], "no pruning outside the daily run");
   assert.equal(calls[1][1].budgetMs, 45_000, "webhooks get half the budget");
   assert.equal(lines.length, 1);
   assert.equal(lines[0][0], "info");
@@ -79,7 +80,7 @@ test("the daily fallback also prunes, and one failing part does not stop the oth
   const { lib, db, calls } = await jobs({ failWebhooks: true, exports: { queued: 1, built: 1, failed: 0 } });
   const { lines, log } = recorder();
   const result = await lib.runJobs({ budgetMs: 240_000, maintain: true, db, source: "cron-daily", log });
-  assert.deepEqual(calls.map(([name]) => name), ["count", "webhooks", "exports", "prune-webhooks", "prune-exports", "prune-team"]);
+  assert.deepEqual(calls.map(([name]) => name), ["count", "webhooks", "exports", "stock", "prune-webhooks", "prune-exports", "prune-team"]);
   assert.deepEqual(plain(result.pruned), { webhooks: 2, exports: 1 });
   assert.equal(result.webhooks, undefined);
   assert.deepEqual(lines[0], ["error", "[jobs] webhook retries failed: database is down"]);
@@ -178,4 +179,13 @@ test("a run keeps claiming batches until nothing is due or its budget is spent",
   const result = await lib.runDueDeliveries(db, { budgetMs: 10_000, batch: 2 });
   assert.deepEqual(plain(result), { sent: 0, failed: 5 }, "every claimed row is handled, here given up for want of an address");
   assert.deepEqual(sent, ["d1", "d2", "d3", "d4", "d5"]);
+});
+
+test("every run releases stock holds whose checkout expiry passed without word from Stripe", async () => {
+  const { lib, db, calls } = await jobs({ staleHolds: 3 });
+  const result = await lib.runJobs({ db, source: "kick", log: recorder().log });
+  assert.ok(calls.some(([name]) => name === "stock"));
+  assert.equal(result.stockHolds, 3);
+  const quiet = await jobs();
+  assert.equal((await quiet.lib.runJobs({ db: quiet.db, source: "kick", log: recorder().log })).stockHolds, undefined);
 });

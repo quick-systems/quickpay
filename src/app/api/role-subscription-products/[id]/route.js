@@ -9,6 +9,7 @@ import {
   parseSubscriptionProductInput,
   serialiseSubscriptionProduct,
 } from "@/lib/role-subscriptions";
+import { withActiveSlots } from "@/lib/product-slots";
 
 const PAYING = "Someone is subscribing right now. Pause it instead, or try again in a minute.";
 const CHECKOUT_FIELDS = ["name", "monthlyPrice", "yearlyPrice", "currency", "grantRoleId"];
@@ -42,7 +43,7 @@ export async function PATCH(request, { params }) {
 
   const guild = await prisma.guild.findUnique({
     where: { id: product.guildId },
-    select: { id: true, roles: true, botRolePosition: true },
+    select: { id: true, roles: true, botRolePosition: true, ownerId: true },
   });
   const input = { ...body };
   if (input.grantRoleId !== undefined && input.grantRoleId === product.grantRoleId) delete input.grantRoleId;
@@ -53,7 +54,13 @@ export async function PATCH(request, { params }) {
   });
   if (parsed.error) return fail(parsed.error);
 
-  const updated = await prisma.roleSubscriptionProduct.update({ where: { id }, data: parsed.data, select: SUBSCRIPTION_PRODUCT_SELECT });
+  // Switching a paused subscription back on takes an active-product slot; every other edit needs none.
+  const activating = parsed.data.active === true && product.active === false;
+  const saved = await withActiveSlots(prisma, guild?.ownerId, activating ? 1 : 0, (tx) =>
+    tx.roleSubscriptionProduct.update({ where: { id }, data: parsed.data, select: SUBSCRIPTION_PRODUCT_SELECT })
+  );
+  if (saved.refused) return saved.refused;
+  const updated = saved.value;
 
   const changed =
     (parsed.data.active === false && product.active) ||

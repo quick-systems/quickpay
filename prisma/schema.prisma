@@ -516,6 +516,8 @@ model Sale {
   // Set when the sale is one paid invoice of a role subscription.
   roleSubscriptionId String?
   invoiceId          String? @unique
+  // Units bought in one website checkout.
+  quantity           Int     @default(1)
 
   seller           User               @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   website          Website?           @relation(fields: [websiteId], references: [id], onDelete: SetNull)
@@ -656,11 +658,21 @@ model CheckoutButton {
   tipSettings Json?
   // Off: the button and its product page take no new checkouts, and it does not count toward the plan's active products.
   active Boolean @default(true)
+  // Units for sale while stock is tracked (null: unlimited). stockTaken is the units sold or held by open
+  // checkouts, changed only by single conditional statements in lib/product-stock.js so it never passes stockLimit.
+  stockLimit  Int?
+  stockTaken  Int     @default(0)
+  // Most units one buyer can take in one checkout (null: one). Pro; never with pay what you want.
+  maxQuantity Int?
+  // Sells only from publishAt and until unpublishAt. Pro to set; values already set keep working on any plan.
+  publishAt   DateTime?
+  unpublishAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  website    Website           @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  stockHolds ButtonStockHold[]
 
   @@index([websiteId])
   @@map("checkout_buttons")
@@ -1537,5 +1549,25 @@ model OrderEvent {
   @@index([orderId])
   @@index([shopId, createdAt])
   @@map("order_events")
+  @@schema("quicksystems")
+}
+
+// Units of a website product an unpaid checkout holds, so concurrent checkouts never sell more than the stock.
+// held until Stripe says how the checkout ended: sold once paid, released when it expired, failed or went stale.
+model ButtonStockHold {
+  id        String   @id @default(dbgenerated("('bsh_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
+  buttonId  String
+  sessionId String   @unique
+  quantity  Int      @default(1)
+  status    String   @default("held")
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  button CheckoutButton @relation(fields: [buttonId], references: [id], onDelete: Cascade)
+
+  @@index([buttonId, status])
+  @@index([status, expiresAt])
+  @@map("button_stock_holds")
   @@schema("quicksystems")
 }

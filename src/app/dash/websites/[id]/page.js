@@ -12,6 +12,8 @@ import { feePercentForUser } from "@/lib/fees";
 import { comparePeriods, moneyByCurrency, periodWindows, totalCount, trend, TREND_DAYS } from "@/lib/dash-stats";
 import { normaliseOrigin } from "@/lib/origin";
 import { tipSettingsOf } from "@/lib/tip-input";
+import { buttonOptionsOf } from "@/lib/button-schedule";
+import { productFeaturesFor } from "@/lib/product-features";
 import { currencySummary, dominantCurrency, websiteLabel } from "@/lib/website-settings";
 import { getT } from "@/lib/i18n-server";
 import { setupPlaces } from "@/lib/setup-places";
@@ -88,6 +90,12 @@ export default async function WebsitePage({ params, searchParams }) {
           pageSlug: true,
           description: true,
           imageUrl: true,
+          active: true,
+          stockLimit: true,
+          stockTaken: true,
+          maxQuantity: true,
+          publishAt: true,
+          unpublishAt: true,
         },
       },
       discountCodes: {
@@ -123,9 +131,11 @@ export default async function WebsitePage({ params, searchParams }) {
   const sold = totalCount(earned);
   const buttons = website.buttons.map(({ tipSettings, ...button }) => ({
     ...button,
+    ...buttonOptionsOf(button),
     price: Number(button.price),
     tip: tipSettingsOf(tipSettings, button.currency),
   }));
+  const productFeatures = productFeaturesFor(user);
   const codes = website.discountCodes.map((code) => ({
     ...code,
     amountOff: code.amountOff === null ? null : Number(code.amountOff),
@@ -265,6 +275,7 @@ export default async function WebsitePage({ params, searchParams }) {
               websiteReturn={website.redirectUrl}
               defaultCurrency={mainCurrency}
               linkOnly={linkOnly}
+              features={productFeatures}
             />
           ),
           discounts: <WebsiteDiscounts websiteId={website.id} codes={codes} buttons={buttons} defaultCurrency={mainCurrency} />,
