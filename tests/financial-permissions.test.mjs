@@ -106,6 +106,7 @@ async function world({ ownerId = null, pendingOwnerId = null, pendingOwnerAt = n
     },
     guild: {
       findUnique: async ({ where }) => (guilds.has(where.id) ? { ...guilds.get(where.id) } : null),
+      count: async ({ where }) => [...guilds.values()].filter((row) => row.ownerId === where.ownerId).length,
       updateMany: async ({ where, data }) => {
         if (state.beforeAnyWrite) {
           const hook = state.beforeAnyWrite;

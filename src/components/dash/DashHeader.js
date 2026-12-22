@@ -36,7 +36,7 @@ const SELLING = [
   { href: "/dash/affiliates", label: msg("Affiliates"), icon: "affiliates", need: "affiliates.view" },
 ];
 
-const ACCOUNT = { href: "/dash/account", label: msg("Account"), icon: "account", owner: true };
+const ACCOUNT = { href: "/dash/account", label: msg("Account"), icon: "account", owner: true, match: ["/dash/usage"] };
 const TEAM = { href: "/dash/team", label: msg("Team"), icon: "team", owner: true };
 
 const OWN = { own: true, permissions: null };
@@ -54,6 +54,7 @@ const ACCOUNT_LINKS = [
   { href: "/dash/payouts", label: msg("Payouts") },
   { href: "/dash/team", label: msg("Team") },
   { href: "/dash/account", label: msg("Account") },
+  { href: "/dash/usage", label: msg("Plan and usage") },
   { href: "/", label: msg("Homepage") },
 ];
 const MEMBER_LINKS = [

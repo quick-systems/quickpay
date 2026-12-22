@@ -9,7 +9,8 @@ import { grantNoticeText, planCards, planLabelText } from "@/lib/plan-view";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { confirmationPhrase, deletionBlockers, deletionWarnings } from "@/lib/account-deletion";
 import { Badge } from "@/components/ui/controls";
-import { PageHeader, Panel, linkButtonClass } from "@/components/dash/ui";
+import { PageHeader, Panel, linkButtonClass, textLinkClass } from "@/components/dash/ui";
+import Link from "next/link";
 import LanguageSwitch from "@/components/i18n/LanguageSwitch";
 import { getT } from "@/lib/i18n-server";
 
@@ -81,6 +82,11 @@ export default async function AccountPage() {
         className="qp-dash-enter"
       >
         <p className="mt-2 text-sm font-medium text-white/55">{feeLine}</p>
+        <p className="mt-1 text-sm">
+          <Link href="/dash/usage" className={textLinkClass}>
+            {t("See your usage and limits")}
+          </Link>
+        </p>
         {grantLine &&
           (cancelOffer ? (
             <div className="mt-4 flex flex-col gap-3 rounded-qp-control border border-qp-accent/30 bg-qp-accent-strong/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">

@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n";
 import { PLAN_FIELDS, PLAN_IDS, canAddResource, planAllows, planCatalog, planForFeature, planForLimit, planLimit, planOf } from "@/lib/plans";
 
 // What each shared plan (plans.js) gives in quickpay. plans.js holds the contract both apps share (resource
@@ -75,11 +76,14 @@ export class PlanLimitError extends Error {
   }
 }
 
+// Messages are whole sentences with {placeholders} so the dashboard can translate them by pattern
+// (src/content/i18n/pl/api.js); the resource and feature names are translated as their own entries.
 const RESOURCE_NAMES = Object.freeze({
-  discordServers: { one: "Discord server", many: "Discord servers" },
-  websites: { one: "website", many: "websites" },
-  activeProducts: { one: "active product", many: "active products" },
-  teamMembers: { one: "team member", many: "team members" },
+  shops: "Shops",
+  discordServers: "Discord servers",
+  websites: "Websites",
+  activeProducts: "Active products",
+  teamMembers: "Team members",
 });
 
 /**
@@ -89,13 +93,13 @@ const RESOURCE_NAMES = Object.freeze({
 export function resourceCheck(seller, key, used) {
   const check = canAddResource(seller, key, used);
   if (check.allowed) return { ...check, upgrade: null, message: null };
-  const names = RESOURCE_NAMES[key] ?? { one: key, many: key };
+  const resource = RESOURCE_NAMES[key] ?? key;
   const upgrade = check.fairUse ? null : planRef(planForLimit(key, check.used));
   const message = check.fairUse
-    ? `This account has reached the fair-use limit of ${check.limit} ${names.many}. Contact support to raise it.`
+    ? `${resource}: this account reached the fair-use limit of ${check.limit}. Contact support to raise it.`
     : upgrade
-      ? `Your plan includes ${check.limit} ${check.limit === 1 ? names.one : names.many}. Upgrade to ${upgrade.name} to add more.`
-      : `Your plan includes ${check.limit} ${check.limit === 1 ? names.one : names.many}.`;
+      ? `${resource}: your plan allows ${check.limit}. Upgrade to ${upgrade.name} to add more.`
+      : `${resource}: your plan allows ${check.limit}.`;
   return { ...check, upgrade, message };
 }
 
@@ -120,6 +124,25 @@ const FEATURE_NAMES = Object.freeze({
   webhookEndpoints: "Multiple webhook endpoints",
   prioritySupport: "Priority support",
 });
+
+/**
+ * What each shared feature switches on in quickpay, in the order the pricing page and the usage page show them.
+ * Only features quickpay actually enforces are listed: the pricing page renders exactly this list.
+ */
+export const QUICKPAY_FEATURES = Object.freeze([
+  { key: "branding", title: msg("Custom checkout branding"), detail: msg("Your name, logo and note on each website's Stripe checkout, and custom stream alert layouts, colors and sounds.") },
+  { key: "advancedProducts", title: msg("Advanced product options"), detail: msg("A quantity selector and scheduled publishing and expiry for website products.") },
+  { key: "scheduledPromotions", title: msg("Scheduled promotions"), detail: msg("Discount codes that start on a date you choose and end on their own.") },
+  { key: "advancedCoupons", title: msg("Advanced discount rules"), detail: msg("Codes limited to chosen products, fixed amount codes, also for Discord products.") },
+  { key: "affiliates", title: msg("Affiliates"), detail: msg("Partner links and codes, attribution windows, self-referral checks and a commission ledger you settle yourself.") },
+  { key: "advancedAnalytics", title: msg("Advanced analytics"), detail: msg("Per-product charts, customer notes and saved customer segments.") },
+  { key: "exports", title: msg("Scheduled exports"), detail: msg("Sales exports on a schedule, and customer lists as CSV.") },
+  { key: "automations", title: msg("Automations"), detail: msg("Opt-in Discord notifications for website sales, refunds, disputes, low stock and sales milestones.") },
+  { key: "webhookEndpoints", title: msg("Multiple webhook endpoints"), detail: msg("Several signed endpoints per website, each with its own secret and event filter.") },
+  { key: "apiAccess", title: msg("API keys"), detail: msg("Scoped REST API keys for sales, products, subscriptions and usage, with rotation and usage reports.") },
+  { key: "advancedRoles", title: msg("Custom team permissions"), detail: msg("Pick exactly what each team member may do, beyond the four standard roles.") },
+  { key: "prioritySupport", title: msg("Priority support"), detail: msg("Your questions are answered first.") },
+]);
 
 /** Whether the seller's plan includes a feature; the upgrade names the cheapest plan that does. */
 export function featureCheck(seller, feature) {

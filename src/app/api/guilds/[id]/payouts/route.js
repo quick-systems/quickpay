@@ -16,6 +16,7 @@ import { canSeePayoutEvents, payoutEventsFor, recordPayoutChange } from "@/lib/p
 import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
 import { payoutNotice } from "@/lib/notice-i18n";
 import { subscriptionsStayMessage, subscriptionsStaying } from "@/lib/handover-subscriptions";
+import { reserveSlot, slotRefused } from "@/lib/plan-usage";
 
 const NOT_ALLOWED = "Only the account that receives this server's payments can do that.";
 const NEEDS_STRIPE = "Connect Stripe and finish setup on the Payouts page first.";
@@ -61,7 +62,14 @@ async function noticesFor(entries) {
 
 async function change(guildId, { where, data, event, notices = [], payee = null }) {
   return prisma.$transaction(async (tx) => {
-    if (payee) {
+    if (payee && data.ownerId === payee) {
+      // Taking over a server's payouts adds a Discord server to the payee's plan. The payee's row stays locked
+      // to the end of the transaction, so two claims cannot both take the last slot. Servers the payee already
+      // receives payments for are never affected; only one more is refused.
+      const slot = await reserveSlot(tx, payee, "discordServers");
+      if (slot.closed) return CLOSED;
+      if (!slot.ok) return { refused: slot };
+    } else if (payee) {
       const live = await tx.user.updateMany({
         where: { id: payee, deletedAt: null, deletionRequestedAt: null },
         data: { updatedAt: new Date() },
@@ -154,6 +162,7 @@ async function claim(id, userId, body) {
     payee: userId,
   });
   if (changed === CLOSED) return fail(PAYEE_CLOSED, 409);
+  if (changed?.refused) return slotRefused(changed.refused);
   if (!changed) return fail(CHANGED, 409);
 
   await announce(id, from, userId);
@@ -187,6 +196,7 @@ async function offer(id, userId, body) {
     payee: account.userId,
   });
   if (changed === CLOSED) return fail(PAYEE_CLOSED, 409);
+  if (changed?.refused) return slotRefused(changed.refused);
   if (!changed) return fail(CHANGED, 409);
   return ok({ pending: true });
 }
@@ -239,6 +249,7 @@ async function accept(id, userId, body) {
     payee: userId,
   });
   if (changed === CLOSED) return fail(PAYEE_CLOSED, 409);
+  if (changed?.refused) return slotRefused(changed.refused);
   if (!changed) return fail(CHANGED, 409);
 
   await announce(id, guild.ownerId, userId);

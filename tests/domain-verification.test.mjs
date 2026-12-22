@@ -79,7 +79,12 @@ async function routes({ websites = [], resolveTxt = async () => [] } = {}) {
       return { count: hits.length };
     },
   };
-  const prisma = { website, user: { updateMany: async () => ({ count: 1 }) }, $transaction: async (fn) => fn(prisma) };
+  // Network, so the plan's website limit never decides these domain tests (tests/plan-limits.test.mjs covers it).
+  const prisma = {
+    website: { ...website, count: async ({ where }) => rows.filter((row) => row.ownerId === where.ownerId).length },
+    user: { updateMany: async () => ({ count: 1 }), findUnique: async ({ where }) => ({ id: where.id, accountType: "NETWORK" }) },
+    $transaction: async (fn) => fn(prisma),
+  };
   const domain = await lib(resolveTxt);
   const api = { ok: (data, init) => Response.json({ error: false, ...data }, init), fail: (message, status = 400) => Response.json({ error: true, message }, { status }) };
   const workspace = {

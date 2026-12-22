@@ -25,6 +25,7 @@ export const PURE_MODULES = {
   "@/lib/page-lang": "src/lib/page-lang.js",
   "@/lib/plans": "src/lib/plans.js",
   "@/lib/plan-features": "src/lib/plan-features.js",
+  "@/lib/plan-usage": "src/lib/plan-usage.js",
   "@/lib/checkout-identity": "src/lib/checkout-identity.js",
   "@/lib/plan-billing": "src/lib/plan-billing.js",
   "@/lib/issuer": "src/lib/issuer.js",

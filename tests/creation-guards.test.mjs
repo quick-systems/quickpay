@@ -33,6 +33,7 @@ function world(users) {
     website: {
       findUnique: async ({ where }) =>
         state.websites.find((w) => (where.id ? w.id === where.id : w.domain === where.domain)) ?? null,
+      count: async ({ where }) => state.websites.filter((w) => w.ownerId === where.ownerId).length,
       updateMany: async ({ where, data }) => {
         const row = state.websites.find((w) => w.id === where.id && w.ownerId === where.ownerId);
         if (!row) return { count: 0 };

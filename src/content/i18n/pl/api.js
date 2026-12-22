@@ -384,6 +384,30 @@ const pl = {
   "{label} must be a link": "{label} musi być linkiem",
   "{label} link is too long": "{label}: link jest za długi",
   "{label} must be a full https:// link": "{label} musi być pełnym linkiem https://",
+
+  "{resource}: this account reached the fair-use limit of {limit}. Contact support to raise it.":
+    "{resource}: to konto osiągnęło limit uczciwego korzystania ({limit}). Napisz do wsparcia, aby go podnieść.",
+  "{resource}: your plan allows {limit}. Upgrade to {plan} to add more.": "{resource}: Twój plan pozwala na {limit}. Przejdź na plan {plan}, aby dodać więcej.",
+  "{resource}: your plan allows {limit}.": "{resource}: Twój plan pozwala na {limit}.",
+  "{feature}: available on the {plan} plan.": "{feature}: dostępne w planie {plan}.",
+  "{feature}: not available.": "{feature}: niedostępne.",
+  "Shops": "Sklepy",
+  "Discord servers": "Serwery Discord",
+  "Websites": "Strony",
+  "Active products": "Aktywne produkty",
+  "Team members": "Członkowie zespołu",
+  "Custom checkout branding": "Własny wygląd płatności",
+  "Advanced product options": "Zaawansowane opcje produktów",
+  "Scheduled promotions": "Zaplanowane promocje",
+  "Advanced discount rules": "Zaawansowane zasady rabatów",
+  "Advanced analytics": "Zaawansowana analityka",
+  "Scheduled exports": "Zaplanowane eksporty",
+  "Affiliates": "Partnerzy",
+  "Automations": "Automatyzacje",
+  "API keys": "Klucze API",
+  "Custom team permissions": "Własne uprawnienia zespołu",
+  "Multiple webhook endpoints": "Wiele adresów webhooków",
+  "Priority support": "Priorytetowe wsparcie",
 };
 
 export default pl;

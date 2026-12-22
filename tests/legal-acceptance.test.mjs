@@ -52,6 +52,7 @@ function world() {
     },
     website: {
       findUnique: async () => null,
+      count: async () => 0,
       create: async ({ data }) => {
         state.websites.push(data);
         return { id: `web_${state.websites.length}`, domain: data.domain };
@@ -62,6 +63,7 @@ function world() {
       },
     },
     guild: {
+      count: async () => 0,
       updateMany: async ({ data }) => {
         state.guildChanges.push(data);
         return { count: 1 };

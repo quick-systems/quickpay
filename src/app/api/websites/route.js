@@ -10,6 +10,7 @@ import { websiteName } from "@/lib/website-name";
 import { linkOnlyDomain } from "@/lib/product-pages";
 import { sealSecret } from "@/lib/stored-secret";
 import { newDomainToken, takeDomain, verifiedFromStart } from "@/lib/domain-verification";
+import { reserveSlot, slotRefused } from "@/lib/plan-usage";
 
 const CLOSED = Symbol("closed");
 const TAKEN = Symbol("taken");
@@ -53,12 +54,18 @@ export async function POST(request) {
   const gate = await legalGate(userId, SELLER_DOCUMENTS);
   if (gate) return gate;
 
+  let refused = null;
   const website = await prisma.$transaction(async (tx) => {
-    const live = await tx.user.updateMany({
-      where: { id: userId, deletedAt: null, deletionRequestedAt: null },
-      data: { updatedAt: new Date() },
-    });
-    if (live.count === 0) return CLOSED;
+    // Locks the seller's row, so two requests cannot both take the plan's last website slot. Websites added
+    // before a limit applied are kept; only one more is refused.
+    const mine = await tx.website.findUnique({ where: { domain }, select: { ownerId: true } });
+    if (mine?.ownerId === userId) return null;
+    const slot = await reserveSlot(tx, userId, "websites");
+    if (!slot.ok) {
+      if (slot.closed) return CLOSED;
+      refused = slot;
+      return null;
+    }
     const claim = await takeDomain(tx, domain, userId);
     if (claim !== "free") return claim === "own" ? null : TAKEN;
     // A product-pages-only shop has no domain of its own to prove; any other site verifies it before its buttons sell.
@@ -84,6 +91,7 @@ export async function POST(request) {
     });
     return created;
   });
+  if (refused) return slotRefused(refused);
   if (website === CLOSED) return fail("This account is being deleted", 409);
   if (website === TAKEN) return fail("This website is already registered", 409);
   if (!website) return fail("You have already added this website", 409);
