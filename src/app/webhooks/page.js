@@ -6,6 +6,8 @@ import { getT } from "@/lib/i18n-server";
 import { planCatalog } from "@/lib/plans";
 import { breadcrumbJsonLd, landingMetadata, softwareApplicationJsonLd } from "@/lib/seo";
 import { MAX_AUTO_ATTEMPTS, RETRY_DELAYS_MS } from "@/lib/webhook-deliveries";
+import { quickpayLimits } from "@/lib/plan-features";
+import { API_RATE_LIMIT } from "@/lib/api-keys";
 
 const PATH = "/webhooks";
 
@@ -162,6 +164,27 @@ class Handler(BaseHTTPRequestHandler):
 
 HTTPServer(("", 8000), Handler).serve_forever()`;
 
+const CURL = `curl https://quickpay.kotelek.dev/api/v1/sales?limit=2 \\
+  -H "Authorization: Bearer $QUICKPAY_API_KEY"`;
+
+const API_ANSWER = `{
+  "object": "list",
+  "data": [
+    {
+      "id": "sale_...",
+      "object": "sale",
+      "created_at": "2026-12-01T12:00:00.000Z",
+      "source": "website",
+      "item": "VIP rank",
+      "amount": 9.99,
+      "currency": "USD",
+      "status": "paid"
+    }
+  ],
+  "has_more": true,
+  "next_cursor": "eyJ0Ijoi..."
+}`;
+
 // "1 minute, 5 minutes, 30 minutes, 2 hours ..." in the page's language, straight from the retry schedule.
 function retryDelays(lang) {
   const locale = intlLocale(lang);
@@ -187,7 +210,7 @@ export default async function WebhooksPage() {
         secondary={{ href: "/docs#payment-webhooks", label: t("Read the webhook reference") }}
       />
 
-      <LandingSection id="events" eyebrow={t("Events")} title={t("Six events, one format")}>
+      <LandingSection id="events" eyebrow={t("Events")} title={t("Every event, one format")}>
         <FeatureGrid
           items={[
             { title: "payment.completed", text: t("A payment succeeded. For delayed payment methods, once the money arrived.") },
@@ -195,7 +218,20 @@ export default async function WebhooksPage() {
             { title: "payment.refund_failed", text: t("A full refund failed or was canceled in Stripe, so the buyer was not paid back and the sale counts as paid again.") },
             { title: "payment.disputed", text: t("The buyer opened a dispute, or Stripe updated it. The event carries the dispute id, status and reason.") },
             { title: "payment.dispute_closed", text: t("The dispute closed, with its outcome: won, lost or other.") },
+            { title: "subscription.*", text: t("Website subscriptions: created, renewed, payment_failed, updated, canceled and ended.") },
             { title: "test", text: t("You clicked Send test event in the dashboard.") },
+          ]}
+        />
+      </LandingSection>
+
+      <LandingSection id="endpoints" eyebrow={t("Endpoints")} title={t("Several endpoints, each with the events it needs")}>
+        <CheckList
+          className="max-w-3xl"
+          items={[
+            t("Every website has a primary endpoint on every plan. Network adds up to {count} more per website.", { count: quickpayLimits("NETWORK").webhookEndpoints - 1 }),
+            t("Each extra endpoint has its own signing secret, shown once, and receives every event or only the ones it subscribes to."),
+            t("A new endpoint gets a signed test event at once, and the dashboard shows each endpoint's success rate, average answer time and last problem over 7 days."),
+            t("Any past delivery can be replayed to its endpoint, on every plan: same body and event id, a fresh signature."),
           ]}
         />
       </LandingSection>
@@ -234,6 +270,29 @@ export default async function WebhooksPage() {
             t("Rotate replaces the secret in the dashboard, and the old one stops working at once."),
           ]}
         />
+      </LandingSection>
+
+      <LandingSection id="replay-protection" eyebrow={t("Replay protection")} title={t("Refuse old and repeated requests")}>
+        <CheckList
+          className="max-w-3xl"
+          items={[
+            t("Reject a request whose X-Quickpay-Timestamp is more than 5 minutes away from your clock. Every attempt is signed with the time it is sent, so honest retries pass."),
+            t("Store X-Quickpay-Event-Id (the body's id) once you handled an event, and answer 2xx without acting when the same id comes again."),
+            t("Retries and replays keep the id, so this one check also covers them."),
+          ]}
+        />
+      </LandingSection>
+
+      <LandingSection
+        id="api"
+        eyebrow={t("REST API")}
+        title={t("Read your sales from your own systems")}
+        lead={t("On Network, API keys with scopes read sales, products, subscriptions and usage as JSON, {rate} requests a minute per key.", { rate: API_RATE_LIMIT })}
+      >
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <CodeBlock label={t("Request")} language="Shell" code={CURL} />
+          <CodeBlock label={t("Answer")} language="JSON" code={API_ANSWER} />
+        </div>
       </LandingSection>
 
       <LandingSection id="retries" eyebrow={t("Retries and idempotency")} title={t("At least once, so handle each id once")}>
@@ -277,6 +336,7 @@ export default async function WebhooksPage() {
             { href: "/website-checkout", label: t("Website checkout"), text: t("A payment button for a site you already have.") },
             { href: "/sell-digital-products", label: t("Sell digital products"), text: t("A product page with a link and a QR code.") },
             { href: "/docs#payment-webhooks", label: t("Payment webhooks"), text: t("The full reference in the docs.") },
+            { href: "/docs#api", label: t("REST API"), text: t("Keys, scopes, pagination and every endpoint.") },
             { href: "/docs#refunds-disputes", label: t("Refunds and disputes"), text: t("What a refund or a chargeback does.") },
           ]}
         />

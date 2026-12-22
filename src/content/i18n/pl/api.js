@@ -384,6 +384,22 @@ const pl = {
   "{label} must be a link": "{label} musi być linkiem",
   "{label} link is too long": "{label}: link jest za długi",
   "{label} must be a full https:// link": "{label} musi być pełnym linkiem https://",
+  "Unknown API key": "Nie znaleziono klucza API",
+  "This API key no longer works, so there is nothing to rotate": "Ten klucz API już nie działa, więc nie ma czego wymieniać",
+  "Unknown webhook endpoint": "Nie znaleziono endpointu webhooka",
+  "The signing secret of this endpoint cannot be read. Rotate it and try again.": "Nie można odczytać sekretu podpisu tego endpointu. Wymień go i spróbuj ponownie.",
+  "The body of this event is no longer kept, so it cannot be sent again": "Treść tego zdarzenia nie jest już przechowywana, więc nie można go wysłać ponownie",
+  "The description can be at most {max} characters": "Opis może mieć najwyżej {max} znaków",
+  "Events must be a list": "Zdarzenia muszą być listą",
+  "Unknown webhook event": "Nieznane zdarzenie webhooka",
+  "Enabled must be true or false": "Pole włączenia musi mieć wartość true lub false",
+  "Choose at least one scope": "Wybierz co najmniej jeden zakres",
+  "Unknown API scope": "Nieznany zakres API",
+  "Name the key": "Nazwij klucz",
+  "Multiple webhook endpoints: available on the {plan} plan.": "Wiele endpointów webhooka: dostępne w planie {plan}.",
+  "API keys: available on the {plan} plan.": "Klucze API: dostępne w planie {plan}.",
+  "Your plan includes {count} webhook endpoints per website, the primary one and {extra} more.": "Twój plan obejmuje {count} endpointów webhooka na stronę: główny i {extra} dodatkowe.",
+  "Your plan includes {limit} API keys. Revoke one to make another.": "Twój plan obejmuje {limit} kluczy API. Unieważnij jeden, aby utworzyć kolejny.",
 };
 
 export default pl;

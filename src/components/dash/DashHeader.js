@@ -53,6 +53,7 @@ const ACCOUNT_LINKS = [
   { href: "/dash", label: msg("Dashboard") },
   { href: "/dash/payouts", label: msg("Payouts") },
   { href: "/dash/team", label: msg("Team") },
+  { href: "/dash/developers", label: msg("Developers") },
   { href: "/dash/account", label: msg("Account") },
   { href: "/", label: msg("Homepage") },
 ];

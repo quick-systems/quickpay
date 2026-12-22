@@ -486,7 +486,7 @@ const pl = {
   "When a payment completes, is refunded or is disputed, quickpay POSTs a signed JSON event to your endpoint. Verify the signature, remember the event id, and grant or revoke the purchase.": "Gdy płatność się zakończy, zostanie zwrócona albo objęta sporem, quickpay wysyła żądaniem POST podpisane zdarzenie JSON na Twój endpoint. Sprawdź podpis, zapamiętaj id zdarzenia i przyznaj albo cofnij zakup.",
   "Read the webhook reference": "Przeczytaj dokumentację webhooków",
   "Events": "Zdarzenia",
-  "Six events, one format": "Sześć zdarzeń, jeden format",
+  "Every event, one format": "Każde zdarzenie, jeden format",
   "A payment succeeded. For delayed payment methods, once the money arrived.": "Płatność się udała. Przy metodach płatności z opóźnieniem: gdy pieniądze dotarły.",
   "The payment was fully refunded, from quickpay or from Stripe. A partial refund sends nothing.": "Płatność została zwrócona w całości, z quickpay albo ze Stripe. Częściowy zwrot niczego nie wysyła.",
   "A full refund failed or was canceled in Stripe, so the buyer was not paid back and the sale counts as paid again.": "Pełny zwrot nie powiódł się albo został anulowany w Stripe, więc kupujący nie dostał pieniędzy z powrotem, a sprzedaż znowu liczy się jako opłacona.",

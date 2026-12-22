@@ -17,7 +17,8 @@ const index = await loadModule("src/content/i18n/pl/index.js", parts);
 const api = parts["./api.js"].default;
 const pl = i18n.createT("pl", index.PL_MESSAGES, index.PL_API);
 
-const SKIPPED_ROUTES = /^src\/app\/api\/(bot|webhooks|cron|admin|auth|checkout-session|checkout-button|health|overlay)(\/|$)/;
+// The public REST API (v1) answers developers' programs, in English, never the dashboard.
+const SKIPPED_ROUTES = /^src\/app\/api\/(bot|webhooks|cron|admin|auth|checkout-session|checkout-button|health|overlay|v1)(\/|$)/;
 
 const LIBS = [
   "affiliates", "website-name", "tip-input", "theme-store", "role-subscriptions", "product-pages", "product-input",

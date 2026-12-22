@@ -47,6 +47,10 @@ export const PURE_MODULES = {
   "@/lib/account-extras-quickpay": "src/lib/account-extras-quickpay.js",
   "@/lib/i18n": "src/lib/i18n.js",
   "@/lib/bot-invite-state": "src/lib/bot-invite-state.js",
+  "@/lib/webhook-events": "src/lib/webhook-events.js",
+  "@/lib/webhook-endpoints": "src/lib/webhook-endpoints.js",
+  "@/lib/api-keys": "src/lib/api-keys.js",
+  "@/lib/api-pagination": "src/lib/api-pagination.js",
 };
 
 const PACKAGES = { react: () => import("react"), "node:crypto": () => import("node:crypto") };

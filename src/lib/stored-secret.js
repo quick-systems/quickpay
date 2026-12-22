@@ -32,6 +32,7 @@ export const STORED_SECRETS = Object.freeze({
   websiteWebhookSecret: { table: "websites", column: "webhookSecret", key: "id" },
   guildWebhookUrl: { table: "guilds", column: "webhookUrl", key: "id" },
   tipAnnounceWebhookUrl: { table: "tip_settings", column: "announceWebhookUrl", key: "userId" },
+  webhookEndpointSecret: { table: "webhook_endpoints", column: "secret", key: "id" },
 });
 
 export class StoredSecretError extends Error {
@@ -156,3 +157,6 @@ export function openSecret(kind, rowId, stored, env = process.env) {
 
 export const websiteWebhookSecret = (website) =>
   website?.id ? openSecret("websiteWebhookSecret", website.id, website.webhookSecret) : null;
+
+export const webhookEndpointSecret = (endpoint) =>
+  endpoint?.id ? openSecret("webhookEndpointSecret", endpoint.id, endpoint.secret) : null;
