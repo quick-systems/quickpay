@@ -47,8 +47,16 @@ automations, webhookEndpoints`
 - Limits only refuse the next resource. Nothing a seller already has is deleted, hidden, paused or stopped from selling
   when they are above a limit, after a downgrade or because they had it before limits existed. Switched off products
   never count toward `activeProducts`.
-- A refusal answers 403 with `{ error: true, message, code: "plan_limit" | "plan_feature" | "fair_use_limit", upgrade:
-  { id, key, name } | null, limit, used }`.
+- A refusal answers HTTP 403 with `error: true`, a translated-ready `message` and `code: "plan_limit" | "plan_feature"`.
+  The rest of the body differs per app, since both already have routes and tests built on it:
+  - quickpay: `{ code: "plan_limit" | "plan_feature" | "fair_use_limit", upgrade: { id, key, name } | null, limit, used }`
+    (`src/lib/plan-features.js`, `src/lib/plan-usage.js`).
+  - quickshop: `{ code: "plan_limit" | "plan_feature", limit | feature (the key), max, current, plan, upgrade: "PRO" |
+    "NETWORK" | null }`; a fair-use refusal is `plan_limit` with `upgrade: null` (`src/lib/entitlements.js`).
+- quickshop locks store creation per seller with `pg_advisory_xact_lock(hashtext('quickshop:shops:<userId>'))` and per
+  store resources with a per-store advisory lock; quickpay locks the seller's users row. Both also check the account is
+  live (not deleted or being deleted) in the same transaction.
+- Custom CSS and hidden branding in quickshop follow the live plan; other saved paid settings keep working.
 - Payment correctness, refunds, disputes, security and basic delivery never depend on the plan.
 - Feature settings saved on a higher plan are kept after a downgrade. Where a feature would keep acting on its own
   (extra webhook endpoints, API keys, custom team permissions), it is paused until the plan has the feature again.
