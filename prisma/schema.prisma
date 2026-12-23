@@ -1762,3 +1762,18 @@ model SellerMilestone {
   @@map("seller_milestones")
   @@schema("quicksystems")
 }
+
+// quickshop: units held by an open checkout (quickshop's lib owns it; quickpay never reads it).
+model StockHold {
+  holdId    String
+  shopId    String
+  productId String
+  quantity  Int
+  sessionId String?
+  createdAt DateTime @default(now())
+
+  @@id([holdId, productId])
+  @@index([shopId, createdAt])
+  @@map("stock_holds")
+  @@schema("quicksystems")
+}
