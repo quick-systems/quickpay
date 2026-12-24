@@ -1564,6 +1564,7 @@ export default Object.freeze({
   "Add the bot to a server and members buy there with /buy.": "Botu bir sunucuya ekle, üyeler orada /buy ile satın alır.",
   "Add a server": "Sunucu ekle",
   "No sales in the last {days} days.": "Son {days} günde satış yok.",
+  "Nothing earned in the last {days} days. Refunded payments do not count.": "Son {days} günde kazanç yok. İade edilen ödemeler sayılmaz.",
   "No sales yet. Your first payment shows up here the moment Stripe confirms it.": "Henüz satış yok. İlk ödemen, Stripe onayladığı anda burada görünür.",
   "All servers": "Tüm sunucular",
   "The bot is not in any of your servers yet.": "Bot henüz sunucularından hiçbirinde değil.",

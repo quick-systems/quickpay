@@ -304,6 +304,7 @@ const pl = {
   "Add the bot to a server and members buy there with /buy.": "Dodaj bota do serwera, a członkowie kupią na nim przez /buy.",
   "Add a server": "Dodaj serwer",
   "No sales in the last {days} days.": "Brak sprzedaży w ostatnich {days} dniach.",
+  "Nothing earned in the last {days} days. Refunded payments do not count.": "Brak zarobku w ostatnich {days} dniach. Zwrócone płatności się nie liczą.",
   "No sales yet. Your first payment shows up here the moment Stripe confirms it.":
     "Nie masz jeszcze sprzedaży. Pierwsza płatność pojawi się tutaj, gdy tylko Stripe ją potwierdzi.",
   "All servers": "Wszystkie serwery",

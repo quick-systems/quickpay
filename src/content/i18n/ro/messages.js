@@ -1564,6 +1564,7 @@ export default Object.freeze({
   "Add the bot to a server and members buy there with /buy.": "Adaugă botul pe un server, iar membrii cumpără acolo cu /buy.",
   "Add a server": "Adaugă un server",
   "No sales in the last {days} days.": "Nicio vânzare în ultimele {days} zile.",
+  "Nothing earned in the last {days} days. Refunded payments do not count.": "Niciun câștig în ultimele {days} zile. Plățile rambursate nu se pun la socoteală.",
   "No sales yet. Your first payment shows up here the moment Stripe confirms it.": "Încă nicio vânzare. Prima ta plată apare aici în clipa în care Stripe o confirmă.",
   "All servers": "Toate serverele",
   "The bot is not in any of your servers yet.": "Botul nu este încă pe niciunul dintre serverele tale.",

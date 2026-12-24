@@ -1564,6 +1564,7 @@ export default Object.freeze({
   "Add the bot to a server and members buy there with /buy.": "Legg boten til på en server, så kjøper medlemmer der med /buy.",
   "Add a server": "Legg til en server",
   "No sales in the last {days} days.": "Ingen salg de siste {days} dagene.",
+  "Nothing earned in the last {days} days. Refunded payments do not count.": "Ingen inntekter de siste {days} dagene. Refunderte betalinger teller ikke.",
   "No sales yet. Your first payment shows up here the moment Stripe confirms it.": "Ingen salg ennå. Din første betaling dukker opp her i det øyeblikket Stripe bekrefter den.",
   "All servers": "Alle servere",
   "The bot is not in any of your servers yet.": "Boten er ikke på noen av serverne dine ennå.",

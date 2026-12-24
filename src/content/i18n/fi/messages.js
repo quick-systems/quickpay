@@ -1564,6 +1564,7 @@ export default Object.freeze({
   "Add the bot to a server and members buy there with /buy.": "Lisää botti palvelimelle, niin jäsenet ostavat siellä komennolla /buy.",
   "Add a server": "Lisää palvelin",
   "No sales in the last {days} days.": "Ei myyntejä viimeisen {days} päivän aikana.",
+  "Nothing earned in the last {days} days. Refunded payments do not count.": "Ei tuloja viimeisten {days} päivän aikana. Hyvitettyjä maksuja ei lasketa mukaan.",
   "No sales yet. Your first payment shows up here the moment Stripe confirms it.": "Ei vielä myyntejä. Ensimmäinen maksusi näkyy täällä heti, kun Stripe vahvistaa sen.",
   "All servers": "Kaikki palvelimet",
   "The bot is not in any of your servers yet.": "Botti ei ole vielä yhdelläkään palvelimellasi.",

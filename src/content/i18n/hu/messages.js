@@ -1564,6 +1564,7 @@ export default Object.freeze({
   "Add the bot to a server and members buy there with /buy.": "Add hozzá a botot egy szerverhez, és a tagok ott vásárolnak a /buy paranccsal.",
   "Add a server": "Szerver hozzáadása",
   "No sales in the last {days} days.": "Az elmúlt {days} napban nincs eladás.",
+  "Nothing earned in the last {days} days. Refunded payments do not count.": "Nincs bevétel az elmúlt {days} napban. A visszatérített fizetések nem számítanak.",
   "No sales yet. Your first payment shows up here the moment Stripe confirms it.": "Még nincs eladás. Az első fizetésed abban a pillanatban megjelenik itt, amint a Stripe megerősíti.",
   "All servers": "Minden szerver",
   "The bot is not in any of your servers yet.": "A bot még egyik szervereden sincs bent.",

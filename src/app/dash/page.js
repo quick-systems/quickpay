@@ -187,7 +187,9 @@ function MoneyPanel({ data, range, ranges, t }) {
         <p className="mt-3 text-sm text-qp-text-2">
           {totalSales > 0
             ? t("No sales in the last {days} days.", { days: range })
-            : t("No sales yet. Your first payment shows up here the moment Stripe confirms it.")}
+            : data.recent.length > 0
+              ? t("Nothing earned in the last {days} days. Refunded payments do not count.", { days: range })
+              : t("No sales yet. Your first payment shows up here the moment Stripe confirms it.")}
         </p>
         {totalSales > 0 && (
           <div className="mt-4 border-t border-qp-line pt-4">

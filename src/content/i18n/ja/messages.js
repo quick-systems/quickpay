@@ -1564,6 +1564,7 @@ export default Object.freeze({
   "Add the bot to a server and members buy there with /buy.": "サーバーにボットを追加すると、メンバーはそこで /buy を使って購入します。",
   "Add a server": "サーバーを追加",
   "No sales in the last {days} days.": "過去{days}日間の販売はありません。",
+  "Nothing earned in the last {days} days. Refunded payments do not count.": "過去{days}日間の売上はありません。返金された支払いは含まれません。",
   "No sales yet. Your first payment shows up here the moment Stripe confirms it.": "まだ販売はありません。最初の支払いは、Stripeが確認するとすぐにここに表示されます。",
   "All servers": "すべてのサーバー",
   "The bot is not in any of your servers yet.": "あなたのサーバーには、まだボットが入っていません。",
