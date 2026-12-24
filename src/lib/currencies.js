@@ -1,5 +1,5 @@
 export const CURRENCIES = [
-  { code: "PLN", label: "Polish zloty", symbol: "zl", symbolBefore: false },
+  { code: "PLN", label: "Polish zloty", symbol: "zł", symbolBefore: false },
   { code: "EUR", label: "Euro", symbol: "€", symbolBefore: false },
   { code: "USD", label: "US dollar", symbol: "$", symbolBefore: true },
   { code: "GBP", label: "British pound", symbol: "£", symbolBefore: true },

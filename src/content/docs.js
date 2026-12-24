@@ -43,7 +43,7 @@ export const DOCS = [
           "For a website: a page where you can add HTML, and optionally a server that receives webhooks.",
         ],
       },
-      { type: "note", text: "The dashboard is in English or Polish: it follows your browser and country until you pick a language in the footer or on the Account page. Everything buyers see (the bot, the payment pages and the Stripe checkout) can be in one of 19 languages, chosen per server and per website." },
+      { type: "note", text: "The dashboard speaks 19 languages: it follows your browser and country until you pick one in the footer or on the Account page. Everything buyers see (the bot, the payment pages and the Stripe checkout) can be in any of the 19 as well, chosen per server, per website and per product. This documentation is in English and Polish." },
       { type: "note", text: "Something not loading at all? The status page at https://status.kotelek.dev shows whether quickpay, its API and checkout are up. Questions go to the quickpay Discord: https://discord.gg/HJJtYx3jJT" },
     ],
   },
@@ -58,19 +58,23 @@ export const DOCS = [
         type: "table",
         head: ["Page", "What it is for"],
         rows: [
-          ["Overview", "What you earned in the last 30 days with a daily chart, payments, average sale, all time earnings and how many places you sell in, then \"Latest payments\". The side column holds the setup checklist (\"Connect Stripe\", \"Add a Discord server or a website\", \"Create your first product\", \"Share your link\"), which ticks off from your real progress and can be hidden with \"Hide\", \"Next up\" with undelivered Discord orders and ideas for what to set up next, \"Your servers\" and \"Your websites\". \"Set up a feature\" at the bottom opens a guided setup for each feature."],
+          ["Overview", "First what needs your attention, such as undelivered Discord orders. Until you are set up, the next step to your first sale (\"Connect Stripe\", \"Add a Discord server or a website\", \"Create your first product\", \"Share your link\") comes next; it follows your real progress and can be hidden with \"Hide\". Then what you earned in the last 30 days with a daily chart, payments, average sale and all time earnings, \"Latest payments\", \"Where you sell\" with your servers and websites, and \"Add something new\", a guided setup for each feature."],
           ["Sales", "Every payment your Stripe account received from servers and websites, with filters, search, refunds and the CSV export."],
           ["Customers", "Everyone who bought from you, with their purchases, subscriptions and notes."],
+          ["Discord servers", "Every Discord server you can sell in: the ones with the bot first, then the ones where you can add it."],
           ["Websites", "Your registered websites and product page shops, their checkout buttons, product pages, discount codes, popup design, language and webhook."],
           ["Affiliates", "Partners who send you buyers, their links and codes, the commission they earned after refunds, and the payouts you recorded. If a seller added you as an affiliate, your own sales and commission are here too."],
           ["Tips", "Supporter names and messages, fundraising goals, stream overlays for OBS and tip announcements in Discord."],
           ["Payouts", "Your Stripe account, the payment methods buyers can use, your fee and plan, and payouts from before the move to Stripe Connect."],
-          ["Account", "Your plan, Stripe and sign out, the data download and account deletion. On a phone it is under \"More\" in the bar at the bottom; on a larger screen it is under your avatar."],
+          ["Team", "The people who work in your account, their roles and open invitations."],
+          ["Developers", "API keys and how many requests they made."],
+          ["Plan and usage", "What your plan includes and how much of it you use."],
+          ["Account", "Your plan, invoices, dashboard language, the data download and account deletion."],
         ],
       },
-      { type: "p", text: "On a computer the bar at the top groups Overview, Sales, Customers and Payouts, then Websites, Tips and Affiliates. On a phone the same pages sit in a bar at the bottom, with Websites, Tips, Affiliates, Team and Account under \"More\". \"New\" in the top bar starts a guided setup for a product page, a checkout button, tips with a goal or an affiliate." },
-      { type: "p", text: "\"Your servers\" lists every Discord server you own or where you have Manage Server or Administrator. Servers with the bot show \"Manage\", or \"Set up\" while the setup is unfinished and the server has no products; the others show \"Add bot\". The list comes from Discord and is refreshed about once a minute, so a permission you just got can take a minute to show up." },
-      { type: "note", text: "If the Overview shows \"Discord needs permission again\", click \"Reconnect Discord\". Your Discord sign-in expired or was revoked, and signing in again restores the server list." },
+      { type: "p", text: "On a computer every page is in the sidebar on the left, in three groups under Overview: \"Money\", \"Selling\" and \"Account\". On a tablet the menu button at the top opens the same sidebar. On a phone the bar at the bottom holds Overview, Sales, Servers and Payouts, and \"More\" lists every page. \"New\" starts a guided setup for a product page, a checkout button, tips with a goal or an affiliate." },
+      { type: "p", text: "\"Discord servers\" lists every Discord server you own or where you have Manage Server or Administrator. Servers with the bot come first and show \"Manage\", or \"Set up\" while the setup is unfinished and the server has no products; the others show \"Add bot\". The list comes from Discord and is refreshed about once a minute, so a permission you just got can take a minute to show up." },
+      { type: "note", text: "If the Overview or \"Discord servers\" shows \"Discord needs permission again\", click \"Reconnect Discord\". Your Discord sign-in expired or was revoked, and signing in again restores the server list." },
     ],
   },
   {
@@ -80,7 +84,7 @@ export const DOCS = [
     summary: "Set up payouts before selling.",
     blocks: [
       { type: "p", text: "Open \"Payouts\" and click \"Connect Stripe\". Onboarding happens on Stripe: you pick your country, enter your business and bank details and Stripe verifies them. quickpay never sees your card details, bank details or API keys. If quickpay asks you to accept the seller terms first, accept them and onboarding continues." },
-      { type: "p", text: "The STRIPE ACCOUNT card shows where you are:" },
+      { type: "p", text: "The first card on \"Payouts\", \"Stripe account\", shows where you are:" },
       {
         type: "table",
         head: ["State", "Meaning", "What to do"],
@@ -105,7 +109,7 @@ export const DOCS = [
       {
         type: "steps",
         items: [
-          "On the Overview, find the server under \"Your servers\" and click \"Add bot\" (or open it and click \"Add to Discord\").",
+          "Open \"Discord servers\", find the server and click \"Add bot\" (or open it and click \"Add to Discord\").",
           "Discord shows the invite for that server. It asks for one permission, Manage Roles, which is all the bot needs to hand out a purchased role. Approve it.",
           "Discord brings you back to the setup: \"Language\" (what your members read), \"Currency\" (the default for new products) and \"Payments\" (who receives the money), then \"Ready\" with \"Add your first product\". \"Skip for now\" keeps the current settings (English and PLN for a new server); everything can be changed later in \"Settings\".",
           "In Discord, open Server Settings, Roles and drag the quickpay role above every role you want to sell. Discord does not let a bot give or remove a role at or above its own highest role.",
@@ -121,7 +125,7 @@ export const DOCS = [
     title: "Your server page",
     summary: "Status, numbers, tabs and who can do what.",
     blocks: [
-      { type: "p", text: "Open a server from the Overview. The header shows whether the server can sell:" },
+      { type: "p", text: "Open a server from \"Discord servers\". The header shows whether the server can sell:" },
       {
         type: "table",
         head: ["Badge", "Meaning"],
@@ -132,7 +136,7 @@ export const DOCS = [
           ["Stripe setup unfinished", "The payout account still has to finish Stripe onboarding."],
         ],
       },
-      { type: "p", text: "Below it are REVENUE (orders that were not refunded, per currency), ORDERS, ON SALE and NEEDS ATTENTION (orders that are retrying, failed, waiting for codes or over the buyer limit). The tabs are \"Products\", \"Subscriptions\", \"Orders\", \"Discounts\", \"Bot design\" and \"Settings\". Add `?tab=orders` (or `subscriptions`, `discounts`, `design`, `settings`) to the address to open one directly." },
+      { type: "p", text: "Below it are \"Revenue\" (orders that were not refunded, per currency), \"Orders\", \"On sale\" and \"Needs attention\" (orders that are retrying, failed, waiting for codes or over the buyer limit). The tabs are \"Products\", \"Subscriptions\", \"Orders\", \"Discounts\", \"Bot design\" and \"Settings\". Add `?tab=orders` (or `subscriptions`, `discounts`, `design`, `settings`) to the address to open one directly." },
       { type: "h", text: "Who can do what" },
       {
         type: "table",
@@ -226,7 +230,7 @@ export const DOCS = [
         items: [
           "Paste codes into \"Add codes\", one per line, or load a .txt or .csv file under 1 MB.",
           "Up to 1000 codes per upload, each up to 500 characters. Repeated codes and codes already in stock are skipped, and the dialog says how many.",
-          "The stock shows AVAILABLE, RESERVED (in open checkouts) and SOLD. Search covers unsold codes.",
+          "The stock shows \"Available\", \"Reserved\" (in open checkouts) and \"Sold\". Search covers unsold codes.",
           "A code can be deleted unless a buyer is checking out with it right now.",
         ],
       },
@@ -343,7 +347,7 @@ export const DOCS = [
         rows: [
           ["Delivering", "Paid, the bot is handing it out.", "Nothing."],
           ["Delivered", "Role granted and DM sent (or the buyer's DMs were closed).", "\"Send again\" resends the code and the message, and the role if it has not ended."],
-          ["Retrying", "The last attempt failed, for example because the role sits above the bot. The bot tries again after 1 minute, then waits twice as long each time, up to 15 minutes.", "Fix the cause shown under LAST DELIVERY ERROR."],
+          ["Retrying", "The last attempt failed, for example because the role sits above the bot. The bot tries again after 1 minute, then waits twice as long each time, up to 15 minutes.", "Fix the cause shown under \"Last delivery error\"."],
           ["Delivery failed", "40 attempts failed (about 9 hours) and the bot stopped.", "Fix the cause, then \"Retry delivery\"."],
           ["Waiting for codes", "Paid while the product had no codes.", "Add codes; it is delivered automatically."],
           ["Over buyer limit", "The buyer already reached the product's limit.", "Refund it, or \"Send anyway\"."],
@@ -353,7 +357,7 @@ export const DOCS = [
           ["Refunded", "The money went back to the buyer.", "Nothing."],
         ],
       },
-      { type: "p", text: "Click an order for its details: the timeline, BUYER, EMAIL (only for the account that received the payment), DISCORD ID, ORDER ID, CODE, ROLE and LAST DELIVERY ERROR. \"Needs attention\" filters the orders that wait for you. The tab shows the latest 100 orders; \"Sales\" has all of them." },
+      { type: "p", text: "Click an order for its details: the timeline, the role, the code, the email (only for the account that received the payment), \"Discord ID\", \"Order ID\" and \"Last delivery error\". \"Needs attention\" filters the orders that wait for you. The tab shows the latest 100 orders; \"Sales\" has all of them." },
       {
         type: "list",
         items: [
@@ -426,7 +430,7 @@ export const DOCS = [
       { type: "h", text: "Language and currency" },
       { type: "p", text: "\"Language\" sets what buyers read: the bot's panels, DMs, `/purchases`, errors, `/help`, the payment pages and Stripe Checkout. \"Default currency\" is the currency new products start in; each product can still use its own. Click \"Save\". The bot picks it up within a minute." },
       { type: "h", text: "Notifications" },
-      { type: "p", text: "Sale alerts post a message to a Discord channel when things happen in this server's shop. The switch in the NOTIFICATIONS card turns them on or off. In Discord, open Server Settings, Integrations, Webhooks, New Webhook, pick the channel and copy the webhook URL. Paste it as \"Discord webhook URL\", choose the events under NOTIFY ME ABOUT and click \"Save notifications\". \"Send test\" posts a test message to the saved URL." },
+      { type: "p", text: "Sale alerts post a message to a Discord channel when things happen in this server's shop. The switch in the \"Discord notifications\" card turns them on or off. In Discord, open Server Settings, Integrations, Webhooks, New Webhook, pick the channel and copy the webhook URL. Paste it as \"Discord webhook URL\", choose the events under \"Notify me about\" and click \"Save notifications\". \"Send test\" posts a test message to the saved URL." },
       {
         type: "table",
         head: ["Event", "Default", "Sent when"],
@@ -441,7 +445,7 @@ export const DOCS = [
         ],
       },
       { type: "p", text: "Payout changes (a new payout account, a handover) are always posted while sale alerts are on." },
-      { type: "p", text: "On Pro and Network a website can post to a Discord channel too. The NOTIFICATIONS card in the \"Webhook\" tab of a website page has its own Discord webhook URL and these events, all off until you turn them on: \"New sale\", \"Refund issued\", \"Dispute opened\", \"Dispute closed\", \"Sales milestones\" and \"Subscription renewals\"." },
+      { type: "p", text: "On Pro and Network a website can post to a Discord channel too. The \"Discord notifications\" card in the \"Webhook\" tab of a website page has its own Discord webhook URL and these events, all off until you turn them on: \"New sale\", \"Refund issued\", \"Dispute opened\", \"Dispute closed\", \"Sales milestones\" and \"Subscription renewals\"." },
       { type: "note", text: "Only Discord webhook URLs are accepted: `https://discord.com/api/webhooks/...`, the same URL copied from Discord Canary or PTB (`canary.discord.com`, `ptb.discord.com`) or an old `discordapp.com` one. They are saved as `discord.com`. A `thread_id` for a forum thread is kept." },
     ],
   },
@@ -480,7 +484,7 @@ export const DOCS = [
           ["`/buy` says the shop is not open yet", "The server has no payout account, or its Stripe is not connected or not finished. The badge on the server page says which."],
           ["`/buy` says nothing is on sale", "No product is \"On sale\"."],
           ["A product shows as sold out", "It uses unique codes and has none available. Add codes."],
-          ["Orders stay in \"Retrying\"", "Read LAST DELIVERY ERROR. Usually the quickpay role sits below the sold role: drag it above. Otherwise the bot lost Manage Roles, or the buyer left the server."],
+          ["Orders stay in \"Retrying\"", "Read \"Last delivery error\". Usually the quickpay role sits below the sold role: drag it above. Otherwise the bot lost Manage Roles, or the buyer left the server."],
           ["\"Role list not available yet\"", "The bot is offline or has not synced this server yet. It syncs when it starts, when it joins and after role changes."],
           ["A buyer got no DM", "Their DMs from server members are closed. Delivery still completed; they can run `/purchases`."],
           ["\"That is not a Discord webhook URL\"", "Copy the URL from Server Settings, Integrations, Webhooks, Copy Webhook URL. Only Discord's own `/api/webhooks/` URLs work."],
@@ -506,11 +510,11 @@ export const DOCS = [
           "After checkout, buyers return to the page they bought on, and only ever to this origin. That is what stops a checkout link from sending them elsewhere.",
         ],
       },
-      { type: "p", text: "The website page shows REVENUE and SALES for the last 30 days, EARNED, ALL TIME, \"Popup design\" and three tabs. \"Buttons\" holds the checkout buttons. \"Settings\" has the GENERAL card (\"Name\", \"Website address\" and \"Fallback return page\"), PAYMENTS (Stripe status, your fee and the currencies your buttons use), CHECKOUT LANGUAGE and DANGER ZONE. \"Webhook\" has the PAYMENT WEBHOOK card. A new website address takes effect as soon as you click \"Save changes\"." },
+      { type: "p", text: "The website page shows your revenue and sales for the last 30 days, \"Earned, all time\", \"Popup design\" and three tabs. \"Buttons\" holds the checkout buttons. \"Settings\" has the \"Name, address and return page\" card (\"Name\", \"Website address\" and \"Fallback return page\"), \"Stripe and currencies\" (Stripe status, your fee and the currencies your buttons use), \"Checkout language\" and \"Delete website\". \"Webhook\" has the \"Payment webhook\" card. A new website address takes effect as soon as you click \"Save changes\"." },
       { type: "p", text: "The name is how the website shows up in the dashboard, on the overview and in \"Sales\". It is optional, up to 60 characters, and without one the website shows its address. Buyers never see it." },
       { type: "p", text: "The snippet sends buyers back to the page they bought on. The \"Fallback return page\" is used when a checkout arrives without a return address, for example one your own server starts through the API. It must be a full URL on the website's address. Each button can set its own fallback, which wins over the website's." },
       { type: "h", text: "Delete a website" },
-      { type: "p", text: "In the \"Settings\" tab of the website page, under DANGER ZONE, click \"Delete website\" and confirm. quickpay first closes the checkouts still open on the site, then removes the website with its buttons, popup design and webhook. Its sales stay in your history." },
+      { type: "p", text: "At the end of the \"Settings\" tab of the website page, click \"Delete website\" and confirm. quickpay first closes the checkouts still open on the site, then removes the website with its buttons, popup design and webhook. Its sales stay in your history." },
       {
         type: "list",
         items: [
@@ -527,7 +531,7 @@ export const DOCS = [
     title: "Checkout buttons",
     summary: "Create a button and embed it.",
     blocks: [
-      { type: "p", text: "Each button is one thing you sell. In the \"Buttons\" tab of the website page, fill \"Item\" (\"What are you selling?\", up to 120 characters), \"Price\" and \"Currency\" (it starts in the currency your buttons use most), and click \"Add button\". The price follows the same rules as Discord products: at least 2.00 (200 for JPY), at most 100000, whole numbers for JPY, and a comma works as the decimal mark." },
+      { type: "p", text: "Each button is one thing you sell. In the \"Buttons\" tab of the website page, click \"New product\", fill \"Item\" (\"What are you selling?\", up to 120 characters), \"Price\" and \"Currency\" (it starts in the currency your buttons use most), and click \"Add button\". The price follows the same rules as Discord products: at least 2.00 (200 for JPY), at most 100000, whole numbers for JPY, and a comma works as the decimal mark." },
       { type: "p", text: "Click \"Embed\", then \"Copy\", and paste the snippet into your page where the button should appear:" },
       { type: "note", text: "Prefer a guided version? \"Add a checkout button\" under \"Websites\" (or \"Guided embed setup\" on a website page) walks through the website, the button and the snippet, with tips for WordPress, Wix, Squarespace and Webflow and a live preview of the real button." },
       { type: "code", text: "<quickpay-checkout-button\n  website-id=\"web_...\"\n  checkout-button-id=\"btn_...\"\n></quickpay-checkout-button>\n<script src=\"https://quickpay.kotelek.dev/quickpay.v1.js\"></script>" },
@@ -535,7 +539,7 @@ export const DOCS = [
         type: "list",
         items: [
           "Load the script once per page, after the buttons. One script serves any number of buttons.",
-          "The button reads \"Buy <name> - <price> <currency>\" in the website's checkout language. Add a `label` attribute to write your own text, for example `label=\"Get VIP\"`.",
+          "The button reads \"Buy <name> - <price> <currency>\" in the website's checkout language, or in the product's own. Add a `label` attribute to write your own text, for example `label=\"Get VIP\"`.",
           "A click opens an embedded Stripe checkout in a popup. Nothing about your page layout has to change.",
           "After paying, the buyer comes back to the same page with `?quickpay=paid&quickpay_session=cs_...`, which the script removes from the address bar. Payment methods that open a bank or wallet page send the buyer back even when they cancel there, so the script checks the checkout and, if nothing was paid, shows \"Checkout canceled\" with \"Try again\". Fulfil orders from the webhook, not from these parameters.",
           "The button shows as unavailable (greyed out, with \"This shop cannot take payments right now\" under it) until Stripe accepts payments for your account. The website page says so too, with a link to finish setup.",
@@ -547,7 +551,7 @@ export const DOCS = [
       },
       { type: "p", text: "\"Page\" next to a button publishes it as a product page with its own link and QR code, see \"Product pages\"." },
       { type: "h", text: "Edit or delete a button" },
-      { type: "p", text: "\"Edit\" changes the name, price and currency with the same rules as above. The snippet stays the same, buyers see the change the next time the page loads, and checkouts still open at the old price are closed. \"Delete\" stops the button wherever it is embedded and closes its open checkouts; its sales stay in your history." },
+      { type: "p", text: "\"Edit\" changes the name, price and currency with the same rules as above. The snippet stays the same, buyers see the change the next time the page loads, and checkouts still open at the old price are closed. \"More\" holds \"Options\" (stock, quantity and a sale window), \"Duplicate\", \"Daily chart\", \"Copy product ID\" and \"Delete\", which stops the button wherever it is embedded and closes its open checkouts; its sales stay in your history." },
     ],
   },
   {
@@ -605,7 +609,7 @@ export const DOCS = [
         type: "list",
         items: [
           "The page uses the website's popup design: colors, font, corner radius, logo, shop name, text under the name and footer. Change them in \"Popup design\".",
-          "It speaks the website's checkout language, and buyers pay in the same popup as on your site, with discount and referral codes.",
+          "It speaks the product's language (see \"Website language\"), and buyers can pick another one in its corner. Add `?lang=de` to the link to share the page in German. Buyers pay in the same popup as on your site, with discount and referral codes.",
           "After paying, the buyer stays on the product page and sees a thank you. Stripe emails the receipt.",
           "Shared links show a preview with the name, the price and your image, or a card in your colors when there is no image. A page that is on and can take payments may be listed by search engines such as Google, with its name, description, price and image; turn the page off and it leaves the sitemap within an hour and search results the next time they visit.",
           "Your website buttons keep working as before. Editing a button's name or price changes the page too; deleting the button takes the page down.",
@@ -621,8 +625,9 @@ export const DOCS = [
     title: "Website language",
     summary: "The language buyers on your site read.",
     blocks: [
-      { type: "p", text: "The CHECKOUT LANGUAGE card in the \"Settings\" tab sets the language of the buy button, the popup, the buyer notice and the embedded Stripe checkout for this website. Pick a language and click \"Save language\" (\"The checkout now speaks <language>.\")." },
+      { type: "p", text: "The \"Checkout language\" card in the \"Settings\" tab sets the language of the buy button, the popup, the buyer notice and the embedded Stripe checkout for this website. Pick a language and click \"Save language\" (\"The checkout now speaks <language>.\")." },
       { type: "p", text: "A `label` you set on the button and texts you wrote in \"Popup design\" stay as written. See \"Languages and currencies\" for the list." },
+      { type: "p", text: "One product can have its own language: set \"Language\" when you add or edit its button, or in its \"Product page\" window. \"Same as the website\" is the default." },
     ],
   },
   {
@@ -655,7 +660,7 @@ export const DOCS = [
     summary: "Give one website its own name, logo and note on Stripe Checkout.",
     blocks: [
       { type: "p", text: "Stripe Checkout shows your Stripe account's branding: the business name, logo, icon and colors from Stripe Dashboard, Settings, Branding. That is free and applies to every checkout on every website." },
-      { type: "p", text: "On Pro and Network, \"Settings\" on a website page has a CHECKOUT IDENTITY card that overrides it for that website only: \"Business name\" (100 characters, shown at the top of the checkout; receipts and terms keep your Stripe business name), \"Logo link\" and \"Icon link\" (https images Stripe can download), and \"Note by the pay button\" (500 characters of plain text). \"Use Stripe account branding\" clears them." },
+      { type: "p", text: "On Pro and Network, \"Settings\" on a website page has a \"Name and logo on Stripe Checkout\" card that overrides it for that website only: \"Business name\" (100 characters, shown at the top of the checkout; receipts and terms keep your Stripe business name), \"Logo link\" and \"Icon link\" (https images Stripe can download), and \"Note by the pay button\" (500 characters of plain text). \"Use Stripe account branding\" clears them." },
       {
         type: "list",
         items: [
@@ -672,7 +677,7 @@ export const DOCS = [
     title: "Payment webhooks",
     summary: "Receive payment data on your own server.",
     blocks: [
-      { type: "p", text: "In the \"Webhook\" tab of the website page, enter your endpoint URL in the PAYMENT WEBHOOK card and click \"Save\". quickpay then POSTs a signed JSON event to it when a payment completes, is refunded or is disputed. This is how your backend grants the purchase: unlock an account, hand out a key, whatever you sell." },
+      { type: "p", text: "In the \"Webhook\" tab of the website page, enter your endpoint URL in the \"Payment webhook\" card and click \"Save\". quickpay then POSTs a signed JSON event to it when a payment completes, is refunded or is disputed. This is how your backend grants the purchase: unlock an account, hand out a key, whatever you sell." },
       {
         type: "list",
         items: [
@@ -746,7 +751,7 @@ export const DOCS = [
     title: "Webhook endpoints and event filters",
     summary: "Send events to several endpoints, each with its own events, and watch their health.",
     blocks: [
-      { type: "p", text: `Every website has one primary endpoint on every plan: the URL in the PAYMENT WEBHOOK card. It receives every event. On Network a website can have up to ${QP.NETWORK.webhookEndpoints - 1} more, under ENDPOINTS on the \"Delivery history and retries\" page of the \"Webhook\" tab.` },
+      { type: "p", text: `Every website has one primary endpoint on every plan: the URL in the \"Payment webhook\" card. It receives every event. On Network a website can have up to ${QP.NETWORK.webhookEndpoints - 1} more, under \"Endpoints\" on the \"Delivery history and retries\" page of the \"Webhook\" tab.` },
       {
         type: "list",
         items: [
@@ -802,7 +807,7 @@ export const DOCS = [
     title: "REST API",
     summary: "Read sales, products, subscriptions and usage with an API key.",
     blocks: [
-      { type: "p", text: "The REST API at `https://quickpay.kotelek.dev/api/v1` reads your account's data as JSON. It is part of Network. Make keys on the \"Developers\" page in the account menu; only the account owner can open it." },
+      { type: "p", text: "The REST API at `https://quickpay.kotelek.dev/api/v1` reads your account's data as JSON. It is part of Network. Make keys on the \"Developers\" page; only the account owner can open it." },
       { type: "h", text: "API keys" },
       {
         type: "list",
@@ -876,7 +881,7 @@ export const DOCS = [
         type: "steps",
         items: [
           "Under \"Tips\", click \"Set up tips\". Pick where supporters tip: your website, your Discord server, or a tip page with its own link and QR code. Set \"Minimum\", \"Maximum\" and the quick amounts while a preview shows the checkout, add an optional goal, and the last step gives you the link, snippet or `/buy` announcement plus the OBS links with a live preview.",
-          "By hand on a website: open it under \"Websites\", choose \"Pay what you want\" above the button form, name the button (for example \"Support the stream\"), set the amounts and click \"Add tip button\". Embed it with the usual snippet.",
+          "By hand on a website: open it under \"Websites\", click \"New product\", choose \"Pay what you want\", name the button (for example \"Support the stream\"), set the amounts and click \"Add tip button\". Embed it with the usual snippet.",
           "In Discord: create or edit a product and switch \"Pricing\" to \"Pay what you want\". A thank-you role or message is optional for tips.",
           "Open \"Tips\" in the dashboard to see every tip with its name, amount, message and where it came from.",
         ],
@@ -927,7 +932,7 @@ export const DOCS = [
         type: "list",
         items: [
           "The bar shows the title, the amount raised, the target, the percentage and the end date, and refreshes about once a minute. Nothing else about your sales leaves quickpay.",
-          "It follows the page's language, or set `lang=\"pl\"` (any of the 19 languages) on the element. `accent=\"#b66dff\"` changes the bar colour.",
+          "It follows the page's language until you give the goal its own under \"Language on the bar\". `lang=\"pl\"` (any of the 19 languages) on the element goes before both. `accent=\"#b66dff\"` changes the bar colour.",
           "It picks a light or dark look from the background behind it. One script serves goal bars and checkout buttons on the same page.",
         ],
       },
@@ -976,7 +981,7 @@ export const DOCS = [
         ],
       },
       { type: "h", text: "Announce tips in Discord" },
-      { type: "p", text: "Under \"Overlays\", \"Announce new tips in a channel\", paste a channel webhook URL (Channel settings, Integrations, Webhooks, New Webhook, Copy Webhook URL), click \"Save\" and \"Send test\". Every paid tip, from your website or your server, is then posted there with the name, the amount and the masked message. Clear the field to stop." },
+      { type: "p", text: "Under \"Overlays\", \"Announce new tips on Discord\", paste a channel webhook URL (Channel settings, Integrations, Webhooks, New Webhook, Copy Webhook URL), click \"Save\" and \"Send test\". Every paid tip, from your website or your server, is then posted there with the name, the amount and the masked message. Clear the field to stop." },
     ],
   },
   {
@@ -1017,8 +1022,8 @@ export const DOCS = [
       },
       { type: "p", text: "One plan covers quickpay and quickshop. In quickpay the plan sets the platform fee, how many Discord servers, websites and active products you can add, team seats, how far back charts and affiliate reports reach, how long webhook history is kept, and the tools in the table. Only the charts are limited: every sale stays in Sales, in Export CSV and in your all-time totals on every plan, and webhook retries work on every plan. Shops, themes and custom domains are quickshop features of the same plan, see the quickshop docs." },
       { type: "p", text: `Limits only stop new things. If you have more servers, websites or active products than your plan includes, for example after a downgrade or because you had them before the limits existed, everything keeps selling and nothing is hidden or deleted: you just cannot add or switch on more until you upgrade or switch something off. Switched off products do not count. Network is unlimited under fair use: an account is capped at ${FAIR_USE.discordServers} Discord servers, ${FAIR_USE.websites} websites and ${FAIR_USE.activeProducts} active products to stop abuse, and support can raise it.` },
-      { type: "p", text: "If a plan ends with more team members or schedules than the new plan has room for, nothing is deleted: the newest members and schedules are paused until you upgrade again or remove some. Extra webhook endpoints and API keys are kept but paused until you upgrade again. \"Plan and usage\" in the account menu shows your limits and what you use." },
-      { type: "p", text: "Stripe charges its own processing fee on every payment, taken from your Stripe balance, since the payment is created on your account. Your current rate is YOUR FEE on \"Payouts\". An account can also have a custom rate, which is shown there as such and applies on every plan." },
+      { type: "p", text: "If a plan ends with more team members or schedules than the new plan has room for, nothing is deleted: the newest members and schedules are paused until you upgrade again or remove some. Extra webhook endpoints and API keys are kept but paused until you upgrade again. \"Plan and usage\" shows your limits and what you use." },
+      { type: "p", text: "Stripe charges its own processing fee on every payment, taken from your Stripe balance, since the payment is created on your account. Your current rate is \"Your fee\" on \"Payouts\". An account can also have a custom rate, which is shown there as such and applies on every plan." },
       { type: "p", text: "An admin can also grant Pro or Network to an account, with or without an end date. \"Account\" then shows the plan as granted and until when. You get the higher of the plan you pay for and the grant, its fee included, and when the grant ends the plan you pay for applies again." },
       { type: "h", text: "Upgrade, switch, cancel" },
       {
@@ -1028,7 +1033,7 @@ export const DOCS = [
           "The checkout asks for your name and billing address. A company name and tax ID are optional: leave them empty if you buy as a private person.",
           "On a paid plan, \"Switch to Network\" or \"Switch to Pro\" opens a Stripe page that shows the prorated amount before you confirm. A switch keeps the currency of your subscription.",
           "\"Manage plan\" opens the Stripe billing portal: payment method, billing details, invoices and cancellation.",
-          "Every plan payment gets an invoice, listed under BILLING on \"Account\". See Invoices and receipts.",
+          "Every plan payment gets an invoice, listed under \"Invoices\" on \"Account\". See Invoices and receipts.",
           "A cancelled plan stays active until the end of the paid period, and \"Account\" shows the date.",
           "If a renewal payment fails and Stripe marks the subscription past due, the account returns to Free and its fee until the subscription is paid.",
         ],
@@ -1042,8 +1047,8 @@ export const DOCS = [
     summary: "How you get paid.",
     blocks: [
       { type: "p", text: "Because payments land on your own Stripe account, Stripe pays you out to your bank on its normal schedule. There are no payout requests in quickpay and no waiting on us. Payout timing, currency conversion and bank details are all set in your Stripe Dashboard." },
-      { type: "p", text: "Once Stripe is connected, PAYMENT METHODS lists how buyers can pay you: the methods that are on in your Stripe account and that Stripe has activated for it. Every checkout, in Discord and on your websites, uses them, and each buyer only sees the ones that fit the price's currency and their country. \"Turn on more in Stripe\" opens the payment method settings in your Stripe Dashboard. Methods you turned on that Stripe still has to activate are listed under \"Turned on, waiting for Stripe\". See Payment methods in the seller guide for which ones to pick." },
-      { type: "p", text: "Once Stripe is connected, INVOICES FOR BUYERS under the Stripe account turns on Stripe invoices for your sales (see Invoices and receipts)." },
+      { type: "p", text: "Once Stripe is connected, \"How buyers can pay\" lists how buyers can pay you: the methods that are on in your Stripe account and that Stripe has activated for it. Every checkout, in Discord and on your websites, uses them, and each buyer only sees the ones that fit the price's currency and their country. \"Turn on more in Stripe\" opens the payment method settings in your Stripe Dashboard. Methods you turned on that Stripe still has to activate are listed under \"Turned on, waiting for Stripe\". See Payment methods in the seller guide for which ones to pick." },
+      { type: "p", text: "Once Stripe is connected, \"Make an invoice for every payment\" under the Stripe account turns on Stripe invoices for your sales (see Invoices and receipts)." },
       { type: "p", text: "\"Earlier payouts\" on the Payouts page lists payout requests from before quickpay moved to Stripe Connect, with their status (Paid, Pending, Rejected). It only shows when you have any." },
       { type: "note", text: "You are the seller of record. You can also refund in your Stripe Dashboard; quickpay notices it and updates the sale, the role and your webhook the same way." },
     ],
@@ -1096,7 +1101,7 @@ export const DOCS = [
         ],
       },
       { type: "h", text: "Invoices for buyers" },
-      { type: "p", text: "Off by default. Turn on INVOICES FOR BUYERS on \"Payouts\" and Stripe issues a paid invoice from your own Stripe account for every payment, in Discord and on websites." },
+      { type: "p", text: "Off by default. Turn on \"Make an invoice for every payment\" on \"Payouts\" and Stripe issues a paid invoice from your own Stripe account for every payment, in Discord and on websites." },
       {
         type: "list",
         items: [
@@ -1114,7 +1119,7 @@ export const DOCS = [
       {
         type: "list",
         items: [
-          "Every Pro or Network payment gets an invoice in the currency you chose at checkout. BILLING on \"Account\" lists your latest 24 documents with number, date, total and status (Paid, Due, Void or Unpaid), each with \"PDF\" and \"View\", and credit notes for anything refunded, partial refunds included.",
+          "Every Pro or Network payment gets an invoice in the currency you chose at checkout. \"Invoices\" on \"Account\" lists your latest 24 documents with number, date, total and status (Paid, Due, Void or Unpaid), each with \"PDF\" and \"View\", and credit notes for anything refunded, partial refunds included.",
           "\"Billing details\" opens Stripe's billing page to change the name, address and email on later documents, and the company name and tax ID if you have them. It shows once you have a billing profile, after your first checkout or fee document.",
           "A company name and tax ID are optional. Without them, documents show your name and address only.",
         ],
@@ -1127,7 +1132,7 @@ export const DOCS = [
           "The fees were already taken from each sale as Stripe application fees, so the document is issued as paid and nothing is charged again.",
           "A Stripe document holds one currency, so a month with sales in several currencies gets one document per currency.",
           "Fees returned with a refund before the document is made are left out of it.",
-          "They show under BILLING on \"Account\", next to your plan invoices, in quickpay and quickshop.",
+          "They show under \"Invoices\" on \"Account\", next to your plan invoices, in quickpay and quickshop.",
         ],
       },
       { type: "p", text: "Plan invoices, platform fee documents and their credit notes name the operator of quickpay and quickshop as the issuer, with their address. The operator is not registered for VAT, so these documents carry no VAT and say why." },
@@ -1140,7 +1145,7 @@ export const DOCS = [
     title: "Sales and exports",
     summary: "Every payment, with filters and a CSV export.",
     blocks: [
-      { type: "p", text: "\"Sales\" lists every payment your Stripe account received from servers and websites, newest first, 50 per page, with REVENUE and SALES for the last 30 days, EARNED, ALL TIME and, if any, REFUNDED." },
+      { type: "p", text: "\"Sales\" lists every payment your Stripe account received from servers and websites, newest first, 50 per page, with your revenue and sales for the last 30 days, \"Earned, all time\" and, if any, \"Refunded\"." },
       {
         type: "list",
         items: [
@@ -1185,7 +1190,7 @@ export const DOCS = [
         items: [
           "Referral link: any page of your website or any of your product pages with `?ref=CODE` added, for example `https://shop.example.com/?ref=ALEX`. \"Links\" on an affiliate lists ready made links for your sites and published product pages.",
           "Code: the buyer types the affiliate's code in the \"Have a code?\" field of the checkout. It gives no discount unless a discount code with the same text exists.",
-          "First touch: the first valid referral link a buyer opens is remembered on that site in a cookie for the number of days set under ATTRIBUTION (30 by default, 1 to 365). A later link does not replace it. A code typed at checkout always wins.",
+          "First touch: the first valid referral link a buyer opens is remembered on that site in a cookie for the number of days set in \"How long a link counts\" (30 by default, 1 to 365). A later link does not replace it. A code typed at checkout always wins.",
           "Only payments on your website buttons and product pages count. Discord sales are not attributed.",
           "The cookie is set on your own website (and on quickpay for product pages). Mention it in your site's cookie notice.",
         ],
@@ -1247,7 +1252,7 @@ export const DOCS = [
         type: "list",
         items: [
           "A server's language covers the bot's panels, DMs, `/purchases`, errors, `/help`, the payment pages and Stripe Checkout.",
-          "A website's language covers the buy button, the popup, the buyer notice and the embedded Stripe checkout.",
+          "A website's language covers the buy button, the popup, the buyer notice and the embedded Stripe checkout. A product with its own language uses that one instead.",
           "Stripe has no Ukrainian checkout, so with Українська Stripe uses the buyer's browser language.",
           "The terms and privacy links lead to the Polish documents for Polski and to the English ones for every other language.",
           "Product names, descriptions, messages and texts you write are never translated.",
@@ -1264,7 +1269,7 @@ export const DOCS = [
     title: "Team access",
     summary: "Let people work in your account with their own Discord login.",
     blocks: [
-      { type: "p", text: "On Pro and Network, \"Team\" (in the account menu) invites people to your account. Choose a role and, if you like, the Discord username that must accept, then \"Create invitation link\". The link is shown once, works once and expires after 7 days; \"Revoke\" cancels it. The person opens it while signed in to quickpay and clicks \"Join the team\"." },
+      { type: "p", text: "On Pro and Network, \"Invite someone\" on the \"Team\" page adds people to your account. Choose a role and, if you like, the Discord username that must accept, then \"Create invitation link\". The link is shown once, works once and expires after 7 days; \"Revoke\" cancels it. The person opens it while signed in to quickpay and clicks \"Join the team\"." },
       {
         type: "table",
         head: ["Role", "Can"],
@@ -1296,11 +1301,11 @@ export const DOCS = [
     title: "Account and data",
     summary: "Your plan, your data and deleting your account.",
     blocks: [
-      { type: "p", text: "\"Account\" shows your PLAN (Free, Pro or Network): on Free the two paid plans with \"Choose Pro\" and \"Choose Network\", on a paid plan \"Switch to Network\" or \"Switch to Pro\" and \"Manage plan\". It also has \"Stripe and session\" with \"Manage on Stripe\" (or \"Connect Stripe\") and \"Sign out\". BILLING below it lists your plan invoices, platform fee documents and credit notes with \"Billing details\" (see Invoices and receipts)." },
+      { type: "p", text: "\"Account\" shows your plan (Free, Pro or Network): on Free the two paid plans with \"Choose Pro\" and \"Choose Network\", on a paid plan \"Switch to Network\" or \"Switch to Pro\" and \"Manage plan\". At the top of the page are \"Open Stripe dashboard\" (or \"Connect Stripe\") and \"Sign out\". \"Invoices\" below the plan lists your plan invoices, platform fee documents and credit notes with \"Billing details\" (see Invoices and receipts)." },
       { type: "h", text: "Download your data" },
       { type: "p", text: "\"Download data\" saves everything stored about your account on quickpay and quickshop as one JSON file, `quickpay-data.json`: servers, websites with their checkout buttons and product pages, sales, shops, orders and purchases, your subscription plans and subscribers, website discount codes and their uses, your affiliates with their commission and payouts, your goals and the tips you received with their names and messages, the subscriptions you pay for and the tips you gave. Overlay and alert addresses are left out because they work as passwords. If a seller added you as an affiliate, it also lists your code, commission and payouts, without the buyers behind them." },
       { type: "h", text: "Delete your account" },
-      { type: "p", text: "Under DANGER ZONE, \"Delete account\" deletes your quickpay and quickshop account together. First resolve anything listed under \"Before you can delete your account\":" },
+      { type: "p", text: "At the bottom, \"Delete account\" deletes your quickpay and quickshop account together. First resolve anything listed under \"Before you can delete your account\":" },
       {
         type: "table",
         head: ["Blocker", "How to resolve"],

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { pageSettingsInput } from "@/lib/product-pages";
 
-const SELECT = { id: true, pageEnabled: true, pageSlug: true, description: true, imageUrl: true };
+const SELECT = { id: true, pageEnabled: true, pageSlug: true, description: true, imageUrl: true, locale: true };
 
 export async function PATCH(request, { params }) {
   const workspace = await apiWorkspace("websites.manage");

@@ -107,17 +107,16 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
   return (
     <Panel
       id="guild-notifications"
-      label={t("NOTIFICATIONS")}
-      title={t("Alerts in your Discord")}
+      title={t("Discord notifications")}
       description={t("Post a message to a channel of your choice when something happens in your shop.")}
       actions={<Switch on={enabled} onChange={toggleMaster} disabled={busy} label={t("Sale alerts")} />}
     >
-      <p className="mt-3 text-xs font-medium text-white/45" aria-live="polite">
+      <p className="mt-1 text-qp-hint text-qp-text-3" aria-live="polite">
         {enabled ? t("On. The events you pick below are posted to your channel.") : t("Off. Nothing is posted.")}
       </p>
 
       <Field
-        className="mt-6"
+        className="mt-5"
         label={t("Discord webhook URL")}
         error={urlError}
         hint={t("In Discord: Server Settings, Integrations, Webhooks, New Webhook, then Copy Webhook URL.")}
@@ -149,18 +148,18 @@ export default function GuildNotifications({ guildId, notifyOnSale, webhookUrl, 
         )}
       </Field>
 
-      <fieldset className={`mt-6 border-t border-white/5 pt-6 transition-opacity duration-200 ${enabled ? "" : "opacity-45"}`} disabled={!enabled}>
+      <fieldset className="mt-6 border-t border-white/[0.06] pt-5" disabled={!enabled}>
         <legend className="sr-only">{t("Notify me about")}</legend>
-        <p aria-hidden="true" className="qp-label text-white/45">{t("NOTIFY ME ABOUT")}</p>
-        <ul className="mt-4 divide-y divide-white/5 rounded-qp-control border border-qp-line">
+        <p aria-hidden="true" className="text-sm font-semibold text-qp-text">{t("Notify me about")}</p>
+        <ul className="mt-1 divide-y divide-white/[0.06]">
           {EVENTS.map((event) => (
-            <li key={event.key} className="flex items-center justify-between gap-4 px-4 py-3.5">
+            <li key={event.key} className="flex items-center justify-between gap-4 py-3.5">
               <div className="min-w-0">
-                <p id={`event-${event.key}`} className="text-sm font-semibold text-white">
+                <p id={`event-${event.key}`} className="text-sm font-semibold text-qp-text">
                   {t(event.label)}
                 </p>
-                <p className="mt-0.5 text-xs font-medium text-white/45">{t(event.desc)}</p>
-                {event.pro && !automations && !savedEvents[event.key] && <p className="mt-0.5 text-xs font-semibold text-qp-accent-text">{t("Pro and Network")}</p>}
+                <p className="mt-0.5 text-qp-hint text-qp-text-3">{t(event.desc)}</p>
+                {event.pro && !automations && !savedEvents[event.key] && <p className="mt-0.5 text-qp-hint font-semibold text-qp-accent-text">{t("Pro and Network")}</p>}
               </div>
               <Switch
                 size="sm"

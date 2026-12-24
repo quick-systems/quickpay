@@ -75,7 +75,7 @@ export default function ProductPageSetup({ places, ownerName, origin, stripeRead
   };
 
   const preview = (
-    <PreviewFrame label={t("PREVIEW")} note={t("Roughly how the page looks. The real one uses the popup design of the shop.")}>
+    <PreviewFrame label={t("Preview")} note={t("Roughly how the page looks. The real one uses the popup design of the shop.")}>
       <CheckoutPreview
         shop={shopLabel}
         name={product.name}
@@ -106,7 +106,7 @@ export default function ProductPageSetup({ places, ownerName, origin, stripeRead
                   onChange={(event) => {
                     setShopId(event.target.value);
                     const next = shops.find((item) => item.id === event.target.value);
-                    if (next && !created.buttonId) setProduct((current) => ({ ...blankProduct(next.currency, current.name), pricing: current.pricing }));
+                    if (next && !created.buttonId) setProduct((current) => ({ ...blankProduct(next.currency, current.name), pricing: current.pricing, locale: current.locale }));
                     if (!created.buttonId) setCreated({});
                   }}
                   className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}
@@ -152,7 +152,7 @@ export default function ProductPageSetup({ places, ownerName, origin, stripeRead
       title: t("What does the page sell?"),
       hint: t("One page sells one item, at a fixed price or pay what you want."),
       errors: itemErrors,
-      content: (show) => <ProductFields idPrefix="setup-page" product={product} onChange={setProduct} errors={show ? itemErrors : {}} />,
+      content: (show) => <ProductFields idPrefix="setup-page" siteLocale={shop?.locale} product={product} onChange={setProduct} errors={show ? itemErrors : {}} />,
       preview,
     },
     {
@@ -170,8 +170,8 @@ export default function ProductPageSetup({ places, ownerName, origin, stripeRead
                   invalid ? "border-red-500/50" : "border-qp-line hover:border-white/20"
                 }`}
               >
-                <span className="hidden shrink-0 pl-4 font-mono text-xs text-white/35 sm:block">{origin.replace(/^https?:\/\//, "")}/p/</span>
-                <span className="shrink-0 pl-4 font-mono text-xs text-white/35 sm:hidden">/p/</span>
+                <span className="hidden shrink-0 pl-4 font-mono text-qp-hint text-qp-text-3 sm:block">{origin.replace(/^https?:\/\//, "")}/p/</span>
+                <span className="shrink-0 pl-4 font-mono text-qp-hint text-qp-text-3 sm:hidden">/p/</span>
                 <input
                   id={id}
                   value={address}
@@ -180,7 +180,7 @@ export default function ProductPageSetup({ places, ownerName, origin, stripeRead
                   aria-describedby={describedBy}
                   autoComplete="off"
                   spellCheck={false}
-                  className="min-w-0 flex-1 bg-transparent py-2.5 pl-0.5 pr-4 font-mono text-sm font-medium text-white outline-none"
+                  className="min-w-0 flex-1 bg-transparent py-2.5 pl-0.5 pr-4 font-mono text-sm font-medium text-qp-text outline-none"
                 />
               </div>
             )}
@@ -238,7 +238,7 @@ export default function ProductPageSetup({ places, ownerName, origin, stripeRead
         <div className="flex flex-col gap-5">
           <DoneHeader title={t("Your page is live")}>{t("Share the link anywhere: Discord, social media, a stream panel, or print the QR code.")}</DoneHeader>
           {url && <SharePanel url={url} slug={created.slug} />}
-          <Section label={t("NEXT")}>
+          <Section label={t("Next")}>
             <div className="flex flex-wrap gap-2">
               <Link href={setupHref(`/dash/websites/${created.websiteId}`, "discount", { tab: "discounts" })} className={buttonClass("secondary", "sm")}>
                 {t("Add a discount code")}

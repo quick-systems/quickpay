@@ -18,7 +18,6 @@ const pl = {
   "Show": "Pokaż",
   "Keep it": "Zostaw",
   "Edit {name}": "Edytuj {name}",
-  "Delete {name}": "Usuń {name}",
   "Copy {code}": "Kopiuj {code}",
   "Try again in a moment.": "Spróbuj ponownie za chwilę.",
   "Check your connection and try again.": "Sprawdź połączenie i spróbuj ponownie.",
@@ -26,12 +25,7 @@ const pl = {
   "{count} product": { one: "{count} produkt", few: "{count} produkty", many: "{count} produktów", other: "{count} produktu" },
   "{count} button": { one: "{count} przycisk", few: "{count} przyciski", many: "{count} przycisków", other: "{count} przycisku" },
 
-  "CHECKOUT BUTTONS": "PRZYCISKI PŁATNOŚCI",
   "What you sell here": "Co tu sprzedajesz",
-  "Each product is one item at a fixed price, or pay what you want, sold on its own page. Share the link or the QR code anywhere.":
-    "Każdy produkt to jedna pozycja w stałej cenie albo w modelu „zapłać, ile chcesz”, sprzedawana na własnej stronie. Udostępnij link albo kod QR, gdzie tylko chcesz.",
-  "Each button is one item at a fixed price, or a tip jar where supporters pay what they want. Paste its snippet wherever it should appear on your site, or publish it as a product page with its own link.":
-    "Każdy przycisk to jedna pozycja w stałej cenie albo skarbonka na napiwki, do której wspierający wpłacają, ile chcą. Wklej jego kod tam, gdzie ma się pojawić na Twojej stronie, albo opublikuj go jako stronę produktu z własnym linkiem.",
   "Item": "Produkt",
   "Support the stream": "Wesprzyj stream",
   "What are you selling?": "Co sprzedajesz?",
@@ -80,11 +74,14 @@ const pl = {
   "The embed snippet stays the same. Buyers see the new name and price the next time the page loads, and checkouts still open at the old price are closed.":
     "Kod do umieszczenia się nie zmienia. Kupujący zobaczą nową nazwę i cenę po ponownym wczytaniu strony, a płatności otwarte jeszcze w starej cenie zostaną zamknięte.",
   "Supporters choose the amount within your range.": "Wspierający wybierają kwotę z Twojego zakresu.",
+  "Same as the website ({language})": "Taki jak strony ({language})",
+  "Used on the product page, in the popup and on the Stripe checkout.": "Używany na stronie produktu, w oknie płatności i w Stripe Checkout.",
+  "The page, the popup and the Stripe checkout open in this language. Buyers can pick another one on the page.":
+    "W tym języku otwierają się strona, okno płatności i Stripe Checkout. Kupujący mogą wybrać na stronie inny.",
   "Could not save the button. Try again.": "Nie udało się zapisać przycisku. Spróbuj ponownie.",
   "Button updated": "Przycisk zaktualizowany",
   "{name} takes {range}.": "{name} przyjmuje kwoty {range}.",
   "{name} now costs {price}.": "{name} kosztuje teraz {price}.",
-  "EMBED": "KOD DO UMIESZCZENIA",
   "Embed snippet copied to your clipboard.": "Kod do umieszczenia skopiowany do schowka.",
   "Select the snippet and copy it by hand.": "Zaznacz kod i skopiuj go ręcznie.",
 
@@ -108,15 +105,10 @@ const pl = {
   "Share the link or the QR code.": "Udostępnij link albo kod QR.",
   "It stays private until you switch it on.": "Pozostanie niewidoczna, dopóki jej nie włączysz.",
   "QR code for {url}": "Kod QR dla {url}",
-  "SHARE": "UDOSTĘPNIJ",
   "Copy the page link": "Kopiuj link do strony",
   "Open page": "Otwórz stronę",
   "Download QR": "Pobierz kod QR",
 
-  "DISCOUNT CODES": "KODY RABATOWE",
-  "Codes buyers can enter": "Kody, które wpisują kupujący",
-  "The checkout popup shows a code field once this website has a code that is on. Codes work on the embedded buttons and on product pages.":
-    "Okno płatności pokazuje pole na kod, gdy ta strona ma co najmniej jeden włączony kod. Kody działają na umieszczonych przyciskach i na stronach produktów.",
   "New code": "Nowy kod",
   "No discount codes yet": "Nie masz jeszcze kodów rabatowych",
   "Create a code": "Utwórz kod",
@@ -186,10 +178,6 @@ const pl = {
   "Pick a day from today on": "Wybierz dzisiejszy lub późniejszy dzień",
   "Pick at least one product": "Wybierz co najmniej jeden produkt",
 
-  "PAYMENT WEBHOOK": "WEBHOOK PŁATNOŚCI",
-  "Payment events for your server": "Zdarzenia płatności dla Twojego serwera",
-  "quickpay POSTs a signed event to your endpoint when a payment completes or is refunded, so your backend can hand out the purchase. Check the {header} header with the secret below.":
-    "quickpay wysyła (POST) podpisane zdarzenie na Twój endpoint, gdy płatność zostanie zrealizowana lub zwrócona, żeby Twój backend mógł przekazać zakup. Sprawdzaj nagłówek {header} sekretem podanym poniżej.",
   "Endpoint URL": "Adres URL endpointu",
   "Must be https. Leave it empty and save to turn the webhook off.": "Musi zaczynać się od https. Zostaw puste pole i zapisz, aby wyłączyć webhook.",
   "Could not save the endpoint. Try again.": "Nie udało się zapisać endpointu. Spróbuj ponownie.",
@@ -294,9 +282,9 @@ const pl = {
   "{name} is ready to edit.": "{name} jest gotowy do edycji.",
   "Switch {name} off": "Wyłącz {name}",
   "Switch {name} on": "Włącz {name}",
-  "Selling options for {name}": "Opcje sprzedaży dla {name}",
+  "More for {name}": "Więcej: {name}",
+  "Copy product ID": "Kopiuj ID produktu",
   "Options": "Opcje",
-  "Duplicate {name}": "Duplikuj {name}",
   "Daily chart": "Wykres dzienny",
   "Daily charts per product come with {plan}.": "Dzienne wykresy produktów są w planie {plan}.",
   "Daily sales of {name}": "Dzienna sprzedaż {name}",
@@ -330,9 +318,17 @@ const pl = {
   "Every 100 sales on this website. Each milestone is posted once.": "Co 100 sprzedaży na tej stronie. Każdy kamień milowy jest publikowany raz.",
   "Subscription renewals": "Odnowienia subskrypcji",
   "A subscription renewed, or a renewal failed.": "Subskrypcja się odnowiła albo odnowienie się nie powiodło.",
-  "Posts in your Discord channel": "Wpisy na Twoim kanale Discord",
-  "Sales, refunds, disputes and milestones of this website, posted to a channel you choose. Posts never include a buyer's email or Discord account, and bursts are grouped so the channel is not flooded.": "Sprzedaż, zwroty, spory i kamienie milowe tej strony, publikowane na wybranym kanale. Wpisy nigdy nie zawierają e-maila ani konta Discord kupującego, a serie są grupowane, żeby nie zalać kanału.",
   "Website notifications come with the Pro and Network plans. Anything you already turned on keeps posting.": "Powiadomienia strony są dostępne w planach Pro i Network. To, co już włączono, dalej działa.",
+  "Share": "Udostępnij",
+  "Each product has its own page. Share its link or QR code anywhere.": "Każdy produkt ma własną stronę. Udostępnij jej link albo kod QR, gdzie chcesz.",
+  "Paste a button's snippet into your site, or publish it as a product page with its own link.":
+    "Wklej fragment kodu przycisku na swoją stronę albo opublikuj go jako stronę produktu z własnym linkiem.",
+  "Codes work on the embedded buttons and on product pages.": "Kody działają na umieszczonych przyciskach i na stronach produktów.",
+  "Sales, refunds, disputes and milestones of this website, posted to a channel you choose. Never with a buyer's email or Discord account.":
+    "Sprzedaż, zwroty, spory i kamienie milowe tej strony na wybranym kanale. Nigdy z e-mailem ani kontem Discord kupującego.",
+  "Payment webhook": "Webhook płatności",
+  "A signed event reaches your server when a payment completes or is refunded. Check the {header} header with the secret below.":
+    "Twój serwer dostaje podpisane zdarzenie, gdy płatność zostanie zrealizowana lub zwrócona. Sprawdzaj nagłówek {header} sekretem podanym poniżej.",
 };
 
 export default pl;

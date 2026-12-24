@@ -52,13 +52,12 @@ export default function PaymentMethods() {
   return (
     <Panel
       id="payment-methods"
-      label={t("PAYMENT METHODS")}
       title={t("How buyers can pay")}
-      description={t("Set in your own Stripe account and used by every checkout, in Discord and on your websites. Each buyer sees the ones that fit the price's currency and their country.")}
+      description={t("You choose them in Stripe. Each buyer sees the ones that fit the currency and their country.")}
       className="qp-dash-enter"
     >
       {failed ? (
-        <p className="mt-5 text-sm font-medium text-white/55" role="status">
+        <p className="mt-4 text-sm text-qp-text-2" role="status">
           {t("Stripe did not answer just now. Your payment methods are not affected; reload the page to try again.")}
         </p>
       ) : !data ? (
@@ -70,11 +69,11 @@ export default function PaymentMethods() {
       ) : (
         <>
           {methods.length > 0 ? (
-            <ul className="mt-5 flex flex-wrap gap-2" aria-label={t("Payment methods that are on")}>
+            <ul className="mt-4 flex flex-wrap gap-2" aria-label={t("Payment methods that are on")}>
               {methods.map((method) => (
                 <li
                   key={method.type}
-                  className="flex items-center gap-1.5 rounded-full border border-qp-line bg-white/5 px-3 py-1 text-xs font-semibold text-white/80"
+                  className="flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1 text-qp-hint font-medium text-qp-text"
                 >
                   <CheckIcon className="h-3 w-3 text-emerald-300" />
                   {methodName(method)}
@@ -82,18 +81,18 @@ export default function PaymentMethods() {
               ))}
             </ul>
           ) : (
-            <p className="mt-5 text-sm font-medium text-white/55">
+            <p className="mt-4 text-sm text-qp-text-2">
               {data.chargesEnabled ? t("Stripe lists no payment methods for this account yet.") : t("Payment methods turn on once Stripe accepts payments for your account.")}
             </p>
           )}
 
           {waiting.length > 0 && (
-            <p className="mt-3 text-xs font-medium text-amber-200/80">
+            <p className="mt-3 text-qp-hint font-medium text-amber-200/80">
               {t("Turned on, waiting for Stripe: {methods}. Stripe may need more details first.", { methods: waiting.map(methodName).join(", ") })}
             </p>
           )}
 
-          <p className="mt-5 max-w-2xl text-xs font-medium leading-5 text-white/45">
+          <p className="mt-5 max-w-2xl text-qp-hint text-qp-text-3">
             {t("Apple Pay and Google Pay come with cards. Local methods help where buyers expect them, for example BLIK and Przelewy24 for prices in PLN, iDEAL in the Netherlands and Bancontact in Belgium, both in EUR. PayPal is not available for quickpay checkouts.")}
           </p>
 
@@ -104,7 +103,7 @@ export default function PaymentMethods() {
                 {EXTERNAL}
               </a>
             )}
-            <Link href="/docs#seller-payment-methods" className={`text-xs ${textLinkClass}`}>
+            <Link href="/docs#seller-payment-methods" className={`text-sm ${textLinkClass}`}>
               {t("Which ones to turn on")}
             </Link>
           </div>

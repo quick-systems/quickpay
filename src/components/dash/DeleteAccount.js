@@ -6,6 +6,27 @@ import { useState } from "react";
 import { Button, inputClass } from "@/components/ui/controls";
 import { surfaceClass, textLinkClass } from "@/components/ui/styles";
 import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/i18n";
+
+const LISTS = [
+  {
+    title: msg("Deleted now"),
+    items: [
+      msg("Your name, email, avatar and Discord username"),
+      msg("Your Discord sign-in, every signed-in session and your plugin API keys"),
+      msg("Your place in other people's shops and invitations to them"),
+      msg("Website names, webhooks and return addresses. Your checkout buttons stop selling."),
+    ],
+  },
+  {
+    title: msg("Kept, without your name or email"),
+    items: [
+      msg("Sales, orders, refunds, disputes and payouts with their amounts, dates and buyer details, for accounting and tax"),
+      msg("The ids of your Stripe account and customer, so late refunds and disputes still work"),
+      msg("Your Stripe account itself. You manage it at Stripe."),
+    ],
+  },
+];
 
 function blockerLines(blocker, quickshopUrl, t) {
   const items = Array.isArray(blocker?.items) ? blocker.items : [];
@@ -129,31 +150,23 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
   };
 
   return (
-    <section id="delete-account" aria-labelledby="delete-account-title" className={`rounded-qp-panel border border-red-500/25 ${surfaceClass} p-5 sm:p-8`}>
-      <p className="qp-label text-red-300/75">{t("DANGER ZONE")}</p>
-      <h2 id="delete-account-title" className="mt-3 text-lg font-semibold text-white">{t("Delete account")}</h2>
-      <p className="mt-2 text-sm font-medium text-white/50">
-        {t("{quickpay} and {quickshop} share one account, so this closes both. This cannot be undone.", {
-          quickpay: <span className="font-semibold text-white/60">quickpay</span>,
-          quickshop: <span className="font-semibold text-white/60">quickshop</span>,
-        })}
-      </p>
+    <section id="delete-account" aria-labelledby="delete-account-title" className={`rounded-qp-panel border border-red-500/25 ${surfaceClass} p-4 sm:p-6`}>
+      <h2 id="delete-account-title" className="text-base font-semibold text-qp-text">{t("Delete account")}</h2>
+      <p className="mt-1 text-sm text-qp-text-2">{t("quickpay and quickshop share one account, so this closes both. This cannot be undone.")}</p>
 
-      <div className="mt-4 space-y-3 text-sm font-medium text-white/40">
-        <p>
-          {t("{label} your Discord sign-in link and its tokens, every signed-in session on quickpay and quickshop, plugin API keys, your memberships in other people's shops, shop invites sent to you, your pending notices, and your name, email, avatar and Discord username. Website names, webhooks and redirect addresses are cleared and your checkout buttons stop selling.", {
-            label: <span className="font-semibold text-white/60">{t("Deleted now:")}</span>,
-          })}
-        </p>
-        <p>
-          {t("{label} sales, orders, refunds, disputes, payout handover history and withdrawals, with their amounts, dates and buyer details, because accounting, tax and chargeback rules require them. They stay linked to an anonymous account number, together with your Stripe connected account and Stripe customer ids so late refunds and disputes still work. Your Stripe account itself is not deleted, manage it at Stripe.", {
-            label: <span className="font-semibold text-white/60">{t("Kept, without your name or email:")}</span>,
-          })}
-        </p>
-        <p>
-          {t("Signing in later with the same Discord account creates a new, empty account. We revoke the Discord authorization when we can, you can also remove quickpay and quickshop under Discord Settings, Authorized Apps.")}
-        </p>
+      <div className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
+        {LISTS.map((list) => (
+          <div key={list.title}>
+            <h3 className="font-semibold text-qp-text">{t(list.title)}</h3>
+            <ul className="mt-2 list-disc space-y-1.5 pl-4 text-qp-text-2 marker:text-qp-text-3">
+              {list.items.map((item) => (
+                <li key={item}>{t(item)}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
+      <p className="mt-5 text-qp-hint text-qp-text-3">{t("Signing in later with the same Discord account starts a new, empty account.")}</p>
 
       {blocked && (
         <div className="mt-6 rounded-qp-control border border-amber-400/30 bg-amber-400/[0.06] p-4">
@@ -162,8 +175,8 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
             {blockers.map((blocker, index) => {
               const line = blockerLines(blocker, quickshopUrl, t);
               return (
-                <li key={`${blocker.code}-${index}`} className="text-sm font-medium text-white/55">
-                  <p className="font-semibold text-white">{line.title}</p>
+                <li key={`${blocker.code}-${index}`} className="text-sm text-qp-text-2">
+                  <p className="font-semibold text-qp-text">{line.title}</p>
                   {line.hint && <p className="mt-1">{line.hint}</p>}
                   {line.links.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
@@ -182,14 +195,14 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
       )}
 
       {warnings.map((warning) => warningText(warning, t)).filter(Boolean).map((text) => (
-        <p key={text} className="mt-6 rounded-qp-control border border-qp-line bg-white/[0.04] p-4 text-sm font-medium text-white/60">
+        <p key={text} className="mt-6 rounded-qp-control border border-qp-line bg-white/[0.04] p-4 text-sm text-qp-text-2">
           {text}
         </p>
       ))}
 
       {reauth && (
         <div className="mt-6 rounded-qp-control border border-qp-accent/35 bg-qp-accent-strong/[0.08] p-4">
-          <p className="text-sm font-medium text-white/70">
+          <p className="text-sm text-qp-text-2">
             {t("For your safety, sign in with Discord again and delete within 10 minutes.")}
           </p>
           <Button variant="primary" className="mt-3" onClick={reauthenticate}>
@@ -204,8 +217,8 @@ export default function DeleteAccount({ phrase, blockers: initialBlockers = [], 
         </Button>
       ) : (
         <div className="qp-dash-enter mt-6">
-          <label htmlFor="confirm" className="text-sm font-medium text-white/55">
-            {t("Type {phrase} to confirm.", { phrase: <span className="font-mono font-semibold text-white">{phrase}</span> })}
+          <label htmlFor="confirm" className="text-sm text-qp-text-2">
+            {t("Type {phrase} to confirm.", { phrase: <span className="font-mono font-semibold text-qp-text">{phrase}</span> })}
           </label>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row">
             <input

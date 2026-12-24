@@ -34,7 +34,7 @@ import WebsitePayments from "@/components/dash/WebsitePayments";
 import DeleteWebsite from "@/components/dash/DeleteWebsite";
 import Tabs from "@/components/dash/Tabs";
 import { Badge, Notice } from "@/components/ui/controls";
-import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, primaryLinkClass, textLinkClass } from "@/components/dash/ui";
+import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, loneLinkClass, primaryLinkClass } from "@/components/dash/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -102,6 +102,7 @@ export default async function WebsitePage({ params, searchParams }) {
           stockLimit: true,
           stockTaken: true,
           maxQuantity: true,
+          locale: true,
           publishAt: true,
           unpublishAt: true,
         },
@@ -190,7 +191,7 @@ export default async function WebsitePage({ params, searchParams }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        back={{ href: "/dash/websites", label: t("WEBSITES") }}
+        back={{ href: "/dash/websites", label: t("Websites") }}
         title={<span className="break-all">{websiteLabel(website, t)}</span>}
         description={
           <span className="flex flex-wrap items-center gap-2">
@@ -198,9 +199,9 @@ export default async function WebsitePage({ params, searchParams }) {
               {status.label}
             </Badge>
             {linkOnly ? (
-              <span className="text-xs font-semibold text-white/55">{t("Product pages only")}</span>
+              <span>{t("Product pages only")}</span>
             ) : (
-              website.name && <span className="break-all font-mono text-xs text-white/55">{website.domain}</span>
+              website.name && <span className="break-all">{website.domain}</span>
             )}
             <span>
               {linkOnly ? t.n(buttons.length, "{count} product", "{count} products") : t.n(buttons.length, "{count} checkout button", "{count} checkout buttons")}
@@ -256,7 +257,7 @@ export default async function WebsitePage({ params, searchParams }) {
           tone="warning"
           title={t("Verify your domain")}
           action={
-            <Link href={`/dash/websites/${website.id}?tab=settings#website-domain`} className={primaryLinkClass}>
+            <Link href={`/dash/websites/${website.id}?tab=settings#website-domain`} className={canSell ? primaryLinkClass : linkButtonClass}>
               {t("Verify domain")}
             </Link>
           }
@@ -266,13 +267,13 @@ export default async function WebsitePage({ params, searchParams }) {
       )}
 
       <StatGrid label={t("Website numbers")} columns={3}>
-        <StatCard label={t("REVENUE, {days} DAYS", { days: TREND_DAYS })} trend={primary?.trend} t={t}>
+        <StatCard label={t("Revenue, {days} days", { days: TREND_DAYS })} trend={primary?.trend} t={t}>
           {t.money(primary?.amount ?? 0, primary?.currency ?? mainCurrency)}
         </StatCard>
-        <StatCard label={t("SALES, {days} DAYS", { days: TREND_DAYS })} trend={trend(totalCount(moneyByCurrency(current)), totalCount(moneyByCurrency(previous)))} t={t}>
+        <StatCard label={t("Sales, {days} days", { days: TREND_DAYS })} trend={trend(totalCount(moneyByCurrency(current)), totalCount(moneyByCurrency(previous)))} t={t}>
           {totalCount(moneyByCurrency(current))}
         </StatCard>
-        <StatCard label={t("EARNED, ALL TIME")} hint={t.n(sold, "{count} payment kept", "{count} payments kept")} t={t}>
+        <StatCard label={t("Earned, all time")} hint={t.n(sold, "{count} payment kept", "{count} payments kept")} t={t}>
           <MoneyLines lines={earned} empty={mainCurrency} t={t} />
         </StatCard>
       </StatGrid>
@@ -289,6 +290,7 @@ export default async function WebsitePage({ params, searchParams }) {
               buttons={buttons}
               origin={getBaseUrl()}
               siteOrigin={siteOrigin}
+              siteLocale={website.locale}
               websiteReturn={website.redirectUrl}
               defaultCurrency={mainCurrency}
               linkOnly={linkOnly}
@@ -314,15 +316,15 @@ export default async function WebsitePage({ params, searchParams }) {
               <WebsitePayments state={stripeState} feePercent={feePercentForUser(user)} currencies={currencies} t={t} />
               <WebsiteLanguage websiteId={website.id} initialLocale={website.locale ?? "en"} />
               <CheckoutIdentity
-                  websiteId={website.id}
-                  allowed={quickpayLimits(user).checkoutIdentity}
-                  initial={{
-                    displayName: website.checkoutDisplayName ?? "",
-                    logoUrl: website.checkoutLogoUrl ?? "",
-                    iconUrl: website.checkoutIconUrl ?? "",
-                    message: website.checkoutMessage ?? "",
-                  }}
-                />
+                websiteId={website.id}
+                allowed={quickpayLimits(user).checkoutIdentity}
+                initial={{
+                  displayName: website.checkoutDisplayName ?? "",
+                  logoUrl: website.checkoutLogoUrl ?? "",
+                  iconUrl: website.checkoutIconUrl ?? "",
+                  message: website.checkoutMessage ?? "",
+                }}
+              />
               {workspace.own && (
                 <DeleteWebsite websiteId={website.id} domain={linkOnly ? websiteLabel(website, t) : website.domain} label={websiteLabel(website, t)} buttonCount={buttons.length} />
               )}
@@ -331,7 +333,7 @@ export default async function WebsitePage({ params, searchParams }) {
           webhook: (
             <div className="flex flex-col gap-4">
               <WebsiteWebhook websiteId={website.id} initialUrl={website.webhookUrl || ""} secret={websiteWebhookSecret(website) || ""} />
-              <Link href={`/dash/websites/${website.id}/webhooks`} className={`self-start text-sm ${textLinkClass}`}>
+              <Link href={`/dash/websites/${website.id}/webhooks`} className={`self-start ${loneLinkClass}`}>
                 {t("Delivery history and retries")}
               </Link>
               <WebsiteNotifications

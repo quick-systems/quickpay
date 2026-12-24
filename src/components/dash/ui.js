@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import CountUp from "@/components/CountUp";
 import { barHeights, trendLabel } from "@/lib/dash-stats";
 import { englishT } from "@/lib/i18n";
 import { buttonClass, labelClass, panelClass, surfaceClass, textLinkClass } from "@/components/ui/styles";
@@ -8,6 +7,8 @@ import { buttonClass, labelClass, panelClass, surfaceClass, textLinkClass } from
 export { buttonClass, labelClass, panelClass, surfaceClass, textLinkClass };
 
 export const linkButtonClass = buttonClass("secondary");
+/** A link that stands on its own, not inside a sentence: as tall as a button on a phone. */
+export const loneLinkClass = `text-sm ${textLinkClass} max-md:inline-flex max-md:min-h-10 max-md:items-center`;
 
 export const primaryLinkClass = buttonClass("primary");
 
@@ -18,33 +19,30 @@ const BACK_ARROW = (
 );
 
 export function BackLink({ href, label }) {
-  // Section names come in capitals ("WEBSITES") and read as "Websites"; anything else, such as a site's own name
-  // or address, is shown as written.
-  const shout = typeof label === "string" && label === label.toUpperCase();
   return (
     <Link
       href={href}
-      className="inline-flex max-w-full items-center gap-1 rounded-qp-small text-sm font-medium text-white/50 outline-none transition-colors duration-150 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
+      className="inline-flex max-w-full items-center gap-1 rounded-qp-small text-sm text-qp-text-2 outline-none max-md:min-h-10 transition-colors duration-150 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
     >
       {BACK_ARROW}
-      <span className={`block truncate ${shout ? "lowercase first-letter:uppercase" : ""}`}>{label}</span>
+      <span className="block truncate">{label}</span>
     </Link>
   );
 }
 
 export function PageHeader({ title, description, actions, back }) {
   return (
-    <header className="qp-dash-enter flex flex-col gap-4 border-b border-qp-line pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <header className="qp-dash-enter flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
         {back && (
           <div className="mb-2">
             <BackLink href={back.href} label={back.label} />
           </div>
         )}
-        <h1 className="break-words text-2xl font-semibold tracking-tight text-white">{title}</h1>
-        {description && <div className="mt-1.5 max-w-2xl text-sm text-white/55">{description}</div>}
+        <h1 className="break-words text-2xl font-semibold tracking-tight text-qp-text">{title}</h1>
+        {description && <div className="mt-1 max-w-2xl text-sm text-qp-text-2">{description}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">{actions}</div>}
     </header>
   );
 }
@@ -57,11 +55,11 @@ export function Section({ id, title, description, action, children, className = 
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             {title && (
-              <h2 id={headingId} className="text-base font-semibold text-white">
+              <h2 id={headingId} className="text-base font-semibold text-qp-text">
                 {title}
               </h2>
             )}
-            {description && <p className="mt-0.5 text-sm text-white/50">{description}</p>}
+            {description && <p className="mt-0.5 max-w-2xl text-sm text-qp-text-2">{description}</p>}
           </div>
           {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
         </div>
@@ -74,7 +72,7 @@ export function Section({ id, title, description, action, children, className = 
 const TREND_TONES = {
   good: "text-emerald-300",
   bad: "text-red-300",
-  flat: "text-white/45",
+  flat: "text-qp-text-2",
 };
 
 function trendTone(value, invert) {
@@ -89,7 +87,7 @@ export function TrendPill({ trend, invert = false, period, t = englishT }) {
   const tone = trendTone(trend, invert);
   const arrow = trend.direction === "down" ? "M8 3v10m0 0 4-4m-4 4-4-4" : trend.direction === "flat" ? "M3 8h10" : "M8 13V3m0 0 4 4M8 3 4 7";
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-white/40">
+    <span className="inline-flex flex-wrap items-center gap-1.5 text-qp-hint text-qp-text-3">
       <span className={`inline-flex items-center gap-1 font-semibold tabular-nums ${TREND_TONES[tone]}`}>
         <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d={arrow} strokeLinecap="round" strokeLinejoin="round" />
@@ -102,13 +100,13 @@ export function TrendPill({ trend, invert = false, period, t = englishT }) {
 }
 
 export function StatCard({ label, children, hint, trend, invertTrend = false, tone = "default", footer, t = englishT }) {
-  const valueTone = { warning: "text-amber-300", muted: "text-white/60", accent: "text-qp-accent-text" }[tone] ?? "text-white";
+  const valueTone = { warning: "text-amber-300", muted: "text-qp-text-2", accent: "text-qp-accent-text" }[tone] ?? "text-qp-text";
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 rounded-qp-panel ${surfaceClass} px-4 py-4 sm:px-5`}>
       <p className={labelClass}>{label}</p>
       <div className={`break-words text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-2xl ${valueTone}`}>{children}</div>
       {trend && <TrendPill trend={trend} invert={invertTrend} t={t} />}
-      {hint && <p className="text-xs text-white/45">{hint}</p>}
+      {hint && <p className="text-qp-hint text-qp-text-3">{hint}</p>}
       {footer}
     </div>
   );
@@ -118,7 +116,7 @@ export function StatGrid({ children, columns = 4, label }) {
   const cols =
     {
       2: "grid-cols-1 sm:grid-cols-2",
-      3: "grid-cols-1 sm:grid-cols-3",
+      3: "grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3",
       4: "grid-cols-2 lg:grid-cols-4",
       5: "grid-cols-2 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-5",
       6: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6",
@@ -130,15 +128,15 @@ export function StatGrid({ children, columns = 4, label }) {
   );
 }
 
-export function MoneyLines({ lines, negative = false, animate = false, empty = "PLN", t = englishT }) {
+export function MoneyLines({ lines, negative = false, empty = "PLN", t = englishT }) {
   if (!lines || lines.length === 0) return <span className="block">{t.money(0, empty)}</span>;
   return lines.map((line, index) => (
     <span
       key={line.currency}
-      className={`block break-words ${index > 0 ? "mt-0.5 text-base font-semibold text-white/60" : ""} ${negative ? "text-white/50" : ""}`}
+      className={`block break-words ${index > 0 ? "mt-0.5 text-base font-semibold text-qp-text-2" : ""} ${negative ? "text-qp-text-2" : ""}`}
     >
       {negative ? "-" : ""}
-      {animate && index === 0 ? <CountUp value={line.amount} currency={line.currency} /> : t.money(line.amount, line.currency)}
+      {t.money(line.amount, line.currency)}
     </span>
   ));
 }
@@ -163,19 +161,22 @@ export function DailyBars({ days, currency, label, t = englishT }) {
         ))}
       </div>
       <figcaption className="sr-only">{label}</figcaption>
-      <table className="sr-only">
-        <caption>{label}</caption>
-        <tbody>
-          {days
-            .filter((day) => day.count > 0)
-            .map((day) => (
-              <tr key={day.date}>
-                <th scope="row">{dateLabel(day)}</th>
-                <td>{t.money(day.amount, currency)}</td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
+      {/* A table ignores the one pixel width of the hidden style, so the box around it carries it. */}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <tbody>
+            {days
+              .filter((day) => day.count > 0)
+              .map((day) => (
+                <tr key={day.date}>
+                  <th scope="row">{dateLabel(day)}</th>
+                  <td>{t.money(day.amount, currency)}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
@@ -188,8 +189,8 @@ export function Empty({ title, children, action, icon }) {
           {icon}
         </span>
       )}
-      <p className="text-sm font-semibold text-white/85">{title}</p>
-      {children && <p className="max-w-sm text-sm text-white/50">{children}</p>}
+      <p className="text-sm font-semibold text-qp-text">{title}</p>
+      {children && <p className="max-w-md text-sm text-qp-text-2">{children}</p>}
       {action && <div className="mt-1 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
   );
@@ -202,6 +203,7 @@ const PANEL_BORDERS = {
   danger: "border-red-500/25",
 };
 
+/** A titled block. `label` is only for a block without a title: next to one it would say the same thing twice. */
 export function Panel({ id, label, title, description, actions, tone = "default", className = "", children, as: Tag = "section" }) {
   const headingId = id && title ? `${id}-title` : undefined;
   return (
@@ -213,13 +215,13 @@ export function Panel({ id, label, title, description, actions, tone = "default"
       {(label || title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            {label && <p className={tone === "danger" ? "qp-label text-red-300/80" : labelClass}>{label}</p>}
+            {label && !title && <p className={labelClass}>{label}</p>}
             {title && (
-              <h2 id={headingId} className={`${label ? "mt-1.5" : ""} break-words text-base font-semibold text-white`}>
+              <h2 id={headingId} className="break-words text-base font-semibold text-qp-text">
                 {title}
               </h2>
             )}
-            {description && <div className="mt-1 max-w-2xl break-words text-sm text-white/50">{description}</div>}
+            {description && <div className="mt-1 max-w-2xl break-words text-sm text-qp-text-2">{description}</div>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
@@ -237,8 +239,8 @@ export function ErrorState({ title, children, action, t = englishT }) {
           <path d="M10 6v5m0 3h.01M8.3 3.3 2.2 14a2 2 0 0 0 1.7 3h12.2a2 2 0 0 0 1.7-3L11.7 3.3a2 2 0 0 0-3.4 0Z" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
-      <p className="text-sm font-semibold text-white">{title ?? t("Something went wrong")}</p>
-      {children && <div className="max-w-sm text-sm font-medium text-white/55">{children}</div>}
+      <p className="text-sm font-semibold text-qp-text">{title ?? t("Something went wrong")}</p>
+      {children && <div className="max-w-md text-sm text-qp-text-2">{children}</div>}
       {action && <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
   );
@@ -270,20 +272,19 @@ export function StepProgress({ steps, current, label, t = englishT }) {
               </span>
               <span
                 className={`hidden min-w-0 items-center gap-1.5 qp-label transition-colors duration-300 sm:flex ${
-                  here ? "text-white" : done ? "text-white/50" : "text-white/25"
+                  here ? "text-qp-text" : done ? "text-qp-text-2" : "text-qp-text-3"
                 }`}
               >
                 {done && <CheckIcon className="h-2.5 w-2.5 shrink-0 text-qp-accent" />}
-                <span className="truncate">{step.label.toUpperCase()}</span>
+                <span className="truncate">{step.label}</span>
                 <span className="sr-only">{done ? ` ${t("(done)")}` : here ? ` ${t("(current)")}` : ""}</span>
               </span>
             </li>
           );
         })}
       </ol>
-      <p className="qp-label text-white/45 sm:hidden" aria-hidden="true">
-        {t("STEP {step} OF {total}", { step: current + 1, total: steps.length })}
-        {active ? ` · ${active.label.toUpperCase()}` : ""}
+      <p className="qp-label sm:hidden" aria-hidden="true">
+        {active ? t("Step {step} of {total}: {label}", { step: current + 1, total: steps.length, label: active.label }) : ""}
       </p>
       <p className="sr-only" aria-live="polite">
         {active ? t("Step {step} of {total}: {label}", { step: current + 1, total: steps.length, label: active.label }) : ""}

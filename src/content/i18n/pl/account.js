@@ -1,13 +1,9 @@
 const pl = {
-  "PAYOUTS": "WYPŁATY",
-  "Getting paid": "Twoje wypłaty",
   "Buyers pay into your own Stripe account. Stripe then pays out to your bank on its usual schedule.":
     "Kupujący płacą na Twoje własne konto Stripe. Stripe wypłaca potem środki na Twoje konto bankowe według swojego harmonogramu.",
   "Fees and plan": "Prowizja i plan",
-  "YOUR FEE": "TWOJA PROWIZJA",
   "A custom rate set for your account, on top of Stripe's own processing fee": "Indywidualna stawka dla Twojego konta, oprócz opłaty Stripe za obsługę płatności",
   "Per sale, on top of Stripe's own processing fee": "Od sprzedaży, oprócz opłaty Stripe za obsługę płatności",
-  "PLAN": "PLAN",
   "Manage plan": "Zarządzaj planem",
   "Compare plans": "Porównaj plany",
   "No platform fee while {plan} is active": "Bez prowizji platformy, dopóki masz plan {plan}",
@@ -16,20 +12,14 @@ const pl = {
   "Pro lowers the fee to {pro} and Network to {network}": "Pro obniża prowizję do {pro}, a Network do {network}",
   "Earlier payouts": "Wcześniejsze wypłaty",
   "Requested before Stripe started paying you directly.": "Zlecone, zanim Stripe zaczął wypłacać Ci środki bezpośrednio.",
-  "REQUESTED": "ZLECONO",
   "withdrawal::Paid": "Wypłacona",
   "withdrawal::Pending": "Oczekuje",
   "withdrawal::Rejected": "Odrzucona",
 
-  "STRIPE ACCOUNT": "KONTO STRIPE",
-  "Connected": "Połączono",
   "Ready to sell": "Gotowe do sprzedaży",
   "Payments go straight to your own Stripe account and Stripe pays out to your bank on its normal schedule.":
     "Płatności trafiają prosto na Twoje konto Stripe, a Stripe wypłaca je na Twoje konto bankowe według swojego zwykłego harmonogramu.",
-  "In review": "W weryfikacji",
   "Stripe is reviewing": "Stripe weryfikuje",
-  "Your details are in and Stripe is reviewing them. This usually clears within a day and there is nothing more for you to do. Test mode accounts sometimes stay here until switched to live.":
-    "Twoje dane są już w Stripe i trwa ich weryfikacja. Zwykle zajmuje to do jednego dnia i nie musisz nic więcej robić. Konta w trybie testowym czasem zostają na tym etapie aż do przełączenia w tryb produkcyjny.",
   "Setup unfinished": "Konfiguracja niedokończona",
   "Action needed": "Wymaga działania",
   "Stripe still needs a few details before it can accept payments or pay you out.":
@@ -38,7 +28,6 @@ const pl = {
   "Not connected": "Niepołączone",
   "Buyers pay into your own Stripe account and Stripe pays out to your bank. quickpay never sees card details or your API keys.":
     "Kupujący płacą na Twoje konto Stripe, a Stripe wypłaca środki na Twoje konto bankowe. quickpay nigdy nie widzi danych kart ani Twoich kluczy API.",
-  "Not available": "Niedostępne",
   "Unavailable": "Niedostępne",
   "Payments are not configured on this instance yet.": "Płatności nie są jeszcze skonfigurowane w tej instancji.",
   "Sign in to Stripe": "Zaloguj się do Stripe",
@@ -67,10 +56,7 @@ const pl = {
   "Takes about five minutes on Stripe.": "Zajmuje około pięciu minut w Stripe.",
   "Read the seller guide": "Przeczytaj poradnik sprzedawcy",
 
-  "PAYMENT METHODS": "METODY PŁATNOŚCI",
   "How buyers can pay": "Jak kupujący mogą płacić",
-  "Set in your own Stripe account and used by every checkout, in Discord and on your websites. Each buyer sees the ones that fit the price's currency and their country.":
-    "Ustawiasz je na swoim koncie Stripe i działają w każdej płatności, na Discordzie i na Twoich stronach. Każdy kupujący widzi te, które pasują do waluty ceny i jego kraju.",
   "Stripe did not answer just now. Your payment methods are not affected; reload the page to try again.":
     "Stripe nie odpowiedział. Nie ma to wpływu na Twoje metody płatności. Odśwież stronę, aby spróbować ponownie.",
   "Payment methods that are on": "Włączone metody płatności",
@@ -93,14 +79,8 @@ const pl = {
   "New checkouts make a Stripe invoice for the buyer.": "Nowe płatności tworzą fakturę Stripe dla kupującego.",
   "New checkouts no longer make invoices.": "Nowe płatności nie tworzą już faktur.",
   "Could not save": "Nie udało się zapisać",
-  "INVOICES FOR BUYERS": "FAKTURY DLA KUPUJĄCYCH",
-  "Stripe invoices": "Faktury Stripe",
-  "Off by default.": "Domyślnie wyłączone.",
   "Make an invoice for every payment": "Wystawiaj fakturę do każdej płatności",
-  "Stripe issues a paid invoice PDF from your own account, numbered and branded by your Stripe invoice settings. Checkout then asks for a billing address and lets buyers add a business name and VAT ID. Refunds get a credit note. Stripe charges a fee per invoice, and the setting covers quickpay and quickshop sales on this Stripe account.":
-    "Stripe wystawia z Twojego konta opłaconą fakturę PDF, z numeracją i wyglądem według Twoich ustawień faktur w Stripe. Płatność prosi wtedy o adres rozliczeniowy i pozwala kupującym podać nazwę firmy i numer VAT. Do zwrotów powstaje faktura korygująca. Stripe pobiera opłatę za każdą fakturę, a ustawienie obejmuje sprzedaż quickpay i quickshop na tym koncie Stripe.",
 
-  "ACCOUNT": "KONTO",
   "Your account": "Twoje konto",
   "{plan} plan": "Plan {plan}",
   "Your {plan} subscription is set to cancel. It stays active until {date}.": "Twoja subskrypcja {plan} zostanie anulowana. Pozostaje aktywna do {date}.",
@@ -110,12 +90,7 @@ const pl = {
   "{fee} per sale while {plan} is active.": "{fee} od sprzedaży, dopóki masz plan {plan}.",
   "{fee} per sale on Free. Pro lowers it to {pro} and Network removes it.": "{fee} od sprzedaży w planie Free. Pro obniża prowizję do {pro}, a Network ją znosi.",
   "{fee} per sale on Free. Pro lowers it to {pro} and Network to {network}.": "{fee} od sprzedaży w planie Free. Pro obniża prowizję do {pro}, a Network do {network}.",
-  "Stripe and session": "Stripe i sesja",
-  "Manage on Stripe": "Zarządzaj w Stripe",
-  "YOUR DATA": "TWOJE DANE",
   "Download your data": "Pobierz swoje dane",
-  "Everything stored about your account on quickpay and quickshop as a JSON file: servers, websites, sales, shops, orders and purchases.":
-    "Wszystko, co przechowujemy o Twoim koncie w quickpay i quickshop, w pliku JSON: serwery, strony, sprzedaż, sklepy, zamówienia i zakupy.",
   "Download data": "Pobierz dane",
 
   "no platform fee": "bez prowizji platformy",
@@ -187,10 +162,7 @@ const pl = {
   "Switch subscription to {plan}": "Zmień subskrypcję na {plan}",
   "Cancel or change the payment method with Manage plan.": "Plan anulujesz lub zmienisz metodę płatności przyciskiem Zarządzaj planem.",
 
-  "BILLING": "ROZLICZENIA",
   "Invoices": "Rachunki",
-  "Invoices for your plan, a monthly document for the platform fees taken from your sales, and credit notes for refunds. Billing details sets the name, address and, if you have one, the company name and tax ID printed on them. Private individuals get documents with name and address only.":
-    "Rachunki za Twój plan, miesięczny dokument z prowizjami platformy pobranymi od Twojej sprzedaży oraz korekty przy zwrotach. W Danych rozliczeniowych ustawisz imię i nazwisko, adres oraz, jeśli je masz, nazwę firmy i numer podatkowy drukowane na dokumentach. Osoby prywatne dostają dokumenty tylko z imieniem, nazwiskiem i adresem.",
   "Billing details": "Dane rozliczeniowe",
   "Invoices could not be loaded": "Nie udało się wczytać rachunków",
   "Stripe did not answer just now. Your plan is not affected.": "Stripe nie odpowiedział. Nie ma to wpływu na Twój plan.",
@@ -208,25 +180,13 @@ const pl = {
   "Download {name} as PDF": "Pobierz {name} jako PDF",
   "Open {name} on Stripe": "Otwórz {name} w Stripe",
   "View": "Zobacz",
-  "CREDIT NOTES": "KOREKTY",
   "Credit notes": "Korekty",
   "Credit note for {invoice}": "Korekta do {invoice}",
   "Credit note": "Korekta",
   "creditNote::Refund": "Zwrot",
   "credit note {number}": "korektę {number}",
 
-  "DANGER ZONE": "STREFA ZAGROŻENIA",
   "Delete account": "Usuń konto",
-  "{quickpay} and {quickshop} share one account, so this closes both. This cannot be undone.":
-    "{quickpay} i {quickshop} mają wspólne konto, więc usunięcie zamyka oba serwisy. Tej operacji nie można cofnąć.",
-  "Deleted now:": "Usuwane od razu:",
-  "{label} your Discord sign-in link and its tokens, every signed-in session on quickpay and quickshop, plugin API keys, your memberships in other people's shops, shop invites sent to you, your pending notices, and your name, email, avatar and Discord username. Website names, webhooks and redirect addresses are cleared and your checkout buttons stop selling.":
-    "{label} powiązanie logowania przez Discord i jego tokeny, wszystkie sesje logowania w quickpay i quickshop, klucze API wtyczki, Twoje członkostwa w sklepach innych osób, zaproszenia do sklepów wysłane do Ciebie, oczekujące powiadomienia oraz Twoja nazwa, e-mail, awatar i nazwa użytkownika Discord. Nazwy stron, webhooki i adresy przekierowań zostają wyczyszczone, a Twoje przyciski płatności przestają sprzedawać.",
-  "Kept, without your name or email:": "Zachowywane, bez Twojej nazwy i e-maila:",
-  "{label} sales, orders, refunds, disputes, payout handover history and withdrawals, with their amounts, dates and buyer details, because accounting, tax and chargeback rules require them. They stay linked to an anonymous account number, together with your Stripe connected account and Stripe customer ids so late refunds and disputes still work. Your Stripe account itself is not deleted, manage it at Stripe.":
-    "{label} sprzedaż, zamówienia, zwroty, spory, historia przekazań wypłat i zlecenia wypłat, z kwotami, datami i danymi kupujących, bo wymagają tego przepisy rachunkowe i podatkowe oraz zasady obciążeń zwrotnych. Pozostają powiązane z anonimowym numerem konta, razem z identyfikatorami Twojego konta połączonego Stripe i klienta Stripe, aby późne zwroty i spory nadal działały. Samo konto Stripe nie jest usuwane, zarządzasz nim w Stripe.",
-  "Signing in later with the same Discord account creates a new, empty account. We revoke the Discord authorization when we can, you can also remove quickpay and quickshop under Discord Settings, Authorized Apps.":
-    "Późniejsze logowanie tym samym kontem Discord tworzy nowe, puste konto. Gdy to możliwe, cofamy autoryzację Discord. Możesz też usunąć quickpay i quickshop w Ustawieniach Discorda, w sekcji Autoryzowane aplikacje.",
   "Before you can delete your account": "Zanim usuniesz konto",
   "You receive payouts for a Discord server": "Otrzymujesz wypłaty z serwera Discord",
   "Hand payouts over to another account, or ask the server owner to claim them.": "Przekaż wypłaty innemu kontu albo poproś właściciela serwera, aby je przejął.",
@@ -281,26 +241,19 @@ const pl = {
 
   "See your usage and limits": "Zobacz wykorzystanie i limity",
   "Plan and usage": "Plan i wykorzystanie",
-  "{used} of unlimited": "{used} z nieograniczonej liczby",
   "{used} of {limit}": "{used} z {limit}",
-  "Unlimited, with a fair-use cap of {cap} to stop abuse.": "Bez limitu, z progiem uczciwego korzystania {cap}, który chroni przed nadużyciami.",
   "You have more than your plan includes. Everything you already have keeps working; adding more needs a bigger plan.":
     "Masz więcej, niż obejmuje Twój plan. Wszystko, co już masz, działa dalej, a dodanie kolejnych wymaga większego planu.",
   "Limit reached. {plan} allows more.": "Limit osiągnięty. Plan {plan} pozwala na więcej.",
-  "What your plan includes, how much of it you use, and what a bigger plan adds. Limits only stop new things: nothing you already have is switched off.":
-    "Co obejmuje Twój plan, ile z niego wykorzystujesz i co daje większy plan. Limity blokują tylko nowe rzeczy: nic, co już masz, nie zostaje wyłączone.",
   "{fee} per sale": "{fee} od sprzedaży",
   "Sales charts": "Wykresy sprzedaży",
   "Webhook history": "Historia webhooków",
   "Stripe's own processing fees are separate and are charged by Stripe on every plan.": "Opłaty Stripe za obsługę płatności są osobne i Stripe pobiera je w każdym planie.",
-  "USAGE": "WYKORZYSTANIE",
-  "FEATURES": "FUNKCJE",
   "Resources": "Zasoby",
   "What your plan unlocks": "Co odblokowuje Twój plan",
   "Payments, refunds, disputes, delivery and security work the same on every plan.": "Płatności, zwroty, spory, dostarczanie i bezpieczeństwo działają tak samo w każdym planie.",
   "Included": "W planie",
   "With {plan}": "W planie {plan}",
-  "See plans and upgrade": "Zobacz plany i zmień plan",
   "Full comparison": "Pełne porównanie",
   "{count} day": { one: "{count} dzień", few: "{count} dni", many: "{count} dni", other: "{count} dnia" },
   "Discord servers": "Serwery Discord",
@@ -343,6 +296,42 @@ const pl = {
   "unlimited active products": "bez limitu aktywnych produktów",
   "affiliates, scheduled promotions and automations": "partnerzy, zaplanowane promocje i automatyzacje",
   "API keys and several webhook endpoints per website": "klucze API i kilka adresów webhooków na stronę",
+  "Signed in as {name}.": "Zalogowano jako {name}.",
+  "Everything stored about your account on quickpay and quickshop, as a JSON file.":
+    "Wszystko, co przechowujemy o Twoim koncie w quickpay i quickshop, w pliku JSON.",
+  "Your fee": "Twoja prowizja",
+  "Requested": "Zlecono",
+  "{used} used": "Wykorzystano: {used}",
+  "Limits only stop new things: nothing you already have is switched off.": "Limity blokują tylko nowe rzeczy: nic, co już masz, nie zostanie wyłączone.",
+  "Usage": "Wykorzystanie",
+  "Where there is no limit, a fair-use cap stops abuse: {caps}.": "Tam, gdzie nie ma limitu, przed nadużyciami chroni próg uczciwego korzystania: {caps}.",
+  "For your plan, for each month with platform fees, and credit notes for refunds. Billing details sets the name, address and tax ID printed on them.":
+    "Za Twój plan, za każdy miesiąc z prowizjami platformy oraz korekty przy zwrotach. W Danych rozliczeniowych ustawisz nazwę, adres i numer podatkowy na dokumentach.",
+  "Stripe makes a paid PDF invoice from your own account. Checkout then asks for a billing address and lets buyers add a business name and VAT ID. Refunds get a credit note. Stripe charges a fee per invoice, and this also covers your quickshop sales.":
+    "Stripe wystawia opłaconą fakturę PDF z Twojego konta. Płatność prosi wtedy o adres rozliczeniowy i pozwala podać nazwę firmy i numer VAT. Do zwrotów powstaje faktura korygująca. Stripe pobiera opłatę za każdą fakturę, a ustawienie obejmuje też sprzedaż w quickshop.",
+  "Deleted now": "Usuwane od razu",
+  "Your name, email, avatar and Discord username": "Twoja nazwa, e-mail, awatar i nazwa użytkownika Discord",
+  "Your Discord sign-in, every signed-in session and your plugin API keys": "Logowanie przez Discord, wszystkie sesje logowania i klucze API wtyczki",
+  "Your place in other people's shops and invitations to them": "Twoje członkostwa w sklepach innych osób i zaproszenia do nich",
+  "Website names, webhooks and return addresses. Your checkout buttons stop selling.":
+    "Nazwy stron, webhooki i adresy powrotu. Twoje przyciski płatności przestają sprzedawać.",
+  "Kept, without your name or email": "Zachowywane, bez Twojej nazwy i e-maila",
+  "Sales, orders, refunds, disputes and payouts with their amounts, dates and buyer details, for accounting and tax":
+    "Sprzedaż, zamówienia, zwroty, spory i wypłaty z kwotami, datami i danymi kupujących, na potrzeby księgowości i podatków",
+  "The ids of your Stripe account and customer, so late refunds and disputes still work":
+    "Identyfikatory Twojego konta i klienta Stripe, aby późne zwroty i spory nadal działały",
+  "Your Stripe account itself. You manage it at Stripe.": "Samo konto Stripe. Zarządzasz nim w Stripe.",
+  "quickpay and quickshop share one account, so this closes both. This cannot be undone.":
+    "quickpay i quickshop mają wspólne konto, więc usunięcie zamyka oba serwisy. Tej operacji nie można cofnąć.",
+  "Signing in later with the same Discord account starts a new, empty account.": "Późniejsze logowanie tym samym kontem Discord tworzy nowe, puste konto.",
+  "You choose them in Stripe. Each buyer sees the ones that fit the currency and their country.":
+    "Wybierasz je w Stripe. Każdy kupujący widzi te, które pasują do waluty i jego kraju.",
+  "Stripe account: connected": "Konto Stripe: połączone",
+  "Stripe account: in review": "Konto Stripe: w weryfikacji",
+  "Stripe is checking your details. This usually takes less than a day and there is nothing more for you to do.":
+    "Stripe sprawdza Twoje dane. Zwykle trwa to krócej niż dzień i nie musisz nic więcej robić.",
+  "Stripe account: setup unfinished": "Konto Stripe: konfiguracja niedokończona",
+  "Stripe payments are not available": "Płatności Stripe są niedostępne",
 };
 
 export default pl;

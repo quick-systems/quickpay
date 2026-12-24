@@ -8,6 +8,7 @@ import { publicTipSettings, tipSettingsOf } from "@/lib/tip-input";
 import { STOCK_FIELDS } from "@/lib/checkout-stock";
 import { publicAvailability } from "@/lib/product-availability";
 import { recurringOf } from "@/lib/website-subscriptions";
+import { buyerLocale } from "@/lib/buyer-locale";
 
 export const loadProductPage = cache(async (slug) => {
   const checked = slugInput(slug);
@@ -22,6 +23,7 @@ export const loadProductPage = cache(async (slug) => {
       tipSettings: true,
       interval: true,
       trialDays: true,
+      locale: true,
       description: true,
       imageUrl: true,
       pageEnabled: true,
@@ -55,7 +57,8 @@ export const loadProductPage = cache(async (slug) => {
     description: button.description,
     imageUrl: button.imageUrl,
     websiteId: button.website.id,
-    locale: button.website.locale,
+    // The seller's choice; a buyer's ?lang= goes before it on the page itself.
+    locale: buyerLocale(button),
     theme,
     shop,
     owner: button.website.owner,

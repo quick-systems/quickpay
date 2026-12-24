@@ -1,5 +1,6 @@
 "use client";
 
+import LanguageField from "@/components/dash/LanguageField";
 import TipPricing, { PricingSwitch, tipFormErrors, tipFormFrom, tipPayload } from "@/components/dash/TipPricing";
 import { Field, inputClass } from "@/components/ui/controls";
 import { useT } from "@/components/i18n/I18nProvider";
@@ -7,7 +8,7 @@ import { CURRENCY_CODES, ZERO_DECIMAL } from "@/lib/currencies";
 import { BUTTON_NAME_MAX, buttonName, buttonPrice } from "@/lib/button-input";
 
 export function blankProduct(currency, name = "") {
-  return { pricing: "fixed", name, price: "", currency, tip: tipFormFrom(null, currency) };
+  return { pricing: "fixed", name, price: "", currency, tip: tipFormFrom(null, currency), locale: null };
 }
 
 export function productErrors(t, product) {
@@ -19,12 +20,13 @@ export function productErrors(t, product) {
 
 export function productBody(product) {
   const name = product.name.trim();
+  const locale = product.locale ?? null;
   return product.pricing === "tip"
-    ? { name, currency: product.currency, tip: tipPayload(product.tip) }
-    : { name, price: product.price, currency: product.currency, tip: null };
+    ? { name, currency: product.currency, tip: tipPayload(product.tip), locale }
+    : { name, price: product.price, currency: product.currency, tip: null, locale };
 }
 
-export default function ProductFields({ product, onChange, errors = {}, idPrefix }) {
+export default function ProductFields({ product, onChange, errors = {}, idPrefix, siteLocale }) {
   const t = useT();
   const set = (patch) => onChange({ ...product, ...patch });
   const setCurrency = (currency) =>
@@ -82,6 +84,7 @@ export default function ProductFields({ product, onChange, errors = {}, idPrefix
         </Field>
       </div>
       {!fixed && <TipPricing idPrefix={idPrefix} form={product.tip} currency={product.currency} errors={errors} onChange={(tip) => set({ tip })} />}
+      <LanguageField value={product.locale} onChange={(locale) => set({ locale })} siteLocale={siteLocale} />
     </div>
   );
 }

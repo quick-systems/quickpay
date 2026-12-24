@@ -2,6 +2,7 @@ import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { buttonCurrency, buttonName, buttonPrice } from "@/lib/button-input";
+import { localeInput } from "@/lib/buyer-locale";
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { parseTipSettings, tipSettingsOf } from "@/lib/tip-input";
 import { withActiveSlots } from "@/lib/product-slots";
@@ -42,6 +43,9 @@ export async function POST(request, { params }) {
 
   const redirect = returnAddress(body?.redirectUrl, normaliseOrigin(website.domain));
   if (redirect.error) return fail(redirect.error);
+  // No language of its own: the product speaks its website's.
+  const locale = localeInput(body?.locale ?? null);
+  if (locale.error) return fail(locale.error);
 
   const userId = workspace.sellerId;
   // A new product starts active, so it takes one of the plan's active-product slots.
@@ -55,10 +59,11 @@ export async function POST(request, { params }) {
         price: price.value,
         currency: currency.value,
         redirectUrl: redirect.value,
+        locale: locale.value,
         ...(tip.value ? { tipSettings: tip.value } : {}),
         ...recurring.data,
       },
-      select: { id: true, name: true, price: true, currency: true, tipSettings: true, interval: true, trialDays: true, graceDays: true },
+      select: { id: true, name: true, price: true, currency: true, tipSettings: true, interval: true, trialDays: true, graceDays: true, locale: true },
     });
   });
   if (result.refused) return result.refused;

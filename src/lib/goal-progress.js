@@ -1,4 +1,5 @@
 import { ZERO_DECIMAL, isCurrency } from "@/lib/currencies";
+import { localeInput } from "@/lib/buyer-locale";
 import { parseGoalLook } from "@/lib/overlay-settings";
 
 export const GOAL_TITLE_MAX = 80;
@@ -178,6 +179,12 @@ export function parseGoalInput(body, owned, { current = null, now = Date.now() }
     const look = parseGoalLook(body?.look ?? null);
     if (look.error) return look;
     data.look = look.value;
+  }
+
+  if (has("locale")) {
+    const locale = localeInput(body?.locale ?? null);
+    if (locale.error) return locale;
+    data.locale = locale.value;
   }
 
   if (has("buttonIds") || has("guildProductIds") || data.currency) {

@@ -89,8 +89,8 @@ export default function DiscountsPanel({ initialCodes, products = [], promotions
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm font-medium text-white/50">
-          {t("Buyers use {command} in Discord.", { command: <span className="font-mono text-white/70">/buy code:SUMMER20</span> })}
+        <p className="text-sm text-qp-text-2">
+          {t("Buyers use {command} in Discord.", { command: <span className="font-mono text-qp-text-2">/buy code:SUMMER20</span> })}
         </p>
         {codes.length > 0 && (
           <Button variant="primary" onClick={setup.start}>
@@ -111,18 +111,12 @@ export default function DiscountsPanel({ initialCodes, products = [], promotions
           {t("Pick a percent off and an optional limit, then share the code with your members.")}
         </EmptyState>
       ) : (
-        <ul className="grid grid-cols-1 gap-2">
+        <ul className="divide-y divide-white/[0.06] rounded-qp-panel border border-qp-line bg-qp-surface">
           {codes.map((code) => {
             const state = codeState(code, new Date(now));
-            const muted = state !== "live";
             return (
-              <li
-                key={code.id}
-                className={`flex flex-col gap-3 rounded-qp-panel border bg-qp-surface p-4 transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
-                  muted ? "border-dashed border-qp-line" : "border-qp-line hover:border-white/20"
-                }`}
-              >
-                <div className={`flex min-w-0 flex-1 flex-col gap-1.5 ${muted ? "opacity-60" : ""}`}>
+              <li key={code.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <CodeDetails code={code} state={state} names={names} />
                 </div>
                 <div className="flex shrink-0 items-center gap-2">

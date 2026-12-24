@@ -33,8 +33,8 @@ function Segment({ label, options, value, onChange }) {
           {option.label}
           {option.count > 0 && (
             <span
-              className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] ${
-                option.highlight ? "bg-amber-300/15 text-amber-300" : "bg-white/5 text-white/50"
+              className={`rounded-md px-1.5 py-0.5 text-xs tabular-nums ${
+                option.highlight ? "bg-amber-300/15 text-amber-300" : "bg-white/5 text-qp-text-2"
               }`}
             >
               {option.count}
@@ -108,7 +108,7 @@ export default function SalesFilters({ source, status, q, attentionCount, refund
           viewBox="0 0 20 20"
           fill="none"
           aria-hidden="true"
-          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30"
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-qp-text-3"
         >
           <circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="1.8" />
           <path d="m13.5 13.5 3.5 3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -131,7 +131,7 @@ export default function SalesFilters({ source, status, q, attentionCount, refund
           className={`${inputClass} pl-10 pr-10`}
         />
         {pending && (
-          <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40" role="status" aria-label={t("Loading results")}>
+          <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-qp-text-3" role="status" aria-label={t("Loading results")}>
             <Spinner />
           </span>
         )}
@@ -160,7 +160,7 @@ export default function SalesFilters({ source, status, q, attentionCount, refund
           <button
             type="button"
             onClick={clear}
-            className="cursor-pointer rounded-qp-small px-3 py-1.5 text-xs font-semibold text-white/45 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
+            className="min-h-[var(--qp-hit-sm)] cursor-pointer rounded-qp-small px-3 py-1.5 text-qp-hint font-semibold text-qp-text-2 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
           >
             {t("Clear filters")}
           </button>

@@ -5,6 +5,8 @@ export const PURE_MODULES = {
   "@/lib/locales": "src/lib/locales.js",
   "@/lib/site-lang": "src/lib/site-lang.js",
   "./locales.js": "src/lib/locales.js",
+  "@/lib/buyer-locale": "src/lib/buyer-locale.js",
+  "@/lib/picker-i18n": "src/lib/picker-i18n.js",
   "@/lib/pay-i18n": "src/lib/pay-i18n.js",
   "@/lib/bot-i18n": "src/lib/bot-i18n.js",
   "./bot-i18n.js": "src/lib/bot-i18n.js",

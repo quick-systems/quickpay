@@ -1,7 +1,7 @@
 "use client";
 
+import LanguagePicker from "@/components/i18n/LanguagePicker";
 import { CURRENCIES } from "@/lib/currencies";
-import { LOCALES } from "@/lib/locales";
 import { tr } from "@/lib/bot-i18n";
 import { choiceClass } from "@/components/ui/styles";
 import { msg } from "@/lib/i18n";
@@ -28,26 +28,9 @@ export function currencyName(t, code) {
   return CURRENCIES.find((option) => option.code === code)?.label ?? code;
 }
 
-export function LanguageGrid({ value, onChange, disabled = false, label }) {
+export function LanguageChoice({ value, onChange, disabled = false, label }) {
   const t = useT();
-  return (
-    <div role="radiogroup" aria-label={label ?? t("Bot and checkout language")} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-      {LOCALES.map((option) => {
-        const active = value === option.code;
-        return (
-          <button key={option.code} type="button" role="radio" aria-checked={active} disabled={disabled} onClick={() => onChange(option.code)} className={`${choiceClass(active)} gap-3 px-3.5 py-2.5`}>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-qp-small border border-qp-line bg-white/5 font-mono text-[11px] font-semibold uppercase">{option.code}</span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold" lang={option.html}>{option.label}</span>
-              <span className="block truncate text-[11px] font-medium text-white/40" lang={option.html}>
-                {tr(option.code, "Pay now")} · {tr(option.code, "Your purchases")}
-              </span>
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
+  return <LanguagePicker variant="field" align="left" className="max-w-sm" label={label ?? t("Bot and checkout language")} value={value} onChange={onChange} disabled={disabled} />;
 }
 
 export function CurrencyGrid({ value, onChange, disabled = false, label }) {
@@ -60,9 +43,9 @@ export function CurrencyGrid({ value, onChange, disabled = false, label }) {
           <button key={option.code} type="button" role="radio" aria-checked={active} disabled={disabled} onClick={() => onChange(option.code)} className={`${choiceClass(active)} justify-between gap-2 px-3.5 py-2.5`}>
             <span className="min-w-0">
               <span className="block font-mono text-sm font-semibold">{option.code}</span>
-              <span className="block truncate text-[11px] font-medium text-white/40">{currencyName(t, option.code)}</span>
+              <span className="block truncate text-xs text-qp-text-3">{currencyName(t, option.code)}</span>
             </span>
-            <span className="font-mono text-xs text-white/40">{option.symbol}</span>
+            <span className="font-mono text-qp-hint text-qp-text-3">{option.symbol}</span>
           </button>
         );
       })}
@@ -79,14 +62,14 @@ export function BotLanguagePreview({ locale, product = "VIP" }) {
           Q
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-white">
-            quickpay <span className="ml-1 rounded bg-[#5865f2] px-1 py-px align-middle text-[9px] font-semibold text-white">APP</span>
+          <p className="text-sm font-semibold text-qp-text">
+            quickpay <span className="ml-1 rounded bg-[#5865f2] px-1 py-px align-middle text-xs font-semibold text-qp-text">APP</span>
           </p>
           <div className="mt-2 border-l-4 border-qp-accent pl-3">
-            <p className="text-base font-semibold text-white">{tr(locale, "Almost there")}</p>
-            <p className="mt-1 text-sm text-white/80">{tr(locale, "Your payment link is ready. Finish it in your browser.")}</p>
-            <span className="mt-2 inline-block rounded bg-[#4e5058] px-3 py-1 text-xs font-medium text-white">{tr(locale, "Pay now")}</span>
-            <p className="mt-2 text-[11px] text-white/45">{tr(locale, "Thanks for your support. **{product}** is now yours.", { product }).replace(/\*\*/g, "")}</p>
+            <p className="text-base font-semibold text-qp-text">{tr(locale, "Almost there")}</p>
+            <p className="mt-1 text-sm text-qp-text">{tr(locale, "Your payment link is ready. Finish it in your browser.")}</p>
+            <span className="mt-2 inline-block rounded bg-[#4e5058] px-3 py-1 text-qp-hint font-medium text-qp-text">{tr(locale, "Pay now")}</span>
+            <p className="mt-2 text-xs text-qp-text-3">{tr(locale, "Thanks for your support. **{product}** is now yours.", { product }).replace(/\*\*/g, "")}</p>
           </div>
         </div>
       </div>

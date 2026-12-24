@@ -19,6 +19,7 @@ export const GOAL_SELECT = {
   period: true,
   timezone: true,
   look: true,
+  locale: true,
   createdAt: true,
 };
 
@@ -77,7 +78,7 @@ export async function sellableProducts(userId, db = prisma) {
     db.checkoutButton.findMany({
       where: { website: { ownerId: userId } },
       orderBy: { createdAt: "asc" },
-      select: { id: true, name: true, price: true, currency: true, tipSettings: true, website: { select: { id: true, name: true, domain: true } } },
+      select: { id: true, name: true, price: true, currency: true, tipSettings: true, locale: true, website: { select: { id: true, name: true, domain: true, locale: true } } },
     }),
     db.guildProduct.findMany({
       where: { guild: { ownerId: userId } },
@@ -92,6 +93,8 @@ export async function sellableProducts(userId, db = prisma) {
       price: Number(button.price),
       currency: button.currency,
       tip: tipSettingsOf(button.tipSettings, button.currency),
+      locale: button.locale ?? null,
+      siteLocale: button.website.locale,
       place: button.website.name || button.website.domain,
       placeId: button.website.id,
     })),

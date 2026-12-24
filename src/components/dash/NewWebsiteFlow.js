@@ -12,7 +12,7 @@ import { normaliseOrigin } from "@/lib/origin";
 import { WEBSITE_NAME_MAX, websiteLabel, websiteName } from "@/lib/website-name";
 import { NEW_WEBSITE_STEPS, firstInvalidStep, newWebsiteErrors, newWebsitePayload, stepForApiError } from "@/lib/onboarding";
 import { Badge, Button, Field, inputClass } from "@/components/ui/controls";
-import { buttonClass, choiceClass, labelClass, panelClass } from "@/components/ui/styles";
+import { buttonClass, choiceClass, panelClass } from "@/components/ui/styles";
 import { BackLink, CheckIcon, PageHeader, StepProgress, SuccessMark } from "@/components/dash/ui";
 import PlanLimitNote, { isPlanRefusal } from "@/components/dash/PlanLimitNote";
 
@@ -71,7 +71,7 @@ function Journey({ step, origin, buttonLabel, stripe, linkOnly }) {
 
   return (
     <aside className="qp-rise lg:sticky lg:top-8 lg:self-start" style={{ "--i": 1 }} aria-label={t("How a sale works")}>
-      <p className={labelClass}>{t("HOW A SALE WORKS")}</p>
+      <h2 className="text-base font-semibold text-qp-text">{t("How a sale works")}</h2>
       <ol className={`${panelClass} mt-3 flex flex-col p-5`}>
         {items.map((item, index) => {
           const all = step === "review";
@@ -81,16 +81,16 @@ function Journey({ step, origin, buttonLabel, stripe, linkOnly }) {
               {index < items.length - 1 && <span aria-hidden="true" className="absolute left-[11px] top-7 h-[calc(100%-1.75rem)] w-px bg-white/10" />}
               <span
                 aria-hidden="true"
-                className={`relative mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-mono text-[10px] font-semibold transition-colors duration-300 ${
-                  lit ? "border-qp-accent/60 bg-qp-accent-strong/30 text-white" : "border-white/15 text-white/45"
+                className={`relative mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums transition-colors duration-300 ${
+                  lit ? "border-qp-accent/60 bg-qp-accent-strong/30 text-qp-text" : "border-white/15 text-qp-text-3"
                 }`}
               >
                 {index + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <p className={`text-sm font-semibold transition-colors duration-300 ${lit ? "text-white" : "text-white/70"}`}>{item.title}</p>
-                <p className={`mt-1 text-white/45 ${item.plain ? "text-xs font-medium" : "break-all font-mono text-[11px] leading-relaxed"}`}>{item.detail}</p>
-                {item.where && <p className="mt-0.5 break-all font-mono text-[11px] text-qp-accent-text/80">{item.where}</p>}
+                <p className={`text-sm font-semibold transition-colors duration-300 ${lit ? "text-qp-text" : "text-qp-text-2"}`}>{item.title}</p>
+                <p className={`mt-1 text-qp-text-3 ${item.plain ? "text-qp-hint" : "break-all font-mono text-xs leading-relaxed"}`}>{item.detail}</p>
+                {item.where && <p className="mt-0.5 break-all font-mono text-xs text-qp-accent-text">{item.where}</p>}
                 {item.badge && (
                   <Badge tone={item.badge.tone} dot className="mt-2">
                     {t(item.badge.label)}
@@ -101,7 +101,7 @@ function Journey({ step, origin, buttonLabel, stripe, linkOnly }) {
           );
         })}
       </ol>
-      <p className="mt-3 text-xs font-medium text-white/40">
+      <p className="mt-3 text-qp-hint text-qp-text-3">
         {linkOnly ? t("Nothing goes live until you publish a product page.") : t("Nothing goes live until you paste the snippet into your page.")}
       </p>
     </aside>
@@ -125,12 +125,12 @@ function Done({ result, stripe }) {
   ];
 
   return (
-    <div className={`${panelClass} qp-rise flex w-full flex-col items-center p-6 text-center sm:p-10`}>
-      <SuccessMark className="h-16 w-16" />
-      <h1 className="mt-6 text-2xl font-semibold text-white">
+    <div className={`${panelClass} qp-rise flex w-full flex-col items-start p-5 sm:p-8`}>
+      <SuccessMark className="h-12 w-12" />
+      <h1 className="mt-4 text-2xl font-semibold text-qp-text">
         {t("{name} is set up", { name: <span className="break-all">{websiteLabel(result, t)}</span> })}
       </h1>
-      <p className="mt-2 max-w-sm text-sm font-medium text-white/50">
+      <p className="mt-2 max-w-sm text-sm text-qp-text-2">
         {result.linkOnly
           ? result.button
             ? t("Publish your product page, then share its link or QR code.")
@@ -140,12 +140,12 @@ function Done({ result, stripe }) {
             : t("Create a checkout button, then paste its snippet into your page.")}
       </p>
 
-      <ul className="mt-8 flex w-full flex-col gap-2 text-left">
+      <ul className="mt-6 flex w-full flex-col gap-4">
         {checks.map((check, index) => (
           <li
             key={check.label}
             style={{ "--i": index + 2 }}
-            className="qp-rise flex items-start gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3"
+            className="qp-rise flex items-start gap-3"
           >
             <span
               aria-hidden="true"
@@ -156,17 +156,17 @@ function Done({ result, stripe }) {
               {check.done ? <CheckIcon /> : <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />}
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-white">
+              <span className="block text-sm font-semibold text-qp-text">
                 {check.label}
                 <span className="sr-only">{check.done ? ` ${t("(done)")}` : ` ${t("(to do)")}`}</span>
               </span>
-              <span className="mt-0.5 block break-words text-xs font-medium text-white/45">{check.text}</span>
+              <span className="mt-0.5 block break-words text-qp-hint text-qp-text-3">{check.text}</span>
             </span>
           </li>
         ))}
       </ul>
 
-      <div className="mt-8 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
+      <div className="mt-7 flex w-full flex-col gap-2 sm:flex-row">
         <Link href={`/dash/websites/${encodeURIComponent(result.id)}`} className={buttonClass("primary", "lg")}>
           {result.linkOnly ? (result.button ? t("Publish the page") : t("Add a product")) : result.button ? t("Get the snippet") : t("Add a button")}
           {ARROW}
@@ -330,8 +330,8 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
 
   if (result) {
     return (
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
-        <BackLink href="/dash/websites" label={t("WEBSITES")} />
+      <div className="flex w-full max-w-xl flex-col gap-6">
+        <BackLink href="/dash/websites" label={t("Websites")} />
         <p className="sr-only" role="status">
           {t("{name} was added.", { name: websiteLabel(result, t) })}
         </p>
@@ -341,7 +341,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
   }
 
   const heading = (text) => (
-    <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-white outline-none">
+    <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-qp-text outline-none">
       {text}
     </h2>
   );
@@ -355,9 +355,9 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
   const fieldError = (error) => (error ? t.api(error) : error);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
-        back={{ href: "/dash/websites", label: t("WEBSITES") }}
+        back={{ href: "/dash/websites", label: t("Websites") }}
         title={first ? t("Sell on your website or by link") : t("Add a website")}
         description={t("Three short steps. No website? Sell through product pages with their own link and QR code.")}
       />
@@ -366,7 +366,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
         <form onSubmit={onSubmit} noValidate className="flex min-w-0 flex-col gap-5">
           <StepProgress steps={steps} current={step} label={t("Website setup steps")} t={t} />
 
-          <div key={current.id} className={`${panelClass} ${direction > 0 ? "qp-step-forward" : "qp-step-back"} p-5 sm:p-8`}>
+          <div key={current.id} className={`${panelClass} ${direction > 0 ? "qp-step-forward" : "qp-step-back"} p-4 sm:p-6`}>
             {current.id === "address" && (
               <>
                 {heading(t("Where do you sell?"))}
@@ -384,16 +384,16 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
                       className={`${choiceClass(draft.linkOnly === option.value)} flex-col items-start gap-1 px-4 py-3`}
                     >
                       <span className="text-sm font-semibold">{option.title}</span>
-                      <span className="text-xs font-medium text-white/50">{option.text}</span>
+                      <span className="text-qp-hint text-qp-text-2">{option.text}</span>
                     </button>
                   ))}
                 </div>
                 {draft.linkOnly ? (
-                  <p className="mt-5 text-sm font-medium text-white/50">
+                  <p className="mt-5 text-sm text-qp-text-2">
                     {t("Every product gets a public page at a quickpay link, with the same Stripe checkout. Share it in Discord, on social media or as a QR code. After paying, buyers stay on the page.")}
                   </p>
                 ) : (
-                  <p className="mt-5 text-sm font-medium text-white/50">
+                  <p className="mt-5 text-sm text-qp-text-2">
                     {t("The address of the site the buttons go on. After paying, buyers come back to the page they bought on, and only ever to this address.")}
                   </p>
                 )}
@@ -458,7 +458,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
             {current.id === "button" && (
               <>
                 {heading(t("What is the first thing you sell?"))}
-                <p className="mt-1.5 text-sm font-medium text-white/50">
+                <p className="mt-1.5 text-sm text-qp-text-2">
                   {draft.linkOnly ? t("One product is one item at one price. You publish its page next.") : t("One button is one item at one price. You get a snippet for it next.")}
                 </p>
                 <div className="mt-6 grid grid-cols-[minmax(0,1fr)_7rem] gap-4 sm:grid-cols-[minmax(0,1fr)_8rem_7rem]">
@@ -511,27 +511,27 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
             {current.id === "review" && (
               <>
                 {heading(t("Ready to add your website?"))}
-                <p className="mt-1.5 text-sm font-medium text-white/50">{t("Check the details. Each one can be changed later.")}</p>
-                <dl className="mt-6 divide-y divide-white/5 rounded-qp-control border border-qp-line">
+                <p className="mt-1.5 text-sm text-qp-text-2">{t("Check the details. Each one can be changed later.")}</p>
+                <dl className="mt-4 divide-y divide-white/[0.06] text-sm">
                   {summary.map((row) => (
-                    <div key={row.term} className="flex items-center justify-between gap-4 px-4 py-3">
-                      <dt className="shrink-0 qp-label text-white/45">{row.term.toUpperCase()}</dt>
+                    <div key={row.term} className="flex items-center justify-between gap-4 py-3">
+                      <dt className="shrink-0 text-qp-text-2">{row.term}</dt>
                       <dd className="flex min-w-0 items-center gap-3">
-                        <span className="truncate text-sm font-semibold text-white" title={row.value ?? ""}>
+                        <span className="truncate text-sm font-semibold text-qp-text" title={row.value ?? ""}>
                           {row.value}
                         </span>
                         <button
                           type="button"
                           onClick={() => go(row.target)}
-                          className="shrink-0 cursor-pointer rounded-md px-1.5 text-xs font-semibold text-qp-accent-text outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/60"
+                          className="shrink-0 cursor-pointer rounded-md px-1.5 text-qp-hint font-semibold text-qp-accent-text outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/60"
                         >
                           {t("Edit")}<span className="sr-only"> {row.term}</span>
                         </button>
                       </dd>
                     </div>
                   ))}
-                  <div className="flex items-center justify-between gap-4 px-4 py-3">
-                    <dt className="shrink-0 qp-label text-white/45">{t("PAYMENTS")}</dt>
+                  <div className="flex items-center justify-between gap-4 py-3">
+                    <dt className="shrink-0 text-qp-text-2">{t("Payments")}</dt>
                     <dd>
                       <Badge tone={STRIPE[stripe].tone} dot>
                         {t(STRIPE[stripe].label)}
@@ -539,7 +539,7 @@ export default function NewWebsiteFlow({ stripe = "disconnected", first = false 
                     </dd>
                   </div>
                 </dl>
-                <p className="mt-3 text-xs font-medium text-white/45">{t(STRIPE[stripe].text)}</p>
+                <p className="mt-3 text-qp-hint text-qp-text-3">{t(STRIPE[stripe].text)}</p>
               </>
             )}
           </div>

@@ -93,6 +93,10 @@ test("filters are read strictly from the query string and saved segments", () =>
   assert.equal(filtersLib.customersHref(f, 1), "/dash/customers?q=Ann&refunded=1&subscribed=1&min=12.5&currency=EUR&from=2026-11-01&to=2026-11-30&sort=spend");
   // Read back, the link gives the same filters.
   assert.deepEqual(plain(filtersLib.readCustomerFilters(Object.fromEntries(new URL(`https://x${filtersLib.customersHref(f, 3)}`).searchParams))), plain(f));
+  // The Filters button counts what its panel holds: the search and the sort order sit outside it, two dates are one filter.
+  assert.equal(filtersLib.panelFilters(f), 4);
+  assert.equal(filtersLib.panelFilters(filtersLib.readCustomerFilters({ q: "Ann", sort: "spend", currency: "EUR" })), 0);
+  assert.equal(filtersLib.panelFilters(filtersLib.readCustomerFilters({ min: "5", to: "2026-11-30" })), 2);
   const window = filtersLib.purchaseWindow(f);
   assert.equal(window.from.toISOString(), "2026-11-01T00:00:00.000Z");
   assert.equal(window.until.toISOString(), "2026-12-01T00:00:00.000Z", "the end day is included");

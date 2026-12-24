@@ -110,14 +110,13 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
   return (
     <Panel
       id="website-webhook"
-      label={t("PAYMENT WEBHOOK")}
-      title={t("Payment events for your server")}
+      title={t("Payment webhook")}
       actions={<Badge tone={savedUrl ? "success" : "neutral"} dot>{savedUrl ? t("On") : t("Off")}</Badge>}
-      description={t("quickpay POSTs a signed event to your endpoint when a payment completes or is refunded, so your backend can hand out the purchase. Check the {header} header with the secret below.", {
-        header: <span className="font-mono text-white/70">X-Quickpay-Signature</span>,
+      description={t("A signed event reaches your server when a payment completes or is refunded. Check the {header} header with the secret below.", {
+        header: <span className="font-mono text-qp-text-2">X-Quickpay-Signature</span>,
       })}
     >
-      <form onSubmit={saveUrl} noValidate className="mt-6">
+      <form onSubmit={saveUrl} noValidate className="mt-5">
         <Field label={t("Endpoint URL")} optional error={shownError} hint={t("Must be https. Leave it empty and save to turn the webhook off.")}>
           {({ id, invalid, describedBy }) => (
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -145,13 +144,13 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
       </form>
 
       <div className="mt-6 flex flex-col gap-1.5">
-        <p id="secret-label" className="text-sm font-semibold text-white">
+        <p id="secret-label" className="text-sm font-semibold text-qp-text">
           {t("Signing secret")}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <code
             aria-labelledby="secret-label"
-            className="min-w-0 flex-1 basis-56 truncate rounded-qp-control border border-qp-line bg-white/5 px-4 py-2.5 font-mono text-xs leading-5 text-white/70"
+            className="min-w-0 flex-1 basis-56 truncate rounded-qp-control border border-qp-line bg-white/5 px-4 py-2.5 font-mono text-qp-hint leading-5 text-qp-text-2"
           >
             {revealed ? secret : masked || "-"}
           </code>
@@ -168,7 +167,7 @@ export default function WebsiteWebhook({ websiteId, initialUrl, secret: initialS
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-5">
-        <p className="text-xs font-medium text-white/45">
+        <p className="text-qp-hint text-qp-text-3">
           {savedUrl ? t("Send a sample event to check that your endpoint answers.") : t("Save an endpoint first, then send a sample event.")}
         </p>
         <Button onClick={sendTest} busy={testing} disabled={!savedUrl}>

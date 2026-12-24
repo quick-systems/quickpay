@@ -49,7 +49,7 @@ export const DOCS_PL = [
           "Do sprzedaży na stronie: podstrony, na której możesz dodać kod HTML, i opcjonalnie serwera, który odbiera webhooki.",
         ],
       },
-      { type: "note", text: "Panel jest po angielsku albo po polsku: dopasowuje się do Twojej przeglądarki i kraju, dopóki nie wybierzesz języka w stopce albo na stronie „Konto”. Wszystko, co widzą kupujący (bot, strony płatności i płatność Stripe), może być w jednym z 19 języków, wybieranym osobno dla każdego serwera i każdej strony." },
+      { type: "note", text: "Panel działa w 19 językach: dopasowuje się do Twojej przeglądarki i kraju, dopóki nie wybierzesz języka w stopce albo na stronie „Konto”. Wszystko, co widzą kupujący (bot, strony płatności i płatność Stripe), też może być w dowolnym z tych 19 języków, wybieranym osobno dla każdego serwera, każdej strony i każdego produktu. Ta dokumentacja jest po angielsku i po polsku." },
       { type: "note", text: "Coś w ogóle się nie ładuje? Strona statusu https://status.kotelek.dev pokazuje, czy quickpay, jego API i płatności działają. Pytania zadawaj na Discordzie quickpay: https://discord.gg/HJJtYx3jJT" },
     ],
   },
@@ -64,19 +64,23 @@ export const DOCS_PL = [
         type: "table",
         head: ["Strona", "Do czego służy"],
         rows: [
-          ["Przegląd", "Zarobki z ostatnich 30 dni z wykresem dziennym, płatności, średnia sprzedaż, zarobki od początku i liczba miejsc, w których sprzedajesz, a niżej „Ostatnie płatności”. W bocznej kolumnie jest lista kroków konfiguracji („Połącz Stripe”, „Dodaj serwer Discord albo stronę”, „Utwórz pierwszy produkt”, „Udostępnij swój link”), która odhacza się według Twoich faktycznych postępów i którą można schować przyciskiem „Ukryj”, sekcja „Do zrobienia” z niedostarczonymi zamówieniami z Discorda i pomysłami, co skonfigurować dalej, oraz „Twoje serwery” i „Twoje strony”. „Skonfiguruj funkcję” na dole otwiera konfigurację krok po kroku dla każdej funkcji."],
+          ["Przegląd", "Najpierw to, co wymaga Twojej uwagi, na przykład niedostarczone zamówienia z Discorda. Dopóki konfiguracja nie jest skończona, dalej jest kolejny krok do pierwszej sprzedaży („Połącz Stripe”, „Dodaj serwer Discord albo stronę”, „Utwórz pierwszy produkt”, „Udostępnij swój link”), który wynika z Twoich faktycznych postępów i który można schować przyciskiem „Ukryj”. Potem zarobki z ostatnich 30 dni z wykresem dziennym, płatności, średnia sprzedaż i zarobki od początku, „Ostatnie płatności”, „Gdzie sprzedajesz” z Twoimi serwerami i stronami oraz „Dodaj coś nowego”, czyli konfiguracja krok po kroku dla każdej funkcji."],
           ["Sprzedaż", "Każda płatność, którą Twoje konto Stripe dostało z serwerów i stron, z filtrami, wyszukiwaniem, zwrotami i eksportem CSV."],
           ["Klienci", "Wszyscy, którzy coś od Ciebie kupili, z ich zakupami, subskrypcjami i notatkami."],
+          ["Serwery Discord", "Każdy serwer Discord, na którym możesz sprzedawać: najpierw te z botem, potem te, do których możesz go dodać."],
           ["Strony", "Twoje zarejestrowane strony i sklepy ze stronami produktów, ich przyciski płatności, strony produktów, kody rabatowe, wygląd okna płatności, język i webhook."],
           ["Partnerzy", "Partnerzy, którzy przysyłają Ci kupujących, ich linki i kody, prowizja, którą zarobili po odliczeniu zwrotów, oraz zapisane przez Ciebie wypłaty. Jeśli sprzedawca dodał Cię jako partnera, znajdziesz tu też własną sprzedaż i prowizję."],
           ["Napiwki", "Imiona i wiadomości wspierających, zbiórki, nakładki na stream do OBS i ogłoszenia o napiwkach na Discordzie."],
           ["Wypłaty", "Twoje konto Stripe, metody płatności dostępne dla kupujących, Twoja prowizja i plan oraz wypłaty sprzed przejścia na Stripe Connect."],
-          ["Konto", "Twój plan, Stripe i wylogowanie, pobieranie danych i usunięcie konta. Na telefonie jest pod „Więcej” na dolnym pasku, a na większym ekranie pod Twoim awatarem."],
+          ["Zespół", "Osoby pracujące na Twoim koncie, ich role i otwarte zaproszenia."],
+          ["Dla deweloperów", "Klucze API i liczba ich żądań."],
+          ["Plan i wykorzystanie", "Co obejmuje Twój plan i ile z niego wykorzystujesz."],
+          ["Konto", "Twój plan, rachunki, język panelu, pobieranie danych i usunięcie konta."],
         ],
       },
-      { type: "p", text: "Na komputerze górny pasek ma najpierw „Przegląd”, „Sprzedaż”, „Klienci” i „Wypłaty”, a potem „Strony”, „Napiwki” i „Partnerzy”. Na telefonie te same strony są na dolnym pasku, a „Strony”, „Napiwki”, „Partnerzy”, „Zespół” i „Konto” są pod „Więcej”. „Nowe” na górnym pasku uruchamia konfigurację krok po kroku dla strony produktu, przycisku płatności, napiwków ze zbiórką albo partnera." },
-      { type: "p", text: "Sekcja „Twoje serwery” pokazuje każdy serwer Discord, którego jesteś właścicielem albo na którym masz uprawnienie Zarządzanie serwerem lub Administrator. Serwery z botem mają przycisk „Zarządzaj” (albo „Konfiguruj”, gdy konfiguracja nie jest skończona, a serwer nie ma produktów); pozostałe mają „Dodaj bota”. Lista pochodzi z Discorda i odświeża się mniej więcej raz na minutę, więc świeżo nadane uprawnienie może pojawić się dopiero po minucie." },
-      { type: "note", text: "Jeśli na stronie „Przegląd” widzisz „Discord ponownie potrzebuje zgody”, kliknij „Połącz ponownie z Discordem”. Twoje logowanie przez Discord wygasło albo zostało cofnięte, a ponowne zalogowanie przywraca listę serwerów." },
+      { type: "p", text: "Na komputerze wszystkie strony panelu są na pasku bocznym po lewej, w trzech grupach pod „Przeglądem”: „Pieniądze”, „Kanały sprzedaży” i „Konto”. Na tablecie ten sam pasek otwiera przycisk menu u góry. Na telefonie dolny pasek ma „Przegląd”, „Sprzedaż”, „Serwery” i „Wypłaty”, a „Więcej” pokazuje wszystkie strony. „Nowe” uruchamia konfigurację krok po kroku dla strony produktu, przycisku płatności, napiwków ze zbiórką albo partnera." },
+      { type: "p", text: "Strona „Serwery Discord” pokazuje każdy serwer Discord, którego jesteś właścicielem albo na którym masz uprawnienie Zarządzanie serwerem lub Administrator. Serwery z botem są pierwsze i mają przycisk „Zarządzaj” (albo „Konfiguruj”, gdy konfiguracja nie jest skończona, a serwer nie ma produktów); pozostałe mają „Dodaj bota”. Lista pochodzi z Discorda i odświeża się mniej więcej raz na minutę, więc świeżo nadane uprawnienie może pojawić się dopiero po minucie." },
+      { type: "note", text: "Jeśli na stronie „Przegląd” lub „Serwery Discord” widzisz „Discord ponownie potrzebuje zgody”, kliknij „Połącz ponownie z Discordem”. Twoje logowanie przez Discord wygasło albo zostało cofnięte, a ponowne zalogowanie przywraca listę serwerów." },
     ],
   },
   {
@@ -86,7 +90,7 @@ export const DOCS_PL = [
     summary: "Skonfiguruj wypłaty, zanim zaczniesz sprzedawać.",
     blocks: [
       { type: "p", text: "Otwórz „Wypłaty” i kliknij „Połącz Stripe”. Konfiguracja odbywa się w Stripe: wybierasz kraj, podajesz dane działalności i konta bankowego, a Stripe je weryfikuje. quickpay nigdy nie widzi danych Twojej karty, konta bankowego ani kluczy API. Jeśli quickpay najpierw poprosi Cię o akceptację warunków dla sprzedawców, zaakceptuj je, a konfiguracja będzie kontynuowana." },
-      { type: "p", text: "Karta KONTO STRIPE pokazuje, na jakim jesteś etapie:" },
+      { type: "p", text: "Pierwsza karta na stronie „Wypłaty”, „Konto Stripe”, pokazuje, na jakim jesteś etapie:" },
       {
         type: "table",
         head: ["Stan", "Znaczenie", "Co zrobić"],
@@ -94,7 +98,7 @@ export const DOCS_PL = [
           ["Niepołączone", "Nie masz jeszcze konta Stripe.", "Kliknij „Połącz Stripe”."],
           ["Konfiguracja niedokończona", "Stripe potrzebuje jeszcze danych, zanim zacznie przyjmować płatności albo robić wypłaty.", "Kliknij „Dokończ konfigurację Stripe”."],
           ["W weryfikacji", "Twoje dane są już w Stripe i trwa ich sprawdzanie. Zwykle zajmuje to do jednego dnia.", "Nic. Konta w trybie testowym czasem zostają na tym etapie aż do przełączenia w tryb produkcyjny."],
-          ["Połączono", "Możesz sprzedawać.", "„Otwórz panel Stripe” otwiera Twój własny panel Stripe."],
+          ["Połączone", "Możesz sprzedawać.", "„Otwórz panel Stripe” otwiera Twój własny panel Stripe."],
           ["Niedostępne", "Ta instancja quickpay nie ma skonfigurowanych kluczy Stripe.", "Skontaktuj się z operatorem."],
         ],
       },
@@ -111,7 +115,7 @@ export const DOCS_PL = [
       {
         type: "steps",
         items: [
-          "Na stronie „Przegląd” znajdź serwer w sekcji „Twoje serwery” i kliknij „Dodaj bota” (albo otwórz serwer i kliknij „Dodaj do Discorda”).",
+          "Na stronie „Serwery Discord” znajdź serwer i kliknij „Dodaj bota” (albo otwórz serwer i kliknij „Dodaj do Discorda”).",
           "Discord pokaże zaproszenie dla tego serwera. Prosi o jedno uprawnienie, Zarządzanie rolami, i tylko tego bot potrzebuje, żeby nadać kupioną rolę. Zatwierdź je.",
           "Discord przeniesie Cię z powrotem do konfiguracji: „Język” (w tym języku czytają członkowie serwera), „Waluta” (domyślna dla nowych produktów) i „Płatności” (kto dostaje pieniądze), a potem „Gotowe” z przyciskiem „Dodaj pierwszy produkt”. „Na razie pomiń” zostawia obecne ustawienia (angielski i PLN dla nowego serwera); wszystko możesz później zmienić w zakładce „Ustawienia”.",
           "Na Discordzie otwórz Ustawienia serwera, Role i przeciągnij rolę quickpay nad każdą rolę, którą chcesz sprzedawać. Discord nie pozwala botowi nadać ani odebrać roli, która stoi na równi z jego najwyższą rolą albo wyżej.",
@@ -127,7 +131,7 @@ export const DOCS_PL = [
     title: "Strona serwera",
     summary: "Stan, liczby, zakładki i kto co może.",
     blocks: [
-      { type: "p", text: "Otwórz serwer ze strony „Przegląd”. Nagłówek pokazuje, czy serwer może sprzedawać:" },
+      { type: "p", text: "Otwórz serwer ze strony „Serwery Discord”. Nagłówek pokazuje, czy serwer może sprzedawać:" },
       {
         type: "table",
         head: ["Oznaczenie", "Znaczenie"],
@@ -138,7 +142,7 @@ export const DOCS_PL = [
           ["Stripe niedokończony", "Konto wypłat musi jeszcze dokończyć konfigurację Stripe."],
         ],
       },
-      { type: "p", text: "Pod nim są PRZYCHÓD (zamówienia bez zwrotu, osobno dla każdej waluty), ZAMÓWIENIA, W SPRZEDAŻY i WYMAGA UWAGI (zamówienia ponawiane, nieudane, czekające na kody albo ponad limit kupującego). Zakładki to „Produkty”, „Subskrypcje”, „Zamówienia”, „Rabaty”, „Wygląd bota” i „Ustawienia”. Dopisz `?tab=orders` (albo `subscriptions`, `discounts`, `design`, `settings`) do adresu, żeby od razu otworzyć wybraną zakładkę." },
+      { type: "p", text: "Pod nim są „Przychód” (zamówienia bez zwrotu, osobno dla każdej waluty), „Zamówienia”, „W sprzedaży” i „Wymaga uwagi” (zamówienia ponawiane, nieudane, czekające na kody albo ponad limit kupującego). Zakładki to „Produkty”, „Subskrypcje”, „Zamówienia”, „Rabaty”, „Wygląd bota” i „Ustawienia”. Dopisz `?tab=orders` (albo `subscriptions`, `discounts`, `design`, `settings`) do adresu, żeby od razu otworzyć wybraną zakładkę." },
       { type: "h", text: "Kto co może" },
       {
         type: "table",
@@ -232,7 +236,7 @@ export const DOCS_PL = [
         items: [
           "Wklej kody w „Dodaj kody”, po jednym w linii, albo wczytaj plik .txt lub .csv mniejszy niż 1 MB.",
           "Do 1000 kodów naraz, każdy do 500 znaków. Powtórzone kody i kody, które już są w puli, są pomijane, a okno pokazuje, ile ich było.",
-          "Stan pokazuje DOSTĘPNE, ZAJĘTE (w otwartych płatnościach) i SPRZEDANE. Wyszukiwanie obejmuje niesprzedane kody.",
+          "Stan pokazuje „Dostępne”, „Zajęte” (w otwartych płatnościach) i „Sprzedane”. Wyszukiwanie obejmuje niesprzedane kody.",
           "Kod można usunąć, chyba że właśnie trwa płatność kupującego z tym kodem.",
         ],
       },
@@ -349,7 +353,7 @@ export const DOCS_PL = [
         rows: [
           ["Dostarczanie", "Opłacone, bot właśnie je dostarcza.", "Nic."],
           ["Dostarczone", "Rola nadana i wiadomość wysłana (albo kupujący ma zamknięte wiadomości prywatne).", "„Wyślij ponownie” jeszcze raz wysyła kod i wiadomość, a także rolę, jeśli nie wygasła."],
-          ["Ponawianie", "Ostatnia próba się nie udała, na przykład dlatego, że rola jest wyżej niż rola bota. Bot próbuje ponownie po 1 minucie, a potem za każdym razem czeka dwa razy dłużej, maksymalnie 15 minut.", "Usuń przyczynę podaną w polu OSTATNI BŁĄD DOSTARCZENIA."],
+          ["Ponawianie", "Ostatnia próba się nie udała, na przykład dlatego, że rola jest wyżej niż rola bota. Bot próbuje ponownie po 1 minucie, a potem za każdym razem czeka dwa razy dłużej, maksymalnie 15 minut.", "Usuń przyczynę podaną w polu „Ostatni błąd dostarczenia”."],
           ["Nie dostarczono", "40 prób się nie udało (około 9 godzin) i bot przestał próbować.", "Usuń przyczynę, a potem kliknij „Ponów dostarczenie”."],
           ["Czeka na kody", "Opłacone, gdy produkt nie miał kodów.", "Dodaj kody; zamówienie zostanie dostarczone automatycznie."],
           ["Ponad limit kupującego", "Kupujący osiągnął już limit dla tego produktu.", "Zwróć płatność albo kliknij „Wyślij mimo to”."],
@@ -359,7 +363,7 @@ export const DOCS_PL = [
           ["Zwrócone", "Pieniądze wróciły do kupującego.", "Nic."],
         ],
       },
-      { type: "p", text: "Kliknij zamówienie, aby zobaczyć szczegóły: historię oraz pola KUPUJĄCY, E-MAIL (tylko dla konta, które otrzymało płatność), ID DISCORD, ID ZAMÓWIENIA, KOD, ROLA i OSTATNI BŁĄD DOSTARCZENIA. „Wymaga uwagi” filtruje zamówienia, które czekają na Ciebie. Zakładka pokazuje 100 ostatnich zamówień; wszystkie są na stronie „Sprzedaż”." },
+      { type: "p", text: "Kliknij zamówienie, aby zobaczyć szczegóły: historię, rolę, kod, e-mail (tylko dla konta, które otrzymało płatność), „ID Discord”, „ID zamówienia” i „Ostatni błąd dostarczenia”. „Wymaga uwagi” filtruje zamówienia, które czekają na Ciebie. Zakładka pokazuje 100 ostatnich zamówień; wszystkie są na stronie „Sprzedaż”." },
       {
         type: "list",
         items: [
@@ -432,7 +436,7 @@ export const DOCS_PL = [
       { type: "h", text: "Język i waluta" },
       { type: "p", text: "„Język” ustala, w jakim języku kupujący czytają panele bota, wiadomości prywatne, `/purchases`, błędy, `/help`, strony płatności i Stripe Checkout. „Domyślna waluta” to waluta, którą dostają nowe produkty; każdy produkt może nadal mieć własną. Kliknij „Zapisz”. Bot uwzględni zmianę w ciągu minuty." },
       { type: "h", text: "Powiadomienia" },
-      { type: "p", text: "Powiadomienia o sprzedaży wysyłają wiadomość na kanał Discord, gdy coś dzieje się w sklepie tego serwera. Przełącznik na karcie POWIADOMIENIA je włącza i wyłącza. W Discordzie otwórz Ustawienia serwera, Integracje, Webhooki, Nowy webhook, wybierz kanał i skopiuj adres webhooka. Wklej go w polu „Adres webhooka Discord”, wybierz zdarzenia w sekcji POWIADAMIAJ MNIE O i kliknij „Zapisz powiadomienia”. „Wyślij test” wysyła wiadomość testową na zapisany adres." },
+      { type: "p", text: "Powiadomienia o sprzedaży wysyłają wiadomość na kanał Discord, gdy coś dzieje się w sklepie tego serwera. Przełącznik na karcie „Powiadomienia na Discordzie” je włącza i wyłącza. W Discordzie otwórz Ustawienia serwera, Integracje, Webhooki, Nowy webhook, wybierz kanał i skopiuj adres webhooka. Wklej go w polu „Adres webhooka Discord”, wybierz zdarzenia w sekcji „Powiadamiaj mnie o” i kliknij „Zapisz powiadomienia”. „Wyślij test” wysyła wiadomość testową na zapisany adres." },
       {
         type: "table",
         head: ["Zdarzenie", "Domyślnie", "Kiedy jest wysyłane"],
@@ -447,7 +451,7 @@ export const DOCS_PL = [
         ],
       },
       { type: "p", text: "Zmiany wypłat (nowe konto wypłat, przekazanie) są zawsze publikowane, gdy powiadomienia o sprzedaży są włączone." },
-      { type: "p", text: "W planach Pro i Network także strona może wysyłać wiadomości na kanał Discord. Karta POWIADOMIENIA w zakładce „Webhook” w panelu strony ma własny adres webhooka Discord i te zdarzenia, wszystkie wyłączone, dopóki ich nie włączysz: „Nowa sprzedaż”, „Wykonany zwrot”, „Otwarto spór”, „Zamknięto spór”, „Kamienie milowe sprzedaży” i „Odnowienia subskrypcji”." },
+      { type: "p", text: "W planach Pro i Network także strona może wysyłać wiadomości na kanał Discord. Karta „Powiadomienia na Discordzie” w zakładce „Webhook” w panelu strony ma własny adres webhooka Discord i te zdarzenia, wszystkie wyłączone, dopóki ich nie włączysz: „Nowa sprzedaż”, „Wykonany zwrot”, „Otwarto spór”, „Zamknięto spór”, „Kamienie milowe sprzedaży” i „Odnowienia subskrypcji”." },
       { type: "note", text: "Akceptowane są tylko adresy webhooków Discord: `https://discord.com/api/webhooks/...`, ten sam adres skopiowany z Discord Canary lub PTB (`canary.discord.com`, `ptb.discord.com`) albo stary adres `discordapp.com`. Są zapisywane jako `discord.com`. Parametr `thread_id` dla wątku na forum zostaje zachowany." },
     ],
   },
@@ -461,8 +465,8 @@ export const DOCS_PL = [
       {
         type: "list",
         items: [
-          "Właściciel serwera Discord łączy własne konto przyciskiem „Odbieraj płatności tutaj” albo „Przenieś wypłaty do mnie”, gdy płatności otrzymuje inne konto. Jego Stripe musi mieć status „Połączono”.",
-          "Konto wypłat może przekazać wypłaty przyciskiem „Przekaż”, podając „ID użytkownika Discord tej osoby” (Tryb dewelopera, kliknij osobę prawym przyciskiem, Kopiuj ID użytkownika). Ta osoba potrzebuje uprawnienia Zarządzanie serwerem na tym serwerze Discord i konta Stripe ze statusem „Połączono”, a przekazanie przyjmuje lub odrzuca na stronie serwera. Nic się nie zmienia, dopóki go nie przyjmie. Propozycja wygasa po 7 dniach i można ją wycofać przyciskiem „Anuluj przekazanie”.",
+          "Właściciel serwera Discord łączy własne konto przyciskiem „Odbieraj płatności tutaj” albo „Przenieś wypłaty do mnie”, gdy płatności otrzymuje inne konto. Jego konto Stripe musi być połączone.",
+          "Konto wypłat może przekazać wypłaty przyciskiem „Przekaż”, podając „ID użytkownika Discord tej osoby” (Tryb dewelopera, kliknij osobę prawym przyciskiem, Kopiuj ID użytkownika). Ta osoba potrzebuje uprawnienia Zarządzanie serwerem na tym serwerze Discord i połączonego konta Stripe, a przekazanie przyjmuje lub odrzuca na stronie serwera. Nic się nie zmienia, dopóki go nie przyjmie. Propozycja wygasa po 7 dniach i można ją wycofać przyciskiem „Anuluj przekazanie”.",
           "Po przeniesieniu wypłat nowa sprzedaż trafia na nowe konto, a otwarte płatności starego konta zostają zamknięte. Zamówienia już opłacone zostają przy koncie, które je otrzymało, i tylko ono może je zwrócić.",
           "Subskrypcji ról nie da się przenieść: Stripe trzyma je na koncie, na którym się zaczęły, więc dalej się odnawiają i wpływają na to konto, a tylko ono może je anulować lub zwrócić. Dopóki któraś jest rozliczana, karta wypłat pokazuje ich listę, a przekazanie, przyjęcie lub przeniesienie wypłat najpierw prosi o potwierdzenie, że to rozumiesz. Jeśli mają się zakończyć, anuluj je wcześniej w zakładce „Subskrypcje”.",
           "Stare i nowe konto wypłat dostają wiadomość prywatną od bota, a na kanał powiadomień o sprzedaży trafia informacja o zmianie.",
@@ -486,7 +490,7 @@ export const DOCS_PL = [
           ["`/buy` mówi, że sklep nie jest jeszcze otwarty", "Serwer nie ma konta wypłat albo jego Stripe nie jest połączony lub skonfigurowany do końca. Plakietka na stronie serwera pokazuje, który to przypadek."],
           ["`/buy` mówi, że nic nie jest w sprzedaży", "Żaden produkt nie jest „W sprzedaży”."],
           ["Produkt jest oznaczony jako wyprzedany", "Używa unikalnych kodów i nie ma żadnego dostępnego. Dodaj kody."],
-          ["Zamówienia stoją w stanie „Ponawianie”", "Przeczytaj OSTATNI BŁĄD DOSTARCZENIA. Zwykle rola quickpay jest niżej niż sprzedawana rola: przeciągnij ją wyżej. W innym przypadku bot stracił uprawnienie Zarządzanie rolami albo kupujący opuścił serwer."],
+          ["Zamówienia stoją w stanie „Ponawianie”", "Przeczytaj „Ostatni błąd dostarczenia”. Zwykle rola quickpay jest niżej niż sprzedawana rola: przeciągnij ją wyżej. W innym przypadku bot stracił uprawnienie Zarządzanie rolami albo kupujący opuścił serwer."],
           ["„Lista ról nie jest jeszcze dostępna”", "Bot jest offline albo jeszcze nie zsynchronizował tego serwera. Synchronizuje się przy starcie, po dołączeniu do serwera i po zmianach ról."],
           ["Kupujący nie dostał wiadomości prywatnej", "Ma zablokowane wiadomości prywatne od członków serwera. Dostarczenie i tak się zakończyło; kupujący może użyć `/purchases`."],
           ["„To nie jest adres webhooka Discord”", "Skopiuj adres przez Ustawienia serwera, Integracje, Webhooki, Kopiuj URL webhooka. Działają tylko adresy `/api/webhooks/` samego Discorda."],
@@ -512,11 +516,11 @@ export const DOCS_PL = [
           "Po płatności kupujący wracają na stronę, na której kupili, i zawsze tylko pod ten adres. Dzięki temu link do płatności nie może ich odesłać nigdzie indziej.",
         ],
       },
-      { type: "p", text: "Panel strony pokazuje PRZYCHÓD i SPRZEDAŻ z ostatnich 30 dni, ZAROBIONE OGÓŁEM, „Wygląd okna płatności” i trzy zakładki. „Przyciski” zawiera przyciski płatności. „Ustawienia” mają sekcje OGÓLNE („Nazwa”, „Adres strony” i „Zapasowa strona powrotu”), PŁATNOŚCI (status Stripe, Twoja prowizja i waluty Twoich przycisków), JĘZYK PŁATNOŚCI i STREFA ZAGROŻENIA. „Webhook” ma sekcję WEBHOOK PŁATNOŚCI. Nowy adres strony działa od razu po kliknięciu „Zapisz zmiany”." },
+      { type: "p", text: "Panel strony pokazuje przychód i sprzedaż z ostatnich 30 dni, „Zarobione ogółem”, „Wygląd okna płatności” i trzy zakładki. „Przyciski” zawiera przyciski płatności. „Ustawienia” mają sekcje „Nazwa, adres i strona powrotu” („Nazwa”, „Adres strony” i „Zapasowa strona powrotu”), „Stripe i waluty” (status Stripe, Twoja prowizja i waluty Twoich przycisków), „Język płatności” i „Usuń stronę”. „Webhook” ma sekcję „Webhook płatności”. Nowy adres strony działa od razu po kliknięciu „Zapisz zmiany”." },
       { type: "p", text: "Pod tą nazwą strona widnieje w panelu: w przeglądzie i w sekcji „Sprzedaż”. Jest opcjonalna i ma do 60 znaków. Bez niej strona jest pokazywana pod swoim adresem. Kupujący nigdy jej nie widzą." },
       { type: "p", text: "Kod do umieszczenia odsyła kupujących na stronę, na której kupili. „Zapasowa strona powrotu” jest używana, gdy płatność przychodzi bez adresu powrotu, na przykład gdy rozpoczyna ją Twój serwer przez API. Musi to być pełny URL pod adresem strony. Każdy przycisk może mieć własną stronę zapasową, która ma pierwszeństwo przed ustawieniem strony." },
       { type: "h", text: "Usuwanie strony" },
-      { type: "p", text: "W zakładce „Ustawienia” panelu strony, w sekcji STREFA ZAGROŻENIA, kliknij „Usuń stronę” i potwierdź. quickpay najpierw zamyka płatności wciąż otwarte na stronie, a potem usuwa stronę razem z przyciskami, wyglądem okna płatności i webhookiem. Jej sprzedaż zostaje w Twojej historii." },
+      { type: "p", text: "Na końcu zakładki „Ustawienia” panelu strony kliknij „Usuń stronę” i potwierdź. quickpay najpierw zamyka płatności wciąż otwarte na stronie, a potem usuwa stronę razem z przyciskami, wyglądem okna płatności i webhookiem. Jej sprzedaż zostaje w Twojej historii." },
       {
         type: "list",
         items: [
@@ -533,7 +537,7 @@ export const DOCS_PL = [
     title: "Przyciski płatności",
     summary: "Utwórz przycisk i umieść go na stronie.",
     blocks: [
-      { type: "p", text: "Każdy przycisk to jedna rzecz, którą sprzedajesz. W zakładce „Przyciski” panelu strony wypełnij pola „Produkt” („Co sprzedajesz?”, do 120 znaków), „Cena” i „Waluta” (na start jest w niej waluta, której Twoje przyciski używają najczęściej), a potem kliknij „Dodaj przycisk”. Cena podlega tym samym zasadom co produkty na Discordzie: co najmniej 2,00 (200 dla JPY), najwyżej 100000, dla JPY tylko liczby całkowite, a jako separator dziesiętny działa też przecinek." },
+      { type: "p", text: "Każdy przycisk to jedna rzecz, którą sprzedajesz. W zakładce „Przyciski” panelu strony kliknij „Nowy produkt” i wypełnij pola „Produkt” („Co sprzedajesz?”, do 120 znaków), „Cena” i „Waluta” (na start jest w niej waluta, której Twoje przyciski używają najczęściej), a potem kliknij „Dodaj przycisk”. Cena podlega tym samym zasadom co produkty na Discordzie: co najmniej 2,00 (200 dla JPY), najwyżej 100000, dla JPY tylko liczby całkowite, a jako separator dziesiętny działa też przecinek." },
       { type: "p", text: "Kliknij „Umieść”, potem „Kopiuj” i wklej kod w to miejsce strony, w którym ma się pojawić przycisk:" },
       { type: "note", text: "Wolisz wersję z przewodnikiem? „Dodaj przycisk płatności” w sekcji „Strony” (albo „Osadzanie krok po kroku” w panelu strony) przeprowadzi Cię przez wybór strony, przycisk i kod, ze wskazówkami dla WordPress, Wix, Squarespace i Webflow oraz podglądem prawdziwego przycisku na żywo." },
       { type: "code", text: "<quickpay-checkout-button\n  website-id=\"web_...\"\n  checkout-button-id=\"btn_...\"\n></quickpay-checkout-button>\n<script src=\"https://quickpay.kotelek.dev/quickpay.v1.js\"></script>" },
@@ -541,7 +545,7 @@ export const DOCS_PL = [
         type: "list",
         items: [
           "Wczytaj skrypt raz na stronie, po przyciskach. Jeden skrypt obsługuje dowolną liczbę przycisków.",
-          "Przycisk ma napis „Kup <nazwa> - <cena> <waluta>” w języku płatności strony. Dodaj atrybut `label`, aby wpisać własny tekst, na przykład `label=\"Get VIP\"`.",
+          "Przycisk ma napis „Kup <nazwa> - <cena> <waluta>” w języku płatności strony albo w języku ustawionym dla tego produktu. Dodaj atrybut `label`, aby wpisać własny tekst, na przykład `label=\"Get VIP\"`.",
           "Kliknięcie otwiera osadzoną płatność Stripe w wyskakującym oknie. Układ Twojej strony nie musi się w ogóle zmieniać.",
           "Po zapłacie kupujący wraca na tę samą stronę z `?quickpay=paid&quickpay_session=cs_...`, a skrypt usuwa te parametry z paska adresu. Metody płatności, które otwierają stronę banku albo portfela, odsyłają kupującego z powrotem także wtedy, gdy tam anuluje. Dlatego skrypt sprawdza płatność i jeśli nic nie zostało zapłacone, pokazuje „Płatność anulowana” z przyciskiem „Spróbuj ponownie”. Realizuj zamówienia na podstawie webhooka, nie tych parametrów.",
           "Przycisk jest niedostępny (wyszarzony, z napisem „Ten sklep nie może teraz przyjmować płatności” pod spodem), dopóki Stripe nie zacznie przyjmować płatności na Twoje konto. Informuje o tym też panel strony, z linkiem do dokończenia konfiguracji.",
@@ -553,7 +557,7 @@ export const DOCS_PL = [
       },
       { type: "p", text: "„Strona” przy przycisku publikuje go jako stronę produktu z własnym linkiem i kodem QR, zobacz „Strony produktów”." },
       { type: "h", text: "Edycja i usuwanie przycisku" },
-      { type: "p", text: "„Edytuj” zmienia nazwę, cenę i walutę według tych samych zasad co wyżej. Kod do umieszczenia się nie zmienia, kupujący zobaczą zmianę po ponownym wczytaniu strony, a płatności otwarte jeszcze w starej cenie zostaną zamknięte. „Usuń” wyłącza przycisk wszędzie, gdzie jest umieszczony, i zamyka jego otwarte płatności. Jego sprzedaż zostaje w Twojej historii." },
+      { type: "p", text: "„Edytuj” zmienia nazwę, cenę i walutę według tych samych zasad co wyżej. Kod do umieszczenia się nie zmienia, kupujący zobaczą zmianę po ponownym wczytaniu strony, a płatności otwarte jeszcze w starej cenie zostaną zamknięte. „Więcej” zawiera „Opcje” (stan, liczba sztuk i okres sprzedaży), „Duplikuj”, „Wykres dzienny”, „Kopiuj ID produktu” i „Usuń”, które wyłącza przycisk wszędzie, gdzie jest umieszczony, i zamyka jego otwarte płatności. Jego sprzedaż zostaje w Twojej historii." },
     ],
   },
   {
@@ -611,7 +615,7 @@ export const DOCS_PL = [
         type: "list",
         items: [
           "Strona produktu używa wyglądu okna płatności Twojej strony: kolorów, czcionki, zaokrąglenia rogów, logo, nazwy sklepu, tekstu pod nazwą i stopki. Zmienisz je w edytorze „Wygląd okna płatności”.",
-          "Działa w języku płatności strony, a kupujący płacą w tym samym oknie co na Twojej stronie, z kodami rabatowymi i polecającymi.",
+          "Działa w języku produktu (zobacz „Język strony”), a kupujący może wybrać inny w rogu strony. Dodaj do linku `?lang=de`, aby udostępnić stronę po niemiecku. Kupujący płacą w tym samym oknie co na Twojej stronie, z kodami rabatowymi i polecającymi.",
           "Po zapłacie kupujący zostaje na stronie produktu i widzi podziękowanie. Stripe wysyła mu potwierdzenie e-mailem.",
           "Udostępnione linki pokazują podgląd z nazwą, ceną i Twoim obrazkiem, a gdy obrazka nie ma, kartę w Twoich kolorach. Włączona strona, która może przyjmować płatności, może pojawić się w wyszukiwarkach takich jak Google, z nazwą, opisem, ceną i obrazkiem; po wyłączeniu strona w ciągu godziny znika z mapy strony, a z wyników wyszukiwania przy następnej wizycie wyszukiwarki.",
           "Przyciski na Twojej stronie działają tak jak dotąd. Zmiana nazwy lub ceny przycisku zmienia też stronę produktu, a usunięcie przycisku wyłącza stronę.",
@@ -627,8 +631,9 @@ export const DOCS_PL = [
     title: "Język strony",
     summary: "Język, który czytają kupujący na Twojej stronie.",
     blocks: [
-      { type: "p", text: "Sekcja JĘZYK PŁATNOŚCI w zakładce „Ustawienia” ustawia dla tej strony język przycisku zakupu, okna płatności, informacji dla kupującego i osadzonej płatności Stripe. Wybierz język i kliknij „Zapisz język” („Język płatności: <język>.”)." },
+      { type: "p", text: "Sekcja „Język płatności” w zakładce „Ustawienia” ustawia dla tej strony język przycisku zakupu, okna płatności, informacji dla kupującego i osadzonej płatności Stripe. Wybierz język i kliknij „Zapisz język” („Język płatności: <język>.”)." },
       { type: "p", text: "Atrybut `label` ustawiony na przycisku i teksty wpisane w edytorze „Wygląd okna płatności” zostają bez zmian. Listę języków znajdziesz w artykule „Języki i waluty”." },
+      { type: "p", text: "Pojedynczy produkt może mieć własny język: ustaw pole „Język” przy dodawaniu lub edycji przycisku albo w oknie „Strona produktu”. Domyślnie jest „Taki jak strony”." },
     ],
   },
   {
@@ -661,7 +666,7 @@ export const DOCS_PL = [
     summary: "Nadaj jednej stronie własną nazwę, logo i notkę w Stripe Checkout.",
     blocks: [
       { type: "p", text: "Stripe Checkout pokazuje wygląd Twojego konta Stripe: nazwę firmy, logo, ikonę i kolory ustawione w Stripe Dashboard, Settings, Branding. To nic nie kosztuje i dotyczy każdej płatności na każdej stronie." },
-      { type: "p", text: "W planach Pro i Network zakładka „Ustawienia” w panelu strony ma sekcję WIZYTÓWKA PŁATNOŚCI, która zastępuje ten wygląd tylko dla tej strony: „Nazwa firmy” (100 znaków, widoczna na górze płatności; potwierdzenia i regulaminy nadal używają nazwy firmy ze Stripe), „Link do logo” i „Link do ikony” (obrazki https, które Stripe może pobrać) oraz „Notka przy przycisku płatności” (500 znaków zwykłego tekstu). „Użyj wyglądu konta Stripe” czyści te pola." },
+      { type: "p", text: "W planach Pro i Network zakładka „Ustawienia” w panelu strony ma sekcję „Nazwa i logo w Stripe Checkout”, która zastępuje ten wygląd tylko dla tej strony: „Nazwa firmy” (100 znaków, widoczna na górze płatności; potwierdzenia i regulaminy nadal używają nazwy firmy ze Stripe), „Link do logo” i „Link do ikony” (obrazki https, które Stripe może pobrać) oraz „Notka przy przycisku płatności” (500 znaków zwykłego tekstu). „Użyj wyglądu konta Stripe” czyści te pola." },
       {
         type: "list",
         items: [
@@ -678,7 +683,7 @@ export const DOCS_PL = [
     title: "Webhooki płatności",
     summary: "Odbieraj dane o płatnościach na własnym serwerze.",
     blocks: [
-      { type: "p", text: "W zakładce „Webhook” panelu strony wpisz adres URL endpointu w sekcji WEBHOOK PŁATNOŚCI i kliknij „Zapisz”. Od tej chwili quickpay wysyła na niego (POST) podpisane zdarzenie JSON, gdy płatność zostanie zrealizowana, zwrócona albo objęta sporem. W ten sposób Twój backend przekazuje zakup: odblokowuje konto, wydaje klucz, cokolwiek sprzedajesz." },
+      { type: "p", text: "W zakładce „Webhook” panelu strony wpisz adres URL endpointu w sekcji „Webhook płatności” i kliknij „Zapisz”. Od tej chwili quickpay wysyła na niego (POST) podpisane zdarzenie JSON, gdy płatność zostanie zrealizowana, zwrócona albo objęta sporem. W ten sposób Twój backend przekazuje zakup: odblokowuje konto, wydaje klucz, cokolwiek sprzedajesz." },
       {
         type: "list",
         items: [
@@ -752,7 +757,7 @@ export const DOCS_PL = [
     title: "Endpointy webhooków i filtry zdarzeń",
     summary: "Wysyłaj zdarzenia do kilku endpointów, każdy z własnymi zdarzeniami, i sprawdzaj ich stan.",
     blocks: [
-      { type: "p", text: `Każda strona ma w każdym planie jeden główny endpoint: adres URL w sekcji WEBHOOK PŁATNOŚCI. Otrzymuje on każde zdarzenie. W planie Network strona może mieć do ${QP.NETWORK.webhookEndpoints - 1} kolejnych, w sekcji ENDPOINTY na stronie „Historia dostarczeń i ponowienia” w zakładce „Webhook”.` },
+      { type: "p", text: `Każda strona ma w każdym planie jeden główny endpoint: adres URL w sekcji „Webhook płatności”. Otrzymuje on każde zdarzenie. W planie Network strona może mieć do ${QP.NETWORK.webhookEndpoints - 1} kolejnych, w sekcji „Endpointy” na stronie „Historia dostarczeń i ponowienia” w zakładce „Webhook”.` },
       {
         type: "list",
         items: [
@@ -808,7 +813,7 @@ export const DOCS_PL = [
     title: "REST API quickpay",
     summary: "Odczytuj sprzedaż, produkty, subskrypcje i użycie kluczem API.",
     blocks: [
-      { type: "p", text: "REST API pod adresem `https://quickpay.kotelek.dev/api/v1` odczytuje dane Twojego konta jako JSON. Jest częścią planu Network. Klucze tworzysz na stronie „Dla deweloperów” w menu konta; otworzyć ją może tylko właściciel konta." },
+      { type: "p", text: "REST API pod adresem `https://quickpay.kotelek.dev/api/v1` odczytuje dane Twojego konta jako JSON. Jest częścią planu Network. Klucze tworzysz na stronie „Dla deweloperów”; otworzyć ją może tylko właściciel konta." },
       { type: "h", text: "Klucze API" },
       {
         type: "list",
@@ -882,7 +887,7 @@ export const DOCS_PL = [
         type: "steps",
         items: [
           "W sekcji „Napiwki” kliknij „Skonfiguruj napiwki”. Wybierz, gdzie wspierający dają napiwki: na Twojej stronie, na Twoim serwerze Discord albo na stronie z napiwkami z własnym linkiem i kodem QR. Ustaw „Minimum”, „Maksimum” i szybkie kwoty, a podgląd pokaże przy tym płatność. Dodaj opcjonalną zbiórkę. W ostatnim kroku dostaniesz link, fragment kodu albo ogłoszenie `/buy` oraz linki do OBS z podglądem na żywo.",
-          "Ręcznie na stronie: otwórz ją w sekcji „Strony”, nad formularzem przycisku wybierz „Zapłać, ile chcesz”, nazwij przycisk (na przykład „Wesprzyj stream”), ustaw kwoty i kliknij „Dodaj przycisk napiwku”. Osadź go zwykłym fragmentem kodu.",
+          "Ręcznie na stronie: otwórz ją w sekcji „Strony”, kliknij „Nowy produkt”, wybierz „Zapłać, ile chcesz”, nazwij przycisk (na przykład „Wesprzyj stream”), ustaw kwoty i kliknij „Dodaj przycisk napiwku”. Osadź go zwykłym fragmentem kodu.",
           "Na Discordzie: utwórz albo edytuj produkt i w polu „Cena” przełącz na „Zapłać, ile chcesz”. Rola lub wiadomość z podziękowaniem jest przy napiwkach opcjonalna.",
           "Otwórz „Napiwki” w panelu, aby zobaczyć każdy napiwek z imieniem, kwotą, wiadomością i miejscem, z którego przyszedł.",
         ],
@@ -933,7 +938,7 @@ export const DOCS_PL = [
         type: "list",
         items: [
           "Pasek pokazuje tytuł, zebraną kwotę, cel, procent i datę zakończenia, a odświeża się mniej więcej raz na minutę. Nic więcej o Twojej sprzedaży nie wychodzi poza quickpay.",
-          "Pasek przejmuje język strony, możesz też ustawić na elemencie `lang=\"pl\"` (dowolny z 19 języków). `accent=\"#b66dff\"` zmienia kolor paska.",
+          "Pasek przejmuje język strony, dopóki nie ustawisz zbiórce własnego w polu „Język paska”. `lang=\"pl\"` (dowolny z 19 języków) na elemencie jest ważniejsze od obu. `accent=\"#b66dff\"` zmienia kolor paska.",
           "Pasek sam dobiera jasny lub ciemny wygląd do tła, na którym się znajduje. Jeden skrypt obsługuje paski zbiórek i przyciski płatności na tej samej stronie.",
         ],
       },
@@ -982,7 +987,7 @@ export const DOCS_PL = [
         ],
       },
       { type: "h", text: "Ogłaszaj napiwki na Discordzie" },
-      { type: "p", text: "Na karcie „Nakładki”, w sekcji „Ogłaszaj nowe napiwki na kanale”, wklej adres URL webhooka kanału (na Discordzie: Edytuj kanał, Integracje, Webhooki, Nowy webhook, Kopiuj adres URL webhooka), kliknij „Zapisz” i „Wyślij test”. Od tej pory każdy opłacony napiwek, z Twojej strony albo z serwera, trafia tam z imieniem, kwotą i zamaskowaną wiadomością. Aby to wyłączyć, wyczyść pole." },
+      { type: "p", text: "Na karcie „Nakładki”, w sekcji „Ogłaszaj nowe napiwki na Discordzie”, wklej adres URL webhooka kanału (na Discordzie: Edytuj kanał, Integracje, Webhooki, Nowy webhook, Kopiuj adres URL webhooka), kliknij „Zapisz” i „Wyślij test”. Od tej pory każdy opłacony napiwek, z Twojej strony albo z serwera, trafia tam z imieniem, kwotą i zamaskowaną wiadomością. Aby to wyłączyć, wyczyść pole." },
     ],
   },
   {
@@ -1023,8 +1028,8 @@ export const DOCS_PL = [
       },
       { type: "p", text: "Jeden plan obejmuje quickpay i quickshop. W quickpay plan określa prowizję platformy, ile serwerów Discord, stron i aktywnych produktów możesz dodać, liczbę miejsc w zespole, jak daleko wstecz sięgają wykresy i raporty partnerów, jak długo przechowywana jest historia webhooków oraz narzędzia z tabeli. Ograniczone są tylko wykresy: w każdym planie każda sprzedaż zostaje na stronie „Sprzedaż”, w pliku z „Eksportuj CSV” i w Twoich sumach od początku, a ponowienia webhooków działają w każdym planie. Sklepy, motywy i własne domeny to funkcje quickshop w ramach tego samego planu, opisane w dokumentacji quickshop." },
       { type: "p", text: `Limity blokują tylko nowe rzeczy. Jeśli masz więcej serwerów, stron lub aktywnych produktów, niż obejmuje Twój plan, na przykład po zmianie na niższy plan albo dlatego, że miałeś je przed wprowadzeniem limitów, wszystko dalej sprzedaje i nic nie jest ukrywane ani usuwane: po prostu nie dodasz ani nie włączysz kolejnych, dopóki nie zmienisz planu na wyższy albo czegoś nie wyłączysz. Wyłączone produkty się nie liczą. Network nie ma limitu w granicach uczciwego korzystania: konto może mieć najwyżej ${FAIR_USE.discordServers} serwerów Discord, ${FAIR_USE.websites} stron i ${FAIR_USE.activeProducts} aktywnych produktów, co chroni przed nadużyciami, a wsparcie może ten próg podnieść.` },
-      { type: "p", text: "Jeśli plan się skończy, a masz więcej członków zespołu lub harmonogramów, niż mieści nowy plan, nic nie jest usuwane: najnowsi członkowie i harmonogramy zostają wstrzymani, dopóki znów nie przejdziesz na wyższy plan albo części z nich nie usuniesz. Dodatkowe adresy webhooków i klucze API zostają zachowane, ale są wstrzymane do ponownej zmiany planu. „Plan i wykorzystanie” w menu konta pokazuje Twoje limity i to, ile z nich wykorzystujesz." },
-      { type: "p", text: "Stripe pobiera własną opłatę za obsługę każdej płatności, z Twojego salda Stripe, bo płatność jest tworzona na Twoim koncie. Twoją aktualną stawkę prowizji platformy pokazuje pole TWOJA PROWIZJA na stronie „Wypłaty”. Konto może też mieć indywidualną stawkę: jest tam wtedy oznaczona jako indywidualna i obowiązuje w każdym planie." },
+      { type: "p", text: "Jeśli plan się skończy, a masz więcej członków zespołu lub harmonogramów, niż mieści nowy plan, nic nie jest usuwane: najnowsi członkowie i harmonogramy zostają wstrzymani, dopóki znów nie przejdziesz na wyższy plan albo części z nich nie usuniesz. Dodatkowe adresy webhooków i klucze API zostają zachowane, ale są wstrzymane do ponownej zmiany planu. „Plan i wykorzystanie” pokazuje Twoje limity i to, ile z nich wykorzystujesz." },
+      { type: "p", text: "Stripe pobiera własną opłatę za obsługę każdej płatności, z Twojego salda Stripe, bo płatność jest tworzona na Twoim koncie. Twoją aktualną stawkę prowizji platformy pokazuje pole „Twoja prowizja” na stronie „Wypłaty”. Konto może też mieć indywidualną stawkę: jest tam wtedy oznaczona jako indywidualna i obowiązuje w każdym planie." },
       { type: "p", text: "Administrator może też przyznać kontu plan Pro albo Network, z datą zakończenia lub bez niej. Strona „Konto” pokazuje wtedy plan jako przyznany i datę, do kiedy obowiązuje. Dostajesz wyższy z dwóch planów, opłacanego i przyznanego, razem z jego prowizją, a gdy przyznanie wygaśnie, znów obowiązuje plan, za który płacisz." },
       { type: "h", text: "Zakup, zmiana i anulowanie planu" },
       {
@@ -1034,7 +1039,7 @@ export const DOCS_PL = [
           "Płatność prosi o imię i nazwisko oraz adres rozliczeniowy. Nazwa firmy i numer podatkowy są opcjonalne: zostaw je puste, jeśli kupujesz jako osoba prywatna.",
           "W płatnym planie „Przejdź na Network” albo „Przejdź na Pro” otwiera stronę Stripe, która przed potwierdzeniem pokazuje kwotę proporcjonalną. Zmiana planu zachowuje walutę subskrypcji.",
           "„Zarządzaj planem” otwiera portal rozliczeń Stripe: metoda płatności, dane rozliczeniowe, rachunki i anulowanie.",
-          "Każda płatność za plan dostaje rachunek, widoczny w sekcji ROZLICZENIA na stronie „Konto”. Więcej w artykule „Faktury i potwierdzenia”.",
+          "Każda płatność za plan dostaje rachunek, widoczny w sekcji „Rachunki” na stronie „Konto”. Więcej w artykule „Faktury i potwierdzenia”.",
           "Anulowany plan działa do końca opłaconego okresu, a strona „Konto” pokazuje tę datę.",
           "Jeśli płatność za odnowienie się nie uda i Stripe oznaczy subskrypcję jako zaległą, konto wraca do planu Free i jego prowizji, dopóki subskrypcja nie zostanie opłacona.",
         ],
@@ -1048,8 +1053,8 @@ export const DOCS_PL = [
     summary: "Jak dostajesz pieniądze.",
     blocks: [
       { type: "p", text: "Płatności trafiają na Twoje własne konto Stripe, więc Stripe wypłaca je na Twoje konto bankowe według swojego zwykłego harmonogramu. W quickpay nie ma zleceń wypłaty i nie czekasz na nas. Terminy wypłat, przewalutowanie i dane bankowe ustawiasz w panelu Stripe." },
-      { type: "p", text: "Po połączeniu Stripe sekcja METODY PŁATNOŚCI pokazuje, jak kupujący mogą Ci płacić: metody włączone na Twoim koncie Stripe i aktywowane dla niego przez Stripe. Korzysta z nich każda płatność, na Discordzie i na Twoich stronach, a każdy kupujący widzi tylko te, które pasują do waluty ceny i jego kraju. „Włącz więcej w Stripe” otwiera ustawienia metod płatności w panelu Stripe. Metody włączone przez Ciebie, które Stripe musi jeszcze aktywować, są wymienione przy „Włączone, czekają na Stripe”. Które wybrać, opisuje artykuł „Metody płatności” w poradniku sprzedawcy." },
-      { type: "p", text: "Po połączeniu Stripe opcja FAKTURY DLA KUPUJĄCYCH w sekcji konta Stripe włącza faktury Stripe do Twojej sprzedaży (zobacz „Faktury i potwierdzenia”)." },
+      { type: "p", text: "Po połączeniu Stripe sekcja „Jak kupujący mogą płacić” pokazuje, jak kupujący mogą Ci płacić: metody włączone na Twoim koncie Stripe i aktywowane dla niego przez Stripe. Korzysta z nich każda płatność, na Discordzie i na Twoich stronach, a każdy kupujący widzi tylko te, które pasują do waluty ceny i jego kraju. „Włącz więcej w Stripe” otwiera ustawienia metod płatności w panelu Stripe. Metody włączone przez Ciebie, które Stripe musi jeszcze aktywować, są wymienione przy „Włączone, czekają na Stripe”. Które wybrać, opisuje artykuł „Metody płatności” w poradniku sprzedawcy." },
+      { type: "p", text: "Po połączeniu Stripe opcja „Wystawiaj fakturę do każdej płatności” pod kontem Stripe włącza faktury Stripe do Twojej sprzedaży (zobacz „Faktury i potwierdzenia”)." },
       { type: "p", text: "„Wcześniejsze wypłaty” na stronie „Wypłaty” pokazują zlecenia wypłaty sprzed przejścia quickpay na Stripe Connect, z ich statusem („Wypłacona”, „Oczekuje”, „Odrzucona”). Ta sekcja pojawia się tylko wtedy, gdy masz takie zlecenia." },
       { type: "note", text: "To Ty jesteś sprzedawcą. Zwrot możesz też zrobić w panelu Stripe; quickpay to zauważy i tak samo zaktualizuje sprzedaż, rolę i Twój webhook." },
     ],
@@ -1102,7 +1107,7 @@ export const DOCS_PL = [
         ],
       },
       { type: "h", text: "Faktury dla kupujących" },
-      { type: "p", text: "Domyślnie wyłączone. Włącz FAKTURY DLA KUPUJĄCYCH na stronie „Wypłaty”, a Stripe wystawi z Twojego własnego konta Stripe opłaconą fakturę do każdej płatności, na Discordzie i na stronach." },
+      { type: "p", text: "Domyślnie wyłączone. Włącz „Wystawiaj fakturę do każdej płatności” na stronie „Wypłaty”, a Stripe wystawi z Twojego własnego konta Stripe opłaconą fakturę do każdej płatności, na Discordzie i na stronach." },
       {
         type: "list",
         items: [
@@ -1120,7 +1125,7 @@ export const DOCS_PL = [
       {
         type: "list",
         items: [
-          "Każda płatność za Pro albo Network dostaje rachunek w walucie wybranej przy zakupie. ROZLICZENIA na stronie „Konto” pokazują 24 ostatnie dokumenty z numerem, datą, sumą i statusem („Opłacony”, „Do zapłaty”, „Unieważniony” albo „Nieopłacony”), każdy z przyciskami „PDF” i „Zobacz”, oraz korekty do wszystkiego, co zwrócono, także przy zwrotach częściowych.",
+          "Każda płatność za Pro albo Network dostaje rachunek w walucie wybranej przy zakupie. „Rachunki” na stronie „Konto” pokazują 24 ostatnie dokumenty z numerem, datą, sumą i statusem („Opłacony”, „Do zapłaty”, „Unieważniony” albo „Nieopłacony”), każdy z przyciskami „PDF” i „Zobacz”, oraz korekty do wszystkiego, co zwrócono, także przy zwrotach częściowych.",
           "„Dane rozliczeniowe” otwierają stronę rozliczeń Stripe, gdzie zmienisz imię i nazwisko, adres i e-mail na kolejnych dokumentach, a także nazwę firmy i numer podatkowy, jeśli je masz. Przycisk pojawia się, gdy masz już profil rozliczeniowy, czyli po pierwszym zakupie albo pierwszym dokumencie z prowizjami.",
           "Nazwa firmy i numer podatkowy są opcjonalne. Bez nich dokumenty pokazują tylko Twoje imię i nazwisko oraz adres.",
         ],
@@ -1133,7 +1138,7 @@ export const DOCS_PL = [
           "Prowizje zostały już pobrane z każdej sprzedaży jako opłaty aplikacji Stripe (application fee), więc dokument jest wystawiany jako opłacony i nic nie jest pobierane drugi raz.",
           "Dokument Stripe obejmuje jedną walutę, więc miesiąc ze sprzedażą w kilku walutach daje osobny dokument dla każdej waluty.",
           "Prowizje zwrócone razem ze zwrotem, zanim powstał dokument, nie są w nim ujęte.",
-          "Są widoczne w sekcji ROZLICZENIA na stronie „Konto”, obok rachunków za plan, w quickpay i quickshop.",
+          "Są widoczne w sekcji „Rachunki” na stronie „Konto”, obok rachunków za plan, w quickpay i quickshop.",
         ],
       },
       { type: "p", text: "Rachunki za plan, dokumenty z prowizjami platformy i korekty do nich wskazują jako wystawcę operatora quickpay i quickshop, z jego adresem. Operator nie jest zarejestrowany jako podatnik VAT, więc te dokumenty nie zawierają VAT i podają, dlaczego." },
@@ -1146,7 +1151,7 @@ export const DOCS_PL = [
     title: "Sprzedaż i eksporty",
     summary: "Każda płatność, z filtrami i eksportem CSV.",
     blocks: [
-      { type: "p", text: "„Sprzedaż” pokazuje wszystkie płatności, które Twoje konto Stripe otrzymało z serwerów i stron, od najnowszych, po 50 na stronę, z podsumowaniami PRZYCHÓD i SPRZEDAŻ z ostatnich 30 dni, ZAROBIONE OGÓŁEM oraz, jeśli są zwroty, ZWRÓCONE." },
+      { type: "p", text: "„Sprzedaż” pokazuje wszystkie płatności, które Twoje konto Stripe otrzymało z serwerów i stron, od najnowszych, po 50 na stronę, z przychodem i sprzedażą z ostatnich 30 dni, polem „Zarobione ogółem” oraz, jeśli są zwroty, „Zwrócone”." },
       {
         type: "list",
         items: [
@@ -1191,7 +1196,7 @@ export const DOCS_PL = [
         items: [
           "Link polecający: dowolna podstrona Twojej witryny lub dowolna z Twoich stron produktów z dopisanym `?ref=CODE`, na przykład `https://shop.example.com/?ref=ALEX`. „Linki” przy partnerze pokazują gotowe linki do Twoich stron i opublikowanych stron produktów.",
           "Kod: kupujący wpisuje kod partnera w polu „Masz kod?” podczas płatności. Kod nie daje rabatu, chyba że istnieje kod rabatowy o tej samej treści.",
-          "Pierwszy kontakt: pierwszy prawidłowy link polecający, który otworzy kupujący, jest zapamiętywany na tej stronie w pliku cookie przez liczbę dni ustawioną w sekcji PRZYPISANIE (domyślnie 30, od 1 do 365). Późniejszy link go nie zastępuje. Kod wpisany przy płatności zawsze ma pierwszeństwo.",
+          "Pierwszy kontakt: pierwszy prawidłowy link polecający, który otworzy kupujący, jest zapamiętywany na tej stronie w pliku cookie przez liczbę dni ustawioną w polu „Jak długo działa link” (domyślnie 30, od 1 do 365). Późniejszy link go nie zastępuje. Kod wpisany przy płatności zawsze ma pierwszeństwo.",
           "Liczą się tylko płatności z przycisków na Twoich stronach i ze stron produktów. Sprzedaż na Discordzie nie jest przypisywana.",
           "Plik cookie jest zapisywany na Twojej stronie (a przy stronach produktów w quickpay). Wspomnij o nim w informacji o plikach cookie na swojej stronie.",
         ],
@@ -1253,7 +1258,7 @@ export const DOCS_PL = [
         type: "list",
         items: [
           "Język serwera obejmuje panele bota, wiadomości prywatne, `/purchases`, komunikaty o błędach, `/help`, strony płatności i Stripe Checkout.",
-          "Język strony obejmuje przycisk zakupu, okno płatności, informację dla kupującego i osadzoną płatność Stripe.",
+          "Język strony obejmuje przycisk zakupu, okno płatności, informację dla kupującego i osadzoną płatność Stripe. Produkt z własnym językiem używa swojego.",
           "Stripe Checkout nie jest dostępny po ukraińsku, więc przy języku Українська Stripe używa języka przeglądarki kupującego.",
           "Linki do regulaminu i polityki prywatności prowadzą przy języku Polski do polskich dokumentów, a przy każdym innym języku do angielskich.",
           "Nazwy produktów, opisy, wiadomości i teksty, które piszesz, nigdy nie są tłumaczone.",
@@ -1270,7 +1275,7 @@ export const DOCS_PL = [
     title: "Dostęp dla zespołu",
     summary: "Pozwól innym pracować na Twoim koncie z ich własnym logowaniem przez Discord.",
     blocks: [
-      { type: "p", text: "W planach Pro i Network na stronie „Zespół” (w menu konta) zapraszasz osoby na swoje konto. Wybierz rolę i, jeśli chcesz, podaj nazwę użytkownika Discord osoby, która musi przyjąć zaproszenie, a potem kliknij „Utwórz link z zaproszeniem”. Link jest pokazywany raz, działa raz i wygasa po 7 dniach; „Cofnij” go anuluje. Zaproszona osoba otwiera go po zalogowaniu do quickpay i klika „Dołącz do zespołu”." },
+      { type: "p", text: "W planach Pro i Network na stronie „Zespół” zapraszasz osoby na swoje konto przyciskiem „Zaproś osobę”. Wybierz rolę i, jeśli chcesz, podaj nazwę użytkownika Discord osoby, która musi przyjąć zaproszenie, a potem kliknij „Utwórz link z zaproszeniem”. Link jest pokazywany raz, działa raz i wygasa po 7 dniach; „Cofnij” go anuluje. Zaproszona osoba otwiera go po zalogowaniu do quickpay i klika „Dołącz do zespołu”." },
       {
         type: "table",
         head: ["Rola", "Co może"],
@@ -1302,11 +1307,11 @@ export const DOCS_PL = [
     title: "Konto i dane",
     summary: "Twój plan, Twoje dane i usuwanie konta.",
     blocks: [
-      { type: "p", text: "Strona „Konto” pokazuje Twój PLAN (Free, Pro lub Network): w planie Free oba płatne plany z przyciskami „Wybierz Pro” i „Wybierz Network”, w płatnym planie „Przejdź na Network” lub „Przejdź na Pro” oraz „Zarządzaj planem”. Jest tam też sekcja „Stripe i sesja” z przyciskami „Zarządzaj w Stripe” (lub „Połącz Stripe”) i „Wyloguj się”. Niżej sekcja ROZLICZENIA zawiera rachunki za plan, dokumenty z prowizjami platformy i korekty oraz „Dane rozliczeniowe” (zobacz „Faktury i potwierdzenia”)." },
+      { type: "p", text: "Strona „Konto” pokazuje Twój plan (Free, Pro lub Network): w planie Free oba płatne plany z przyciskami „Wybierz Pro” i „Wybierz Network”, w płatnym planie „Przejdź na Network” lub „Przejdź na Pro” oraz „Zarządzaj planem”. U góry strony są przyciski „Otwórz panel Stripe” (lub „Połącz Stripe”) i „Wyloguj się”. Pod planem sekcja „Rachunki” zawiera rachunki za plan, dokumenty z prowizjami platformy i korekty oraz „Dane rozliczeniowe” (zobacz „Faktury i potwierdzenia”)." },
       { type: "h", text: "Pobierz swoje dane" },
       { type: "p", text: "„Pobierz dane” zapisuje wszystko, co jest przechowywane o Twoim koncie w quickpay i quickshop, w jednym pliku JSON, `quickpay-data.json`: serwery, strony z ich przyciskami płatności i stronami produktów, sprzedaż, sklepy, zamówienia i zakupy, Twoje plany subskrypcji i subskrybentów, kody rabatowe stron i ich użycia, Twoich partnerów z ich prowizjami i wypłatami, Twoje zbiórki i otrzymane napiwki z imionami i wiadomościami, subskrypcje, za które płacisz, oraz napiwki przekazane przez Ciebie. Adresy nakładek i alertów są pomijane, bo działają jak hasła. Jeśli sprzedawca dodał Cię jako partnera, plik zawiera też Twój kod, prowizję i wypłaty, bez kupujących, od których pochodzą." },
       { type: "h", text: "Usuwanie konta" },
-      { type: "p", text: "W sekcji STREFA ZAGROŻENIA przycisk „Usuń konto” usuwa jednocześnie Twoje konto w quickpay i quickshop. Najpierw rozwiąż wszystko, co jest wymienione w sekcji „Zanim usuniesz konto”:" },
+      { type: "p", text: "Na dole przycisk „Usuń konto” usuwa jednocześnie Twoje konto w quickpay i quickshop. Najpierw rozwiąż wszystko, co jest wymienione w sekcji „Zanim usuniesz konto”:" },
       {
         type: "table",
         head: ["Blokada", "Jak ją usunąć"],

@@ -685,6 +685,8 @@ model CheckoutButton {
   interval  String?
   trialDays Int?
   graceDays Int     @default(3)
+  // Language of the product's page, popup and Stripe Checkout (lib/buyer-locale.js). Null: the website's language.
+  locale    String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1323,6 +1325,8 @@ model Goal {
   timezone        String?
   // Pro look of the goal bar: { label, accent, background, text }. Kept after a downgrade, applied again on upgrade.
   look            Json?
+  // Language of the goal bar and its overlay. Null: the language of the page or the link it is shown on.
+  locale          String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

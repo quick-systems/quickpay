@@ -51,7 +51,6 @@ export default function LinkOnlySettings({ websiteId, initialName }) {
   return (
     <Panel
       id="website-general"
-      label={t("GENERAL")}
       title={t("Shop name")}
       description={t("This shop sells through product pages only, so it has no website address. Buyers come back to the product page after paying.")}
     >
@@ -83,7 +82,7 @@ export default function LinkOnlySettings({ websiteId, initialName }) {
             {error}
           </p>
         )}
-        <div className="flex justify-end">
+        <div className="flex">
           <Button type="submit" variant="primary" busy={busy} disabled={!dirty || Boolean(fieldError)}>
             {t("Save name")}
           </Button>

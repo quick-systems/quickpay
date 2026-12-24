@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { askedPageLang, PAGE_LANG_HEADER, PAGE_LANG_PATHS, SITE_LANG_PATHS, sitePageLang } from "@/lib/page-lang";
+import { bilingualPageLang, DASH_LANG_HEADER, dashPageLang, PAGE_LANG_HEADER, PAGE_LANG_PATHS, SITE_LANG_PATHS, sitePageLang } from "@/lib/page-lang";
 
 const SESSION_COOKIES = [
   "next-auth.session-token",
@@ -25,26 +25,22 @@ function sameSite(request) {
   return allowed.some((value) => value && value.split(",")[0].trim() === host);
 }
 
+// Names the page's language to the root layout and the page, and never passes on a value the client sent itself.
+function nextInLang(request, header, lang) {
+  const headers = new Headers(request.headers);
+  headers.delete(PAGE_LANG_HEADER);
+  headers.delete(DASH_LANG_HEADER);
+  headers.set(header, lang);
+  return NextResponse.next({ request: { headers } });
+}
+
 export function proxy(request) {
   const hasSession = SESSION_COOKIES.some((name) => request.cookies.has(name));
   const { pathname } = request.nextUrl;
 
-  // The homepage speaks the site's 19 languages: name the one for this request to the root layout and the page
-  // (and never pass on a value the client sent itself).
-  if (SITE_LANG_PATHS.includes(pathname)) {
-    const headers = new Headers(request.headers);
-    headers.set(PAGE_LANG_HEADER, sitePageLang(request));
-    return NextResponse.next({ request: { headers } });
-  }
-
-  // The docs take ?lang=: pass it on to the root layout (and never a value the client sent itself).
-  if (PAGE_LANG_PATHS.includes(pathname)) {
-    const headers = new Headers(request.headers);
-    headers.delete(PAGE_LANG_HEADER);
-    const asked = askedPageLang(request.nextUrl.searchParams.get("lang"));
-    if (asked) headers.set(PAGE_LANG_HEADER, asked);
-    return NextResponse.next({ request: { headers } });
-  }
+  // The homepage speaks the site's 19 languages, the docs and the landing pages English and Polish. All take ?lang=.
+  if (SITE_LANG_PATHS.includes(pathname)) return nextInLang(request, PAGE_LANG_HEADER, sitePageLang(request));
+  if (PAGE_LANG_PATHS.includes(pathname)) return nextInLang(request, PAGE_LANG_HEADER, bilingualPageLang(request));
 
   if (pathname.startsWith("/api/")) {
     // A directory ("/api/bot/") covers what is under it; a single route is matched exactly, so a future
@@ -56,7 +52,7 @@ export function proxy(request) {
     return NextResponse.next();
   }
 
-  if (hasSession) return NextResponse.next();
+  if (hasSession) return nextInLang(request, DASH_LANG_HEADER, dashPageLang(request));
 
   const signIn = new URL("/auth", request.url);
   signIn.searchParams.set("callbackUrl", request.nextUrl.pathname);

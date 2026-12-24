@@ -30,7 +30,7 @@ export const SELLER_GUIDE = [
     title: "Payment methods",
     summary: "Which ways to pay to turn on, and where.",
     blocks: [
-      { type: "p", text: "quickpay never picks payment methods itself. Every checkout, in Discord and on your websites, offers what is turned on in your own Stripe account, and Stripe shows each buyer the ones that fit the price's currency, the amount and the buyer's country. PAYMENT METHODS on \"Payouts\" lists what is on." },
+      { type: "p", text: "quickpay never picks payment methods itself. Every checkout, in Discord and on your websites, offers what is turned on in your own Stripe account, and Stripe shows each buyer the ones that fit the price's currency, the amount and the buyer's country. \"How buyers can pay\" on \"Payouts\" lists what is on." },
       {
         type: "steps",
         items: [

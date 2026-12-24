@@ -173,12 +173,12 @@ async function loadSales(userId, filters, t) {
   };
 }
 
-function Buyer({ buyer, compact = false, t }) {
-  if (!buyer.email && !buyer.discord) return <span className="text-white/35">{t("No buyer details")}</span>;
+function Buyer({ buyer, t }) {
+  if (!buyer.email && !buyer.discord) return <span className="text-qp-text-3">{t("No buyer details")}</span>;
   return (
-    <span className={`flex min-w-0 flex-col ${compact ? "gap-0" : "gap-0.5"}`}>
-      {buyer.email && <span className="truncate text-white/75">{buyer.email}</span>}
-      {buyer.discord && <span className="truncate font-mono text-[11px] text-white/40">Discord {buyer.discord}</span>}
+    <span className="flex min-w-0 flex-col gap-0.5">
+      {buyer.email && <span className="truncate text-qp-text">{buyer.email}</span>}
+      {buyer.discord && <span className="truncate font-mono text-xs text-qp-text-3">Discord {buyer.discord}</span>}
     </span>
   );
 }
@@ -186,9 +186,9 @@ function Buyer({ buyer, compact = false, t }) {
 function Problem({ sale, t }) {
   if (sale.status === "disputed") {
     return (
-      <p className="mt-1.5 break-words text-xs font-medium text-red-300">
+      <p className="mt-1.5 break-words text-qp-hint font-medium text-red-300">
         {t("Answer it in your Stripe Dashboard before the deadline.")}{" "}
-        <Link href="/docs#seller-disputes" className="rounded font-semibold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
+        <Link href="/docs#seller-disputes" className="rounded font-semibold text-qp-text underline decoration-white/25 underline-offset-2 hover:text-white">
           {t("How to answer a dispute")}
         </Link>
       </p>
@@ -197,7 +197,7 @@ function Problem({ sale, t }) {
   if (!(sale.attention && sale.error)) return null;
   const waitingForCodes = sale.status === "waiting_for_codes";
   return (
-    <p className={`mt-1.5 break-words text-xs font-medium ${sale.status === "failed" ? "text-red-300" : "text-amber-300"}`}>
+    <p className={`mt-1.5 break-words text-qp-hint font-medium ${sale.status === "failed" ? "text-red-300" : "text-amber-300"}`}>
       {waitingForCodes
         ? t("Out of codes. Add more to this product and the order is delivered automatically.")
         : sale.error}
@@ -206,7 +206,7 @@ function Problem({ sale, t }) {
           {" "}
           <Link
             href={`/dash/guilds/${sale.guildId}`}
-            className="rounded font-semibold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white"
+            className="rounded font-semibold text-qp-text underline decoration-white/25 underline-offset-2 hover:text-white"
           >
             {t("Add codes")}
           </Link>
@@ -218,7 +218,7 @@ function Problem({ sale, t }) {
 
 function Amount({ sale }) {
   return (
-    <span className={`font-semibold tabular-nums ${sale.refunded ? "text-white/40 line-through" : "text-white"}`}>
+    <span className={`text-sm font-semibold tabular-nums ${sale.refunded ? "text-qp-text-3 line-through" : "text-qp-text"}`}>
       {sale.amountLabel}
     </span>
   );
@@ -236,38 +236,31 @@ function Actions({ sale }) {
   );
 }
 
+// On a phone a row is a card with the same four facts as the table: item, status, date and amount.
 function SaleCard({ sale, t }) {
   const meta = SALE_STATUS[sale.status] ?? SALE_STATUS.paid;
   const hasActions = sale.canRetry || sale.canRefund;
 
   return (
-    <li
-      className={`rounded-qp-panel border bg-qp-surface p-4 transition-colors duration-200 ${
-        sale.attention ? "border-amber-300/25" : "border-qp-line"
-      }`}
-    >
+    <li className={`p-4 ${sale.attention ? "bg-amber-300/[0.03] shadow-[inset_2px_0_0_rgba(252,211,77,0.6)]" : ""}`}>
       <div className="flex items-start justify-between gap-3">
-        <div className={`min-w-0 flex-1 ${sale.refunded ? "opacity-60" : ""}`}>
-          <p className="truncate font-semibold text-white">{sale.itemName}</p>
-          <p className="mt-0.5 truncate text-xs font-medium text-white/50">
-            {sale.source} <span aria-hidden="true">·</span>{" "}
-            <time dateTime={sale.iso} title={sale.exact}>
-              {sale.relative}
-            </time>
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <Amount sale={sale} />
-          <Badge tone={meta.tone}>{t(meta.label)}</Badge>
-        </div>
+        <p className="min-w-0 flex-1 break-words text-sm font-semibold text-qp-text">{sale.itemName}</p>
+        <Amount sale={sale} />
       </div>
-      <div className="mt-2 text-xs font-medium">
-        <Buyer buyer={sale.buyer} compact t={t} />
-        {sale.role && <p className="mt-1 text-[11px] text-white/40">{sale.role}</p>}
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <time dateTime={sale.iso} title={sale.exact} className="text-qp-hint text-qp-text-3">
+          {sale.relative}
+        </time>
+        <Badge tone={meta.tone}>{t(meta.label)}</Badge>
+      </div>
+      <div className="mt-2 flex flex-col gap-0.5 text-qp-hint text-qp-text-2">
+        <span className="truncate">{sale.source}</span>
+        <Buyer buyer={sale.buyer} t={t} />
+        {sale.role && <span className="text-qp-text-3">{sale.role}</span>}
       </div>
       <Problem sale={sale} t={t} />
       {hasActions && (
-        <div className="mt-3 flex justify-end border-t border-white/5 pt-3">
+        <div className="mt-3 flex justify-end">
           <Actions sale={sale} />
         </div>
       )}
@@ -275,65 +268,71 @@ function SaleCard({ sale, t }) {
   );
 }
 
-const TH = "sticky top-0 z-10 border-b border-qp-line bg-qp-surface/95 px-4 py-3 qp-label text-white/45 backdrop-blur";
+const TH = "sticky top-14 z-10 lg:top-0 border-b border-qp-line bg-qp-surface/95 px-3 py-3 first:pl-4 last:pr-4 xl:px-4 qp-label backdrop-blur";
 
+// Below xl the buyer stands under the item, so names, amounts and the button keep their width next to the sidebar.
 function SalesTable({ rows, t }) {
+  const actions = rows.some((sale) => sale.canRetry || sale.canRefund);
+  const both = rows.some((sale) => sale.canRetry && sale.canRefund);
   return (
     <div className="hidden rounded-qp-panel border border-qp-line bg-qp-surface md:block">
       <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm">
         <caption className="sr-only">{t("Sales")}</caption>
         <colgroup>
-          <col className="w-[31%]" />
-          <col className="w-[22%]" />
-          <col className="w-[12%]" />
-          <col className="w-[15%]" />
-          <col className="w-[20%]" />
+          <col />
+          <col className="hidden w-[24%] xl:table-column" />
+          <col className="w-26 xl:w-36" />
+          <col className="w-34 xl:w-40" />
+          <col className="w-32" />
+          {actions && <col className={both ? "w-30 xl:w-46" : "w-30"} />}
         </colgroup>
         <thead>
           <tr>
             <th scope="col" className={`${TH} rounded-tl-qp-panel`}>
-              {t("ITEM")}
+              {t("Item")}
+            </th>
+            <th scope="col" className={`${TH} hidden xl:table-cell`}>
+              {t("Buyer")}
             </th>
             <th scope="col" className={TH}>
-              {t("BUYER")}
+              {t("Date")}
             </th>
             <th scope="col" className={TH}>
-              {t("DATE")}
+              {t("Status")}
             </th>
-            <th scope="col" className={TH}>
-              {t("STATUS")}
+            <th scope="col" className={`${TH} text-right last:rounded-tr-qp-panel`}>
+              {t("Amount")}
             </th>
-            <th scope="col" className={`${TH} rounded-tr-qp-panel text-right`}>
-              {t("AMOUNT")}
-            </th>
+            {actions && <td className={`${TH} rounded-tr-qp-panel`} />}
           </tr>
         </thead>
         <tbody>
           {rows.map((sale, index) => {
             const meta = SALE_STATUS[sale.status] ?? SALE_STATUS.paid;
             const last = index === rows.length - 1;
-            const cell = `px-4 py-3.5 align-top ${last ? "" : "border-b border-white/5"}`;
+            const cell = `px-3 py-3 align-top first:pl-4 last:pr-4 xl:px-4 ${last ? "" : "border-b border-white/5"}`;
             return (
               <tr
                 key={sale.id}
                 className={`transition-colors duration-150 hover:bg-white/[0.025] ${sale.attention ? "bg-amber-300/[0.03]" : ""}`}
               >
                 <td className={`${cell} ${sale.attention ? "shadow-[inset_2px_0_0_rgba(252,211,77,0.6)]" : ""}`}>
-                  <div className={sale.refunded ? "opacity-60" : ""}>
-                    <p className="truncate font-semibold text-white" title={sale.itemName}>
-                      {sale.itemName}
-                    </p>
-                    <p className="mt-0.5 truncate text-xs font-medium text-white/50" title={sale.source}>
-                      {sale.source}
-                    </p>
-                    {sale.role && <p className="mt-0.5 text-[11px] font-medium text-white/40">{sale.role}</p>}
+                  <p className="truncate font-semibold text-qp-text" title={sale.itemName}>
+                    {sale.itemName}
+                  </p>
+                  <p className="mt-0.5 truncate text-qp-hint text-qp-text-2" title={sale.source}>
+                    {sale.source}
+                  </p>
+                  <div className="mt-0.5 text-qp-hint xl:hidden">
+                    <Buyer buyer={sale.buyer} t={t} />
                   </div>
+                  {sale.role && <p className="mt-0.5 text-qp-hint text-qp-text-3">{sale.role}</p>}
                   <Problem sale={sale} t={t} />
                 </td>
-                <td className={`${cell} text-xs font-medium`}>
+                <td className={`${cell} hidden xl:table-cell`}>
                   <Buyer buyer={sale.buyer} t={t} />
                 </td>
-                <td className={`${cell} text-xs font-medium text-white/60`}>
+                <td className={`${cell} text-qp-text-2`}>
                   <time dateTime={sale.iso} title={sale.exact}>
                     {sale.relative}
                   </time>
@@ -343,12 +342,14 @@ function SalesTable({ rows, t }) {
                 </td>
                 <td className={`${cell} text-right`}>
                   <Amount sale={sale} />
-                  {(sale.canRetry || sale.canRefund) && (
-                    <div className="mt-2 flex justify-end">
+                </td>
+                {actions && (
+                  <td className={cell}>
+                    <div className="-my-1.5 flex justify-end">
                       <Actions sale={sale} />
                     </div>
-                  )}
-                </td>
+                  </td>
+                )}
               </tr>
             );
           })}
@@ -359,10 +360,10 @@ function SalesTable({ rows, t }) {
 }
 
 function PageLink({ href, label, children }) {
-  const base = "rounded-qp-control border px-4 py-2 text-sm font-semibold transition-colors duration-200";
+  const base = "inline-flex min-h-10 items-center rounded-qp-control border px-4 py-2 text-sm font-semibold transition-colors duration-200";
   if (!href) {
     return (
-      <span aria-disabled="true" className={`${base} cursor-not-allowed border-white/5 text-white/25`}>
+      <span aria-disabled="true" className={`${base} cursor-not-allowed border-white/5 text-qp-text-3`}>
         {children}
       </span>
     );
@@ -371,7 +372,7 @@ function PageLink({ href, label, children }) {
     <Link
       href={href}
       aria-label={label}
-      className={`${base} border-qp-line bg-white/5 text-white/80 outline-none hover:border-qp-accent/40 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50`}
+      className={`${base} border-qp-line bg-white/5 text-qp-text outline-none hover:border-qp-accent/40 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50`}
     >
       {children}
     </Link>
@@ -404,7 +405,6 @@ export default async function SalesPage({ searchParams }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("SALES")}
         title={t("Sales")}
         description={t("Every payment from your Discord servers and websites, newest first.")}
         actions={
@@ -428,21 +428,21 @@ export default async function SalesPage({ searchParams }) {
 
       <StatGrid label={t("Totals")} columns={refundedCount > 0 ? 4 : 3}>
         <StatCard
-          label={t("REVENUE, {days} DAYS", { days: TREND_DAYS })}
+          label={t("Revenue, {days} days", { days: TREND_DAYS })}
           trend={primary?.trend}
           hint={otherPeriod.length > 0 ? t("Also {amounts}", { amounts: otherPeriod.map((line) => t.money(line.amount, line.currency)).join(", ") }) : null}
           t={t}
         >
           {t.money(primary?.amount ?? 0, primary?.currency ?? data.earned[0]?.currency ?? "PLN")}
         </StatCard>
-        <StatCard label={t("SALES, {days} DAYS", { days: TREND_DAYS })} trend={trend(data.countNow, data.countBefore)} t={t}>
+        <StatCard label={t("Sales, {days} days", { days: TREND_DAYS })} trend={trend(data.countNow, data.countBefore)} t={t}>
           {data.countNow}
         </StatCard>
-        <StatCard label={t("EARNED, ALL TIME")} hint={t.n(keptCount, "{count} payment kept", "{count} payments kept")} t={t}>
+        <StatCard label={t("Earned, all time")} hint={t.n(keptCount, "{count} payment kept", "{count} payments kept")} t={t}>
           <MoneyLines lines={data.earned} t={t} />
         </StatCard>
         {refundedCount > 0 && (
-          <StatCard label={t("REFUNDED")} tone="muted" hint={t.n(refundedCount, "{count} payment handed back", "{count} payments handed back")} t={t}>
+          <StatCard label={t("Refunded")} tone="muted" hint={t.n(refundedCount, "{count} payment handed back", "{count} payments handed back")} t={t}>
             <MoneyLines lines={data.refunds} negative t={t} />
           </StatCard>
         )}
@@ -502,11 +502,11 @@ export default async function SalesPage({ searchParams }) {
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-medium text-white/50" aria-live="polite">
+              <p className="text-qp-hint text-qp-text-3" aria-live="polite">
                 {data.filteredCount === 1 ? t("1 sale") : t("Showing {from} to {to} of {total} sales", { from, to, total: data.filteredCount })}
               </p>
               <SalesTable rows={data.rows} t={t} />
-              <ul className="grid grid-cols-1 gap-2 md:hidden">
+              <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-qp-panel border border-qp-line bg-qp-surface md:hidden">
                 {data.rows.map((sale) => (
                   <SaleCard key={sale.id} sale={sale} t={t} />
                 ))}
@@ -516,7 +516,7 @@ export default async function SalesPage({ searchParams }) {
                   <PageLink href={data.page > 1 ? hrefFor(filters, data.page - 1) : null} label={t("Previous page")}>
                     {t("page::Previous")}
                   </PageLink>
-                  <span className="text-xs font-medium text-white/50">
+                  <span className="text-qp-hint text-qp-text-2">
                     {t("Page {page} of {pages}", { page: data.page, pages: data.pages })}
                   </span>
                   <PageLink href={data.page < data.pages ? hrefFor(filters, data.page + 1) : null} label={t("Next page")}>

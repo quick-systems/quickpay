@@ -9,7 +9,7 @@ import { useT } from "@/components/i18n/I18nProvider";
 export default function PlanNote({ children, className = "" }) {
   const t = useT();
   return (
-    <p className={`text-sm text-white/60 ${className}`}>
+    <p className={`text-sm text-qp-text-2 ${className}`}>
       {children}{" "}
       <Link href="/dash/account#plan" className="font-semibold text-qp-accent-text underline-offset-4 hover:underline">
         {t("See plans")}

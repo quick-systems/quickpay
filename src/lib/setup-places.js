@@ -23,6 +23,7 @@ export async function setupPlaces(userId, t = englishT, db = prisma) {
         name: true,
         domain: true,
         linkOnly: true,
+        locale: true,
         buttons: { orderBy: { createdAt: "asc" }, select: { id: true, name: true, price: true, currency: true, tipSettings: true } },
       },
     }),
@@ -42,6 +43,7 @@ export async function setupPlaces(userId, t = englishT, db = prisma) {
         label: websiteLabel(website, t),
         domain: website.domain,
         linkOnly: website.linkOnly,
+        locale: website.locale,
         currency: dominantCurrency(website.buttons, "EUR"),
         buttons: website.buttons.map((button) => ({
           id: button.id,

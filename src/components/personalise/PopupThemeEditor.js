@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import ColorPicker from "@/components/ui/ColorPicker";
-import { labelClass, panelClass } from "@/components/ui/styles";
+import { panelClass } from "@/components/ui/styles";
 import {
   Choice,
   DeviceToggle,
@@ -177,7 +177,7 @@ function Editor({ websiteId, domain, sample, initial }) {
       <SavedBanner message={notice} />
       <ErrorBanner message={failure?.message} errors={failure?.errors} />
       {server.warnings?.length ? (
-        <p className="rounded-qp-control border border-amber-400/30 bg-amber-400/[0.06] px-4 py-2.5 text-xs font-medium text-amber-300">{t.api(server.warnings[0].message)}</p>
+        <p className="rounded-qp-control border border-amber-400/30 bg-amber-400/[0.06] px-4 py-2.5 text-qp-hint font-medium text-amber-300">{t.api(server.warnings[0].message)}</p>
       ) : null}
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
@@ -218,7 +218,7 @@ function Editor({ websiteId, domain, sample, initial }) {
             <TextSetting label={t("Text under the name")} value={theme.branding.tagline} maxLength={CHECKOUT_LIMITS.tagline} defaultValue="" onChange={(value) => editor.set("branding.tagline", value)} />
             <TextSetting label={t("Logo link")} value={theme.branding.logoUrl} maxLength={CHECKOUT_LIMITS.url} placeholder="https://your-site.com/logo.png" defaultValue="" hint={t("An https image. Shown at most 28px high.")} onChange={(value) => editor.set("branding.logoUrl", value)} />
             <TextSetting label={t("Footer")} value={theme.branding.footer} maxLength={CHECKOUT_LIMITS.footer} defaultValue="" multiline onChange={(value) => editor.set("branding.footer", value)} />
-            <p className="text-xs font-medium text-white/40">{t("The seller notice and Stripe's own name for your account always stay visible. Amount, currency and recipient cannot be changed here.")}</p>
+            <p className="text-qp-hint text-qp-text-3">{t("The seller notice and Stripe's own name for your account always stay visible. Amount, currency and recipient cannot be changed here.")}</p>
           </EditorSection>
           <EditorSection title={t("Layout")} defaultOpen={false}>
             <Choice label={t("Header")} value={theme.layout.headerAlign} options={options("headerAlign")} defaultValue={defaults.layout.headerAlign} onChange={(value) => editor.set("layout.headerAlign", value)} />
@@ -239,7 +239,7 @@ function Editor({ websiteId, domain, sample, initial }) {
 
         <div className="flex flex-col gap-3 xl:sticky xl:top-24">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className={labelClass}>{t("LIVE PREVIEW, REAL CHECKOUT SCRIPT")}</p>
+            <p className="text-sm font-semibold text-qp-text">{t("Live preview")}</p>
             <DeviceToggle device={device} onChange={setDevice} />
           </div>
           <PopupPreview theme={theme} sample={sample} device={device} />

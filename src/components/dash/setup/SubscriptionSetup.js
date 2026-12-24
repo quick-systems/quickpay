@@ -104,11 +104,11 @@ export default function SubscriptionSetup({ guild, roles, rolesSynced, defaultCu
         <>
           <RolePicker roles={roles} value={roleId} onChange={setRoleId} rolesSynced={rolesSynced} invalid={show && Boolean(roleErrors.role)} />
           {show && roleErrors.role && (
-            <p role="alert" className="text-xs font-medium text-red-400">
+            <p role="alert" className="text-qp-hint font-medium text-red-400">
               {roleErrors.role}
             </p>
           )}
-          <p className="text-xs font-medium text-white/45">
+          <p className="text-qp-hint text-qp-text-3">
             {t("The quickpay bot's role must sit above this role in Server Settings, Roles, or Discord will not let it hand the role out.")}
           </p>
           {!paymentsReady && (
@@ -171,8 +171,8 @@ export default function SubscriptionSetup({ guild, roles, rolesSynced, defaultCu
           </div>
           <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-white">{t("Yearly price")}</p>
-              <p className="mt-0.5 text-xs font-medium text-white/40">{t("Let members pay once a year instead, usually for less.")}</p>
+              <p className="text-sm font-semibold text-qp-text">{t("Yearly price")}</p>
+              <p className="mt-0.5 text-qp-hint text-qp-text-3">{t("Let members pay once a year instead, usually for less.")}</p>
             </div>
             <Switch on={yearlyOn} onChange={setYearlyOn} label={t("Yearly price")} />
           </div>
@@ -193,7 +193,7 @@ export default function SubscriptionSetup({ guild, roles, rolesSynced, defaultCu
             </Field>
           )}
           <fieldset className="flex flex-col gap-1.5">
-            <legend className="mb-1.5 text-sm font-semibold text-white">{t("Grace period in days")}</legend>
+            <legend className="mb-1.5 text-sm font-semibold text-qp-text">{t("Grace period in days")}</legend>
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("Grace period in days")}>
               {GRACE.map((days) => (
                 <button key={days} type="button" role="radio" aria-checked={grace === days} onClick={() => setGrace(days)} className={chipClass(grace === days)}>
@@ -201,14 +201,14 @@ export default function SubscriptionSetup({ guild, roles, rolesSynced, defaultCu
                 </button>
               ))}
             </div>
-            <p className="text-xs font-medium text-white/45">
+            <p className="text-qp-hint text-qp-text-3">
               {t("When a renewal fails, Stripe retries the card. The member keeps the role this many days, then it is removed until they pay.")}
             </p>
           </fieldset>
         </>
       ),
       preview: (
-        <PreviewFrame label={t("PREVIEW")} note={t("Roughly how /buy shows it in Discord.")}>
+        <PreviewFrame label={t("Preview")} note={t("Roughly how /buy shows it in Discord.")}>
           <DiscordPreview server={guild.name} title={shownName || t("Your subscription")} lines={previewLines} button={t("Subscribe")} />
         </PreviewFrame>
       ),
@@ -228,9 +228,9 @@ export default function SubscriptionSetup({ guild, roles, rolesSynced, defaultCu
       done={() => (
         <div className="flex flex-col gap-5">
           <DoneHeader title={t("{name} is on sale", { name: created.name })}>{t("Members subscribe with /buy and manage or cancel it with /subscriptions.")}</DoneHeader>
-          <Section label={t("SHARE")}>
+          <Section label={t("Share")}>
             <CopyRow
-              label={t("ANNOUNCEMENT FOR YOUR SERVER")}
+              label={t("Announcement for your server")}
               value={
                 created.yearlyPrice
                   ? t("{name} is here: {monthly} a month or {yearly} a year. Type /buy to join, and /subscriptions to manage it.", {

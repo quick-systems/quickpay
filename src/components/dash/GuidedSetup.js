@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { ChecklistRestore } from "@/components/dash/SetupChecklist";
+import { Section } from "@/components/dash/ui";
 import { buttonClass, panelClass } from "@/components/ui/styles";
 import { setupHref } from "@/lib/setup-links";
 import { englishT } from "@/lib/i18n";
@@ -14,47 +15,42 @@ const ICONS = {
   embed: "M7 6 3 10l4 4M13 6l4 4-4 4",
 };
 
-function Card({ icon, title, text, links, empty, picker }) {
+function Feature({ icon, title, text, links, empty, picker }) {
+  const button = `${buttonClass("secondary", "sm")} shrink-0`;
   return (
-    <li className="flex min-w-0 gap-3 p-4">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-qp-accent/15 text-qp-accent-text" aria-hidden="true">
+    <li className="flex min-w-0 items-center gap-3 px-4 py-3 sm:px-5">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-qp-accent/15 text-qp-accent-text" aria-hidden="true">
         <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d={ICONS[icon]} />
         </svg>
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div>
-          <h3 className="text-sm font-semibold text-white">{title}</h3>
-          <p className="mt-0.5 text-xs text-white/50">{text}</p>
-        </div>
-        <div className="mt-auto">
-          {links.length === 0 ? (
-            <p className="text-xs text-white/35">{empty}</p>
-          ) : links.length === 1 ? (
-            <Link href={links[0].href} className={buttonClass("secondary", "sm")}>
-              {links[0].label}
-            </Link>
-          ) : (
-            <details className="group relative inline-block">
-              <summary className={`${buttonClass("secondary", "sm")} list-none [&::-webkit-details-marker]:hidden`}>
-                {picker}
-                <svg viewBox="0 0 16 16" className="h-3 w-3 transition-transform duration-150 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </summary>
-              <ul className="absolute left-0 top-[calc(100%+4px)] z-20 w-60 rounded-qp-control border border-qp-line bg-qp-raised p-1 shadow-xl shadow-black/50">
-                {links.map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href} className="block truncate rounded-qp-small px-3 py-2 text-sm text-white/80 outline-none transition-colors duration-150 hover:bg-white/[0.05] hover:text-white focus-visible:bg-white/[0.06]">
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </div>
+      <div className="min-w-0 flex-1">
+        <h3 className="text-sm font-semibold text-qp-text">{title}</h3>
+        <p className="text-qp-hint text-qp-text-3">{links.length === 0 ? empty : text}</p>
       </div>
+      {links.length === 1 ? (
+        <Link href={links[0].href} aria-label={`${links[0].label}: ${title}`} className={button}>
+          {links[0].label}
+        </Link>
+      ) : links.length > 1 ? (
+        <details className="group relative shrink-0">
+          <summary className={`${button} list-none [&::-webkit-details-marker]:hidden`}>
+            {picker}
+            <svg viewBox="0 0 16 16" className="h-3 w-3 transition-transform duration-150 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </summary>
+          <ul className="absolute right-0 top-[calc(100%+4px)] z-20 w-60 rounded-qp-control border border-qp-line bg-qp-raised p-1 shadow-xl shadow-black/50">
+            {links.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="block truncate rounded-qp-small px-3 py-2.5 text-sm text-qp-text outline-none transition-colors duration-150 hover:bg-white/[0.06] focus-visible:bg-white/[0.08]">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </li>
   );
 }
@@ -89,21 +85,12 @@ export default function GuidedSetup({ guilds, websites, complete, t = englishT }
   ];
 
   return (
-    <section aria-labelledby="guided-title" className="qp-dash-enter flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id="guided-title" className="text-lg font-semibold text-white">
-            {t("Set up a feature")}
-          </h2>
-          <p className="mt-1 text-sm font-medium text-white/45">{t("Each one is a short guided setup with a preview, and you can finish it in one go.")}</p>
-        </div>
-        <ChecklistRestore complete={complete} />
-      </div>
-      <ul className={`${panelClass} grid grid-cols-1 divide-y divide-white/[0.05] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3 [&>li]:border-white/[0.05] overflow-hidden sm:[&>li]:-mb-px sm:[&>li]:-mr-px sm:[&>li]:border-b sm:[&>li]:border-r`}>
+    <Section id="guided" title={t("Add something new")} description={t("Each one is a short guided setup with a preview.")} action={<ChecklistRestore complete={complete} />}>
+      <ul className={`${panelClass} grid grid-cols-1 divide-y divide-white/[0.06] lg:grid-cols-2 lg:divide-y-0 lg:[&>li:nth-child(even)]:border-l lg:[&>li:nth-child(n+3)]:border-t lg:[&>li]:border-white/[0.06]`}>
         {cards.map((card) => (
-          <Card key={card.icon} {...card} picker={t("Choose where")} />
+          <Feature key={card.icon} {...card} picker={t("Choose where")} />
         ))}
       </ul>
-    </section>
+    </Section>
   );
 }

@@ -7,6 +7,7 @@ import { loadModule } from "./helpers.mjs";
 
 const pure = { Intl, Math, JSON, URL };
 const i18n = await loadModule("src/lib/i18n.js", {}, pure);
+const siteLang = await loadModule("src/lib/site-lang.js", {}, pure);
 
 const AREA_FILES = ["common", "home", "overview", "websites", "guild", "guild-products", "subscriptions", "sales", "account", "affiliates", "tips", "editors", "setup", "team", "customers", "developers"];
 const areas = {};
@@ -22,6 +23,19 @@ const en = i18n.createT("en");
 const NBSP = /[  ]/g;
 const plain = (text) => String(text).replace(NBSP, " ");
 const placeholders = (text) => [...new Set(String(text).match(/\{\w+\}/g) ?? [])].sort();
+
+// What the server-side language functions read from one request.
+const serverModules = ({ cookie = null, ...sent }) => {
+  const list = new Map([["x-vercel-ip-country", sent.country], ["accept-language", sent.acceptLanguage]]);
+  return {
+    "next/headers": {
+      cookies: async () => ({ get: (name) => (name === i18n.LANG_COOKIE && cookie ? { value: cookie } : undefined) }),
+      headers: async () => ({ get: (name) => list.get(name) ?? null }),
+    },
+    "@/content/i18n": { loadDashMessages: async () => ({ messages: null, api: null }) },
+    "@/content/site": { loadSiteMessages: async () => ({}) },
+  };
+};
 
 async function walk(dir) {
   const out = [];
@@ -75,7 +89,9 @@ async function collectKeys() {
   const problems = [];
   for (const file of files) {
     const source = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
-    if (!/\b(useT|getT)\(|\bmsg\(|englishT\b/.test(source) || file === "src/components/i18n/I18nProvider.js") continue;
+    // A dashboard component may also be handed its t by the page, so every file there is read.
+    const dash = /^src\/(app|components)\/dash\//.test(file);
+    if ((!dash && !/\b(useT|getT|getBilingualT)\(|\bmsg\(|englishT\b/.test(source)) || file === "src/components/i18n/I18nProvider.js") continue;
     const add = (map, key, extra) => {
       if (!map.has(key)) map.set(key, { files: new Set(), extra });
       map.get(key).files.add(file);
@@ -104,32 +120,44 @@ async function collectKeys() {
 
 const used = await collectKeys();
 
-test("the language comes from the cookie, then the country, then the browser, then English", () => {
-  assert.equal(i18n.pickLang({ cookie: "en", country: "PL", acceptLanguage: "pl-PL,pl;q=0.9" }), "en");
-  assert.equal(i18n.pickLang({ cookie: "pl", country: "US", acceptLanguage: "en-US" }), "pl");
-  // German is one of the public site's languages: a visitor who picked it gets the English dashboard, wherever they are.
-  assert.equal(i18n.pickLang({ cookie: "de", country: "PL", acceptLanguage: "pl-PL" }), "en");
-  assert.equal(i18n.pickLang({ cookie: "ja", country: "PL" }), "en");
-  for (const cookie of ["xx", "PL", "", "pl-PL", undefined, null]) {
-    assert.equal(i18n.pickLang({ cookie, country: "PL" }), "pl", String(cookie));
-    assert.equal(i18n.pickLang({ cookie, country: "DE", acceptLanguage: "en-GB,en;q=0.9" }), "en", String(cookie));
+test("a page in English and Polish picks between the two from the cookie, then the country, then the browser", () => {
+  assert.equal(siteLang.pickBilingualLang({ cookie: "en", country: "PL", acceptLanguage: "pl-PL,pl;q=0.9" }), "en");
+  assert.equal(siteLang.pickBilingualLang({ cookie: "pl", country: "US", acceptLanguage: "en-US" }), "pl");
+  // The docs and the sign in page are not written in German: a visitor who picked it reads them in English, wherever they are.
+  assert.equal(siteLang.pickBilingualLang({ cookie: "de", country: "PL", acceptLanguage: "pl-PL" }), "en");
+  assert.equal(siteLang.pickBilingualLang({ cookie: "ja", country: "PL" }), "en");
+  assert.equal(siteLang.pickBilingualLang({ cookie: "PL", country: "DE" }), "pl", "the case of a saved code does not matter");
+  for (const cookie of ["xx", "", "pl-PL", undefined, null]) {
+    assert.equal(siteLang.pickBilingualLang({ cookie, country: "PL" }), "pl", String(cookie));
+    assert.equal(siteLang.pickBilingualLang({ cookie, country: "DE", acceptLanguage: "en-GB,en;q=0.9" }), "en", String(cookie));
   }
-  assert.equal(i18n.pickLang({ country: "pl" }), "pl");
-  assert.equal(i18n.pickLang({ country: "DE" }), "en");
-  assert.equal(i18n.pickLang({ country: "DE", acceptLanguage: "pl-PL,pl;q=0.9,en-US;q=0.8,en;q=0.7" }), "pl");
-  assert.equal(i18n.pickLang({ acceptLanguage: "en-US,en;q=0.9,pl;q=0.8" }), "en");
-  assert.equal(i18n.pickLang({ acceptLanguage: "de-DE,de;q=0.9,pl;q=0.7" }), "pl");
-  assert.equal(i18n.pickLang({ acceptLanguage: "de-DE,en;q=0.8,pl;q=0.7" }), "en");
-  assert.equal(i18n.pickLang({ acceptLanguage: "en;q=0.5,pl;q=0.9" }), "pl");
-  assert.equal(i18n.pickLang({ acceptLanguage: "pl;q=0,en;q=0.1" }), "en");
-  assert.equal(i18n.pickLang({ acceptLanguage: "de-DE,fr" }), "en");
-  assert.equal(i18n.pickLang({ acceptLanguage: "*" }), "en");
-  assert.equal(i18n.pickLang({}), "en");
-  assert.equal(i18n.pickLang(), "en");
+  assert.equal(siteLang.pickBilingualLang({ country: "pl" }), "pl");
+  assert.equal(siteLang.pickBilingualLang({ country: "DE" }), "en");
+  assert.equal(siteLang.pickBilingualLang({ country: "DE", acceptLanguage: "pl-PL,pl;q=0.9,en-US;q=0.8,en;q=0.7" }), "pl");
+  assert.equal(siteLang.pickBilingualLang({ acceptLanguage: "en-US,en;q=0.9,pl;q=0.8" }), "en");
+  assert.equal(siteLang.pickBilingualLang({ acceptLanguage: "de-DE,de;q=0.9,pl;q=0.7" }), "pl");
+  assert.equal(siteLang.pickBilingualLang({ acceptLanguage: "de-DE,en;q=0.8,pl;q=0.7" }), "en");
+  assert.equal(siteLang.pickBilingualLang({ acceptLanguage: "en;q=0.5,pl;q=0.9" }), "pl");
+  assert.equal(siteLang.pickBilingualLang({ acceptLanguage: "pl;q=0,en;q=0.1" }), "en");
+  assert.equal(siteLang.pickBilingualLang({ acceptLanguage: "de-DE,fr" }), "en");
+  assert.equal(siteLang.pickBilingualLang({ acceptLanguage: "*" }), "en");
+  assert.equal(siteLang.pickBilingualLang({}), "en");
+  assert.equal(siteLang.pickBilingualLang(), "en");
+});
+
+test("the dashboard speaks the same 19 languages as the public site and picks one the same way", async () => {
+  assert.deepEqual([...i18n.LANGS], [...siteLang.SITE_LANGS]);
+  assert.equal(i18n.LANGS.length, 19);
+  const server = await loadModule("src/lib/i18n-server.js", serverModules({ cookie: "de" }));
+  assert.equal(await server.getLang(), "de");
+  assert.equal(await server.getBilingualLang(), "en", "a page without German reads in English");
+  assert.equal(await (await loadModule("src/lib/i18n-server.js", serverModules({ country: "PL" }))).getLang(), "pl");
+  assert.equal(await (await loadModule("src/lib/i18n-server.js", serverModules({ acceptLanguage: "sv-SE,en;q=0.5" }))).getLang(), "sv");
+  assert.equal(await (await loadModule("src/lib/i18n-server.js", serverModules({}))).getLang(), "en");
 });
 
 test("money, numbers, dates and relative times follow pl-PL in Polish and stay as before in English", () => {
-  assert.equal(en.money(1234.5, "PLN"), "1234.50 zl");
+  assert.equal(en.money(1234.5, "PLN"), "1234.50 zł");
   assert.equal(en.money(9.99, "USD"), "$9.99");
   assert.equal(plain(pl.money(1234.5, "PLN")), "1234,50 zł");
   assert.equal(plain(pl.money(12345.5, "PLN")), "12 345,50 zł");

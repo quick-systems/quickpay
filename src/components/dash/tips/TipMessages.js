@@ -19,14 +19,14 @@ function TipRow({ tip, busy, onToggle }) {
   const t = useT();
   const quiet = tip.hidden || tip.refunded;
   return (
-    <li className={`min-w-0 rounded-qp-control border bg-white/[0.03] p-4 transition-colors duration-200 ${tip.hidden ? "border-white/5" : "border-qp-line"}`}>
+    <li className="min-w-0 p-4 sm:px-5">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-56">
           <p className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className={`truncate font-semibold ${tip.name ? "text-white" : "text-white/55"}`} title={tip.name ?? undefined}>
+            <span className={`truncate font-semibold ${tip.name ? "text-qp-text" : "text-qp-text-2"}`} title={tip.name ?? undefined}>
               {tip.name || t("Anonymous")}
             </span>
-            <span className={`font-semibold tabular-nums ${tip.refunded ? "text-white/40 line-through" : "text-qp-accent-text"}`}>
+            <span className={`font-semibold tabular-nums ${tip.refunded ? "text-qp-text-3 line-through" : "text-qp-accent-text"}`}>
               {t.money(tip.amount, tip.currency)}
             </span>
             {tip.hidden && <Badge>{t("tip::Hidden")}</Badge>}
@@ -38,7 +38,7 @@ function TipRow({ tip, busy, onToggle }) {
               </span>
             )}
           </p>
-          <p className="mt-1 truncate text-xs font-medium text-white/40">
+          <p className="mt-1 truncate text-qp-hint text-qp-text-3">
             <time dateTime={tip.at} title={t.date(tip.at, { dateStyle: "short", timeStyle: "medium" })}>
               {tip.when}
             </time>
@@ -59,11 +59,11 @@ function TipRow({ tip, busy, onToggle }) {
         </Button>
       </div>
       {tip.message ? (
-        <p className={`mt-3 whitespace-pre-wrap break-words rounded-qp-small border border-white/5 bg-black/30 px-3 py-2.5 text-sm font-medium leading-relaxed ${quiet ? "text-white/35" : "text-white/80"}`}>
+        <p className={`mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed ${quiet ? "text-qp-text-3" : "text-qp-text"}`}>
           {tip.message}
         </p>
       ) : (
-        <p className="mt-2 text-xs font-medium text-white/30">{t("No message")}</p>
+        <p className="mt-2 text-qp-hint text-qp-text-3">{t("No message")}</p>
       )}
     </li>
   );
@@ -135,14 +135,14 @@ export default function TipMessages({ initialTips, hasProducts }) {
             </button>
           ))}
         </div>
-        <p className="text-xs font-medium text-white/40">
-          {t.n(tips.length, "Latest {count} tips. Hidden tips stay off your alert overlay. The amount still counts towards goals.", "Latest {count} tips. Hidden tips stay off your alert overlay. The amount still counts towards goals.")}
+        <p className="text-qp-hint text-qp-text-3">
+          {t.n(tips.length, "Latest {count} tips. Hidden ones stay off your overlay and still count towards goals.", "Latest {count} tips. Hidden ones stay off your overlay and still count towards goals.")}
         </p>
       </div>
       {shown.length === 0 ? (
-        <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-8 text-center text-sm font-medium text-white/45">{t("Nothing here.")}</p>
+        <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-8 text-center text-sm text-qp-text-3">{t("Nothing here.")}</p>
       ) : (
-        <ul className="grid min-w-0 grid-cols-1 gap-2">
+        <ul className="min-w-0 divide-y divide-white/[0.06] rounded-qp-panel border border-qp-line bg-qp-surface">
           {shown.map((tip) => (
             <TipRow key={tip.id} tip={tip} busy={busy === tip.id} onToggle={toggle} />
           ))}

@@ -93,18 +93,18 @@ function StatusBadge({ status, refundPending }) {
 
 function Buyer({ order }) {
   const t = useT();
-  if (!order.email && !order.discordUserId) return <span className="text-xs font-medium text-white/45">{t("Unknown buyer")}</span>;
+  if (!order.email && !order.discordUserId) return <span className="text-qp-hint text-qp-text-3">{t("Unknown buyer")}</span>;
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       {order.email && (
         <span className="flex min-w-0 items-center gap-1">
-          <span className="truncate text-xs font-medium text-white/70">{order.email}</span>
+          <span className="truncate text-qp-hint text-qp-text-2">{order.email}</span>
           <CopyButton value={order.email} label={t("Copy email")} />
         </span>
       )}
       {order.discordUserId && (
         <span className="flex min-w-0 items-center gap-1">
-          <span className="truncate font-mono text-[11px] text-white/45">{order.discordUserId}</span>
+          <span className="truncate font-mono text-xs text-qp-text-3">{order.discordUserId}</span>
           <CopyButton value={order.discordUserId} label={t("Copy Discord user ID")} />
         </span>
       )}
@@ -128,8 +128,8 @@ function When({ iso, now }) {
 function DetailRow({ label, children }) {
   return (
     <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-4">
-      <dt className="shrink-0 qp-label text-white/45 sm:w-32 sm:pt-1">{label}</dt>
-      <dd className="min-w-0 flex-1 text-sm font-medium text-white/80">{children}</dd>
+      <dt className="shrink-0 qp-label sm:w-32 sm:pt-1">{label}</dt>
+      <dd className="min-w-0 flex-1 text-sm font-medium text-qp-text">{children}</dd>
     </div>
   );
 }
@@ -188,9 +188,9 @@ function Timeline({ order, refundPending }) {
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-white">{step.title}</p>
-            {step.at && <p className="text-xs font-medium text-white/45">{exactTime(t, step.at)}</p>}
-            {step.note && <p className="mt-0.5 text-xs font-medium text-white/45">{step.note}</p>}
+            <p className="text-sm font-semibold text-qp-text">{step.title}</p>
+            {step.at && <p className="text-qp-hint text-qp-text-3">{exactTime(t, step.at)}</p>}
+            {step.note && <p className="mt-0.5 text-qp-hint text-qp-text-3">{step.note}</p>}
           </div>
         </li>
       ))}
@@ -214,12 +214,12 @@ function CodeReveal({ code }) {
   const [open, setOpen] = useState(false);
   return (
     <span className="flex min-w-0 items-center gap-1">
-      <span className={`min-w-0 break-all font-mono text-xs ${open ? "text-white" : "text-white/50"}`}>{open ? code : maskCode(code)}</span>
+      <span className={`min-w-0 break-all font-mono text-qp-hint ${open ? "text-qp-text" : "text-qp-text-2"}`}>{open ? code : maskCode(code)}</span>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-pressed={open}
-        className="shrink-0 cursor-pointer rounded-qp-small px-2 py-1 text-xs font-semibold text-white/50 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
+        className="shrink-0 cursor-pointer rounded-qp-small px-2 py-1 text-qp-hint font-semibold text-qp-text-2 outline-none transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
       >
         {open ? t("Hide") : t("Show")}
       </button>
@@ -234,56 +234,56 @@ function OrderDetails({ order, refundPending, now }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-base font-semibold text-white">{order.product}</p>
-          <p className="mt-0.5 text-2xl font-semibold text-white">{t.money(order.amount, order.currency)}</p>
+          <p className="truncate text-base font-semibold text-qp-text">{order.product}</p>
+          <p className="mt-0.5 text-2xl font-semibold text-qp-text">{t.money(order.amount, order.currency)}</p>
         </div>
         <StatusBadge status={order.status} refundPending={refundPending} />
       </div>
 
-      <section aria-label={t("Timeline")} className="rounded-qp-control border border-qp-line bg-white/[0.02] p-4">
+      <section aria-label={t("Timeline")}>
         <Timeline order={order} refundPending={refundPending} />
       </section>
 
       {order.error && order.status !== "delivered" && order.status !== "refunded" && (
         <div className="rounded-qp-control border border-red-500/30 bg-red-500/[0.07] p-4">
-          <p className="qp-label text-red-400/80">{t("LAST DELIVERY ERROR")}</p>
-          <p className="mt-1 break-words text-sm font-medium text-white/80">{KNOWN_ERRORS.has(order.error) ? t(order.error) : order.error}</p>
+          <p className="text-sm font-semibold text-red-300">{t("Last delivery error")}</p>
+          <p className="mt-1 break-words text-sm font-medium text-qp-text">{KNOWN_ERRORS.has(order.error) ? t(order.error) : order.error}</p>
         </div>
       )}
 
       <dl className="divide-y divide-white/5">
         {order.role && (
-          <DetailRow label={t("ROLE")}>
-            <span className="font-semibold text-white">@{order.role}</span>
-            <span className="block text-xs text-white/45">{roleLine(t, order, now)}</span>
+          <DetailRow label={t("Role")}>
+            <span className="font-semibold text-qp-text">@{order.role}</span>
+            <span className="block text-qp-hint text-qp-text-3">{roleLine(t, order, now)}</span>
           </DetailRow>
         )}
         {order.code && (
-          <DetailRow label={t("CODE")}>
+          <DetailRow label={t("Code")}>
             <CodeReveal code={order.code} />
           </DetailRow>
         )}
         {order.email && (
-          <DetailRow label={t("EMAIL")}>
+          <DetailRow label={t("Email")}>
             <span className="flex min-w-0 items-center gap-1">
               <span className="truncate">{order.email}</span>
               <CopyButton value={order.email} label={t("Copy email")} />
             </span>
           </DetailRow>
         )}
-        <DetailRow label={t("DISCORD ID")}>
+        <DetailRow label={t("Discord ID")}>
           {order.discordUserId ? (
             <span className="flex min-w-0 items-center gap-1">
-              <span className="truncate font-mono text-xs">{order.discordUserId}</span>
+              <span className="truncate font-mono text-qp-hint">{order.discordUserId}</span>
               <CopyButton value={order.discordUserId} label={t("Copy Discord user ID")} />
             </span>
           ) : (
-            <span className="text-white/40">{t("None")}</span>
+            <span className="text-qp-text-3">{t("None")}</span>
           )}
         </DetailRow>
-        <DetailRow label={t("ORDER ID")}>
+        <DetailRow label={t("Order ID")}>
           <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate font-mono text-xs text-white/60">{order.id}</span>
+            <span className="truncate font-mono text-qp-hint text-qp-text-2">{order.id}</span>
             <CopyButton value={order.id} label={t("Copy order ID")} />
           </span>
         </DetailRow>
@@ -361,11 +361,11 @@ export default function OrdersPanel({ orders }) {
         product: <b>{order.product}</b>,
       }),
       body: (
-        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm font-medium text-white/55">
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-qp-text-2">
           {order.role && <li>{t("The @{role} role is removed automatically once the refund goes through.", { role: order.role })}</li>}
           <li>{t("Refunds usually complete in a few seconds. Stripe keeps its processing fee.")}</li>
           <li>
-            <a href="/docs#seller-refunds" target="_blank" rel="noopener noreferrer" className="font-semibold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
+            <a href="/docs#seller-refunds" target="_blank" rel="noopener noreferrer" className="font-semibold text-qp-text underline decoration-white/25 underline-offset-2 hover:text-white">
               {t("About refunds")}
             </a>
           </li>
@@ -447,8 +447,8 @@ export default function OrdersPanel({ orders }) {
               >
                 {t(item.label)}
                 <span
-                  className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] ${
-                    item.key === "attention" && counts.attention > 0 ? "bg-amber-300/10 text-amber-300" : "bg-white/5 text-white/50"
+                  className={`rounded-md px-1.5 py-0.5 font-mono text-xs ${
+                    item.key === "attention" && counts.attention > 0 ? "bg-amber-300/10 text-amber-300" : "bg-white/5 text-qp-text-2"
                   }`}
                 >
                   {counts[item.key]}
@@ -460,7 +460,7 @@ export default function OrdersPanel({ orders }) {
         <div className="relative w-full lg:max-w-xs">
           <svg
             viewBox="0 0 20 20"
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-qp-text-3"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"
@@ -500,13 +500,13 @@ export default function OrdersPanel({ orders }) {
       ) : (
         <div className="overflow-hidden rounded-qp-panel border border-qp-line bg-qp-surface">
           <div
-            className="hidden gap-4 border-b border-qp-line px-5 py-3 qp-label text-white/45 md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_9rem]"
+            className="hidden gap-4 border-b border-qp-line px-5 py-3 qp-label md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_9rem]"
             aria-hidden="true"
           >
-            <span>{t("PRODUCT")}</span>
-            <span>{t("AMOUNT")}</span>
-            <span>{t("BUYER")}</span>
-            <span>{t("STATUS")}</span>
+            <span>{t("Product")}</span>
+            <span>{t("Amount")}</span>
+            <span>{t("Buyer")}</span>
+            <span>{t("Status")}</span>
           </div>
           <ul className="divide-y divide-white/5">
             {visible.map((order) => {
@@ -521,11 +521,11 @@ export default function OrdersPanel({ orders }) {
                       <button
                         type="button"
                         onClick={() => setOpenId(order.id)}
-                        className="max-w-full cursor-pointer truncate text-left text-sm font-semibold text-white outline-none after:absolute after:inset-0 after:rounded-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-qp-accent/50"
+                        className="max-w-full cursor-pointer truncate text-left text-sm font-semibold text-qp-text outline-none after:absolute after:inset-0 after:rounded-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-qp-accent/50"
                       >
                         {order.product}
                       </button>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-white/40">
+                      <p className="mt-0.5 flex items-center gap-1.5 text-qp-hint text-qp-text-3">
                         {attention && <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-hidden="true" />}
                         <When iso={order.createdAt} now={now} />
                       </p>
@@ -534,7 +534,7 @@ export default function OrdersPanel({ orders }) {
                       <StatusBadge status={order.status} refundPending={isRefundPending(order)} />
                     </div>
                   </div>
-                  <p className="text-sm font-semibold text-white md:font-semibold">{t.money(order.amount, order.currency)}</p>
+                  <p className="text-sm font-semibold text-qp-text md:font-semibold">{t.money(order.amount, order.currency)}</p>
                   <Buyer order={order} />
                   <div className="hidden md:block">
                     <StatusBadge status={order.status} refundPending={isRefundPending(order)} />
@@ -566,7 +566,7 @@ export default function OrdersPanel({ orders }) {
 function SalesNote() {
   const t = useT();
   return (
-    <p className="text-xs font-medium text-white/40">
+    <p className="text-qp-hint text-qp-text-3">
       {t("Showing the latest 100 orders in this server. Refunds, buyer emails, full history and CSV export are only available to the account that received the payment, on its {link}.", {
         link: (
           <Link href="/dash/sales" className={textLinkClass}>

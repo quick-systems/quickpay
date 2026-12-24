@@ -1,7 +1,6 @@
 // Webhook endpoints, delivery replay, API keys and the developers page.
 const pl = {
   "Developers": "Dla deweloperów",
-  "API keys for the quickpay REST API. Each key has scopes, and reads only this account's data.": "Klucze API do REST API quickpay. Każdy klucz ma zakresy i odczytuje tylko dane tego konta.",
   "API docs": "Dokumentacja API",
   "The endpoint was switched off": "Endpoint został wyłączony",
   "The endpoint is paused: your plan includes only the primary endpoint": "Endpoint jest wstrzymany: Twój plan obejmuje tylko główny endpoint",
@@ -32,8 +31,6 @@ const pl = {
   "API access is part of {plan}": "Dostęp do API jest częścią planu {plan}",
   "Your keys are kept, but requests with them are refused until your plan includes API access again.": "Twoje klucze zostają zachowane, ale zapytania z nimi są odrzucane, dopóki Twój plan znów nie obejmie dostępu do API.",
   "Upgrade to make API keys and read your sales, products and subscriptions from your own systems.": "Zmień plan, aby tworzyć klucze API i odczytywać sprzedaż, produkty i subskrypcje we własnych systemach.",
-  "API KEYS": "KLUCZE API",
-  "Keys": "Klucze",
   "{used} of {limit} keys in use. Send a key as Authorization: Bearer <key>. Each key may make {rate} requests a minute.": "Używane klucze: {used} z {limit}. Wysyłaj klucz jako Authorization: Bearer <key>. Każdy klucz może wykonać {rate} zapytań na minutę.",
   "Create key": "Utwórz klucz",
   "Where the key is used, for example Accounting sync.": "Gdzie klucz jest używany, na przykład synchronizacja księgowości.",
@@ -63,9 +60,6 @@ const pl = {
   "Switch this endpoint on": "Włącz ten endpoint",
   "All events": "Wszystkie zdarzenia",
   "Last 7 days": "Ostatnie 7 dni",
-  "ENDPOINTS": "ENDPOINTY",
-  "Where events are sent": "Dokąd trafiają zdarzenia",
-  "Every event goes to the primary endpoint. On Network, up to {count} more endpoints can each receive all events or only the ones they choose.": "Każde zdarzenie trafia do głównego endpointu. W planie Network do {count} kolejnych endpointów może otrzymywać wszystkie zdarzenia albo tylko wybrane.",
   "Add endpoint": "Dodaj endpoint",
   "Extra endpoints are paused": "Dodatkowe endpointy są wstrzymane",
   "More endpoints on {plan}": "Więcej endpointów w planie {plan}",
@@ -92,6 +86,11 @@ const pl = {
   "Keys, scopes, pagination and every endpoint.": "Klucze, zakresy, stronicowanie i wszystkie endpointy.",
   "{count} request": { one: "{count} zapytanie", few: "{count} zapytania", many: "{count} zapytań" },
   "{count} request across all keys": { one: "{count} zapytanie ze wszystkich kluczy", few: "{count} zapytania ze wszystkich kluczy", many: "{count} zapytań ze wszystkich kluczy" },
+  "Events": "Zdarzenia",
+  "Read your sales, products and subscriptions from your own systems.": "Odczytuj sprzedaż, produkty i subskrypcje we własnych systemach.",
+  "No requests in this period.": "Brak żądań w tym okresie.",
+  "The primary endpoint gets every event. Network adds up to {count} more, each with the events it needs.":
+    "Główny endpoint dostaje każde zdarzenie. Network dodaje do {count} kolejnych, każdy z wybranymi zdarzeniami.",
 };
 
 export default pl;

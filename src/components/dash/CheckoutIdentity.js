@@ -65,18 +65,14 @@ export default function CheckoutIdentity({ websiteId, initial, allowed, canEdit 
   return (
     <Panel
       id="checkout-identity"
-      label={t("CHECKOUT IDENTITY")}
-      title={t("This website's name and logo on Stripe Checkout")}
+      title={t("Name and logo on Stripe Checkout")}
       description={
-        <>
-          {t("Your Stripe account branding (logo, icon, colours and business name) already applies to every checkout, free, from Stripe's branding settings. Here you can give this website its own name, logo and icon, and a short note by the pay button.")}{" "}
-          {t("Stripe decides the layout: there is no custom CSS on Stripe Checkout.")}
-        </>
+        t("Your Stripe branding already applies to every checkout. Here this website can have its own name, logo and icon, and a short note by the pay button.")
       }
       actions={!allowed ? <Badge tone="accent">{t("Pro and Network")}</Badge> : null}
     >
       {!allowed && (
-        <p className="mt-4 text-sm text-white/60">
+        <p className="mt-4 text-sm text-qp-text-2">
           {t("A name, logo, icon and note per website come with the Pro and Network plans.")}{" "}
           <Link href="/dash/account#plan" className="font-semibold text-qp-accent-text underline-offset-4 hover:underline">
             {t("See plans")}
@@ -111,13 +107,13 @@ export default function CheckoutIdentity({ websiteId, initial, allowed, canEdit 
           )}
         </Field>
         {errors.length > 0 && (
-          <ul role="alert" className="md:col-span-2 list-disc pl-5 text-xs font-medium text-red-400">
+          <ul role="alert" className="md:col-span-2 list-disc pl-5 text-qp-hint font-medium text-red-400">
             {errors.map((error) => (
               <li key={error}>{t.api(error)}</li>
             ))}
           </ul>
         )}
-        <p className="text-xs text-white/45 md:col-span-2">
+        <p className="text-qp-hint text-qp-text-3 md:col-span-2">
           {t("If Stripe cannot load an image or refuses a value, the checkout opens without these details so no sale is lost.")}
         </p>
         <div className="flex flex-wrap gap-2 md:col-span-2">

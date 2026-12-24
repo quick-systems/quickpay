@@ -1,10 +1,8 @@
 const pl = {
-  "SALES": "SPRZEDAŻ",
   "Every payment from your Discord servers and websites, newest first.": "Wszystkie płatności z Twoich serwerów Discord i stron, od najnowszych.",
   "Export CSV": "Eksportuj CSV",
   "Totals": "Podsumowanie",
   "Also {amounts}": "Oraz {amounts}",
-  "REFUNDED": "ZWRÓCONE",
   "{count} payment handed back": {
     one: "{count} płatność zwrócona",
     few: "{count} płatności zwrócone",
@@ -40,11 +38,6 @@ const pl = {
   "Out of codes. Add more to this product and the order is delivered automatically.":
     "Skończyły się kody. Dodaj kolejne do tego produktu, a zamówienie zostanie dostarczone automatycznie.",
   "Add codes": "Dodaj kody",
-  "ITEM": "PRODUKT",
-  "BUYER": "KUPUJĄCY",
-  "DATE": "DATA",
-  "STATUS": "STATUS",
-  "AMOUNT": "KWOTA",
 
   "All sources": "Wszystkie źródła",
   "Search sales": "Szukaj sprzedaży",

@@ -9,6 +9,8 @@ import { minorToMajor } from "@/lib/affiliates";
 import { commissionSeries } from "@/lib/affiliate-report";
 import { loadAffiliateReport, reportStart } from "@/lib/affiliate-report-data";
 import { DailyBars, Empty, MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, panelClass } from "@/components/dash/ui";
+import RangeSwitch from "@/components/dash/RangeSwitch";
+import { inputClass } from "@/components/ui/styles";
 import { SignalBadges } from "@/components/dash/AffiliatesPanel";
 
 export const dynamic = "force-dynamic";
@@ -49,52 +51,27 @@ export default async function AffiliateReportsPage({ searchParams }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("AFFILIATES")}
         title={chosen ? t("Report for {name}", { name: chosen.name }) : t("Affiliate report")}
-        description={t("Last {days} days. Sales are attributed when a buyer pays through an affiliate's link or code; commission is confirmed after refunds and lost disputes.", { days })}
+        back={{ href: "/dash/affiliates", label: t("Affiliates") }}
+        description={t("Sales paid through an affiliate's link or code in the last {days} days.", { days })}
         actions={
-          <>
-            <Link href="/dash/affiliates" className={linkButtonClass}>
-              {t("Affiliates")}
-            </Link>
-            {can(workspace, "sales.export") && (
-              <a href={csv} download className={linkButtonClass}>
-                {t("Export report")}
-              </a>
-            )}
-          </>
+          can(workspace, "sales.export") && (
+            <a href={csv} download className={linkButtonClass}>
+              {t("Export report")}
+            </a>
+          )
         }
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <nav aria-label={t("Period")} className="flex flex-wrap gap-2">
-          {[30, 90, 365].map((option) => {
-            const open = ranges.includes(option);
-            const active = option === days;
-            const label = t("{days} days", { days: option });
-            return open ? (
-              <Link
-                key={option}
-                href={href({ range: option })}
-                aria-current={active ? "page" : undefined}
-                className={`rounded-full border px-3 py-1.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${active ? "border-qp-accent/50 bg-qp-accent/15 text-white" : "border-qp-line text-white/60 hover:text-white"}`}
-              >
-                {label}
-              </Link>
-            ) : (
-              <span key={option} className="rounded-full border border-dashed border-qp-line px-3 py-1.5 text-xs font-semibold text-white/30" title={option === 90 ? t("Pro and Network") : t("Network")}>
-                {label}
-              </span>
-            );
-          })}
-        </nav>
+        <RangeSwitch range={days} ranges={ranges} hrefFor={(option) => href({ range: option })} t={t} />
         {everyone.length > 1 && (
-          <form action="/dash/affiliates/reports" className="flex items-center gap-2">
+          <form action="/dash/affiliates/reports" className="flex flex-wrap items-center gap-2">
             {days !== 30 && <input type="hidden" name="range" value={days} />}
-            <label htmlFor="report-affiliate" className="text-xs text-white/50">
+            <label htmlFor="report-affiliate" className="text-sm text-qp-text-2">
               {t("Affiliate")}
             </label>
-            <select id="report-affiliate" name="affiliate" defaultValue={affiliateId ?? ""} className="h-8 rounded-qp-small border border-qp-line bg-qp-surface px-2 text-xs text-white">
+            <select id="report-affiliate" name="affiliate" defaultValue={affiliateId ?? ""} className={`${inputClass} w-auto! max-w-full`}>
               <option value="">{t("All affiliates")}</option>
               {everyone.map((affiliate) => (
                 <option key={affiliate.id} value={affiliate.id}>
@@ -102,7 +79,7 @@ export default async function AffiliateReportsPage({ searchParams }) {
                 </option>
               ))}
             </select>
-            <button type="submit" className="h-8 rounded-qp-small border border-qp-line px-3 text-xs font-semibold text-white/80 hover:text-white">
+            <button type="submit" className={linkButtonClass}>
               {t("Show")}
             </button>
           </form>
@@ -114,47 +91,47 @@ export default async function AffiliateReportsPage({ searchParams }) {
       ) : (
         <>
           <StatGrid label={t("Affiliate totals")} columns={4}>
-            <StatCard t={t} label={t("LINK VISITS (TRACKED)")} hint={partlyTracked ? t("Counted since {date}", { date: trackedLabel }) : t("One per visitor per day")}>
+            <StatCard t={t} label={t("Link visits (tracked)")} hint={partlyTracked ? t("Counted since {date}", { date: trackedLabel }) : t("One per visitor per day")}>
               {totals.visits}
             </StatCard>
-            <StatCard t={t} label={t("REFERRED SALES")} hint={t("{link} by link, {code} by code", { link: totals.linkSales, code: totals.codeSales })}>
+            <StatCard t={t} label={t("Referred sales")} hint={t("{link} by link, {code} by code", { link: totals.linkSales, code: totals.codeSales })}>
               {totals.sales}
             </StatCard>
-            <StatCard t={t} label={t("LINK CONVERSION")} hint={t("Link sales divided by tracked link visits")}>
+            <StatCard t={t} label={t("Link conversion")} hint={t("Link sales divided by tracked link visits")}>
               {percent(totals.conversion, t)}
             </StatCard>
-            <StatCard t={t} label={t("COMMISSION EARNED")} hint={t("Confirmed: after refunds and lost disputes")}>
+            <StatCard t={t} label={t("Commission earned")} hint={t("Confirmed: after refunds and lost disputes")}>
               <MoneyLines lines={lines("commissionMinor")} t={t} />
             </StatCard>
           </StatGrid>
 
           <StatGrid label={t("Commission by state")} columns={3}>
-            <StatCard t={t} label={t("PENDING")} hint={t("Inside the hold period, or disputed")}>
+            <StatCard t={t} label={t("commission::Pending")} hint={t("Inside the hold period, or disputed")}>
               <MoneyLines lines={lines("pendingMinor")} t={t} />
             </StatCard>
-            <StatCard t={t} label={t("APPROVED")} hint={t("Past the hold period and not reversed")}>
+            <StatCard t={t} label={t("commission::Approved")} hint={t("Past the hold period and not reversed")}>
               <MoneyLines lines={lines("approvedMinor")} t={t} />
             </StatCard>
-            <StatCard t={t} label={t("REVERSED")} hint={t("Refunds, lost disputes and flagged sales")}>
+            <StatCard t={t} label={t("commission::Reversed")} hint={t("Refunds, lost disputes and flagged sales")}>
               <MoneyLines lines={lines("reversedMinor")} t={t} />
             </StatCard>
           </StatGrid>
 
           <StatGrid label={t("Money")} columns={3}>
-            <StatCard t={t} label={t("ATTRIBUTED SALES")} hint={t("What buyers paid, before refunds")}>
+            <StatCard t={t} label={t("Attributed sales")} hint={t("What buyers paid, before refunds")}>
               <MoneyLines lines={lines("grossMinor")} t={t} />
             </StatCard>
-            <StatCard t={t} label={t("AFTER REFUNDS")} hint={t("What you kept from those sales")}>
+            <StatCard t={t} label={t("After refunds")} hint={t("What you kept from those sales")}>
               <MoneyLines lines={lines("netMinor")} t={t} />
             </StatCard>
-            <StatCard t={t} label={t("PAYOUTS RECORDED")} hint={t("What you marked as paid in this period")}>
+            <StatCard t={t} label={t("Payouts recorded")} hint={t("What you marked as paid in this period")}>
               <MoneyLines lines={lines("payoutsMinor")} t={t} />
             </StatCard>
           </StatGrid>
 
           {bars.length > 0 && (
             <section aria-labelledby="commission-chart" className={`${panelClass} p-4 sm:p-6`}>
-              <h2 id="commission-chart" className="mb-4 text-sm font-semibold text-white">
+              <h2 id="commission-chart" className="mb-4 text-base font-semibold text-qp-text">
                 {t("Commission earned over time ({currency})", { currency: primary })}
               </h2>
               <DailyBars days={bars} currency={primary} label={t("Commission earned per day")} t={t} />
@@ -162,11 +139,11 @@ export default async function AffiliateReportsPage({ searchParams }) {
           )}
 
           <section aria-labelledby="per-affiliate" className={`${panelClass} overflow-x-auto`}>
-            <h2 id="per-affiliate" className="border-b border-qp-line px-4 py-3 text-sm font-semibold text-white sm:px-5">
+            <h2 id="per-affiliate" className="px-4 pb-2 pt-4 text-base font-semibold text-qp-text sm:px-5">
               {t("Per affiliate")}
             </h2>
             <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="text-xs text-white/45">
+              <thead className="text-qp-hint text-qp-text-3">
                 <tr>
                   <th scope="col" className="px-4 py-2 font-medium sm:px-5">{t("Affiliate")}</th>
                   <th scope="col" className="px-3 py-2 text-right font-medium">{t("Visits")}</th>
@@ -177,16 +154,16 @@ export default async function AffiliateReportsPage({ searchParams }) {
                   <th scope="col" className="px-4 py-2 text-right font-medium sm:px-5">{t("Payouts")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05]">
+              <tbody className="divide-y divide-white/[0.06] border-t border-white/[0.06] text-qp-text">
                 {report.rows.map((entry) => {
                   const money = (key) => entry.money.filter((line) => line[key] !== 0).map((line) => t.money(minorToMajor(line[key], line.currency), line.currency)).join(", ") || "-";
                   return (
                     <tr key={entry.affiliate.id}>
                       <td className="px-4 py-2.5 sm:px-5">
-                        <Link href={href({ affiliate: entry.affiliate.id })} className="font-medium text-white hover:underline">
+                        <Link href={href({ affiliate: entry.affiliate.id })} className="font-medium text-qp-text hover:underline">
                           {entry.affiliate.name}
                         </Link>
-                        <span className="ml-2 font-mono text-xs text-white/40">{entry.affiliate.code}</span>
+                        <span className="ml-2 font-mono text-qp-hint text-qp-text-3">{entry.affiliate.code}</span>
                         {entry.signals.length > 0 && (
                           <span className="mt-1 flex flex-wrap gap-1">
                             <SignalBadges signals={entry.signals} />
@@ -206,7 +183,7 @@ export default async function AffiliateReportsPage({ searchParams }) {
             </table>
           </section>
 
-          <p className="text-xs text-white/45">
+          <p className="text-qp-hint text-qp-text-3">
             {t("You pay affiliates yourself; quickpay only keeps the ledger.")}{" "}
             {t("Link visits are counted from {date}, once per visitor network per affiliate per day, and no addresses are stored. Code sales have no visits, so conversion uses link sales only. Earlier periods show no visits rather than estimates.", { date: trackedLabel })}
           </p>

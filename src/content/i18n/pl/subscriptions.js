@@ -53,9 +53,6 @@ const pl = {
   "Stripe did not accept the change.": "Stripe nie przyjął zmiany.",
 
   "Subscription numbers": "Statystyki subskrypcji",
-  "SUBSCRIBERS": "SUBSKRYBENCI",
-  "PAYMENT PROBLEMS": "PROBLEMY Z PŁATNOŚCIĄ",
-  "SUBSCRIPTIONS FOR SALE": "SUBSKRYPCJE W SPRZEDAŻY",
   "New subscription": "Nowa subskrypcja",
   "Role list not available yet": "Lista ról nie jest jeszcze dostępna",
   "Restart or update the quickpay bot so it can share this server's roles. Until then roles are entered by ID.":
@@ -81,10 +78,6 @@ const pl = {
   "No subscribers match": "Brak pasujących subskrybentów",
   "Clear filters": "Wyczyść filtry",
   "Try another filter or search.": "Spróbuj innego filtra lub wyszukiwania.",
-  "SUBSCRIPTION": "SUBSKRYPCJA",
-  "PRICE": "CENA",
-  "MEMBER": "CZŁONEK",
-  "STATUS": "STATUS",
   "Copy email": "Kopiuj e-mail",
   "Copy Discord user ID": "Kopiuj ID użytkownika Discord",
   "Copy subscription ID": "Kopiuj ID subskrypcji",
@@ -97,11 +90,7 @@ const pl = {
   "The last renewal failed": "Ostatnie odnowienie się nie powiodło",
   "Stripe retries the payment on its own. The member keeps the role until the grace period ends.":
     "Stripe sam ponawia płatność. Członek zachowuje rolę do końca okresu karencji.",
-  "NEXT": "NASTĘPNIE",
-  "PAID": "ZAPŁACONO",
   "{amount} in {count} payment": { one: "{amount} w {count} płatności", few: "{amount} w {count} płatnościach", many: "{amount} w {count} płatnościach", other: "{amount} w {count} płatności" },
-  "EMAIL": "E-MAIL",
-  "DISCORD ID": "ID DISCORD",
   "Only the account that receives these payments can cancel or refund it.":
     "Anulować subskrypcję lub zwrócić płatność może tylko konto, które otrzymuje te płatności.",
 
@@ -199,7 +188,6 @@ const pl = {
     "Ostatnia płatność {amount} wraca do kupującego, a subskrypcja i jego dostęp kończą się dzisiaj.",
   "Could not open the customer portal": "Nie udało się otworzyć portalu klienta",
   "Open customer portal": "Otwórz portal klienta",
-  "WITH ACCESS": "Z DOSTĘPEM",
   "Make a product recurring": "Ustaw produkt jako cykliczny",
   "Make a product bill every month or year, and buyers show up here as soon as they subscribe.":
     "Ustaw rozliczanie produktu co miesiąc albo co rok, a kupujący pojawią się tutaj, gdy tylko go zasubskrybują.",
@@ -208,11 +196,18 @@ const pl = {
     "Każda płatność widnieje też na {link}, gdzie możesz ją wyeksportować i zwrócić. Twój webhook dostaje zdarzenia subskrypcji z informacją o dostępie kupującego.",
   "Stripe retries the payment on its own. The buyer keeps access until the grace period ends.":
     "Stripe sam ponawia płatność. Kupujący zachowuje dostęp do końca okresu karencji.",
-  "ACCESS": "DOSTĘP",
   "No access": "Brak dostępu",
   "Until {date}": "Do {date}",
   "Your role on this team can see subscribers but not cancel or refund them.":
     "Twoja rola w zespole pozwala widzieć subskrybentów, ale nie anulować ani nie zwracać ich płatności.",
+  "With access": "Z dostępem",
+  "Email": "E-mail",
+  "Next": "Następnie",
+  "Access": "Dostęp",
+  "amount::Paid": "Zapłacono",
+  "Discord ID": "ID Discord",
+  "Subscriptions for sale": "Subskrypcje w sprzedaży",
+  "Member": "Członek",
 };
 
 export default pl;

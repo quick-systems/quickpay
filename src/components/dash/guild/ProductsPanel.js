@@ -149,38 +149,38 @@ export default function ProductsPanel({ guildId, guildName, locale = "en", produ
           {visible.map((product) => (
             <li
               key={product.id}
-              className={`rounded-qp-panel border bg-qp-surface p-5 transition-colors duration-200 ${
+              className={`rounded-qp-panel border bg-qp-surface p-4 transition-colors duration-200 ${
                 product.active ? "border-qp-line hover:border-white/20" : "border-dashed border-qp-line"
               }`}
             >
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className={`truncate text-base font-semibold ${product.active ? "text-white" : "text-white/50"}`}>
+                    <h3 className={`truncate text-base font-semibold ${product.active ? "text-qp-text" : "text-qp-text-2"}`}>
                       {product.name}
                     </h3>
                     {!product.active && <Badge>{t("Paused")}</Badge>}
                     <StockBadge stock={product.stock} />
                   </div>
                   {product.description && (
-                    <p className="mt-1 line-clamp-2 text-sm font-medium text-white/45">{product.description}</p>
+                    <p className="mt-1 line-clamp-2 text-sm text-qp-text-2">{product.description}</p>
                   )}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {product.grantRoleId && (
-                      <span className="inline-flex items-center gap-1.5 rounded-qp-small bg-white/5 px-2 py-1 text-xs font-semibold text-white/70">
+                      <span className="inline-flex items-center gap-1.5 rounded-qp-small bg-white/5 px-2 py-1 text-qp-hint font-semibold text-qp-text-2">
                         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: roleColor(product.role?.color) }} />
                         @{product.role?.name ?? product.grantRoleId}
-                        <span className="font-medium text-white/40">· {durationLabel(product.roleDurationDays, t)}</span>
+                        <span className="font-medium text-qp-text-3">{durationLabel(product.roleDurationDays, t)}</span>
                       </span>
                     )}
                     {product.useCodes && (
-                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-xs font-semibold text-white/70">{t("Unique code")}</span>
+                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-qp-hint font-semibold text-qp-text-2">{t("Unique code")}</span>
                     )}
                     {product.deliveryMessage && (
-                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-xs font-semibold text-white/70">{t("DM message")}</span>
+                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-qp-hint font-semibold text-qp-text-2">{t("DM message")}</span>
                     )}
                     {product.perUserLimit && (
-                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-xs font-medium text-white/50">
+                      <span className="rounded-qp-small bg-white/5 px-2 py-1 text-qp-hint text-qp-text-2">
                         {product.perUserLimit === 1 ? t("Once per buyer") : t("Max {count} per buyer", { count: product.perUserLimit })}
                       </span>
                     )}
@@ -189,8 +189,8 @@ export default function ProductsPanel({ guildId, guildName, locale = "en", produ
 
                 <div className="flex shrink-0 flex-row items-center justify-between gap-4 sm:flex-col sm:items-end">
                   <div className="text-left sm:text-right">
-                    <p className="text-lg font-semibold text-white">{t.money(product.price, product.currency)}</p>
-                    <p className="text-xs font-medium text-white/35">
+                    <p className="text-lg font-semibold text-qp-text">{t.money(product.price, product.currency)}</p>
+                    <p className="text-qp-hint text-qp-text-3">
                       {t("{count} sold", { count: product.sold })}
                     </p>
                   </div>

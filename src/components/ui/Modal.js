@@ -149,12 +149,12 @@ export default function Modal({
           <div className="flex items-start justify-between gap-4 border-b border-white/5 px-6 pb-4 pt-5">
             <div className="min-w-0">
               {title && (
-                <h2 id={titleId} className="text-lg font-bold text-white">
+                <h2 id={titleId} className="text-lg font-bold text-qp-text in-[.qp-dash]:font-semibold">
                   {title}
                 </h2>
               )}
               {description && (
-                <div id={descriptionId} className="mt-1 text-sm font-medium text-white/50 [&_b]:font-bold [&_b]:text-white">
+                <div id={descriptionId} className="mt-1 text-sm font-medium text-white/50 in-[.qp-dash]:font-normal in-[.qp-dash]:text-qp-text-2 [&_b]:font-bold [&_b]:text-white">
                   {description}
                 </div>
               )}

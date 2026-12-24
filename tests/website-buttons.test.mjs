@@ -120,6 +120,31 @@ test("creating a button checks the price in its own currency and accepts a decim
   assert.equal(w.state.buttons.at(-1).currency, "PLN");
 });
 
+test("a button takes one of the 19 languages, or none for the website's, and refuses anything else", async () => {
+  const w = world();
+  const r = await routes(w);
+  const german = await r.create.POST(request("POST", { name: "Key", price: 5, currency: "EUR", locale: "de" }), params("web_1"));
+  assert.equal(german.status, 201);
+  assert.equal(w.state.buttons.at(-1).locale, "de");
+  const inherits = await r.create.POST(request("POST", { name: "Key", price: 5, currency: "EUR" }), params("web_1"));
+  assert.equal(inherits.status, 201);
+  assert.equal(w.state.buttons.at(-1).locale ?? null, null);
+  const count = w.state.buttons.length;
+  for (const locale of ["xx", "DE", "", 5]) {
+    const refused = await r.create.POST(request("POST", { name: "Key", price: 5, currency: "EUR", locale }), params("web_1"));
+    assert.equal(refused.status, 400, String(locale));
+    assert.equal(await message(refused), "Unsupported language");
+  }
+  assert.equal(w.state.buttons.length, count);
+
+  assert.equal((await r.button.PATCH(request("PATCH", { locale: "ja" }), params("btn_1"))).status, 200, "the language can be changed on its own");
+  assert.equal(w.state.buttons[0].locale, "ja");
+  assert.equal(await message(await r.button.PATCH(request("PATCH", { locale: "pt-BR" }), params("btn_1"))), "Unsupported language");
+  assert.equal(w.state.buttons[0].locale, "ja");
+  assert.equal((await r.button.PATCH(request("PATCH", { locale: null }), params("btn_1"))).status, 200);
+  assert.equal(w.state.buttons[0].locale, null);
+});
+
 test("website names are trimmed, capped and cleared through the API", async () => {
   const w = world();
   const r = await routes(w);

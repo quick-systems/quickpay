@@ -80,9 +80,8 @@ export default function WebsiteNotifications({ websiteId, initial, allowed = fal
   return (
     <Panel
       id="website-notifications"
-      label={t("NOTIFICATIONS")}
-      title={t("Posts in your Discord channel")}
-      description={t("Sales, refunds, disputes and milestones of this website, posted to a channel you choose. Posts never include a buyer's email or Discord account, and bursts are grouped so the channel is not flooded.")}
+      title={t("Discord notifications")}
+      description={t("Sales, refunds, disputes and milestones of this website, posted to a channel you choose. Never with a buyer's email or Discord account.")}
     >
       {!allowed && <PlanNote className="mt-4">{t("Website notifications come with the Pro and Network plans. Anything you already turned on keeps posting.")}</PlanNote>}
       <Field className="mt-6" label={t("Discord webhook URL")} error={urlError} hint={t("In Discord: Server Settings, Integrations, Webhooks, New Webhook, then Copy Webhook URL.")}>
@@ -107,14 +106,14 @@ export default function WebsiteNotifications({ websiteId, initial, allowed = fal
           </div>
         )}
       </Field>
-      <ul className="mt-6 divide-y divide-white/5 rounded-qp-control border border-qp-line">
+      <ul className="mt-4 divide-y divide-white/[0.06]">
         {EVENTS.map((event) => (
-          <li key={event.key} className="flex items-center justify-between gap-4 px-4 py-3.5">
+          <li key={event.key} className="flex items-center justify-between gap-4 py-3.5">
             <div className="min-w-0">
-              <p id={`site-event-${event.key}`} className="text-sm font-semibold text-white">
+              <p id={`site-event-${event.key}`} className="text-sm font-semibold text-qp-text">
                 {t(event.label)}
               </p>
-              <p className="mt-0.5 text-xs font-medium text-white/45">{t(event.desc)}</p>
+              <p className="mt-0.5 text-qp-hint text-qp-text-3">{t(event.desc)}</p>
             </div>
             <Switch
               size="sm"

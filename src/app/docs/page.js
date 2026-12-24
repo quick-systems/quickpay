@@ -1,19 +1,18 @@
 import Image from "next/image";
 
 import DocsShell from "@/components/docs/DocsShell";
-import { I18nProvider } from "@/components/i18n/I18nProvider";
-import PolishProvider from "@/components/i18n/PolishProvider";
+import DashProvider from "@/components/i18n/DashProvider";
 import { DOCS } from "@/content/docs";
 import { DOCS_PL } from "@/content/docs-pl";
 import { DOCS_UI, pickDocsLang } from "@/lib/docs-lang";
-import { getLang } from "@/lib/i18n-server";
+import { getBilingualLang } from "@/lib/i18n-server";
 import { breadcrumbJsonLd } from "@/lib/seo";
 import JsonLd from "@/components/seo/JsonLd";
 
 // English or Polish: ?lang= wins, then the visitor's language. /docs?lang=en and /docs?lang=pl are the two
 // addresses search engines index; plain /docs follows the visitor.
 async function docsLang(searchParams) {
-  const [query, visitor] = await Promise.all([searchParams, getLang()]);
+  const [query, visitor] = await Promise.all([searchParams, getBilingualLang()]);
   return pickDocsLang(query?.lang, visitor);
 }
 
@@ -47,13 +46,12 @@ export async function generateMetadata({ searchParams }) {
 export default async function DocsPage({ searchParams }) {
   const lang = await docsLang(searchParams);
   // The provider also puts the cookie notice and the rest of the site's own words in the docs' language.
-  const Provider = lang === "pl" ? PolishProvider : I18nProvider;
   const crumbs = [
     { name: "quickpay", path: "/" },
     { name: DOCS_UI[lang].title, path: `/docs?lang=${lang}` },
   ];
   return (
-    <Provider key={lang}>
+    <DashProvider key={lang} lang={lang}>
       <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <DocsShell
         lang={lang}
@@ -64,6 +62,6 @@ export default async function DocsPage({ searchParams }) {
         homeHref="/"
         logo={<Image src="/logo.webp" width={28} height={28} alt="quickpay" />}
       />
-    </Provider>
+    </DashProvider>
   );
 }

@@ -6,6 +6,7 @@ import { tipText } from "@/lib/tip-i18n";
 import { PLAN_FIELDS, planAllows } from "@/lib/plans";
 import { DEFAULT_OVERLAY, alertLook, displayTip, effectiveOverlay, supportersLook, topSupporters } from "@/lib/overlay-settings";
 import { monthWindow } from "@/lib/goal-progress";
+import { buyerLocale } from "@/lib/buyer-locale";
 
 // Takes the database client as an argument so it also runs inside the isolated test loader.
 
@@ -148,7 +149,7 @@ export async function announceTip(db, saleId, fetchImpl = fetch) {
         name: true,
         message: true,
         hidden: true,
-        sale: { select: { amount: true, currency: true, itemName: true, website: { select: { locale: true } }, guild: { select: { locale: true } } } },
+        sale: { select: { amount: true, currency: true, itemName: true, buttonId: true, website: { select: { locale: true } }, guild: { select: { locale: true } } } },
       },
     });
     if (!tip) return false;
@@ -156,7 +157,8 @@ export async function announceTip(db, saleId, fetchImpl = fetch) {
     const url = discordWebhookUrl(openSecret("tipAnnounceWebhookUrl", tip.sellerId, settings?.announceWebhookUrl));
     if (!url) return false;
 
-    const locale = tip.sale.guild?.locale ?? tip.sale.website?.locale ?? "en";
+    const button = tip.sale.buttonId ? await db.checkoutButton.findUnique({ where: { id: tip.sale.buttonId }, select: { locale: true } }) : null;
+    const locale = tip.sale.guild?.locale ?? buyerLocale({ locale: button?.locale, website: tip.sale.website });
     const name = maskTipText(tip.name) || tipText(locale, "anonymous");
     const message = tip.hidden ? null : maskTipText(tip.message);
     const response = await fetchImpl(url, {

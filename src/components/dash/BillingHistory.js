@@ -5,7 +5,7 @@ import { currentPath } from "@/lib/stripe-redirect";
 import { usePlanStripe } from "@/components/dash/PlanActions";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, Button, EmptyState } from "@/components/ui/controls";
-import { buttonClass, labelClass } from "@/components/ui/styles";
+import { buttonClass } from "@/components/ui/styles";
 import { ErrorState, Panel } from "@/components/dash/ui";
 import { useT } from "@/components/i18n/I18nProvider";
 
@@ -30,22 +30,22 @@ const DOCUMENT_ICON = (
 function DocumentRow({ title, badge, note, number, created, amount, pdf, url, name }) {
   const t = useT();
   return (
-    <li className="qp-rise flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between">
+    <li className="qp-rise flex flex-col gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-qp-text">
           <span className="min-w-0 break-words">{title}</span>
           {badge}
         </p>
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
-          {number && <span className="font-mono text-white/35">{number}</span>}
-          <time dateTime={new Date(created).toISOString()} className="text-white/45">
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-qp-hint font-medium">
+          {number && <span className="font-mono text-qp-text-3">{number}</span>}
+          <time dateTime={new Date(created).toISOString()} className="text-qp-text-3">
             {t.date(created, { dateStyle: "medium", timeZone: "UTC" })}
           </time>
-          {note && <span className="text-white/45">{note}</span>}
+          {note && <span className="text-qp-text-3">{note}</span>}
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <span className="mr-1 text-sm font-semibold tabular-nums text-white">{amount}</span>
+        <span className="mr-1 text-sm font-semibold tabular-nums text-qp-text">{amount}</span>
         {pdf && (
           <a href={pdf} className={linkClass} aria-label={t("Download {name} as PDF", { name })}>
             PDF
@@ -92,9 +92,8 @@ export default function BillingHistory() {
   return (
     <Panel
       id="billing"
-      label={t("BILLING")}
       title={t("Invoices")}
-      description={t("Invoices for your plan, a monthly document for the platform fees taken from your sales, and credit notes for refunds. Billing details sets the name, address and, if you have one, the company name and tax ID printed on them. Private individuals get documents with name and address only.")}
+      description={t("For your plan, for each month with platform fees, and credit notes for refunds. Billing details sets the name, address and tax ID printed on them.")}
       className="qp-dash-enter"
       actions={
         data?.customer && (
@@ -104,7 +103,7 @@ export default function BillingHistory() {
         )
       }
     >
-      <div className="mt-6">
+      <div className="mt-3">
         {failed && !data ? (
           <ErrorState
             title={t("Invoices could not be loaded")}
@@ -135,7 +134,7 @@ export default function BillingHistory() {
         ) : (
           <div className="flex flex-col gap-5">
             {invoices.length > 0 && (
-              <ul className="grid gap-2" aria-label={t("Invoices")}>
+              <ul className="divide-y divide-white/[0.06]" aria-label={t("Invoices")}>
                 {invoices.map((invoice) => (
                   <DocumentRow
                     key={invoice.id}
@@ -159,8 +158,8 @@ export default function BillingHistory() {
             )}
             {creditNotes.length > 0 && (
               <div>
-                <p className={labelClass}>{t("CREDIT NOTES")}</p>
-                <ul className="mt-3 grid gap-2" aria-label={t("Credit notes")}>
+                <h3 className="text-sm font-semibold text-qp-text">{t("Credit notes")}</h3>
+                <ul className="mt-1 divide-y divide-white/[0.06]" aria-label={t("Credit notes")}>
                   {creditNotes.map((note) => (
                     <DocumentRow
                       key={note.id}

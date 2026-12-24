@@ -4,7 +4,8 @@ import { after } from "next/server";
 
 import { loadProductPage } from "@/lib/product-page-data";
 import { DEFAULT_CHECKOUT_THEME, publicCheckoutTheme } from "@/lib/checkout-theme";
-import { htmlLang, normaliseLocale } from "@/lib/locales";
+import { askedLocale, withLocale } from "@/lib/buyer-locale";
+import { htmlLang } from "@/lib/locales";
 import { payStrings, popupLabels } from "@/lib/pay-i18n";
 import { chargesEnabled } from "@/lib/guilds";
 import { getBaseUrl, getStripe, isStripeConfigured } from "@/lib/stripe";
@@ -12,6 +13,7 @@ import { buyerLegalLinks } from "@/lib/buyer-legal";
 import { productPagePath, shortDescription } from "@/lib/product-pages";
 import { absoluteUrl, productJsonLd, productPageIndexable } from "@/lib/seo";
 import JsonLd from "@/components/seo/JsonLd";
+import BuyerLanguage from "@/components/pay/BuyerLanguage";
 import { normaliseAffiliateCode } from "@/lib/affiliates";
 import { countAffiliateVisitSafely } from "@/lib/affiliate-visits";
 import { clientIp, statusClientAllowed, statusSiteAllowed } from "@/lib/rate-limit";
@@ -49,28 +51,32 @@ async function sellableNow(page) {
   return page?.owner?.stripeAccountId ? chargesEnabled(page.owner.stripeAccountId) : false;
 }
 
-const previewImage = (page) =>
-  page.imageUrl ? { url: page.imageUrl, alt: page.name } : { url: absoluteUrl(`${productPagePath(page.slug)}/og`), width: 1200, height: 630, alt: page.name };
+const previewImage = (page, asked = null) =>
+  page.imageUrl ? { url: page.imageUrl, alt: page.name } : { url: withLocale(absoluteUrl(`${productPagePath(page.slug)}/og`), asked), width: 1200, height: 630, alt: page.name };
 
-export async function generateMetadata({ params }) {
-  const { slug } = await params;
+// The page speaks the language in its address (?lang=), else the one the seller picked. Its own words are the
+// seller's either way, so search engines get one address, the plain one; a link shared in one language keeps it in
+// its preview.
+export async function generateMetadata({ params, searchParams }) {
+  const [{ slug }, search] = await Promise.all([params, searchParams]);
   const page = await loadProductPage(slug);
   if (!page) return { title: "Not found", robots: { index: false, follow: false } };
   const indexable = productPageIndexable(page, { sellable: await sellableNow(page) });
-  const locale = normaliseLocale(page.locale);
+  const asked = askedLocale(search);
+  const locale = asked ?? page.locale;
   const t = payStrings(locale);
   const price = pagePrice(page, locale);
   // The product's own words first; without a description, its price and who sells it, as the page shows them.
   const description = page.description ? shortDescription(page.description) : `${price}. ${t("pageSoldBy", { shop: page.shop })}.`;
   const title = `${page.name} - ${page.shop}`;
   const url = absoluteUrl(productPagePath(page.slug));
-  const image = previewImage(page);
+  const image = previewImage(page, asked);
   return {
     title: { absolute: title },
     description,
     alternates: { canonical: url },
     robots: indexable ? { index: true, follow: true } : { index: false, follow: false },
-    openGraph: { type: "website", siteName: page.shop, url, title, description, images: [image] },
+    openGraph: { type: "website", siteName: page.shop, url: withLocale(url, asked), title, description, images: [image] },
     twitter: { card: page.imageUrl ? "summary" : "summary_large_image", title, description, images: [image.url] },
   };
 }
@@ -144,7 +150,8 @@ export default async function ProductPage({ params, searchParams }) {
   const page = await loadProductPage(slug);
   if (!page) notFound();
 
-  const locale = normaliseLocale(page.locale);
+  const asked = askedLocale(search);
+  const locale = asked ?? page.locale;
   const t = payStrings(locale);
   const look = page.theme ?? publicCheckoutTheme(DEFAULT_CHECKOUT_THEME);
   const { colors, appearance, branding } = look;
@@ -196,6 +203,11 @@ export default async function ProductPage({ params, searchParams }) {
     "--pp-radius": `${radius}px`,
     "--pp-inner-radius": `${Math.max(radius - 6, 4)}px`,
     "--pp-button-radius": `${buttonRadius}px`,
+    // The language picker in the header takes the seller's colors.
+    "--picker-ink": colors.text,
+    "--picker-panel": colors.surface,
+    "--picker-accent": colors.accent,
+    "--picker-line": colors.border,
     fontFamily: appearance.fontStack,
   };
   const paragraphs = (page.description ?? "").split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
@@ -221,6 +233,8 @@ export default async function ProductPage({ params, searchParams }) {
           <p className="truncate text-[15px] font-semibold leading-tight">{page.shop}</p>
           {branding.tagline && <p className="truncate text-xs text-[var(--pp-muted)]">{branding.tagline}</p>}
         </div>
+        {/* The address loses the payment's own params once it is confirmed, so they are put back for the message. */}
+        <BuyerLanguage value={locale} keep={paid ? { quickpay: "paid", quickpay_session: search.quickpay_session } : null} className="ml-auto shrink-0" />
       </header>
 
       <div className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 items-start gap-8 px-4 pb-12 pt-4 sm:px-8 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-12 md:pt-10">
@@ -276,6 +290,7 @@ export default async function ProductPage({ params, searchParams }) {
               website-id={page.websiteId}
               checkout-button-id={page.id}
               page={page.slug}
+              lang={asked ?? undefined}
               label={page.tip ? tipText(locale, "tipChoose") : recurring ? subscriptionText(locale, "subscribe") : t("pageBuy")}
               data-quickpay-preload={JSON.stringify(preload)}
             >

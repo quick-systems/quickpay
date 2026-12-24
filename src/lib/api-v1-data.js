@@ -140,7 +140,7 @@ export const PRODUCT_TYPES = Object.freeze({
         where: { AND: [{ website: { ownerId: where.sellerId } }, where.active, where.cursor] },
         orderBy: PAGE_ORDER,
         take,
-        select: { id: true, websiteId: true, name: true, price: true, currency: true, active: true, description: true, pageEnabled: true, pageSlug: true, tipSettings: true, createdAt: true },
+        select: { id: true, websiteId: true, name: true, price: true, currency: true, active: true, description: true, pageEnabled: true, pageSlug: true, tipSettings: true, locale: true, createdAt: true },
       }),
     serialize: (row) => ({
       id: row.id,
@@ -155,6 +155,8 @@ export const PRODUCT_TYPES = Object.freeze({
       pay_what_you_want: Boolean(row.tipSettings),
       website_id: row.websiteId,
       product_page_url: pagePath(row),
+      // Null: the product speaks its website's language.
+      locale: row.locale ?? null,
     }),
   },
   discord: {

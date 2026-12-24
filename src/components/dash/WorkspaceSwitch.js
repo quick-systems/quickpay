@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 import { useT } from "@/components/i18n/I18nProvider";
 
@@ -9,6 +9,7 @@ import { useT } from "@/components/i18n/I18nProvider";
 export default function WorkspaceSwitch({ current, teams, ownLabel }) {
   const t = useT();
   const router = useRouter();
+  const errorId = useId();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
 
@@ -31,14 +32,14 @@ export default function WorkspaceSwitch({ current, teams, ownLabel }) {
   }
 
   return (
-    <label className="flex min-w-0 items-center gap-2 text-xs text-white/55">
+    <label className="flex min-w-0 flex-col gap-1.5 text-qp-hint text-qp-text-2">
       <span className="sr-only">{t("Account to work in")}</span>
       <select
         value={current ?? ""}
         disabled={pending}
         onChange={(event) => choose(event.target.value)}
-        aria-describedby={error ? "workspace-error" : undefined}
-        className="h-8 max-w-[11rem] cursor-pointer truncate rounded-qp-small border border-qp-line bg-qp-surface px-2 text-xs font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60 disabled:opacity-60"
+        aria-describedby={error ? errorId : undefined}
+        className="h-10 w-full cursor-pointer truncate rounded-qp-control border border-qp-line bg-qp-raised px-3 text-sm font-medium text-qp-text outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60 disabled:opacity-60"
       >
         <option value="">{ownLabel}</option>
         {teams.map((team) => (
@@ -48,7 +49,7 @@ export default function WorkspaceSwitch({ current, teams, ownLabel }) {
         ))}
       </select>
       {error && (
-        <span id="workspace-error" role="alert" className="text-amber-200">
+        <span id={errorId} role="alert" className="text-amber-200">
           {error}
         </span>
       )}

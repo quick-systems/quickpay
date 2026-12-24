@@ -37,12 +37,15 @@ function Meter({ row, t }) {
   const share = unlimited ? 0 : Math.min(100, Math.round((row.used / Math.max(1, row.enforced)) * 100));
   const tone = row.over ? "bg-amber-300" : row.full ? "bg-amber-300/80" : "bg-qp-accent";
   return (
-    <div className="flex flex-col gap-2 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-sm font-semibold text-white">{t(RESOURCE_LABELS[row.key])}</p>
-        <p className="shrink-0 text-sm tabular-nums text-white/70">
+    <li className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-qp-text">{t(RESOURCE_LABELS[row.key])}</p>
+          <p className="mt-0.5 text-qp-hint text-qp-text-3">{t(RESOURCE_HINTS[row.key])}</p>
+        </div>
+        <p className="shrink-0 text-sm font-semibold tabular-nums text-qp-text">
           {unlimited
-            ? t("{used} of unlimited", { used: t.number(row.used) })
+            ? t("{used} used", { used: t.number(row.used) })
             : t("{used} of {limit}", { used: t.number(row.used), limit: t.number(row.enforced) })}
         </p>
       </div>
@@ -58,20 +61,15 @@ function Meter({ row, t }) {
           <div className={`h-full rounded-full ${tone}`} style={{ width: `${share}%` }} />
         </div>
       )}
-      <p className="text-xs text-white/45">
-        {unlimited
-          ? t("Unlimited, with a fair-use cap of {cap} to stop abuse.", { cap: t.number(row.enforced) })
-          : t(RESOURCE_HINTS[row.key])}
-      </p>
       {row.over && (
-        <p className="text-xs font-medium text-amber-200/90">
+        <p className="text-qp-hint font-medium text-amber-200/90">
           {t("You have more than your plan includes. Everything you already have keeps working; adding more needs a bigger plan.")}
         </p>
       )}
       {!row.over && row.full && row.upgrade && (
-        <p className="text-xs font-medium text-amber-200/90">{t("Limit reached. {plan} allows more.", { plan: row.upgrade.name })}</p>
+        <p className="text-qp-hint font-medium text-amber-200/90">{t("Limit reached. {plan} allows more.", { plan: row.upgrade.name })}</p>
       )}
-    </div>
+    </li>
   );
 }
 
@@ -82,12 +80,13 @@ export default async function UsagePage() {
   const catalog = planCatalog();
   const fee = feePercentForUser(user);
   const paidTop = usage.plan.id === "NETWORK";
+  const capped = usage.resources.filter((row) => row.limit == null);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={t("Plan and usage")}
-        description={t("What your plan includes, how much of it you use, and what a bigger plan adds. Limits only stop new things: nothing you already have is switched off.")}
+        description={t("Limits only stop new things: nothing you already have is switched off.")}
         actions={
           !paidTop && (
             <Link href="/dash/account#plan" className={primaryLinkClass}>
@@ -99,7 +98,6 @@ export default async function UsagePage() {
 
       <Panel
         id="current-plan"
-        label={t("PLAN")}
         title={t("{plan} plan", { plan: usage.plan.name })}
         actions={
           <Badge tone={usage.plan.id === "BASIC" ? "neutral" : "accent"} dot={usage.plan.id !== "BASIC"}>
@@ -108,49 +106,56 @@ export default async function UsagePage() {
         }
         className="qp-dash-enter"
       >
-        <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-          <div className="rounded-qp-control border border-qp-line bg-white/[0.03] p-3">
-            <dt className="text-white/45">{t("Platform fee")}</dt>
-            <dd className="mt-1 font-semibold text-white">{fee === 0 ? t("None") : t("{fee} per sale", { fee: t.percent(fee) })}</dd>
-          </div>
-          <div className="rounded-qp-control border border-qp-line bg-white/[0.03] p-3">
-            <dt className="text-white/45">{t("Sales charts")}</dt>
-            <dd className="mt-1 font-semibold text-white">{t.n(usage.plan.analyticsDays, "{count} day", "{count} days")}</dd>
-          </div>
-          <div className="rounded-qp-control border border-qp-line bg-white/[0.03] p-3">
-            <dt className="text-white/45">{t("Webhook history")}</dt>
-            <dd className="mt-1 font-semibold text-white">{t.n(usage.extras.webhookHistoryDays, "{count} day", "{count} days")}</dd>
-          </div>
+        <dl className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+          {[
+            [t("Platform fee"), fee === 0 ? t("None") : t("{fee} per sale", { fee: t.percent(fee) })],
+            [t("Sales charts"), t.n(usage.plan.analyticsDays, "{count} day", "{count} days")],
+            [t("Webhook history"), t.n(usage.extras.webhookHistoryDays, "{count} day", "{count} days")],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-qp-text-2">{label}</dt>
+              <dd className="mt-0.5 font-semibold text-qp-text">{value}</dd>
+            </div>
+          ))}
         </dl>
-        <p className="mt-3 text-xs text-white/45">
+        <p className="mt-4 text-qp-hint text-qp-text-3">
           {t("Stripe's own processing fees are separate and are charged by Stripe on every plan.")}
         </p>
       </Panel>
 
-      <Panel id="usage" label={t("USAGE")} title={t("Resources")} className="qp-dash-enter">
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <Panel
+        id="usage"
+        title={t("Usage")}
+        description={
+          capped.length > 0 &&
+          t("Where there is no limit, a fair-use cap stops abuse: {caps}.", {
+            caps: capped.map((row) => `${t(RESOURCE_LABELS[row.key])} ${t.number(row.enforced)}`).join(", "),
+          })
+        }
+        className="qp-dash-enter"
+      >
+        <ul className="mt-5 divide-y divide-white/[0.06]">
           {usage.resources.map((row) => (
             <Meter key={row.key} row={row} t={t} />
           ))}
-        </div>
+        </ul>
       </Panel>
 
       <Panel
         id="features"
-        label={t("FEATURES")}
         title={t("What your plan unlocks")}
         description={t("Payments, refunds, disputes, delivery and security work the same on every plan.")}
         className="qp-dash-enter"
       >
-        <ul className="mt-4 flex flex-col divide-y divide-white/5">
+        <ul className="mt-3 flex flex-col divide-y divide-white/[0.06]">
           {QUICKPAY_FEATURES.map((feature) => {
             const on = usage.features[feature.key] === true;
             const from = planForFeature(feature.key);
             return (
               <li key={feature.key} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white">{t(feature.title)}</p>
-                  <p className="text-xs text-white/50">{t(feature.detail)}</p>
+                  <p className="text-sm font-semibold text-qp-text">{t(feature.title)}</p>
+                  <p className="mt-0.5 text-sm text-qp-text-2">{t(feature.detail)}</p>
                 </div>
                 <div className="shrink-0">
                   {on ? (
@@ -167,14 +172,9 @@ export default async function UsagePage() {
           })}
         </ul>
         {!paidTop && (
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/dash/account#plan" className={primaryLinkClass}>
-              {t("See plans and upgrade")}
-            </Link>
-            <Link href="/#pricing" className={linkButtonClass}>
-              {t("Full comparison")}
-            </Link>
-          </div>
+          <Link href="/#pricing" className={`mt-4 ${linkButtonClass}`}>
+            {t("Full comparison")}
+          </Link>
         )}
       </Panel>
     </div>

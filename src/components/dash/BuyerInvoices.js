@@ -58,24 +58,16 @@ export default function BuyerInvoices() {
   if (!connected) return null;
 
   return (
-    <Panel id="buyer-invoices" label={t("INVOICES FOR BUYERS")} title={t("Stripe invoices")} description={t("Off by default.")} className="qp-dash-enter">
-      <div className="mt-6 flex items-start justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
-        <div className="min-w-0">
-          <p id="buyer-invoices-label" className="text-sm font-semibold text-white">
-            {t("Make an invoice for every payment")}
-          </p>
-          <p id="buyer-invoices-help" className="mt-1 max-w-xl text-xs font-medium leading-5 text-white/45">
-            {t("Stripe issues a paid invoice PDF from your own account, numbered and branded by your Stripe invoice settings. Checkout then asks for a billing address and lets buyers add a business name and VAT ID. Refunds get a credit note. Stripe charges a fee per invoice, and the setting covers quickpay and quickshop sales on this Stripe account.")}
-          </p>
-        </div>
-        <Switch
-          on={on}
-          disabled={saving}
-          onChange={change}
-          aria-labelledby="buyer-invoices-label"
-          aria-describedby="buyer-invoices-help"
-        />
-      </div>
-    </Panel>
+    <Panel
+      id="buyer-invoices"
+      title={<span id="buyer-invoices-label">{t("Make an invoice for every payment")}</span>}
+      description={
+        <span id="buyer-invoices-help">
+          {t("Stripe makes a paid PDF invoice from your own account. Checkout then asks for a billing address and lets buyers add a business name and VAT ID. Refunds get a credit note. Stripe charges a fee per invoice, and this also covers your quickshop sales.")}
+        </span>
+      }
+      actions={<Switch on={on} disabled={saving} onChange={change} aria-labelledby="buyer-invoices-label" aria-describedby="buyer-invoices-help" />}
+      className="qp-dash-enter"
+    />
   );
 }

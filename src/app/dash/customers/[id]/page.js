@@ -19,7 +19,7 @@ import {
   findCustomer,
 } from "@/lib/customers";
 import { Badge } from "@/components/ui/controls";
-import { MoneyLines, PageHeader, Panel, StatCard, StatGrid } from "@/components/dash/ui";
+import { MoneyLines, PageHeader, Panel, StatCard, StatGrid, loneLinkClass } from "@/components/dash/ui";
 import { SALE_STATUS, saleStatus } from "@/components/dash/sales/status";
 import CustomerNotes from "@/components/dash/customers/CustomerNotes";
 import CustomerPrivacy from "@/components/dash/customers/CustomerPrivacy";
@@ -46,16 +46,16 @@ const day = (t, value) => t.date(value, { dateStyle: "medium", timeZone: "UTC" }
 
 function SubscriptionList({ items, t }) {
   return (
-    <ul className="mt-4 divide-y divide-white/[0.06] rounded-qp-control border border-qp-line">
+    <ul className="mt-2 divide-y divide-white/[0.06]">
       {items.map((item) => {
         const status = SUBSCRIPTION_STATUS[item.status] ?? { label: null, tone: "neutral" };
         return (
-          <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-            <span className="min-w-0 flex-1 truncate font-semibold text-white">{item.name || t("Subscription")}</span>
-            {item.kind && <span className="text-xs text-white/45">{item.kind}</span>}
-            {item.amount != null && item.currency && <span className="tabular-nums text-white/70">{t.money(item.amount, item.currency)}</span>}
+          <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm last:pb-0">
+            <span className="min-w-0 flex-1 truncate font-semibold text-qp-text">{item.name || t("Subscription")}</span>
+            {item.kind && <span className="text-qp-hint text-qp-text-3">{item.kind}</span>}
+            {item.amount != null && item.currency && <span className="tabular-nums text-qp-text-2">{t.money(item.amount, item.currency)}</span>}
             {item.currentPeriodEnd && ACTIVE_SUBSCRIPTION_STATUSES.includes(item.status) && (
-              <span className="text-xs text-white/45">
+              <span className="text-qp-hint text-qp-text-3">
                 {item.cancelAtPeriodEnd ? t("Ends {date}", { date: day(t, item.currentPeriodEnd) }) : t("Renews {date}", { date: day(t, item.currentPeriodEnd) })}
               </span>
             )}
@@ -129,54 +129,53 @@ export default async function CustomerPage({ params }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        back={{ href: "/dash/customers", label: t("CUSTOMERS") }}
+        back={{ href: "/dash/customers", label: t("Customers") }}
         title={<span className="break-all">{title}</span>}
         description={
-          summary.email && summary.discordUserId ? <span className="font-mono text-xs">Discord {summary.discordUserId}</span> : t("Customer since {date}", { date: day(t, summary.firstAt) })
+          summary.email && summary.discordUserId ? <span className="font-mono text-qp-hint">Discord {summary.discordUserId}</span> : t("Customer since {date}", { date: day(t, summary.firstAt) })
         }
       />
 
       <StatGrid label={t("Totals")} columns={4}>
-        <StatCard label={t("LIFETIME VALUE")} hint={t("After refunds")} t={t}>
+        <StatCard label={t("Lifetime value")} hint={t("After refunds")} t={t}>
           <MoneyLines lines={summary.spend} t={t} />
         </StatCard>
-        <StatCard label={t("ORDERS")} hint={t("Last {date}", { date: day(t, summary.lastAt) })} t={t}>
+        <StatCard label={t("Orders")} hint={t("Last {date}", { date: day(t, summary.lastAt) })} t={t}>
           {summary.orders}
         </StatCard>
-        <StatCard label={t("REFUNDED")} tone="muted" hint={t.n(summary.refunds, "{count} payment handed back", "{count} payments handed back")} t={t}>
+        <StatCard label={t("Refunded")} tone="muted" hint={t.n(summary.refunds, "{count} payment handed back", "{count} payments handed back")} t={t}>
           <MoneyLines lines={summary.refunded} negative t={t} />
         </StatCard>
-        <StatCard label={t("ACTIVE SUBSCRIPTIONS")} hint={summary.disputes > 0 ? t.n(summary.disputes, "{count} dispute", "{count} disputes") : null} t={t}>
+        <StatCard label={t("Active subscriptions")} hint={summary.disputes > 0 ? t.n(summary.disputes, "{count} dispute", "{count} disputes") : null} t={t}>
           {summary.activeSubscriptions + subscriptions.website.filter((sub) => ACTIVE_SUBSCRIPTION_STATUSES.includes(sub.status)).length}
         </StatCard>
       </StatGrid>
 
       <Panel
         id="customer-purchases"
-        label={t("PURCHASES")}
         title={t("Purchase history")}
         description={customer.saleIds.length > HISTORY_LIMIT ? t("The latest {count} purchases.", { count: HISTORY_LIMIT }) : null}
         actions={
-          <Link href={`/dash/sales?q=${encodeURIComponent(summary.email || summary.discordUserId || "")}`} className="text-sm font-semibold text-qp-accent-text underline-offset-4 hover:underline">
+          <Link href={`/dash/sales?q=${encodeURIComponent(summary.email || summary.discordUserId || "")}`} className={loneLinkClass}>
             {t("Open in Sales")}
           </Link>
         }
       >
-        <ul className="mt-4 divide-y divide-white/[0.06] rounded-qp-control border border-qp-line">
+        <ul className="mt-2 divide-y divide-white/[0.06]">
           {sales.map((sale) => {
             const status = saleStatus(sale);
             const meta = SALE_STATUS[status] ?? SALE_STATUS.paid;
             const refunded = Boolean(sale.refundedAt);
             return (
-              <li key={sale.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-                <div className={`min-w-0 flex-1 ${refunded ? "opacity-60" : ""}`}>
-                  <p className="truncate font-semibold text-white">{sale.itemName}</p>
-                  <p className="truncate text-xs text-white/50">
-                    {sale.source === "WEBSITE" ? websiteLabel(sale.website) || t("Website") : sale.guild?.name ?? t("Discord server")} <span aria-hidden="true">·</span>{" "}
-                    {day(t, sale.createdAt)}
+              <li key={sale.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm last:pb-0">
+                <div className="min-w-0 flex-1 basis-40">
+                  <p className="truncate font-semibold text-qp-text">{sale.itemName}</p>
+                  <p className="flex flex-wrap gap-x-3 text-qp-hint text-qp-text-3">
+                    <span>{day(t, sale.createdAt)}</span>
+                    <span className="min-w-0 truncate">{sale.source === "WEBSITE" ? websiteLabel(sale.website) || t("Website") : sale.guild?.name ?? t("Discord server")}</span>
                   </p>
                 </div>
-                <span className={`tabular-nums font-semibold ${refunded ? "text-white/40 line-through" : "text-white"}`}>{t.money(Number(sale.amount), sale.currency)}</span>
+                <span className={`tabular-nums font-semibold ${refunded ? "text-qp-text-3 line-through" : "text-qp-text"}`}>{t.money(Number(sale.amount), sale.currency)}</span>
                 <Badge tone={meta.tone}>{t(meta.label)}</Badge>
               </li>
             );
@@ -184,24 +183,24 @@ export default async function CustomerPage({ params }) {
         </ul>
       </Panel>
 
-      <Panel id="customer-subscriptions" label={t("SUBSCRIPTIONS")} title={t("Subscriptions")}>
+      <Panel id="customer-subscriptions" title={t("Subscriptions")}>
         {subscriptionItems.length === 0 ? (
-          <p className="mt-3 text-sm text-white/55">{t("No subscriptions.")}</p>
+          <p className="mt-1 text-sm text-qp-text-2">{t("No subscriptions.")}</p>
         ) : (
           <SubscriptionList items={subscriptionItems} t={t} />
         )}
       </Panel>
 
       {refunds.length > 0 && (
-        <Panel id="customer-refunds" label={t("REFUNDS")} title={t("Refund history")}>
-          <ul className="mt-4 divide-y divide-white/[0.06] rounded-qp-control border border-qp-line">
+        <Panel id="customer-refunds" title={t("Refund history")}>
+          <ul className="mt-2 divide-y divide-white/[0.06]">
             {refunds.map((sale) => {
               const amount = sale.refundedAt ? Number(sale.amount) : Math.min(Number(sale.amount), Number(sale.refundedAmount ?? 0));
               return (
-                <li key={sale.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-                  <span className="min-w-0 flex-1 truncate font-semibold text-white">{sale.itemName}</span>
-                  <span className="text-xs text-white/45">{sale.refundedAt ? day(t, sale.refundedAt) : t("Partly refunded")}</span>
-                  <span className="tabular-nums text-white/70">-{t.money(amount, sale.currency)}</span>
+                <li key={sale.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm last:pb-0">
+                  <span className="min-w-0 flex-1 truncate font-semibold text-qp-text">{sale.itemName}</span>
+                  <span className="text-qp-hint text-qp-text-3">{sale.refundedAt ? day(t, sale.refundedAt) : t("Partly refunded")}</span>
+                  <span className="tabular-nums text-qp-text-2">-{t.money(amount, sale.currency)}</span>
                 </li>
               );
             })}

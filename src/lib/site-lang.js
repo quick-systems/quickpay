@@ -1,9 +1,12 @@
 import { LOCALES } from "@/lib/locales";
 
-// The public site (homepage, navigation, footer, cookie notice) speaks the same 19 languages as checkout, product
-// pages, tips and the bot. The dashboard and the docs articles speak English and Polish (LANGS in lib/i18n).
+// The public site (homepage, navigation, footer, cookie notice) and the dashboard speak the same 19 languages as
+// checkout, product pages, tips and the bot.
 export const SITE_LANGS = Object.freeze(LOCALES.map((locale) => locale.code));
-// One cookie for both: the dashboard reads English or Polish from it, the public site any of its 19.
+// The docs, the landing pages, the sign in page and the legal documents are written in these two only. In any other
+// language they read in English.
+export const BILINGUAL_LANGS = Object.freeze(["en", "pl"]);
+// One cookie for all of it: a page in two languages reads any choice but Polish as English.
 export const LANG_COOKIE_NAME = "qp_lang";
 export const SITE_LANG_LABELS = Object.freeze(Object.fromEntries(LOCALES.map((locale) => [locale.code, locale.label])));
 
@@ -38,12 +41,14 @@ export function normaliseSiteLang(value) {
   return lang && SITE_LANGS.includes(lang) ? lang : null;
 }
 
+export const bilingual = (lang) => (lang === "pl" ? "pl" : "en");
+
 export function countryLang(country) {
   return COUNTRY_LANG[String(country ?? "").trim().toUpperCase()] ?? null;
 }
 
-// The first language in Accept-Language (by weight, then order) that the site speaks.
-export function browserSiteLang(header) {
+// The first language in Accept-Language (by weight, then order) that the site, or the page, speaks.
+export function browserSiteLang(header, langs = SITE_LANGS) {
   const ranked = String(header ?? "")
     .split(",")
     .map((part, index) => {
@@ -52,7 +57,7 @@ export function browserSiteLang(header) {
       const base = tag.trim().toLowerCase().split("-")[0];
       return { lang: ALIASES[base] ?? base, q: q ? Number(q[1]) : 1, index };
     })
-    .filter((entry) => SITE_LANGS.includes(entry.lang) && entry.q > 0)
+    .filter((entry) => langs.includes(entry.lang) && entry.q > 0)
     .sort((a, b) => b.q - a.q || a.index - b.index);
   return ranked[0]?.lang ?? null;
 }
@@ -64,4 +69,13 @@ export function pickSiteLang({ cookie, country, acceptLanguage } = {}) {
   if (chosen) return chosen;
   if (countryLang(country) === "pl") return "pl";
   return browserSiteLang(acceptLanguage) ?? countryLang(country) ?? "en";
+}
+
+// The same for a page that only has English and Polish: another saved language means English, and a browser that
+// prefers a language the page does not have is asked which of the two it would rather read.
+export function pickBilingualLang({ cookie, country, acceptLanguage } = {}) {
+  const chosen = normaliseSiteLang(cookie);
+  if (chosen) return bilingual(chosen);
+  if (countryLang(country) === "pl") return "pl";
+  return browserSiteLang(acceptLanguage, BILINGUAL_LANGS) ?? "en";
 }

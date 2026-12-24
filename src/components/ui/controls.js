@@ -74,22 +74,22 @@ export function Field({ label, hint, error, optional, counter, children, id: for
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
       {label && (
-        <label htmlFor={id} className="flex items-baseline justify-between gap-3 text-sm font-bold text-white">
+        <label htmlFor={id} className="flex items-baseline justify-between gap-3 text-sm font-bold text-qp-text in-[.qp-dash]:font-semibold">
           <span>{label}</span>
           {optional ? (
-            <span className="text-xs font-medium text-white/35">{t("Optional")}</span>
+            <span className="text-qp-hint font-medium text-white/35 in-[.qp-dash]:text-qp-text-3">{t("Optional")}</span>
           ) : counter ? (
-            <span className="font-mono text-[11px] font-medium tabular-nums text-white/30">{counter}</span>
+            <span className="font-mono text-[11px] font-medium tabular-nums text-white/30 in-[.qp-dash]:text-xs in-[.qp-dash]:text-qp-text-3">{counter}</span>
           ) : null}
         </label>
       )}
       {control}
       {error ? (
-        <p id={`${id}-error`} className="text-xs font-medium text-red-400" role="alert">
+        <p id={`${id}-error`} className="text-qp-hint font-medium text-red-400" role="alert">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-xs font-medium text-white/45">
+        <p id={`${id}-hint`} className="text-qp-hint font-medium text-qp-text-3">
           {hint}
         </p>
       ) : null}
@@ -110,9 +110,9 @@ export function Switch({ on, onChange, disabled, label, size = "md", ...props })
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange?.(!on)}
-      className={`relative shrink-0 rounded-full transition-colors duration-200 ${focusRing} ${track} ${
+      className={`relative shrink-0 rounded-full transition-colors duration-200 in-[.qp-dash]:after:absolute in-[.qp-dash]:after:-inset-2 in-[.qp-dash]:after:content-[''] ${focusRing} ${track} ${
         disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"
-      } ${on ? "bg-qp-accent-strong" : "bg-white/10"}`}
+      } ${on ? "bg-qp-accent-strong" : "bg-white/10 in-[.qp-dash]:bg-white/20"}`}
       {...props}
     >
       <span
@@ -124,7 +124,7 @@ export function Switch({ on, onChange, disabled, label, size = "md", ...props })
 }
 
 const BADGES = {
-  neutral: "border-qp-line text-white/55",
+  neutral: "border-qp-line text-qp-text-2",
   accent: "border-qp-accent/40 text-qp-accent-text",
   success: "border-emerald-400/30 text-emerald-300",
   warning: "border-amber-400/30 text-amber-300",
@@ -142,7 +142,7 @@ const DOTS = {
 export function Badge({ tone = "neutral", dot = false, children, className = "" }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${BADGES[tone] ?? BADGES.neutral} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold in-[.qp-dash]:text-xs in-[.qp-dash]:font-semibold ${BADGES[tone] ?? BADGES.neutral} ${className}`}
     >
       {dot && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${DOTS[tone] ?? DOTS.neutral}`} />}
       {children}
@@ -162,8 +162,8 @@ export function Notice({ tone = "neutral", title, children, action }) {
   return (
     <div className={`flex flex-col gap-3 rounded-qp-control border p-4 sm:flex-row sm:items-center sm:justify-between ${NOTICES[tone] ?? NOTICES.neutral}`}>
       <div className="min-w-0">
-        {title && <p className="text-sm font-bold text-white">{title}</p>}
-        {children && <div className="mt-0.5 text-sm font-medium text-white/55">{children}</div>}
+        {title && <p className="text-sm font-bold text-qp-text in-[.qp-dash]:font-semibold">{title}</p>}
+        {children && <div className="mt-0.5 text-sm font-medium text-qp-text-2 in-[.qp-dash]:font-normal">{children}</div>}
       </div>
       {action && <div className="flex shrink-0 flex-wrap gap-2">{action}</div>}
     </div>
@@ -178,8 +178,8 @@ export function EmptyState({ title, children, action, icon }) {
           {icon}
         </span>
       )}
-      <p className="text-sm font-bold text-white/80">{title}</p>
-      {children && <p className="max-w-sm text-sm font-medium text-white/45">{children}</p>}
+      <p className="text-sm font-bold text-white/80 in-[.qp-dash]:font-semibold in-[.qp-dash]:text-qp-text">{title}</p>
+      {children && <p className="max-w-sm text-sm font-medium text-qp-text-3 in-[.qp-dash]:font-normal in-[.qp-dash]:text-qp-text-2">{children}</p>}
       {action && <div className="mt-1 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
   );

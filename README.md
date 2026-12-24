@@ -80,7 +80,7 @@ returning to a success page. A buyer closing the tab cannot lose an order.
 | **Payout ownership** | Each server has one payout account. The Discord server owner claims it, the payout account can hand it over with explicit acceptance, and every change is logged. |
 | **Notifications** | Per event Discord channel messages for new sale, failed payment, checkout started, refund, disputes and payout changes. Pro adds low stock and sales milestones, and opt-in posts for website sales, refunds, disputes, subscriptions and milestones. |
 | **Personalisation** | Bot design editor per server (presets, colors, style, images, 23 texts) and checkout popup editor per website, both with drafts, variants and live previews. |
-| **19 languages** | Per server and per website: the bot, payment pages and Stripe Checkout. The homepage speaks the same 19 languages; the dashboard, docs and landing pages are in English and Polish. The `qp_lang` cookie wins, then a Polish IP country, then the browser language. |
+| **19 languages** | The bot, payment pages, product and tip pages, goals and Stripe Checkout. You choose the language per server, per website and per product, and buyers can switch it on the page (`?lang=`). The homepage and the dashboard speak the same 19 languages; docs and landing pages are in English and Polish. The `qp_lang` cookie wins, then a Polish IP country, then the browser language. |
 | **Guided setups** | Tips and goals, role subscriptions, product pages, discount codes, affiliates and the website embed each have a short setup in one dialog, with validation, defaults, a preview where it helps and what to share at the end. They open from the New menu, the overview or any page link with `?setup=`. A first-run checklist (connect Stripe, add a Discord server or a website, create the first product, share the link) ticks off from real data and can be hidden. |
 | **Plans** | Start free. Lower fees as you grow. Free (`AccountType` `BASIC`, 5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0%), shared with quickshop and paid in PLN, EUR or USD. In quickpay the plan also sets how many Discord servers, websites and active products a seller can add, team seats, chart length and tools such as affiliates, scheduled exports and API keys (see [Plans](#plans)). Shops, Pro themes and custom domains are quickshop features of the same plan, and Network adds priority support. Admins can grant Pro or Network, and a seller's individual fee rate overrides the plan's. |
 | **Team access** | Up to 3 members on Pro and 15 on Network, with the Admin, Developer, Support and Viewer roles. Network adds custom permissions per member. |
@@ -127,7 +127,7 @@ src/
     overlay/         OBS tip alerts, supporters list and goal bars
     discord-shop/, sell-digital-products/, website-checkout/, webhooks/, creators/   landing pages
   components/        UI, split into dash/ (with the guided setups in dash/setup/), personalise/, legal/, admin/, pay/, home/, docs/, seo/, i18n/, ui/ and shared
-  content/           docs, the seller guide, the legal documents (legal-v2), the Polish UI text (i18n/pl) and the homepage in 17 more languages (site/), as data
+  content/           docs, the seller guide, the legal documents (legal-v2), the dashboard text in 18 languages (i18n) and the homepage in 17 more (site/), as data
   lib/               stripe, fees, currencies, auth, rate limiting, webhooks, bot theme and i18n
 tests/               node:test suites, run with npm test
 ```

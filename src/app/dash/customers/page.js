@@ -5,20 +5,10 @@ import { can, requireWorkspace } from "@/lib/workspace";
 import { getT } from "@/lib/i18n-server";
 import { PLAN_FIELDS, featureCheck } from "@/lib/plan-features";
 import { listCustomers } from "@/lib/customers";
-import {
-  CUSTOMER_CURRENCIES,
-  CUSTOMER_PAGE_SIZE,
-  CUSTOMER_SORTS,
-  MAX_QUERY,
-  SORT_LABELS,
-  customersHref,
-  filterParams,
-  hasFilters,
-  readCustomerFilters,
-} from "@/lib/customer-filters";
+import { CUSTOMER_PAGE_SIZE, customersHref, filterParams, hasFilters, readCustomerFilters } from "@/lib/customer-filters";
 import { Badge, EmptyState } from "@/components/ui/controls";
-import { inputClass } from "@/components/ui/styles";
 import { PageHeader, linkButtonClass } from "@/components/dash/ui";
+import CustomerFilters from "@/components/dash/customers/CustomerFilters";
 import CustomerSegments from "@/components/dash/customers/CustomerSegments";
 
 export const dynamic = "force-dynamic";
@@ -32,19 +22,19 @@ function Who({ customer, t }) {
   if (customer.email) {
     return (
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate font-semibold text-white">{customer.email}</span>
-        {customer.discordUserId && <span className="truncate font-mono text-[11px] text-white/40">Discord {customer.discordUserId}</span>}
+        <span className="truncate font-semibold text-qp-text">{customer.email}</span>
+        {customer.discordUserId && <span className="truncate font-mono text-xs text-qp-text-3">Discord {customer.discordUserId}</span>}
       </span>
     );
   }
-  if (customer.discordUserId) return <span className="truncate font-mono text-xs text-white/75">Discord {customer.discordUserId}</span>;
-  return <span className="text-white/35">{t("No buyer details")}</span>;
+  if (customer.discordUserId) return <span className="block font-mono text-sm text-qp-text [overflow-wrap:anywhere]">Discord {customer.discordUserId}</span>;
+  return <span className="text-qp-text-3">{t("No buyer details")}</span>;
 }
 
 function Spend({ customer, t }) {
   if (customer.spend.length === 0) return <span>{t.money(0, "PLN")}</span>;
   return customer.spend.map((line, index) => (
-    <span key={line.currency} className={`block tabular-nums ${index > 0 ? "text-xs text-white/55" : "font-semibold text-white"}`}>
+    <span key={line.currency} className={`block tabular-nums ${index > 0 ? "text-qp-hint text-qp-text-2" : "font-semibold text-qp-text"}`}>
       {t.money(line.amount, line.currency)}
     </span>
   ));
@@ -60,7 +50,7 @@ function Flags({ customer, t }) {
   );
 }
 
-const TH = "sticky top-0 z-10 border-b border-qp-line bg-qp-surface/95 px-4 py-3 qp-label text-white/45 backdrop-blur";
+const TH = "sticky top-14 z-10 lg:top-0 border-b border-qp-line bg-qp-surface/95 px-3 py-3 first:pl-4 last:pr-4 xl:px-4 qp-label backdrop-blur";
 const day = (t, value) => t.date(value, { dateStyle: "medium", timeZone: "UTC" });
 
 function CustomersTable({ rows, t }) {
@@ -69,36 +59,36 @@ function CustomersTable({ rows, t }) {
       <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm">
         <caption className="sr-only">{t("Customers")}</caption>
         <colgroup>
-          <col className="w-[30%]" />
-          <col className="w-[13%]" />
-          <col className="w-[13%]" />
-          <col className="w-[8%]" />
-          <col className="w-[16%]" />
-          <col className="w-[20%]" />
+          <col />
+          <col className="hidden w-34 xl:table-column" />
+          <col className="w-30 xl:w-34" />
+          <col className="w-27" />
+          <col className="w-28 xl:w-32" />
+          <col className="w-47 xl:w-52" />
         </colgroup>
         <thead>
           <tr>
-            <th scope="col" className={`${TH} rounded-tl-qp-panel`}>{t("CUSTOMER")}</th>
-            <th scope="col" className={TH}>{t("FIRST PURCHASE")}</th>
-            <th scope="col" className={TH}>{t("LAST PURCHASE")}</th>
-            <th scope="col" className={`${TH} text-right`}>{t("ORDERS")}</th>
-            <th scope="col" className={`${TH} text-right`}>{t("SPENT")}</th>
-            <th scope="col" className={`${TH} rounded-tr-qp-panel`}>{t("STATUS")}</th>
+            <th scope="col" className={`${TH} rounded-tl-qp-panel`}>{t("Customer")}</th>
+            <th scope="col" className={`${TH} hidden xl:table-cell`}>{t("First purchase")}</th>
+            <th scope="col" className={TH}>{t("Last purchase")}</th>
+            <th scope="col" className={`${TH} text-right`}>{t("Orders")}</th>
+            <th scope="col" className={`${TH} text-right`}>{t("Spent")}</th>
+            <th scope="col" className={`${TH} rounded-tr-qp-panel`}>{t("Status")}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((customer, index) => {
-            const cell = `px-4 py-3.5 align-top ${index === rows.length - 1 ? "" : "border-b border-white/5"}`;
+            const cell = `px-3 py-3.5 align-top first:pl-4 last:pr-4 xl:px-4 ${index === rows.length - 1 ? "" : "border-b border-white/5"}`;
             return (
               <tr key={customer.id} className="transition-colors duration-150 hover:bg-white/[0.025]">
-                <td className={`${cell} text-sm`}>
+                <td className={cell}>
                   <Link href={`/dash/customers/${customer.id}`} className="block min-w-0 rounded outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/50">
                     <Who customer={customer} t={t} />
                   </Link>
                 </td>
-                <td className={`${cell} text-xs font-medium text-white/60`}>{day(t, customer.firstAt)}</td>
-                <td className={`${cell} text-xs font-medium text-white/60`}>{day(t, customer.lastAt)}</td>
-                <td className={`${cell} text-right tabular-nums text-white/80`}>{customer.orders}</td>
+                <td className={`${cell} hidden text-qp-text-2 xl:table-cell`}>{day(t, customer.firstAt)}</td>
+                <td className={`${cell} text-qp-text-2`}>{day(t, customer.lastAt)}</td>
+                <td className={`${cell} text-right tabular-nums text-qp-text`}>{customer.orders}</td>
                 <td className={`${cell} text-right`}>
                   <Spend customer={customer} t={t} />
                 </td>
@@ -124,8 +114,9 @@ function CustomerCard({ customer, t }) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 text-sm">
             <Who customer={customer} t={t} />
-            <p className="mt-1 text-xs text-white/50">
-              {t.n(customer.orders, "{count} order", "{count} orders")} <span aria-hidden="true">·</span> {t("Last {date}", { date: day(t, customer.lastAt) })}
+            <p className="mt-1 flex flex-wrap gap-x-3 text-qp-hint text-qp-text-3">
+              <span>{t.n(customer.orders, "{count} order", "{count} orders")}</span>
+              <span>{t("Last {date}", { date: day(t, customer.lastAt) })}</span>
             </p>
           </div>
           <div className="shrink-0 text-right text-sm">
@@ -140,80 +131,17 @@ function CustomerCard({ customer, t }) {
   );
 }
 
-function Filters({ filters, t }) {
-  const label = "flex flex-col gap-1 text-xs font-semibold text-white/60";
-  return (
-    <form method="get" action="/dash/customers" className="grid grid-cols-1 gap-3 rounded-qp-panel border border-qp-line bg-qp-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
-      <label className={`${label} sm:col-span-2`}>
-        {t("Search")}
-        <input type="search" name="q" defaultValue={filters.q} maxLength={MAX_QUERY} placeholder={t("Email, Discord id or product")} className={inputClass} />
-      </label>
-      <label className={label}>
-        {t("Spent at least")}
-        <span className="flex gap-2">
-          <input type="number" name="min" min="0" step="0.01" inputMode="decimal" defaultValue={filters.min ?? ""} className={`${inputClass} min-w-0 flex-1`} />
-          <select name="currency" defaultValue={filters.currency} aria-label={t("Currency")} className={`${inputClass} w-auto`}>
-            {CUSTOMER_CURRENCIES.map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </select>
-        </span>
-      </label>
-      <label className={label}>
-        {t("Sort")}
-        <select name="sort" defaultValue={filters.sort} className={inputClass}>
-          {CUSTOMER_SORTS.map((sort) => (
-            <option key={sort} value={sort}>
-              {t(SORT_LABELS[sort])}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={label}>
-        {t("Last purchase from")}
-        <input type="date" name="from" defaultValue={filters.from ?? ""} className={inputClass} />
-      </label>
-      <label className={label}>
-        {t("Last purchase until")}
-        <input type="date" name="to" defaultValue={filters.to ?? ""} className={inputClass} />
-      </label>
-      <div className="flex flex-col justify-end gap-2 text-sm text-white/75">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="refunded" value="1" defaultChecked={filters.refunded} className="h-4 w-4 accent-qp-accent" />
-          {t("Has a refund")}
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="subscribed" value="1" defaultChecked={filters.subscribed} className="h-4 w-4 accent-qp-accent" />
-          {t("Has an active subscription")}
-        </label>
-      </div>
-      <div className="flex items-end gap-2">
-        <button type="submit" className={linkButtonClass}>
-          {t("Apply filters")}
-        </button>
-        {(hasFilters(filters) || filters.sort !== "last") && (
-          <Link href="/dash/customers" className="text-sm font-semibold text-white/55 underline-offset-4 hover:text-white hover:underline">
-            {t("Clear filters")}
-          </Link>
-        )}
-      </div>
-    </form>
-  );
-}
-
 function PageLink({ href, label, children }) {
-  const base = "rounded-qp-control border px-4 py-2 text-sm font-semibold transition-colors duration-200";
+  const base = "inline-flex min-h-10 items-center rounded-qp-control border px-4 py-2 text-sm font-semibold transition-colors duration-200";
   if (!href) {
     return (
-      <span aria-disabled="true" className={`${base} cursor-not-allowed border-white/5 text-white/25`}>
+      <span aria-disabled="true" className={`${base} cursor-not-allowed border-white/5 text-qp-text-3`}>
         {children}
       </span>
     );
   }
   return (
-    <Link href={href} aria-label={label} className={`${base} border-qp-line bg-white/5 text-white/80 outline-none hover:border-qp-accent/40 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50`}>
+    <Link href={href} aria-label={label} className={`${base} border-qp-line bg-white/5 text-qp-text outline-none hover:border-qp-accent/40 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50`}>
       {children}
     </Link>
   );
@@ -241,7 +169,7 @@ export default async function CustomersPage({ searchParams }) {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("Customers")}
-        description={t("Everyone who bought from you, built from your sales. Open a customer for their purchases, subscriptions and notes.")}
+        description={t("Everyone who bought from you. Open a customer for their purchases, subscriptions and notes.")}
         actions={
           canExport &&
           data.total > 0 &&
@@ -270,6 +198,7 @@ export default async function CustomersPage({ searchParams }) {
         </EmptyState>
       ) : (
         <>
+          <CustomerFilters filters={filters} />
           <CustomerSegments
             segments={segments.map((segment) => ({ id: segment.id, name: segment.name, href: customersHref(readCustomerFilters(segment.filters ?? {}), 1) }))}
             filters={filterParams(filters, { page: false })}
@@ -277,7 +206,6 @@ export default async function CustomersPage({ searchParams }) {
             canManage={canManage}
             planAllows={proAnalytics}
           />
-          <Filters filters={filters} t={t} />
           {data.rows.length === 0 ? (
             <EmptyState
               title={t("No customers match")}
@@ -291,7 +219,7 @@ export default async function CustomersPage({ searchParams }) {
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-medium text-white/50" aria-live="polite">
+              <p className="text-qp-hint text-qp-text-3" aria-live="polite">
                 {data.total === 1 ? t("1 customer") : t("Showing {from} to {to} of {total} customers", { from, to, total: data.total })}
               </p>
               <CustomersTable rows={data.rows} t={t} />
@@ -305,7 +233,7 @@ export default async function CustomersPage({ searchParams }) {
                   <PageLink href={data.page > 1 ? customersHref(filters, data.page - 1) : null} label={t("Previous page")}>
                     {t("page::Previous")}
                   </PageLink>
-                  <span className="text-xs font-medium text-white/50">{t("Page {page} of {pages}", { page: data.page, pages: data.pages })}</span>
+                  <span className="text-qp-hint text-qp-text-2">{t("Page {page} of {pages}", { page: data.page, pages: data.pages })}</span>
                   <PageLink href={data.page < data.pages ? customersHref(filters, data.page + 1) : null} label={t("Next page")}>
                     {t("page::Next")}
                   </PageLink>

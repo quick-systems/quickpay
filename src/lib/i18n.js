@@ -4,38 +4,12 @@ import { formatMoney, ZERO_DECIMAL } from "@/lib/currencies";
 import { htmlLang } from "@/lib/locales";
 import { LANG_COOKIE_NAME, normaliseSiteLang, SITE_LANGS } from "@/lib/site-lang";
 
-export const LANGS = Object.freeze(["en", "pl"]);
+// The dashboard speaks every language of the public site; its words are in content/i18n.
+export const LANGS = SITE_LANGS;
 export const LANG_COOKIE = LANG_COOKIE_NAME;
 export const LANG_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
-export const LANG_LABELS = Object.freeze({ en: "English", pl: "Polski" });
 
 export const msg = (text) => text;
-
-export function normaliseLang(value) {
-  return LANGS.includes(value) ? value : null;
-}
-
-export function prefersPolish(header) {
-  const ranked = String(header ?? "")
-    .split(",")
-    .map((part, index) => {
-      const [tag, ...params] = part.trim().split(";");
-      const q = params.map((param) => param.trim().match(/^q=([\d.]+)$/)).find(Boolean);
-      return { base: tag.trim().toLowerCase().split("-")[0], q: q ? Number(q[1]) : 1, index };
-    })
-    .filter((entry) => LANGS.includes(entry.base) && entry.q > 0)
-    .sort((a, b) => b.q - a.q || a.index - b.index);
-  return ranked[0]?.base === "pl";
-}
-
-export function pickLang({ cookie, country, acceptLanguage } = {}) {
-  const chosen = normaliseLang(cookie);
-  if (chosen) return chosen;
-  // Another of the public site's languages was picked: the nearest the dashboard has is English.
-  if (typeof cookie === "string" && SITE_LANGS.includes(cookie)) return "en";
-  if (String(country ?? "").trim().toUpperCase() === "PL") return "pl";
-  return prefersPolish(acceptLanguage) ? "pl" : "en";
-}
 
 export function intlLocale(lang, english = "en-GB") {
   if (lang === "pl") return "pl-PL";

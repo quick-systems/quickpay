@@ -3,12 +3,11 @@ import Link from "next/link";
 import SiteFooter, { footerLinkClass } from "@/components/home/SiteFooter";
 import SiteNav from "@/components/home/SiteNav";
 import Motion from "@/components/home/Motion";
-import { I18nProvider } from "@/components/i18n/I18nProvider";
-import PolishProvider from "@/components/i18n/PolishProvider";
-import SiteProvider from "@/components/i18n/SiteProvider";
+import DashProvider from "@/components/i18n/DashProvider";
 import JsonLd from "@/components/seo/JsonLd";
-import { LANGS, msg } from "@/lib/i18n";
+import { msg } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
+import { BILINGUAL_LANGS } from "@/lib/site-lang";
 
 // The landing pages, in the order the footer lists them. Paths match LANDING_PATHS in lib/seo.
 export const LANDING_LINKS = Object.freeze([
@@ -41,25 +40,22 @@ export async function SolutionsColumn() {
 /**
  * The shell of a landing page: the homepage's bar, background, type and footer around the page's own sections.
  * The text is in the language getT() picked for this request (English or Polish on these pages), and the client
- * parts (bar, demos, language switch) get the same language through the provider.
+ * parts (bar, demos, language picker) get the same language through the provider. In any other language these pages
+ * read in English, so the picker offers the two they really have.
  */
 export default async function MarketingPage({ children, jsonLd = null }) {
   const t = await getT();
   const lang = t.lang;
-  const Provider = lang === "pl" ? PolishProvider : lang === "en" ? I18nProvider : SiteProvider;
-  // These pages are written in English and Polish; with any other language they read in English, so the switch
-  // offers the two languages they really have.
-  const langs = lang === "en" || lang === "pl" ? LANGS : [...LANGS, lang];
 
   return (
-    <Provider key={lang} lang={lang}>
+    <DashProvider key={lang} lang={lang}>
       <div className="lp relative min-h-screen overflow-x-clip bg-black">
         <SiteNav />
         <Motion />
         <main>{children}</main>
-        <SiteFooter lang={lang} langs={langs} anchorBase="/" extra={<SolutionsColumn />} />
+        <SiteFooter lang={lang} langs={BILINGUAL_LANGS} anchorBase="/" extra={<SolutionsColumn />} />
       </div>
       <JsonLd data={jsonLd} />
-    </Provider>
+    </DashProvider>
   );
 }

@@ -44,7 +44,7 @@ export function TabList({ tabs, value, onSelect, label, idPrefix = "tab" }) {
   };
 
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="qp-scroll -mx-4 flex gap-1 overflow-x-auto border-b border-qp-line px-4 sm:mx-0 sm:px-0">
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="qp-scroll -mx-4 flex gap-1 overflow-x-auto px-4 shadow-[inset_0_-1px_0_var(--qp-line)] sm:mx-0 sm:px-0">
       {tabs.map((item) => {
         const active = value === item.key;
         return (
@@ -57,13 +57,13 @@ export function TabList({ tabs, value, onSelect, label, idPrefix = "tab" }) {
             aria-controls={`${idPrefix}-panel-${item.key}`}
             tabIndex={active ? 0 : -1}
             onClick={() => onSelect(item.key)}
-            className={`relative -mb-px flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-t-qp-small border-b-2 px-4 py-3 text-sm font-semibold outline-none transition-colors duration-200 focus-visible:bg-white/5 focus-visible:text-white ${
-              active ? "border-qp-accent text-white" : "border-transparent text-white/45 hover:text-white/80"
+            className={`relative flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-t-qp-small border-b-2 px-4 py-3 text-sm font-semibold outline-none transition-colors duration-200 focus-visible:bg-white/5 focus-visible:text-white ${
+              active ? "border-qp-accent text-qp-text" : "border-transparent text-qp-text-2 hover:text-qp-text"
             }`}
           >
             {item.label}
             {typeof item.count === "number" && item.count > 0 && (
-              <span className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-white/50">{item.count}</span>
+              <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-xs tabular-nums text-qp-text-2">{item.count}</span>
             )}
             {item.alert && <span className="h-2 w-2 rounded-full bg-amber-300" role="img" aria-label={item.alert} />}
           </button>

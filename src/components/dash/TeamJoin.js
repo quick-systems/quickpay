@@ -33,9 +33,9 @@ export default function TeamJoin({ token, role, summary, expiresAt }) {
   }
 
   return (
-    <Panel label={t("YOUR ROLE")} title={role} description={summary}>
-      <p className="mt-4 text-sm text-white/55">
-        {t("The invitation works once and expires on {date}. You keep your own quickpay account and can switch between accounts at the top of the dashboard.", {
+    <Panel title={t("Your role: {role}", { role })} description={summary}>
+      <p className="mt-4 text-sm text-qp-text-2">
+        {t("The invitation works once and expires on {date}. You keep your own quickpay account and can switch between accounts in the menu.", {
           date: t.date(expiresAt, { dateStyle: "medium" }),
         })}
       </p>

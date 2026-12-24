@@ -12,6 +12,7 @@ export function serialiseGoal(goal, progress) {
     period: goal.period === "month" ? "month" : null,
     timezone: goal.timezone ?? null,
     look: goal.look && typeof goal.look === "object" ? goal.look : null,
+    locale: goal.locale ?? null,
     createdAt: new Date(goal.createdAt).toISOString(),
     progress,
   };

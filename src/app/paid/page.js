@@ -1,6 +1,7 @@
 import PayShell, { discordUrl, primaryLinkClass } from "@/components/pay/PayShell";
 import CloseTabButton from "@/components/pay/CloseTabButton";
-import { htmlLang, normaliseLocale } from "@/lib/locales";
+import { askedLocale } from "@/lib/buyer-locale";
+import { DEFAULT_LOCALE } from "@/lib/locales";
 import { payStrings } from "@/lib/pay-i18n";
 
 const TITLES = {
@@ -18,7 +19,7 @@ function readState(params) {
 export async function generateMetadata({ searchParams }) {
   const params = (await searchParams) || {};
   return {
-    title: payStrings(normaliseLocale(params.lang))(TITLES[readState(params)]),
+    title: payStrings(askedLocale(params))(TITLES[readState(params)]),
     robots: { index: false, follow: false },
   };
 }
@@ -28,12 +29,12 @@ export default async function PaidPage({ searchParams }) {
   const state = readState(params);
   const guild = typeof params.guild === "string" ? params.guild : null;
   const discord = discordUrl(guild);
-  const locale = normaliseLocale(params.lang);
+  const locale = askedLocale(params) ?? DEFAULT_LOCALE;
   const t = payStrings(locale);
 
   if (state === "paid") {
     return (
-      <PayShell lang={htmlLang(locale)}>
+      <PayShell locale={locale}>
         <SuccessMark />
         <h1 className="mt-6 text-2xl font-black text-white">{t(TITLES.paid)}</h1>
         <p className="mt-3 text-sm font-medium leading-relaxed text-white/50">
@@ -57,7 +58,7 @@ export default async function PaidPage({ searchParams }) {
   }
 
   return (
-    <PayShell lang={htmlLang(locale)}>
+    <PayShell locale={locale}>
       <MutedMark />
       <h1 className="mt-6 text-2xl font-black text-white">{t(TITLES[state])}</h1>
       <p className="mt-3 text-sm font-bold text-white/80">{t("noCharge")}</p>

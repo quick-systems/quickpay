@@ -50,15 +50,16 @@ export default function CustomerSegments({ segments, filters, canSave, canManage
     }
   }
 
-  if (segments.length === 0 && !canManage) return null;
+  // Without saved segments there is something to show only when the current filters can become one.
+  if (segments.length === 0 && !(canManage && canSave)) return null;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="qp-label text-white/45">{t("SEGMENTS")}</span>
-        <Badge tone="accent">Pro</Badge>
+        <span className="text-sm text-qp-text-2">{t("Segments")}</span>
+        {!planAllows && <Badge tone="accent">Pro</Badge>}
         {segments.map((segment) => (
-          <span key={segment.id} className="inline-flex items-center gap-1 rounded-full border border-qp-line bg-white/5 pl-3 text-xs font-semibold text-white/80">
-            <Link href={segment.href} className="rounded outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50">
+          <span key={segment.id} className="inline-flex min-h-[var(--qp-hit-sm)] items-center gap-1 rounded-full bg-white/[0.06] pl-3 text-qp-hint font-medium text-qp-text">
+            <Link href={segment.href} className="inline-flex items-center rounded outline-none hover:text-white max-md:min-h-10 focus-visible:ring-2 focus-visible:ring-qp-accent/50">
               {segment.name}
             </Link>
             {canManage ? (
@@ -66,7 +67,7 @@ export default function CustomerSegments({ segments, filters, canSave, canManage
                 type="button"
                 onClick={() => remove(segment)}
                 aria-label={t("Delete segment {name}", { name: segment.name })}
-                className="rounded-full px-2 py-1 text-white/40 outline-none hover:text-red-300 focus-visible:ring-2 focus-visible:ring-qp-accent/50"
+                className="flex min-h-[var(--qp-hit-sm)] min-w-[var(--qp-hit-sm)] items-center justify-center rounded-full text-qp-text-3 outline-none hover:text-red-300 focus-visible:ring-2 focus-visible:ring-qp-accent/50"
               >
                 <span aria-hidden="true">×</span>
               </button>
@@ -81,14 +82,14 @@ export default function CustomerSegments({ segments, filters, canSave, canManage
           <label htmlFor="segment-name" className="sr-only">
             {t("Segment name")}
           </label>
-          <input id="segment-name" className={`${inputClass} w-56 max-w-full`} value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder={t("Name these filters")} />
-          <Button type="submit" size="sm" busy={busy} disabled={!name.trim()}>
+          <input id="segment-name" className={`${inputClass} w-56! max-w-full`} value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder={t("Name these filters")} />
+          <Button type="submit" busy={busy} disabled={!name.trim()}>
             {t("Save as segment")}
           </Button>
         </form>
       )}
-      {canManage && !planAllows && (
-        <p className="text-xs text-white/50">
+      {canManage && !planAllows && canSave && (
+        <p className="text-qp-hint text-qp-text-2">
           {t("Saving filters as segments comes with Pro and Network.")}{" "}
           <Link href="/dash/account#plan" className="font-semibold text-qp-accent-text underline-offset-4 hover:underline">
             {t("See plans")}

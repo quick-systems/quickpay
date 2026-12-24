@@ -204,10 +204,15 @@ test("goal input links only the seller's own products in the goal's currency", a
     deadline: "2026-12-31T23:59:59.999Z",
     period: null,
     timezone: null,
+    locale: null,
     look: null,
     buttonIds: ["btn_tip"],
     guildProductIds: ["gprod_tip"],
   });
+  assert.equal(parseGoalInput({ ...body, locale: "de" }, owned, { now }).data.locale, "de");
+  assert.equal(parseGoalInput({ ...body, locale: "xx" }, owned, { now }).error, "Unsupported language");
+  assert.deepEqual(plain(parseGoalInput({ locale: "ja" }, owned, { now, current: { currency: "EUR" } }).data), { locale: "ja" }, "the language can change on its own");
+  assert.deepEqual(plain(parseGoalInput({ locale: null }, owned, { now, current: { currency: "EUR" } }).data), { locale: null });
   assert.equal(parseGoalInput({ ...body, buttonIds: ["btn_pln"] }, owned, { now }).error, "Every linked product must be priced in EUR");
   assert.equal(parseGoalInput({ ...body, buttonIds: ["btn_someone_else"] }, owned, { now }).error, "One of the checkout buttons is not yours or no longer exists");
   assert.equal(parseGoalInput({ ...body, buttonIds: [], guildProductIds: [] }, owned, { now }).error, "Link at least one product to the goal");

@@ -29,6 +29,7 @@ export function duplicateData(source, { advanced = false, slug = null } = {}) {
     maxQuantity: advanced && !source.tipSettings ? source.maxQuantity ?? null : null,
     publishAt: advanced ? source.publishAt ?? null : null,
     unpublishAt: advanced ? source.unpublishAt ?? null : null,
+    locale: source.locale ?? null,
   };
 }
 

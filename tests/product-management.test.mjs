@@ -423,6 +423,33 @@ test("a switched off, not yet published or ended product refuses new checkouts b
   assert.equal((await open.post()).status, 200);
 });
 
+test("Stripe Checkout opens in the product's language, and in the buyer's on a product page, which it returns to", async () => {
+  const own = await checkoutRoute({ button: { locale: "de" } });
+  assert.equal((await own.post()).status, 200);
+  assert.equal(own.created[0].params.locale, "de");
+  await own.post({ lang: "ja" });
+  assert.equal(own.created[1].params.locale, "de", "a button on the seller's site keeps the seller's language");
+
+  const website = await checkoutRoute();
+  await website.post();
+  assert.equal(website.created[0].params.locale, "en", "no language of its own, so the website's");
+
+  const page = await checkoutRoute({ button: { locale: "de", pageEnabled: true, pageSlug: "poster" } });
+  const back = (index) => new URL(page.created[index].params.return_url);
+  assert.equal((await page.post({ page: "poster" })).status, 200);
+  assert.equal(page.created[0].params.locale, "de");
+  assert.equal(back(0).pathname, "/p/poster");
+  assert.equal(back(0).searchParams.get("lang"), null);
+  await page.post({ page: "poster", lang: "pt" });
+  assert.equal(page.created[1].params.locale, "pt-BR");
+  assert.equal(back(1).pathname, "/p/poster");
+  assert.equal(back(1).searchParams.get("lang"), "pt", "the return page opens in the same language");
+  assert.equal(back(1).searchParams.get("quickpay"), "paid");
+  await page.post({ page: "poster", lang: "xx" });
+  assert.equal(page.created[2].params.locale, "de");
+  assert.equal(back(2).searchParams.get("lang"), null);
+});
+
 test("the quantity sets the line item, the fee works on the whole order, and the metadata carries it", async () => {
   const { post, created } = await checkoutRoute({ button: { maxQuantity: 5 } });
   const paid = await post({ quantity: 3 });

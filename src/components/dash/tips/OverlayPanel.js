@@ -5,14 +5,14 @@ import { useState } from "react";
 
 import { Badge, Button, CopyButton, Field, Switch, inputClass } from "@/components/ui/controls";
 import { Panel } from "@/components/dash/ui";
-import { labelClass, segmentClass, segmentGroupClass, textLinkClass } from "@/components/ui/styles";
+import { segmentClass, segmentGroupClass, textLinkClass } from "@/components/ui/styles";
 import ColorPicker from "@/components/ui/ColorPicker";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import OverlayPreview from "@/components/dash/tips/OverlayPreview";
+import LanguagePicker from "@/components/i18n/LanguagePicker";
 import { useT } from "@/components/i18n/I18nProvider";
 import { msg } from "@/lib/i18n";
-import { LOCALES } from "@/lib/locales";
 import {
   BLOCKED_WORDS_MAX,
   DEFAULT_OVERLAY,
@@ -86,11 +86,11 @@ function LinkBox({ url, copyLabel, hint }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <p className={labelClass}>{t("BROWSER SOURCE URL")}</p>
+        <p className="text-sm font-semibold text-qp-text">{t("Browser source URL")}</p>
         <CopyButton value={url} label={copyLabel} />
       </div>
-      <p className="min-w-0 break-all rounded-qp-small border border-qp-line bg-black/40 px-3 py-2.5 font-mono text-xs leading-relaxed text-white/65">{url}</p>
-      <p className="text-xs font-medium text-white/40">{hint}</p>
+      <p className="min-w-0 break-all rounded-qp-small border border-qp-line bg-black/40 px-3 py-2.5 font-mono text-qp-hint leading-relaxed text-qp-text-2">{url}</p>
+      <p className="text-qp-hint text-qp-text-3">{hint}</p>
     </div>
   );
 }
@@ -125,15 +125,7 @@ function LanguageField({ value, onChange }) {
   const t = useT();
   return (
     <Field label={t("Language")}>
-      {({ id }) => (
-        <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}>
-          {LOCALES.map((locale) => (
-            <option key={locale.code} value={locale.code}>
-              {locale.label}
-            </option>
-          ))}
-        </select>
-      )}
+      {({ id }) => <LanguagePicker id={id} variant="field" align="left" label={t("Language")} value={value} onChange={onChange} />}
     </Field>
   );
 }
@@ -203,9 +195,8 @@ function AlertOverlay({ origin, initialToken, currency, settings, set, plan }) {
   return (
     <Panel
       id="tip-alerts"
-      label={t("TIP ALERTS")}
       title={t("New tip alert for OBS")}
-      description={t("Shows the supporter's name, amount and message with a short animation, one tip at a time. The background stays transparent.")}
+      description={t("Shows the supporter's name, amount and message, one tip at a time, on a transparent background.")}
       actions={
         <>
           <Button size="sm" onClick={test} busy={testing}>
@@ -223,7 +214,7 @@ function AlertOverlay({ origin, initialToken, currency, settings, set, plan }) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <LanguageField value={lang} onChange={setLang} />
             <div className="flex min-w-0 flex-col gap-1.5">
-              <p className="text-sm font-semibold text-white">{t("On screen for")}</p>
+              <p className="text-sm font-semibold text-qp-text">{t("On screen for")}</p>
               <Segments
                 label={t("On screen for")}
                 options={DURATIONS.map((seconds) => [seconds, t("{seconds}s", { seconds })])}
@@ -246,7 +237,7 @@ function AlertOverlay({ origin, initialToken, currency, settings, set, plan }) {
             )}
           </Field>
           <div className="flex min-w-0 flex-col gap-1.5">
-            <p className="text-sm font-semibold text-white">{t("Accent")}</p>
+            <p className="text-sm font-semibold text-qp-text">{t("Accent")}</p>
             <div role="radiogroup" aria-label={t("Accent colour")} className="flex flex-wrap gap-2">
               {PRESET_ACCENTS.map((hex) => (
                 <button
@@ -257,7 +248,7 @@ function AlertOverlay({ origin, initialToken, currency, settings, set, plan }) {
                   aria-label={t(ACCENT_NAMES[hex])}
                   title={t(ACCENT_NAMES[hex])}
                   onClick={() => set("colors", { accent: hex })}
-                  className={`h-8 w-8 cursor-pointer rounded-full border-2 outline-none transition-transform duration-200 hover:scale-110 focus-visible:ring-2 focus-visible:ring-qp-accent/60 motion-reduce:hover:scale-100 ${
+                  className={`h-8 w-8 cursor-pointer rounded-full border-2 max-md:h-10 max-md:w-10 outline-none transition-transform duration-200 hover:scale-110 focus-visible:ring-2 focus-visible:ring-qp-accent/60 motion-reduce:hover:scale-100 ${
                     settings.colors.accent === hex ? "border-white" : "border-transparent"
                   }`}
                   style={{ background: hex }}
@@ -267,22 +258,22 @@ function AlertOverlay({ origin, initialToken, currency, settings, set, plan }) {
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-2">
-          <p className={labelClass}>{t("PREVIEW")}</p>
+          <p className="text-sm font-semibold text-qp-text">{t("Preview")}</p>
           <OverlayPreview src={preview} width={800} height={400} title={t("Preview of the tip alert")} message={{ look: alertLook(settings, pro), sample }} />
-          <p className="text-xs font-medium text-white/40">{t("A sample tip on loop with your unsaved changes. Real alerts play only when someone tips.")}</p>
+          <p className="text-qp-hint text-qp-text-3">{t("A sample tip on loop with your unsaved changes. Real alerts play only when someone tips.")}</p>
         </div>
       </div>
 
       <div className="mt-8 flex flex-col gap-5 border-t border-qp-line pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-bold text-white">{t("Custom look")}</p>
-            <p className="mt-0.5 text-xs font-medium text-white/45">{t("Layout, your own colors, a message template and a sound. Used by the alerts and the supporters list.")}</p>
+            <p className="text-sm font-semibold text-qp-text">{t("Custom look")}</p>
+            <p className="mt-0.5 text-qp-hint text-qp-text-3">{t("Layout, your own colors, a message template and a sound. Used by the alerts and the supporters list.")}</p>
           </div>
           <ProBadge pro={pro} />
         </div>
         {!pro && (
-          <p className="text-sm font-medium text-white/55">
+          <p className="text-sm text-qp-text-2">
             {usesProLook(settings)
               ? t("Your custom look is kept but not shown on stream on your current plan. It comes back when you upgrade.")
               : t("Your overlays use the default look. A custom look comes with the {plan} plan.", { plan: plan.upgrade ?? "Pro" })}{" "}
@@ -291,7 +282,7 @@ function AlertOverlay({ origin, initialToken, currency, settings, set, plan }) {
             </Link>
           </p>
         )}
-        <fieldset disabled={!pro} className="grid min-w-0 grid-cols-1 gap-5 disabled:opacity-60 lg:grid-cols-2">
+        <fieldset disabled={!pro} className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
           <Field label={t("Position on screen")}>
             {({ id }) => (
               <select id={id} value={alerts.position} onChange={(event) => set("alerts", { position: event.target.value })} className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}>
@@ -304,7 +295,7 @@ function AlertOverlay({ origin, initialToken, currency, settings, set, plan }) {
             )}
           </Field>
           <div className="flex min-w-0 flex-col gap-1.5">
-            <p className="text-sm font-semibold text-white">{t("Text alignment")}</p>
+            <p className="text-sm font-semibold text-qp-text">{t("Text alignment")}</p>
             <Segments label={t("Text alignment")} options={ALIGNS.map(([key, name]) => [key, t(name)])} value={alerts.align} onChange={(align) => set("alerts", { align })} disabled={!pro} />
           </div>
           <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-2">
@@ -354,7 +345,7 @@ function AlertOverlay({ origin, initialToken, currency, settings, set, plan }) {
                       key={key}
                       type="button"
                       onClick={() => insert(key)}
-                      className="cursor-pointer rounded-full border border-qp-line bg-white/5 px-2.5 py-1 font-mono text-[11px] font-bold text-white/70 outline-none transition-colors duration-200 hover:border-qp-accent/40 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/60 disabled:cursor-not-allowed"
+                      className="cursor-pointer rounded-full border border-qp-line bg-white/5 px-2.5 py-1 font-mono text-xs font-semibold max-md:min-h-10 text-qp-text-2 outline-none transition-colors duration-200 hover:border-qp-accent/40 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/60 disabled:cursor-not-allowed"
                     >
                       {"{" + key + "}"}
                     </button>
@@ -366,8 +357,8 @@ function AlertOverlay({ origin, initialToken, currency, settings, set, plan }) {
           <div className="flex min-w-0 flex-col gap-3 lg:col-span-2">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-white">{t("Alert sound")}</p>
-                <p className="text-xs font-medium text-white/45">{t("Played by the overlay itself, so OBS needs Control audio via OBS turned on for the browser source to route it.")}</p>
+                <p className="text-sm font-semibold text-qp-text">{t("Alert sound")}</p>
+                <p className="text-qp-hint text-qp-text-3">{t("Played by the overlay itself, so OBS needs Control audio via OBS turned on for the browser source to route it.")}</p>
               </div>
               <Switch on={alerts.sound} onChange={(sound) => set("alerts", { sound })} disabled={!pro} label={t("Alert sound")} />
             </div>
@@ -413,21 +404,20 @@ function PrivacyPanel({ settings, set }) {
   return (
     <Panel
       id="overlay-privacy"
-      label={t("PRIVACY")}
       title={t("What supporters see on stream")}
-      description={t("Applies to the alerts and the supporters list on every plan. Only the name a supporter typed is ever shown, never an email or a Discord account.")}
+      description={t("For the alerts and the supporters list. Only the name a supporter typed is shown, never an email or a Discord account.")}
     >
       <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <p className="text-sm font-semibold text-white">{t("Supporter names")}</p>
+          <p className="text-sm font-semibold text-qp-text">{t("Supporter names")}</p>
           <Segments label={t("Supporter names")} options={NAME_MODES.map(([key, name]) => [key, t(name)])} value={privacy.names} onChange={(names) => set("privacy", { names })} />
         </div>
         <div className="flex min-w-0 flex-col gap-3">
-          <label className="flex items-center justify-between gap-3 text-sm font-semibold text-white">
+          <label className="flex items-center justify-between gap-3 text-sm font-semibold text-qp-text">
             <span>{t("Hide amounts")}</span>
             <Switch on={privacy.hideAmounts} onChange={(hideAmounts) => set("privacy", { hideAmounts })} label={t("Hide amounts")} />
           </label>
-          <label className="flex items-center justify-between gap-3 text-sm font-semibold text-white">
+          <label className="flex items-center justify-between gap-3 text-sm font-semibold text-qp-text">
             <span>{t("Hide messages")}</span>
             <Switch on={privacy.hideMessages} onChange={(hideMessages) => set("privacy", { hideMessages })} label={t("Hide messages")} />
           </label>
@@ -483,9 +473,8 @@ function SupportersOverlay({ origin, initialToken, currency, settings, set, plan
   return (
     <Panel
       id="tip-supporters"
-      label={t("SUPPORTERS")}
       title={t("Recent supporters list for OBS")}
-      description={t("A small list of your latest supporters, or the top supporters of the month added up by the name on screen. Updates by itself.")}
+      description={t("Your latest supporters, or the top supporters of the month. Updates by itself.")}
       actions={
         <>
           <Button size="sm" onClick={test} busy={testing}>
@@ -502,7 +491,7 @@ function SupportersOverlay({ origin, initialToken, currency, settings, set, plan
           <LinkBox url={url} copyLabel={t("Copy the supporters link")} hint={t("Secret link. Suggested size 450 x 400 for a list, 1200 x 80 for a ticker.")} />
           <LanguageField value={lang} onChange={setLang} />
           <div className="flex min-w-0 flex-col gap-1.5">
-            <p className="text-sm font-semibold text-white">{t("Show")}</p>
+            <p className="text-sm font-semibold text-qp-text">{t("Show")}</p>
             <Segments
               label={t("Show")}
               options={[
@@ -528,14 +517,14 @@ function SupportersOverlay({ origin, initialToken, currency, settings, set, plan
                 />
               )}
             </Field>
-            <label className="flex min-h-10 items-center justify-between gap-3 text-sm font-semibold text-white">
+            <label className="flex min-h-10 items-center justify-between gap-3 text-sm font-semibold text-qp-text">
               <span>{t("Scrolling ticker")}</span>
               <Switch on={supporters.ticker} onChange={(ticker) => set("supporters", { ticker })} label={t("Scrolling ticker")} />
             </label>
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-2">
-          <p className={labelClass}>{t("PREVIEW")}</p>
+          <p className="text-sm font-semibold text-qp-text">{t("Preview")}</p>
           <OverlayPreview
             src={preview}
             width={supporters.ticker ? 1200 : 800}
@@ -543,7 +532,7 @@ function SupportersOverlay({ origin, initialToken, currency, settings, set, plan
             title={t("Preview of the supporters list")}
             message={{ look: supportersLook(settings, plan.pro), supporters: list }}
           />
-          <p className="text-xs font-medium text-white/40">{t("Sample supporters with your unsaved changes. The ticker stands still for viewers who prefer reduced motion.")}</p>
+          <p className="text-qp-hint text-qp-text-3">{t("Sample supporters with your unsaved changes. The ticker stands still for viewers who prefer reduced motion.")}</p>
         </div>
       </div>
     </Panel>
@@ -591,8 +580,7 @@ function Announcements({ initialWebhookUrl }) {
   return (
     <Panel
       id="tip-announcements"
-      label="DISCORD"
-      title={t("Announce new tips in a channel")}
+      title={t("Announce new tips on Discord")}
       description={t("Optional. Each paid tip is posted with the name, amount and message. Blocked words are masked and links are never allowed.")}
     >
       <form onSubmit={save} noValidate className="mt-6 flex flex-col gap-3">
@@ -616,7 +604,7 @@ function Announcements({ initialWebhookUrl }) {
               spellCheck={false}
               aria-invalid={invalid || undefined}
               aria-describedby={describedBy}
-              className={`${inputClass} font-mono text-xs`}
+              className={`${inputClass} font-mono text-qp-hint`}
             />
           )}
         </Field>
@@ -637,8 +625,8 @@ function SaveBar({ dirty, busy, onSave, onReset }) {
   const t = useT();
   if (!dirty) return null;
   return (
-    <div className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-qp-control border border-qp-accent/35 bg-qp-surface/95 p-4 shadow-2xl backdrop-blur sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm font-semibold text-white">{t("You have unsaved overlay changes.")}</p>
+    <div className="sticky bottom-20 z-20 md:bottom-4 flex flex-col gap-3 rounded-qp-control border border-qp-accent/35 bg-qp-surface/95 p-4 shadow-2xl backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm font-semibold text-qp-text">{t("You have unsaved overlay changes.")}</p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={onReset} disabled={busy}>
           {t("Discard")}
@@ -685,14 +673,14 @@ export default function OverlayPanel({ origin, initialToken, initialSupportersTo
       <PrivacyPanel key={version} settings={settings} set={set} />
       <SupportersOverlay origin={origin} initialToken={initialSupportersToken} currency={currency} settings={settings} set={set} plan={plan} />
       <SaveBar dirty={dirty} busy={busy} onSave={save} onReset={reset} />
-      <Panel id="obs-steps" label={t("SETUP")} title={t("Add an overlay to OBS")}>
-        <ol className="mt-4 flex list-decimal flex-col gap-2 pl-5 text-sm font-medium text-white/65 marker:font-mono marker:text-qp-accent">
+      <Panel id="obs-steps" title={t("Add an overlay to OBS")}>
+        <ol className="mt-4 flex list-decimal flex-col gap-2 pl-5 text-sm text-qp-text-2 marker:text-qp-accent-text">
           <li>{t("Copy a link above, or a goal's OBS link from the Goals tab.")}</li>
           <li>{t("In OBS, add a source to your scene: Sources, +, Browser.")}</li>
           <li>{t("Paste the link as the URL and set the size: 800 x 400 for alerts, 450 x 400 for the supporters list, 1200 x 160 for a goal bar. Leave the custom CSS as it is.")}</li>
           <li>{t("Press Send test alert here. The alert plays within a few seconds; move or scale the source until it sits where you want it.")}</li>
         </ol>
-        <p className="mt-4 text-xs font-medium text-white/40">
+        <p className="mt-4 text-qp-hint text-qp-text-3">
           {t("Streamlabs Desktop and other tools that take a browser source work the same way.")}{" "}
           <Link href="/docs#stream-overlays" className={textLinkClass}>
             {t("Overlay guide")}

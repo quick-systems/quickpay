@@ -17,13 +17,12 @@ import { SolutionsColumn } from "@/components/seo/MarketingPage";
 import { FinalCta, SectionHeading, UseCases } from "@/components/home/Sections";
 import { HowItWorks, PaymentFlow } from "@/components/home/Story";
 import { ChannelIcon } from "@/components/home/ui";
-import { I18nProvider } from "@/components/i18n/I18nProvider";
-import PolishProvider from "@/components/i18n/PolishProvider";
+import DashProvider from "@/components/i18n/DashProvider";
 import SiteProvider from "@/components/i18n/SiteProvider";
 import { planCatalog } from "@/lib/plans";
 import { organizationJsonLd, softwareApplicationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { planCards } from "@/lib/plan-view";
-import { getSiteLang, getT } from "@/lib/i18n-server";
+import { getLang, getT } from "@/lib/i18n-server";
 import { msg } from "@/lib/i18n";
 import { normaliseSiteLang, SITE_LANGS } from "@/lib/site-lang";
 import { htmlLang } from "@/lib/locales";
@@ -53,8 +52,9 @@ export async function generateMetadata({ searchParams }) {
 }
 
 export default async function Home() {
-  const [lang, t] = await Promise.all([getSiteLang(), getT()]);
-  const Provider = lang === "pl" ? PolishProvider : lang === "en" ? I18nProvider : SiteProvider;
+  const [lang, t] = await Promise.all([getLang(), getT()]);
+  // Polish keeps the site's words with the dashboard's; the other languages have them apart.
+  const Provider = lang === "en" || lang === "pl" ? DashProvider : SiteProvider;
 
   return (
     <Provider key={lang} lang={lang}>

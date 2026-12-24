@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import Modal from "@/components/ui/Modal";
 import { Badge, Button, CopyButton, Field, Switch, inputClass } from "@/components/ui/controls";
-import { Empty, MoneyLines, Panel, Section, textLinkClass } from "@/components/dash/ui";
+import { Empty, MoneyLines, Panel, Section, linkButtonClass, loneLinkClass, textLinkClass } from "@/components/dash/ui";
 import { labelClass, tableHeadClass } from "@/components/ui/styles";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
@@ -34,7 +34,7 @@ const DAY = { day: "numeric", month: "short", year: "numeric" };
 
 export function Money({ lines }) {
   const t = useT();
-  if (!lines?.length) return <span className="font-medium text-white/35">{t("None yet")}</span>;
+  if (!lines?.length) return <span className="font-medium text-qp-text-3">{t("None yet")}</span>;
   return <MoneyLines lines={lines} t={t} />;
 }
 
@@ -213,7 +213,7 @@ function AffiliateModal({ affiliate, onClose, onSaved }) {
                 placeholder="10"
                 className={`${inputClass} pr-8 tabular-nums`}
               />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/30">%</span>
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-qp-text-3">%</span>
             </div>
           )}
         </Field>
@@ -309,8 +309,8 @@ function PayoutModal({ affiliate, onClose, onSaved }) {
           </Field>
         ) : (
           <div className="rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3">
-            <p className={labelClass}>{t("OWED")}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{line ? t.money(line.amount, line.currency) : t("Nothing")}</p>
+            <p className={labelClass}>{t("Owed")}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-qp-text">{line ? t.money(line.amount, line.currency) : t("Nothing")}</p>
           </div>
         )}
         <Field label={t("Note")} optional hint={t("For your records, for example the transfer reference.")} counter={`${note.length}/${PAYOUT_NOTE_MAX}`}>
@@ -332,12 +332,12 @@ function PayoutModal({ affiliate, onClose, onSaved }) {
 export function LinkList({ links, code }) {
   const t = useT();
   return (
-    <div className="qp-menu-in mt-4 flex min-w-0 flex-col gap-2 rounded-qp-control border border-qp-line bg-black/40 p-4">
-      <p className={labelClass}>{t("REFERRAL LINKS")}</p>
+    <div className="qp-menu-in mt-4 flex min-w-0 flex-col gap-2 border-t border-white/[0.06] pt-4">
+      <p className={labelClass}>{t("Referral links")}</p>
       {links.length === 0 ? (
-        <p className="text-xs font-medium text-white/45">
+        <p className="text-qp-hint text-qp-text-3">
           {t("Add {param} to any page of your site, or publish a product page to get a ready made link.", {
-            param: <span className="font-mono text-white/70">?ref={code}</span>,
+            param: <span className="font-mono text-qp-text-2">?ref={code}</span>,
           })}
         </p>
       ) : (
@@ -345,8 +345,8 @@ export function LinkList({ links, code }) {
           {links.map((link) => (
             <li key={link.url} className="flex min-w-0 items-center gap-1 rounded-qp-small border border-qp-line bg-white/5 py-1 pl-3 pr-1">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-semibold text-white/80">{link.label}</span>
-                <span className="block truncate font-mono text-[11px] text-white/45" title={link.url}>
+                <span className="block truncate text-qp-hint font-semibold text-qp-text">{link.label}</span>
+                <span className="block truncate font-mono text-xs text-qp-text-3" title={link.url}>
                   {link.url}
                 </span>
               </span>
@@ -355,8 +355,8 @@ export function LinkList({ links, code }) {
           ))}
         </ul>
       )}
-      <p className="text-xs font-medium text-white/40">
-        {t("Buyers can also type {code} in the code field of the checkout.", { code: <span className="font-mono text-white/70">{code}</span> })}
+      <p className="text-qp-hint text-qp-text-3">
+        {t("Buyers can also type {code} in the code field of the checkout.", { code: <span className="font-mono text-qp-text-2">{code}</span> })}
       </p>
     </div>
   );
@@ -389,33 +389,33 @@ export function ReferralList({ rows, showAffiliate = true, empty, onReview = nul
   return (
     <div className="min-w-0 overflow-hidden rounded-qp-panel border border-qp-line bg-qp-surface">
       <div className={`hidden grid-cols-[7rem_minmax(0,1fr)_7rem_7rem_11rem] gap-4 border-b border-qp-line px-5 py-3 md:grid ${tableHeadClass}`}>
-        <span>{t("DATE")}</span>
-        <span>{t("SALE")}</span>
-        <span className="text-right">{t("AMOUNT")}</span>
-        <span className="text-right">{t("COMMISSION")}</span>
-        <span className="text-right">{t("STATUS")}</span>
+        <span>{t("Date")}</span>
+        <span>{t("Sale")}</span>
+        <span className="text-right">{t("Amount")}</span>
+        <span className="text-right">{t("Commission")}</span>
+        <span className="text-right">{t("Status")}</span>
       </div>
       <ul className="divide-y divide-white/5">
         {rows.map((row) => {
           return (
             <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-5 py-3 text-sm md:grid-cols-[7rem_minmax(0,1fr)_7rem_7rem_11rem] md:items-center">
-              <span className="order-3 text-xs font-medium text-white/45 md:order-none">{t.date(row.createdAt, DAY)}</span>
+              <span className="order-3 text-qp-hint text-qp-text-3 md:order-none">{t.date(row.createdAt, DAY)}</span>
               <span className="order-1 min-w-0 md:order-none">
-                <span className="block truncate font-semibold text-white">{row.product ?? t("Sale")}</span>
-                <span className="block truncate text-xs font-medium text-white/40">
-                  {showAffiliate && row.affiliate ? `${row.affiliate} · ` : ""}
+                <span className="block truncate font-semibold text-qp-text">{row.product ?? t("Sale")}</span>
+                <span className="block truncate text-qp-hint text-qp-text-3">
+                  {showAffiliate && row.affiliate ? `${row.affiliate}, ` : ""}
                   {row.source === "code" ? t("typed code") : t("link")}
                 </span>
               </span>
-              <span className="order-4 text-right text-xs font-medium tabular-nums text-white/55 md:order-none md:text-sm">
+              <span className="order-4 text-right text-qp-hint font-medium tabular-nums text-qp-text-2 md:order-none md:text-sm">
                 {t.money(row.sale, row.currency)}
-                {row.refunded && <span className="block text-[11px] text-white/35">{t("after refund")}</span>}
+                {row.refunded && <span className="block text-xs text-qp-text-3">{t("after refund")}</span>}
               </span>
-              <span className="order-2 text-right font-semibold tabular-nums text-white md:order-none">{t.money(row.commission, row.currency)}</span>
+              <span className="order-2 text-right font-semibold tabular-nums text-qp-text md:order-none">{t.money(row.commission, row.currency)}</span>
               <span className="order-5 col-span-2 flex flex-col items-end gap-1 md:order-none md:col-span-1">
                 <ReferralBadges row={row} />
                 {onReview && (row.flag || row.state !== "reversed") && (
-                  <button type="button" onClick={() => onReview(row)} className={`text-xs ${textLinkClass}`}>
+                  <button type="button" onClick={() => onReview(row)} className={loneLinkClass}>
                     {row.flag ? t("Clear flag") : t("Flag")}
                   </button>
                 )}
@@ -428,32 +428,77 @@ export function ReferralList({ rows, showAffiliate = true, empty, onReview = nul
   );
 }
 
-function WindowSetting({ initial }) {
+function DaysRow({ title, hint, value, onChange, error, maxLength }) {
+  const t = useT();
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
+      <div className="min-w-0">
+        <label htmlFor={id} className="text-sm font-medium text-qp-text">
+          {title}
+        </label>
+        <p id={`${id}-hint`} className="mt-0.5 max-w-xl text-qp-hint text-qp-text-3">
+          {hint}
+        </p>
+      </div>
+      <div className="w-36 shrink-0">
+        <div className="relative">
+          <input
+            id={id}
+            value={value}
+            onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, "").slice(0, maxLength))}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
+            inputMode="numeric"
+            className={`${inputClass} pr-14 tabular-nums`}
+          />
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-qp-text-3">{t("days")}</span>
+        </div>
+        {error && (
+          <p id={`${id}-error`} role="alert" className="mt-1.5 text-qp-hint font-medium text-red-400">
+            {error}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const daysError = (text, min, max, t) => (text === "" || Number(text) < min || Number(text) > max ? t("{min} to {max} days", { min, max }) : null);
+
+// How long a link counts and how long commission waits, saved together: only what changed is sent.
+function Settings({ cookieDays, holdDays }) {
   const t = useT();
   const router = useRouter();
   const { toast } = useToast();
-  const [saved, setSaved] = useState(String(initial));
-  const [days, setDays] = useState(String(initial));
+  const [saved, setSaved] = useState({ cookie: String(cookieDays), hold: String(holdDays) });
+  const [form, setForm] = useState(saved);
   const [busy, setBusy] = useState(false);
-  const value = Number(days);
-  const error = !Number.isInteger(value) || value < COOKIE_DAYS_MIN || value > COOKIE_DAYS_MAX ? t("{min} to {max} days", { min: COOKIE_DAYS_MIN, max: COOKIE_DAYS_MAX }) : null;
+  const changed = { cookie: form.cookie !== saved.cookie, hold: form.hold !== saved.hold };
+  const errors = {
+    cookie: changed.cookie ? daysError(form.cookie, COOKIE_DAYS_MIN, COOKIE_DAYS_MAX, t) : null,
+    hold: changed.hold ? daysError(form.hold, HOLD_DAYS_MIN, HOLD_DAYS_MAX, t) : null,
+  };
+  const ready = (changed.cookie || changed.hold) && !errors.cookie && !errors.hold;
 
   const save = async (event) => {
     event.preventDefault();
-    if (busy || error || days === saved) return;
+    if (busy || !ready) return;
     setBusy(true);
     try {
       const response = await fetch("/api/affiliates/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cookieDays: value }),
+        body: JSON.stringify({ ...(changed.cookie ? { cookieDays: Number(form.cookie) } : {}), ...(changed.hold ? { holdDays: Number(form.hold) } : {}) }),
       });
       const body = await response.json().catch(() => ({ error: true }));
       if (body.error) {
         toast(t("Could not save"), t.api(body.message, "Try again in a moment."), { type: "error" });
       } else {
-        setSaved(String(body.cookieDays));
-        toast(t("Window saved"), t.n(body.cookieDays, "Referral links now count for {count} day.", "Referral links now count for {count} days."), { type: "success" });
+        const next = { cookie: String(body.cookieDays ?? saved.cookie), hold: String(body.holdDays ?? saved.hold) };
+        setSaved(next);
+        setForm(next);
+        toast(t("Settings saved"), "", { type: "success" });
         router.refresh();
       }
     } catch {
@@ -463,106 +508,37 @@ function WindowSetting({ initial }) {
   };
 
   return (
-    <Panel
-      id="affiliate-window"
-      label={t("ATTRIBUTION")}
-      title={t("How long a link counts")}
-      description={t("The first referral link a buyer opens is remembered on that site for this many days. A code typed at checkout always wins over a remembered link.")}
-    >
-      <form onSubmit={save} noValidate className="mt-6 flex flex-wrap items-start gap-3">
-        <Field error={days !== saved ? error : null} className="w-40">
-          {({ id, invalid, describedBy }) => (
-            <div className="relative">
-              <input
-                id={id}
-                aria-label={t("Days a referral link counts")}
-                value={days}
-                onChange={(event) => setDays(event.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
-                aria-invalid={invalid || undefined}
-                aria-describedby={describedBy}
-                inputMode="numeric"
-                className={`${inputClass} pr-14 tabular-nums`}
-              />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/30">{t("days")}</span>
-            </div>
-          )}
-        </Field>
-        <Button type="submit" busy={busy} disabled={Boolean(error) || days === saved}>
-          {t("Save")}
-        </Button>
+    <Panel id="affiliate-settings" title={t("Settings")}>
+      <form onSubmit={save} noValidate className="mt-2">
+        <div className="divide-y divide-white/[0.06]">
+          <DaysRow
+            title={t("How long a link counts")}
+            hint={t("The first affiliate link a buyer opens is remembered for this long. A code typed at checkout always wins.")}
+            value={form.cookie}
+            onChange={(cookie) => setForm({ ...form, cookie })}
+            error={errors.cookie}
+            maxLength={3}
+          />
+          <DaysRow
+            title={t("Hold period")}
+            hint={t("Commission stays pending this long after a sale, in case of a refund or dispute. 0 approves it right away.")}
+            value={form.hold}
+            onChange={(hold) => setForm({ ...form, hold })}
+            error={errors.hold}
+            maxLength={2}
+          />
+        </div>
+        <div className="flex justify-end border-t border-white/[0.06] pt-4">
+          <Button type="submit" busy={busy} disabled={!ready}>
+            {t("Save")}
+          </Button>
+        </div>
       </form>
     </Panel>
   );
 }
 
-function HoldSetting({ initial }) {
-  const t = useT();
-  const router = useRouter();
-  const { toast } = useToast();
-  const [saved, setSaved] = useState(String(initial));
-  const [days, setDays] = useState(String(initial));
-  const [busy, setBusy] = useState(false);
-  const value = Number(days);
-  const error = days === "" || !Number.isInteger(value) || value < HOLD_DAYS_MIN || value > HOLD_DAYS_MAX ? t("{min} to {max} days", { min: HOLD_DAYS_MIN, max: HOLD_DAYS_MAX }) : null;
-
-  const save = async (event) => {
-    event.preventDefault();
-    if (busy || error || days === saved) return;
-    setBusy(true);
-    try {
-      const response = await fetch("/api/affiliates/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ holdDays: value }),
-      });
-      const body = await response.json().catch(() => ({ error: true }));
-      if (body.error) {
-        toast(t("Could not save"), t.api(body.message, "Try again in a moment."), { type: "error" });
-      } else {
-        setSaved(String(body.holdDays));
-        toast(t("Hold period saved"), t.n(body.holdDays, "Commission is approved {count} day after a sale.", "Commission is approved {count} days after a sale."), { type: "success" });
-        router.refresh();
-      }
-    } catch {
-      toast(t("Could not save"), t("Check your connection and try again."), { type: "error" });
-    }
-    setBusy(false);
-  };
-
-  return (
-    <Panel
-      id="affiliate-hold"
-      label={t("HOLD PERIOD")}
-      title={t("When commission counts as approved")}
-      description={t("Commission stays pending this many days after a sale, while refunds and disputes are still likely. Only approved commission can be marked as paid. 0 approves it right away.")}
-    >
-      <form onSubmit={save} noValidate className="mt-6 flex flex-wrap items-start gap-3">
-        <Field error={days !== saved ? error : null} className="w-40">
-          {({ id, invalid, describedBy }) => (
-            <div className="relative">
-              <input
-                id={id}
-                aria-label={t("Days commission stays pending")}
-                value={days}
-                onChange={(event) => setDays(event.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
-                aria-invalid={invalid || undefined}
-                aria-describedby={describedBy}
-                inputMode="numeric"
-                className={`${inputClass} pr-14 tabular-nums`}
-              />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/30">{t("days")}</span>
-            </div>
-          )}
-        </Field>
-        <Button type="submit" busy={busy} disabled={Boolean(error) || days === saved}>
-          {t("Save")}
-        </Button>
-      </form>
-    </Panel>
-  );
-}
-
-export default function AffiliatesPanel({ affiliates, cookieDays, holdDays = 14, hasPlaces, recent, payouts, compact = false, canManage = true, canAdd = true, upgrade = null }) {
+export default function AffiliatesPanel({ affiliates, cookieDays, holdDays = 14, hasPlaces, recent, payouts, compact = false, canManage = true, canAdd = true, canExport = false, upgrade = null }) {
   const t = useT();
   const router = useRouter();
   const { confirm } = usePopup();
@@ -658,15 +634,8 @@ export default function AffiliatesPanel({ affiliates, cookieDays, holdDays = 14,
         title={t("Your affiliates")}
         description={
           affiliates.length
-            ? t.n(affiliates.length, "{count} affiliate. Sales on your website buttons and product pages count, Discord sales do not.", "{count} affiliates. Sales on your website buttons and product pages count, Discord sales do not.")
-            : t("Sales on your website buttons and product pages can earn a partner commission. Discord sales do not count.")
-        }
-        action={
-          canManage && canAdd && (
-            <Button variant="primary" onClick={setup.start}>
-              {t("New affiliate")}
-            </Button>
-          )
+            ? t("Sales on your website buttons and product pages count, Discord sales do not.")
+            : null
         }
       >
         {canManage && !canAdd && (
@@ -695,12 +664,12 @@ export default function AffiliatesPanel({ affiliates, cookieDays, holdDays = 14,
               const expanded = open === affiliate.id;
               return (
                 <li key={affiliate.id} className={`min-w-0 rounded-qp-panel border bg-qp-surface p-4 transition-colors duration-200 sm:p-5 ${affiliate.active ? (expanded ? "border-qp-accent/30" : "border-qp-line") : "border-dashed border-qp-line"}`}>
-                  <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-                    <div className={`min-w-0 flex-1 ${affiliate.active ? "" : "opacity-60"}`}>
+                  <div className="flex flex-col gap-4">
+                    <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <span className="truncate font-semibold text-white">{affiliate.name}</span>
+                        <span className="truncate font-semibold text-qp-text">{affiliate.name}</span>
                         <span className="flex items-center">
-                          <span className="font-mono text-xs font-semibold text-qp-accent-text">{affiliate.code}</span>
+                          <span className="font-mono text-qp-hint font-semibold text-qp-accent-text">{affiliate.code}</span>
                           <CopyButton value={affiliate.code} label={t("Copy {code}", { code: affiliate.code })} />
                         </span>
                         <Badge tone="accent">{affiliate.commissionPercent}%</Badge>
@@ -708,41 +677,41 @@ export default function AffiliatesPanel({ affiliates, cookieDays, holdDays = 14,
                         {!affiliate.active && <Badge>{t("Off")}</Badge>}
                         <SignalBadges signals={affiliate.signals} />
                       </div>
-                      {affiliate.email && <p className="mt-1 truncate text-xs font-medium text-white/40">{affiliate.email}</p>}
+                      {affiliate.email && <p className="mt-1 truncate text-qp-hint text-qp-text-3">{affiliate.email}</p>}
                     </div>
-                    <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-5 lg:w-[36rem]">
+                    <dl className="grid grid-cols-2 gap-4 text-qp-hint sm:grid-cols-5">
                       <div>
-                        <dt className="font-medium text-white/45">{t("Sales")}</dt>
-                        <dd className="mt-1 text-sm font-semibold tabular-nums text-white">{affiliate.sales}</dd>
+                        <dt className="font-medium text-qp-text-3">{t("Sales")}</dt>
+                        <dd className="mt-1 text-sm font-semibold tabular-nums text-qp-text">{affiliate.sales}</dd>
                       </div>
                       <div className="min-w-0">
-                        <dt className="font-medium text-white/45">{t("commission::Pending")}</dt>
-                        <dd className="mt-1 text-sm font-semibold tabular-nums text-white/70">
+                        <dt className="font-medium text-qp-text-3">{t("commission::Pending")}</dt>
+                        <dd className="mt-1 text-sm font-semibold tabular-nums text-qp-text-2">
                           <Money lines={affiliate.pending} />
                         </dd>
                       </div>
                       <div className="min-w-0">
-                        <dt className="font-medium text-white/45">{t("commission::Reversed")}</dt>
-                        <dd className="mt-1 text-sm font-semibold tabular-nums text-white/70">
+                        <dt className="font-medium text-qp-text-3">{t("commission::Reversed")}</dt>
+                        <dd className="mt-1 text-sm font-semibold tabular-nums text-qp-text-2">
                           <Money lines={affiliate.reversed} />
                         </dd>
                       </div>
                       <div className="min-w-0">
-                        <dt className="font-medium text-white/45">{t("commission::Paid")}</dt>
-                        <dd className="mt-1 text-sm font-semibold tabular-nums text-white/70">
+                        <dt className="font-medium text-qp-text-3">{t("commission::Paid")}</dt>
+                        <dd className="mt-1 text-sm font-semibold tabular-nums text-qp-text-2">
                           <Money lines={affiliate.paid} />
                         </dd>
                       </div>
                       <div className="min-w-0">
-                        <dt className="font-medium text-white/45">{t("Approved, not paid")}</dt>
-                        <dd className={`mt-1 text-sm font-semibold tabular-nums ${affiliate.owed.length ? "text-qp-accent-text" : "text-white/60"}`}>
+                        <dt className="font-medium text-qp-text-3">{t("Approved, not paid")}</dt>
+                        <dd className={`mt-1 text-sm font-semibold tabular-nums ${affiliate.owed.length ? "text-qp-accent-text" : "text-qp-text-2"}`}>
                           <Money lines={affiliate.owed} />
                         </dd>
                       </div>
                     </dl>
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <Switch size="sm" on={affiliate.active} disabled={!canManage || toggling.has(affiliate.id) || (!affiliate.active && !canAdd)} onChange={(next) => toggle(affiliate, next)} label={affiliate.active ? t("Turn off {name}", { name: affiliate.name }) : t("Turn on {name}", { name: affiliate.name })} />
-                      <Button size="sm" variant={expanded ? "primary" : "secondary"} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : affiliate.id)}>
+                      <Button size="sm" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : affiliate.id)}>
                         {t("Links")}
                       </Button>
                       {canManage && affiliate.owed.length > 0 && (
@@ -769,7 +738,7 @@ export default function AffiliatesPanel({ affiliates, cookieDays, holdDays = 14,
           </ul>
         )}
         {affiliates.length > 0 && !hasPlaces && (
-          <p className="text-xs font-medium text-white/40">
+          <p className="text-qp-hint text-qp-text-3">
             {t("Referral links need somewhere to point. {link}.", {
               link: (
                 <Link href="/dash/websites" className={textLinkClass}>
@@ -785,33 +754,49 @@ export default function AffiliatesPanel({ affiliates, cookieDays, holdDays = 14,
         <Section
           id="commissions"
           title={t("Latest commissions")}
-          description={t("Commission is worked out from what the buyer paid, and goes down when you refund. A lost dispute cancels it. A sale the affiliate or you made through their own link or code is flagged with no commission until you clear it.")}
+          description={t("Refunds lower the commission and a lost dispute cancels it. Sales affiliates make to themselves are flagged and earn nothing.")}
+          action={
+            canExport && (
+              <a href="/api/affiliates/export" download className={linkButtonClass}>
+                {t("Export commissions")}
+              </a>
+            )
+          }
         >
           <ReferralList rows={recent} onReview={canManage ? review : null} empty={t("Sales through an affiliate's link or code show up here.")} />
         </Section>
       )}
 
       {payouts.length > 0 && (
-        <Section id="affiliate-payouts" title={t("Payouts you recorded")}>
+        <Section
+          id="affiliate-payouts"
+          title={t("Payouts you recorded")}
+          action={
+            canExport && (
+              <a href="/api/affiliates/export?type=payouts" download className={linkButtonClass}>
+                {t("Export payouts")}
+              </a>
+            )
+          }
+        >
           <ul className="divide-y divide-white/5 overflow-hidden rounded-qp-panel border border-qp-line bg-qp-surface">
             {payouts.map((payout) => (
               <li key={payout.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                 <span className="min-w-0">
-                  <span className="block font-semibold text-white">{payout.affiliate ?? t("Affiliate")}</span>
-                  <span className="block truncate text-xs font-medium text-white/40">
+                  <span className="block font-semibold text-qp-text">{payout.affiliate ?? t("Affiliate")}</span>
+                  <span className="block truncate text-qp-hint text-qp-text-3">
                     {t.date(payout.createdAt, DAY)}
-                    {payout.note ? ` · ${payout.note}` : ""}
+                    {payout.note ? `, ${payout.note}` : ""}
                   </span>
                 </span>
-                <span className="font-semibold tabular-nums text-white">{t.money(payout.amount, payout.currency)}</span>
+                <span className="font-semibold tabular-nums text-qp-text">{t.money(payout.amount, payout.currency)}</span>
               </li>
             ))}
           </ul>
         </Section>
       )}
 
-      {!compact && canManage && <WindowSetting initial={cookieDays} />}
-      {!compact && canManage && <HoldSetting initial={holdDays} />}
+      {!compact && canManage && <Settings cookieDays={cookieDays} holdDays={holdDays} />}
 
       {editing && (
         <AffiliateModal

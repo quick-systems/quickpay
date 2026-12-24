@@ -98,15 +98,24 @@ test("the pay page speaks the server language", async () => {
         guild: { findUnique: async () => ({ ownerId: "u1", locale: "pl" }) },
       },
     },
-    "@/components/pay/PayShell": { default: ({ children, lang }) => ({ type: "shell", props: { children, lang } }), LockIcon: () => null, discordUrl: () => "", primaryLinkClass: "", secondaryLinkClass: "" },
+    "@/components/pay/PayShell": { default: ({ children, locale }) => ({ type: "shell", props: { children, locale } }), LockIcon: () => null, discordUrl: () => "", primaryLinkClass: "", secondaryLinkClass: "" },
     "@/components/pay/PayRedirect": { default: () => null },
   });
-  const nodes = await render(page.default({ params: Promise.resolve({ id: "pl_1" }) }));
+  const visit = async (search) => render(page.default({ params: Promise.resolve({ id: "pl_1" }), searchParams: Promise.resolve(search) }));
+  const nodes = await visit({});
   const text = texts(nodes);
   assert.match(text, /Przechodzisz do bezpiecznej płatności/);
   assert.match(text, /Płacisz za/);
   assert.match(text, /Kupujesz od sprzedawcy/);
-  assert.equal(nodes.find((node) => node.type === "shell").props.lang, "pl");
+  assert.equal(nodes.find((node) => node.type === "shell").props.locale, "pl");
+
+  // The buyer's own choice in the address wins for this visit; an unknown one changes nothing.
+  const german = await visit({ lang: "de" });
+  assert.equal(german.find((node) => node.type === "shell").props.locale, "de");
+  assert.doesNotMatch(texts(german), /Przechodzisz do bezpiecznej płatności/);
+  assert.equal((await visit({ lang: "xx" })).find((node) => node.type === "shell").props.locale, "pl");
+  const meta = async (search) => page.generateMetadata({ params: Promise.resolve({ id: "pl_1" }), searchParams: Promise.resolve(search) });
+  assert.notEqual((await meta({ lang: "de" })).title, (await meta({})).title);
 });
 
 test("bot translations keep every placeholder and cover every Discord command description", () => {

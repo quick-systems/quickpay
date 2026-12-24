@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { loadProductPage } from "@/lib/product-page-data";
 import { DEFAULT_CHECKOUT_THEME, publicCheckoutTheme } from "@/lib/checkout-theme";
+import { askedLocale } from "@/lib/buyer-locale";
 import { htmlLang } from "@/lib/locales";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export async function GET(request, { params }) {
   const { slug } = await params;
   const page = await loadProductPage(slug);
   if (!page) return new Response("Not found", { status: 404 });
+  const locale = askedLocale(request.nextUrl.searchParams) ?? page.locale;
   const { colors } = page.theme ?? publicCheckoutTheme(DEFAULT_CHECKOUT_THEME);
   const name = page.name.length > 70 ? `${page.name.slice(0, 69)}…` : page.name;
 
@@ -68,7 +70,7 @@ export async function GET(request, { params }) {
                 color: colors.buttonText,
               }}
             >
-              {priceText(page.price, page.currency, page.locale)}
+              {priceText(page.price, page.currency, locale)}
             </div>
           </div>
         </div>

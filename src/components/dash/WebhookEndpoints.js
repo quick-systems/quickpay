@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ToastContext";
 import { usePopup } from "@/components/PopupContext";
 import { Badge, Button, CopyButton, Field, Notice, Switch, inputClass } from "@/components/ui/controls";
-import { Panel, textLinkClass } from "@/components/dash/ui";
+import { Panel, loneLinkClass, textLinkClass } from "@/components/dash/ui";
 import { webhookUrlError } from "@/lib/website-settings";
 import { SUBSCRIBABLE_EVENTS } from "@/lib/webhook-events";
 import { useT } from "@/components/i18n/I18nProvider";
@@ -33,12 +33,12 @@ function testText(t, test) {
 }
 
 function Health({ t, health }) {
-  if (!health || !health.attempts) return <span className="text-white/40">{t("No attempts in the last 7 days")}</span>;
+  if (!health || !health.attempts) return <span className="text-qp-text-3">{t("No attempts in the last 7 days")}</span>;
   return (
     <span className="flex flex-wrap gap-x-3 gap-y-1">
       <span>{t("{rate}% delivered", { rate: t.number(health.successRate ?? 0, { maximumFractionDigits: 1 }) })}</span>
-      <span className="text-white/40">{t.n(health.attempts, "{count} attempt", "{count} attempts")}</span>
-      {health.averageMs != null && <span className="text-white/40">{t("about {ms} ms", { ms: health.averageMs })}</span>}
+      <span className="text-qp-text-3">{t.n(health.attempts, "{count} attempt", "{count} attempts")}</span>
+      {health.averageMs != null && <span className="text-qp-text-3">{t("about {ms} ms", { ms: health.averageMs })}</span>}
     </span>
   );
 }
@@ -52,14 +52,14 @@ function EventPicker({ t, value, onChange, idPrefix }) {
   };
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-sm font-bold text-white">{t("Events")}</legend>
-      <label className="flex items-center gap-2 text-sm text-white/70">
+      <legend className="text-sm font-semibold text-qp-text">{t("Events")}</legend>
+      <label className="flex items-center gap-2 text-sm text-qp-text-2">
         <input type="checkbox" checked={all} onChange={() => onChange(all ? [SUBSCRIBABLE_EVENTS[0]] : [])} className="h-4 w-4 accent-qp-accent" />
         {t("Every event, also ones added later")}
       </label>
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {SUBSCRIBABLE_EVENTS.map((event) => (
-          <label key={event} htmlFor={`${idPrefix}-${event}`} className="flex items-center gap-2 font-mono text-xs text-white/70">
+          <label key={event} htmlFor={`${idPrefix}-${event}`} className="flex items-center gap-2 font-mono text-qp-hint text-qp-text-2">
             <input id={`${idPrefix}-${event}`} type="checkbox" checked={all || value.includes(event)} onChange={() => toggle(event)} className="h-4 w-4 accent-qp-accent" />
             {event}
           </label>
@@ -81,7 +81,7 @@ function SecretOnce({ t, secret, onDone }) {
       }
     >
       <span className="flex items-center gap-2">
-        <span className="break-all font-mono text-xs text-white/80">{secret}</span>
+        <span className="break-all font-mono text-qp-hint text-qp-text">{secret}</span>
         <CopyButton value={secret} label={t("Copy signing secret")} />
       </span>
       <span className="mt-1 block">{t("It is shown only this once. Rotate it if it is lost.")}</span>
@@ -166,7 +166,7 @@ function EndpointRow({ t, endpoint, health, canManage, call, allowed, onChanged,
         <Badge tone={STATE_TONES[endpoint.state]} dot>
           {stateLabel}
         </Badge>
-        <span className="min-w-0 break-all font-mono text-xs text-white">{endpoint.url}</span>
+        <span className="min-w-0 break-all font-mono text-qp-hint text-qp-text">{endpoint.url}</span>
         {canManage && (
           <span className="ml-auto">
             <Switch
@@ -179,23 +179,23 @@ function EndpointRow({ t, endpoint, health, canManage, call, allowed, onChanged,
           </span>
         )}
       </div>
-      {endpoint.description && <p className="text-xs text-white/55">{endpoint.description}</p>}
-      <div className="grid grid-cols-1 gap-2 text-xs text-white/60 sm:grid-cols-3">
+      {endpoint.description && <p className="text-qp-hint text-qp-text-2">{endpoint.description}</p>}
+      <div className="grid grid-cols-1 gap-2 text-qp-hint text-qp-text-2 sm:grid-cols-3">
         <div>
-          <p className="text-white/40">{t("Events")}</p>
+          <p className="text-qp-text-3">{t("Events")}</p>
           <p className="font-mono">{endpoint.events.length ? endpoint.events.join(", ") : t("All events")}</p>
         </div>
         <div>
-          <p className="text-white/40">{t("Last 7 days")}</p>
+          <p className="text-qp-text-3">{t("Last 7 days")}</p>
           <Health t={t} health={health} />
         </div>
         <div>
-          <p className="text-white/40">{t("Last problem")}</p>
+          <p className="text-qp-text-3">{t("Last problem")}</p>
           <p>{health?.lastError ? health.lastError : "-"}</p>
         </div>
       </div>
       {lastTest && (
-        <p className={`text-xs ${lastTest.delivered ? "text-emerald-300" : "text-amber-200/90"}`} role="status">
+        <p className={`text-qp-hint ${lastTest.delivered ? "text-emerald-300" : "text-amber-200/90"}`} role="status">
           {lastTest.delivered ? t("Test delivered") : t("Test failed")}: {testText(t, lastTest)}
         </p>
       )}
@@ -210,7 +210,7 @@ function EndpointRow({ t, endpoint, health, canManage, call, allowed, onChanged,
           <Button size="sm" disabled={busy !== null} onClick={rotate}>
             {t("Rotate secret")}
           </Button>
-          <Button size="sm" variant="danger" disabled={busy !== null} onClick={remove}>
+          <Button size="sm" variant="dangerGhost" disabled={busy !== null} onClick={remove}>
             {t("Remove")}
           </Button>
         </div>
@@ -218,7 +218,7 @@ function EndpointRow({ t, endpoint, health, canManage, call, allowed, onChanged,
       {editing && (
         <form
           noValidate
-          className="flex flex-col gap-4 rounded-qp-control border border-qp-line p-4"
+          className="flex flex-col gap-4 rounded-qp-control bg-white/[0.04] p-4 sm:p-5"
           onSubmit={(event) => {
             event.preventDefault();
             if (urlProblem) return;
@@ -290,12 +290,11 @@ export default function WebhookEndpoints({ websiteId, endpoints, health, allowed
   return (
     <Panel
       id="webhook-endpoints"
-      label={t("ENDPOINTS")}
-      title={t("Where events are sent")}
-      description={t("Every event goes to the primary endpoint. On Network, up to {count} more endpoints can each receive all events or only the ones they choose.", { count: networkExtra })}
+      title={t("Endpoints")}
+      description={t("The primary endpoint gets every event. Network adds up to {count} more, each with the events it needs.", { count: networkExtra })}
       actions={
         canManage && allowed && !full && !adding ? (
-          <Button size="sm" variant="primary" onClick={() => setAdding(true)}>
+          <Button variant="primary" onClick={() => setAdding(true)}>
             {t("Add endpoint")}
           </Button>
         ) : null
@@ -315,33 +314,33 @@ export default function WebhookEndpoints({ websiteId, endpoints, health, allowed
 
         {secret && <SecretOnce t={t} secret={secret} onDone={() => setSecret(null)} />}
         {firstTest && (
-          <p className={`text-xs ${firstTest.delivered ? "text-emerald-300" : "text-amber-200/90"}`} role="status">
+          <p className={`text-qp-hint ${firstTest.delivered ? "text-emerald-300" : "text-amber-200/90"}`} role="status">
             {firstTest.delivered ? t("Test delivered") : t("Test failed")}: {testText(t, firstTest)}
           </p>
         )}
 
-        <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-qp-control border border-qp-line">
-          <li className="flex flex-col gap-3 px-4 py-4 sm:px-5">
+        <ul className="divide-y divide-white/[0.06]">
+          <li className="flex flex-col gap-3 py-4 first:pt-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <Badge tone={primary.url ? "success" : "neutral"} dot>
                 {primary.url ? t("Primary") : t("Off")}
               </Badge>
-              <span className="min-w-0 break-all font-mono text-xs text-white">{primary.url || t("No webhook address is set")}</span>
-              <Link href={`/dash/websites/${websiteId}?tab=webhook`} className={`${textLinkClass} ml-auto text-xs`}>
+              <span className="min-w-0 break-all font-mono text-qp-hint text-qp-text">{primary.url || t("No webhook address is set")}</span>
+              <Link href={`/dash/websites/${websiteId}?tab=webhook`} className={`ml-auto ${loneLinkClass}`}>
                 {t("Webhook settings")}
               </Link>
             </div>
-            <div className="grid grid-cols-1 gap-2 text-xs text-white/60 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 text-qp-hint text-qp-text-2 sm:grid-cols-3">
               <div>
-                <p className="text-white/40">{t("Events")}</p>
+                <p className="text-qp-text-3">{t("Events")}</p>
                 <p>{t("All events")}</p>
               </div>
               <div>
-                <p className="text-white/40">{t("Last 7 days")}</p>
+                <p className="text-qp-text-3">{t("Last 7 days")}</p>
                 <Health t={t} health={health.primary} />
               </div>
               <div>
-                <p className="text-white/40">{t("Last problem")}</p>
+                <p className="text-qp-text-3">{t("Last problem")}</p>
                 <p>{health.primary?.lastError ?? "-"}</p>
               </div>
             </div>
@@ -365,7 +364,7 @@ export default function WebhookEndpoints({ websiteId, endpoints, health, allowed
         </ul>
 
         {adding && (
-          <form onSubmit={create} noValidate className="flex flex-col gap-4 rounded-qp-control border border-qp-line p-4">
+          <form onSubmit={create} noValidate className="flex flex-col gap-4 rounded-qp-control bg-white/[0.04] p-4 sm:p-5">
             <Field label={t("Endpoint URL")} error={error} hint={t("Must be https. A signed test event is sent as soon as it is added.")}>
               {({ id, invalid, describedBy }) => (
                 <input
@@ -399,7 +398,7 @@ export default function WebhookEndpoints({ websiteId, endpoints, health, allowed
             </div>
           </form>
         )}
-        {allowed && full && <p className="text-xs text-white/45">{t("This website has every endpoint its plan includes.")}</p>}
+        {allowed && full && <p className="text-qp-hint text-qp-text-3">{t("This website has every endpoint its plan includes.")}</p>}
       </div>
     </Panel>
   );

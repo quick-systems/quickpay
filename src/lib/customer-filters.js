@@ -77,6 +77,9 @@ export function customersHref(filters, page = filters.page) {
 
 export const hasFilters = (filters) => Object.keys(filterParams(filters, { page: false })).some((key) => key !== "sort");
 
+/** How many of the filters behind the "Filters" button are on. The two dates count as one. */
+export const panelFilters = (filters) => [filters.min != null, filters.from || filters.to, filters.refunded, filters.subscribed].filter(Boolean).length;
+
 /** The search text as the query compares it: lowercase, or null for no search. */
 export const searchNeedle = (filters) => (filters.q ? filters.q.toLowerCase() : null);
 

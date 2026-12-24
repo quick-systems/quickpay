@@ -4,9 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useToast } from "@/components/ToastContext";
-import { BotLanguagePreview, CurrencyGrid, LanguageGrid } from "@/components/dash/guild/RegionPicker";
+import { BotLanguagePreview, CurrencyGrid, LanguageChoice } from "@/components/dash/guild/RegionPicker";
 import { Button } from "@/components/ui/controls";
-import { labelClass } from "@/components/ui/styles";
 import { Panel } from "@/components/dash/ui";
 import { useT } from "@/components/i18n/I18nProvider";
 
@@ -46,24 +45,23 @@ export default function GuildRegion({ guildId, locale: initialLocale, currency: 
   return (
     <Panel
       id="guild-region"
-      label={t("LANGUAGE AND CURRENCY")}
-      title={t("How your shop speaks")}
+      title={t("Language and currency")}
       description={t("Buyers see the bot, the payment pages and the Stripe checkout in this language. Product names stay as you write them.")}
     >
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-w-0 flex-col gap-6">
           <div>
-            <p className="mb-3 text-sm font-semibold text-white">{t("Language")}</p>
-            <LanguageGrid value={locale} onChange={setLocale} disabled={busy} />
+            <p className="mb-3 text-sm font-semibold text-qp-text">{t("Language")}</p>
+            <LanguageChoice value={locale} onChange={setLocale} disabled={busy} />
           </div>
           <div>
-            <p className="text-sm font-semibold text-white">{t("Default currency")}</p>
-            <p className="mb-3 mt-1 text-xs font-medium text-white/45">{t("New products start in this currency. Each product can still use its own.")}</p>
+            <p className="text-sm font-semibold text-qp-text">{t("Default currency")}</p>
+            <p className="mb-3 mt-1 text-qp-hint text-qp-text-3">{t("New products start in this currency. Each product can still use its own.")}</p>
             <CurrencyGrid value={currency} onChange={setCurrency} disabled={busy} />
           </div>
         </div>
         <div className="lg:sticky lg:top-6 lg:self-start">
-          <p className={`mb-3 ${labelClass}`}>{t("PREVIEW")}</p>
+          <p className="mb-3 text-sm font-semibold text-qp-text">{t("Preview")}</p>
           <BotLanguagePreview locale={locale} />
         </div>
       </div>

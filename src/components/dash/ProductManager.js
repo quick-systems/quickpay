@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 import Modal from "@/components/ui/Modal";
 import { Badge, Button, Field, Switch, inputClass as fieldClass } from "@/components/ui/controls";
 import { DailyBars } from "@/components/dash/ui";
+import usePagePopover from "@/components/dash/nav/usePagePopover";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import { useT } from "@/components/i18n/I18nProvider";
@@ -176,7 +177,7 @@ export function ProductToolbar({ websiteId, list, features, total }) {
           </label>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-white/50">
+      <div className="flex flex-wrap items-center gap-2 text-qp-hint text-qp-text-2">
         <label className="inline-flex items-center gap-2">
           <input type="checkbox" checked={list.allPicked} onChange={list.toggleAll} disabled={list.visible.length === 0} className="h-4 w-4 accent-qp-accent" />
           {count > 0 ? t.n(count, "{count} selected", "{count} selected") : t("Select all shown")}
@@ -283,7 +284,7 @@ function ScheduleModal({ title, features, initial, onClose, onSave }) {
     >
       <div className="flex flex-col gap-3">
         {locked && (
-          <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-white/55">
+          <p className="flex flex-wrap items-center gap-2 text-qp-hint text-qp-text-2">
             <ProBadge features={features} />
             {t("Scheduling is an advanced product option. You can still clear a schedule.")}
           </p>
@@ -390,7 +391,7 @@ export function ProductOptionsModal({ button, features, onClose }) {
           </Field>
         )}
         <div className="flex flex-col gap-2">
-          <p className="inline-flex items-center gap-2 text-sm font-bold text-white">
+          <p className="inline-flex items-center gap-2 text-sm font-semibold text-qp-text">
             {t("Sale window")} <ProBadge features={features} />
           </p>
           <DateFields publishAt={dates.publishAt} unpublishAt={dates.unpublishAt} locked={locked} onChange={(next) => setDates((current) => ({ ...current, ...next }))} />
@@ -407,23 +408,35 @@ export function ProductOptionsModal({ button, features, onClose }) {
 
 const STATUS_TONES = { inactive: "neutral", scheduled: "accent", ended: "neutral", sold_out: "warning" };
 
-/** The checkbox, status badges and sales numbers under a product's name. */
-export function ProductRowMeta({ button, list, stats }) {
+/** The checkbox that picks a product for a bulk action, at the left of its row and level with its name. */
+export function ProductRowSelect({ button, list }) {
+  const t = useT();
+  return (
+    <label className="-m-2 inline-flex cursor-pointer p-2 pt-[0.7rem] max-md:-m-3 max-md:p-3 max-md:pt-[0.95rem]">
+      <input type="checkbox" checked={list.picked.has(button.id)} onChange={() => list.toggle(button.id)} className="h-4 w-4 accent-qp-accent" />
+      <span className="sr-only">{t("Select {name}", { name: button.name })}</span>
+    </label>
+  );
+}
+
+/** The status badges and sales numbers under a product's name. */
+export function ProductRowMeta({ button, stats }) {
   const t = useT();
   const perf = stats?.products?.[button.id];
   const status = productStatus(button);
   const tone = STATUS_TONES[status.key];
+  const scheduled = status.key === "scheduled" && button.publishAt;
+  const ends = status.key !== "ended" && button.unpublishAt;
+  const left = status.left !== null && status.key !== "sold_out";
+  const several = button.maxQuantity > 1 && !button.tip;
+  if (!(tone || scheduled || ends || left || several || perf)) return null;
   return (
-    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-white/45">
-      <label className="inline-flex items-center gap-1.5">
-        <input type="checkbox" checked={list.picked.has(button.id)} onChange={() => list.toggle(button.id)} className="h-4 w-4 accent-qp-accent" />
-        <span className="sr-only">{t("Select {name}", { name: button.name })}</span>
-      </label>
+    <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-qp-hint text-qp-text-3">
       {tone && <Badge tone={tone}>{statusLabel(t, status.key)}</Badge>}
-      {status.key === "scheduled" && button.publishAt && <span>{t("From {date}", { date: t.date(button.publishAt, { dateStyle: "medium", timeStyle: "short" }) })}</span>}
-      {status.key !== "ended" && button.unpublishAt && <span>{t("Until {date}", { date: t.date(button.unpublishAt, { dateStyle: "medium", timeStyle: "short" }) })}</span>}
-      {status.left !== null && status.key !== "sold_out" && <span className="tabular-nums">{t.n(status.left, "{count} left", "{count} left")}</span>}
-      {button.maxQuantity > 1 && !button.tip && <span>{t("Up to {count} per order", { count: button.maxQuantity })}</span>}
+      {scheduled && <span>{t("From {date}", { date: t.date(button.publishAt, { dateStyle: "medium", timeStyle: "short" }) })}</span>}
+      {ends && <span>{t("Until {date}", { date: t.date(button.unpublishAt, { dateStyle: "medium", timeStyle: "short" }) })}</span>}
+      {left && <span className="tabular-nums">{t.n(status.left, "{count} left", "{count} left")}</span>}
+      {several && <span>{t("Up to {count} per order", { count: button.maxQuantity })}</span>}
       {perf && (
         <span className="tabular-nums" title={t("Last {days} days", { days: stats.days })}>
           {t.n(perf.sales, "{count} sale", "{count} sales")}
@@ -448,25 +461,23 @@ function fillDays(daily, days, currency) {
   return out;
 }
 
-/** The switch, options, duplicate and daily chart controls of one product. */
-export function ProductRowActions({ button, features, stats, list }) {
+/** Turns one product on or off. */
+export function ProductRowSwitch({ button }) {
   const t = useT();
   const router = useRouter();
   const { toast } = useToast();
-  const [busy, setBusy] = useState(null);
-  const [options, setOptions] = useState(false);
+  const [busy, setBusy] = useState(false);
   const active = button.active !== false;
-  const charted = list.chartFor === button.id;
 
   const switchTo = async (on) => {
-    setBusy("active");
+    setBusy(true);
     let data;
     try {
       data = await send(`/api/buttons/${encodeURIComponent(button.id)}/settings`, "PATCH", { active: on });
     } catch {
       data = { error: true, message: t("Could not reach quickpay. Check your connection and try again.") };
     }
-    setBusy(null);
+    setBusy(false);
     if (data.error) return toast(on ? t("Not switched on") : t("Not switched off"), withUpgrade(t, data, t.api(data.message, "Could not save the options. Try again.")), { type: "error" });
     toast(
       on ? t("Product switched on") : t("Product switched off"),
@@ -476,44 +487,95 @@ export function ProductRowActions({ button, features, stats, list }) {
     router.refresh();
   };
 
+  return (
+    <span className="inline-flex items-center gap-2 text-qp-hint font-medium text-qp-text-2">
+      <Switch size="sm" on={active} disabled={busy} onChange={switchTo} label={active ? t("Switch {name} off", { name: button.name }) : t("Switch {name} on", { name: button.name })} />
+      <span aria-hidden="true" className="max-sm:hidden">
+        {active ? t("On") : t("Off")}
+      </span>
+    </span>
+  );
+}
+
+const MENU_ITEM =
+  "flex min-h-[var(--qp-hit-md)] w-full cursor-pointer flex-col items-start justify-center rounded-qp-small px-3 py-2 text-left text-sm font-medium text-qp-text outline-none transition-colors duration-150 hover:bg-white/[0.06] focus-visible:bg-white/[0.08] disabled:cursor-not-allowed disabled:text-qp-text-3 disabled:hover:bg-transparent";
+
+/**
+ * What a seller needs less often than Edit, Embed and Page: options, a copy, the daily chart, the id for the API and
+ * Delete. The menu is placed by the box of actions around it, so it stays on the screen at any width.
+ */
+export function ProductRowMenu({ button, features, list, onDelete }) {
+  const t = useT();
+  const router = useRouter();
+  const { toast } = useToast();
+  const menuId = useId();
+  const { open, setOpen, container, toggle } = usePagePopover();
+  const [busy, setBusy] = useState(false);
+  const [options, setOptions] = useState(false);
+  const charted = list.chartFor === button.id;
+  const charts = Boolean(features?.advancedAnalytics);
+
   const duplicate = async () => {
-    setBusy("duplicate");
+    setBusy(true);
     let data;
     try {
       data = await send(`/api/buttons/${encodeURIComponent(button.id)}/duplicate`, "POST");
     } catch {
       data = { error: true, message: t("Could not reach quickpay. Check your connection and try again.") };
     }
-    setBusy(null);
+    setBusy(false);
     if (data.error) return toast(t("Not duplicated"), withUpgrade(t, data, t.api(data.message, "Could not duplicate the product. Try again.")), { type: "error" });
     toast(t("Product duplicated"), t("{name} is ready to edit.", { name: data.button.name }), { type: "success" });
     router.refresh();
   };
 
+  const copyId = async () => {
+    try {
+      await navigator.clipboard.writeText(button.id);
+      toast(t("Copied"), button.id, { type: "success" });
+    } catch {
+      toast(t("Could not copy"), button.id, { type: "error" });
+    }
+  };
+
+  // The focus goes back to the button first: a dialog opened from here returns it there when it closes.
+  const pick = (action) => {
+    setOpen(false);
+    toggle.current?.focus();
+    action();
+  };
+
   return (
-    <>
-      <span className="inline-flex items-center gap-2 text-xs font-semibold text-white/55">
-        <Switch size="sm" on={active} disabled={busy === "active"} onChange={switchTo} label={active ? t("Switch {name} off", { name: button.name }) : t("Switch {name} on", { name: button.name })} />
-        {active ? t("On") : t("Off")}
-      </span>
-      <Button size="sm" onClick={() => setOptions(true)} aria-label={t("Selling options for {name}", { name: button.name })}>
-        {t("Options")}
+    <div ref={container}>
+      <Button ref={toggle} size="sm" busy={busy} aria-expanded={open} aria-controls={menuId} aria-label={t("More for {name}", { name: button.name })} onClick={() => setOpen(!open)}>
+        {t("More")}
+        <svg viewBox="0 0 12 8" className={`h-2 w-3 transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m1.5 1.5 4.5 5 4.5-5" />
+        </svg>
       </Button>
-      <Button size="sm" busy={busy === "duplicate"} onClick={duplicate} aria-label={t("Duplicate {name}", { name: button.name })}>
-        {t("Duplicate")}
-      </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        aria-expanded={charted}
-        disabled={!features?.advancedAnalytics}
-        title={features?.advancedAnalytics ? undefined : t("Daily charts per product come with {plan}.", { plan: features?.analyticsUpgrade ?? "Pro" })}
-        onClick={() => list.setChartFor(charted ? null : button.id)}
-      >
-        {t("Daily chart")}
-      </Button>
+      {open && (
+        <div id={menuId} className="qp-menu-in absolute right-0 top-[calc(100%+6px)] z-30 w-56 rounded-qp-control border border-qp-line bg-qp-raised p-1 shadow-xl shadow-black/50">
+          <button type="button" className={MENU_ITEM} onClick={() => pick(() => setOptions(true))}>
+            {t("Options")}
+          </button>
+          <button type="button" className={MENU_ITEM} onClick={() => pick(duplicate)}>
+            {t("Duplicate")}
+          </button>
+          <button type="button" className={MENU_ITEM} disabled={!charts} aria-expanded={charts ? charted : undefined} onClick={() => pick(() => list.setChartFor(charted ? null : button.id))}>
+            {t("Daily chart")}
+            {!charts && <span className="text-qp-hint font-normal">{t("Daily charts per product come with {plan}.", { plan: features?.analyticsUpgrade ?? "Pro" })}</span>}
+          </button>
+          <button type="button" className={MENU_ITEM} onClick={() => pick(copyId)}>
+            {t("Copy product ID")}
+          </button>
+          <div className="mx-3 my-1 border-t border-qp-line" />
+          <button type="button" className={`${MENU_ITEM} text-red-300!`} onClick={() => pick(onDelete)}>
+            {t("Delete")}
+          </button>
+        </div>
+      )}
       {options && <ProductOptionsModal button={button} features={features} onClose={() => setOptions(false)} />}
-    </>
+    </div>
   );
 }
 
@@ -543,7 +605,13 @@ export function ProductRowChart({ websiteId, button, list, stats }) {
   if (!open) return null;
   const currency = stats?.products?.[button.id]?.gross?.[0]?.currency ?? button.currency;
   return (
-    <div className="qp-dash-enter mt-4 min-w-0 rounded-qp-control border border-qp-line bg-black/30 p-4">
+    <div className="qp-dash-enter mt-4 min-w-0 rounded-qp-control bg-black/30 p-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-qp-text">{t("Daily chart")}</p>
+        <Button size="sm" onClick={() => list.setChartFor(null)}>
+          {t("Hide")}
+        </Button>
+      </div>
       {failed ? (
         <p role="alert" className="text-sm font-medium text-red-300">
           {t.api(failed, "Could not load the chart. Try again.")}
@@ -551,7 +619,7 @@ export function ProductRowChart({ websiteId, button, list, stats }) {
       ) : chart ? (
         <DailyBars t={t} days={fillDays(chart.daily, chart.days, currency)} currency={currency} label={t("Daily sales of {name}", { name: button.name })} />
       ) : (
-        <p className="text-xs font-medium text-white/45">{t("Loading")}</p>
+        <p className="text-qp-hint text-qp-text-3">{t("Loading")}</p>
       )}
     </div>
   );

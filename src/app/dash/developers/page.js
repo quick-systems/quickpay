@@ -7,9 +7,15 @@ import { PLAN_FIELDS, featureCheck, quickpayLimits } from "@/lib/plan-features";
 import { API_RATE_LIMIT, API_SCOPES, ROTATION_OVERLAP_MS } from "@/lib/api-keys";
 import { keyUsage, listApiKeys, USAGE_DAYS } from "@/lib/api-key-admin";
 import DeveloperKeys from "@/components/dash/DeveloperKeys";
+import SetupStart from "@/components/dash/setup/SetupStart";
 import { PageHeader, linkButtonClass } from "@/components/dash/ui";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Developers") };
+}
 
 // API keys are the owner's alone: a key reads the whole account's sales, so team members never see or make one.
 export default async function DevelopersPage() {
@@ -24,11 +30,14 @@ export default async function DevelopersPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("Developers")}
-        description={t("API keys for the quickpay REST API. Each key has scopes, and reads only this account's data.")}
+        description={t("Read your sales, products and subscriptions from your own systems.")}
         actions={
-          <Link href="/docs#api" className={linkButtonClass}>
-            {t("API docs")}
-          </Link>
+          <>
+            <Link href="/docs#api" className={linkButtonClass}>
+              {t("API docs")}
+            </Link>
+            {access.allowed && keys.filter((key) => key.state === "active").length < limit && <SetupStart flow="key">{t("Create key")}</SetupStart>}
+          </>
         }
       />
       <DeveloperKeys

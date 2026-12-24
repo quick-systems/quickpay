@@ -1,10 +1,7 @@
 const pl = {
   "Skip to content": "Przejdź do treści",
   "Language": "Język",
-  "LANGUAGE": "JĘZYK",
   "Dashboard language": "Język panelu",
-  "The language of your quickpay dashboard. Buyers still see each server and website in the language you set for it.":
-    "Język Twojego panelu quickpay. Kupujący nadal widzą każdy serwer i stronę w języku, który dla nich ustawisz.",
   "Dashboard": "Panel",
   "Overview": "Przegląd",
   "Sales": "Sprzedaż",
@@ -69,7 +66,6 @@ const pl = {
   "Setup steps": "Kroki konfiguracji",
   "(done)": "(gotowe)",
   "(current)": "(bieżący)",
-  "STEP {step} OF {total}": "KROK {step} Z {total}",
   "Step {step} of {total}: {label}": "Krok {step} z {total}: {label}",
 
   "Paid": "Opłacone",
@@ -97,8 +93,6 @@ const pl = {
   "Review and accept": "Przejrzyj i zaakceptuj",
 
   "More": "Więcej",
-  "Create something new": "Utwórz coś nowego",
-  "Guided setup": "Konfiguracja krok po kroku",
   "Checkout button": "Przycisk płatności",
   "One snippet for your own site": "Jeden fragment kodu na Twoją stronę",
   "A link and QR code, no website needed": "Link i kod QR, bez własnej strony",
@@ -106,6 +100,13 @@ const pl = {
   "Pay what you want, with stream alerts": "„Zapłać, ile chcesz” z alertami na streamie",
   "A partner link and code": "Link i kod dla partnera",
   "See what {plan} adds": "Zobacz, co daje plan {plan}",
+  "Buyers still see each server and website in the language you set for it.": "Kupujący nadal widzą każdy serwer i stronę w języku, który dla nich ustawisz.",
+  "Selling": "Kanały sprzedaży",
+  "Servers": "Serwery",
+  "Done: {steps}": "Gotowe: {steps}",
+  "Then: {steps}": "Potem: {steps}",
+  "Preview": "Podgląd",
+  "Clear": "Wyczyść",
 };
 
 export default pl;

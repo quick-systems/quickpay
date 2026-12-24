@@ -145,7 +145,7 @@ export default function DiscountSetup({ place, onClose }) {
             ))}
           </div>
           {!access.advancedCoupons && (
-            <PlanNote className="text-xs">{t("Fixed amounts and codes for chosen products come with the {plan} plan. Percent codes work on every plan.", { plan: access.upgrade ?? "Pro" })}</PlanNote>
+            <PlanNote className="text-qp-hint">{t("Fixed amounts and codes for chosen products come with the {plan} plan. Percent codes work on every plan.", { plan: access.upgrade ?? "Pro" })}</PlanNote>
           )}
           {kind === "percent" ? (
             <Field label={t("Percent off")} error={show ? codeErrors.value : null}>
@@ -159,7 +159,7 @@ export default function DiscountSetup({ place, onClose }) {
                     aria-invalid={invalid || undefined}
                     aria-describedby={describedBy}
                     onChange={(event) => setPercent(event.target.value.replace(/[^\d]/g, "").slice(0, 3))}
-                    className={`${inputClass} w-24 tabular-nums`}
+                    className={`${inputClass} w-24! tabular-nums`}
                   />
                   {[10, 15, 25, 50].map((value) => (
                     <button
@@ -208,19 +208,19 @@ export default function DiscountSetup({ place, onClose }) {
         </>
       ),
       preview: (
-        <PreviewFrame label={t("PREVIEW")} note={sample ? t("With {name} as the example.", { name: sample.name }) : t("With a sample price.")}>
+        <PreviewFrame label={t("Preview")} note={sample ? t("With {name} as the example.", { name: sample.name }) : t("With a sample price.")}>
           <div aria-hidden="true" className="flex flex-col gap-2 text-sm">
             <div className="flex items-center justify-between gap-3">
-              <span className="font-medium text-white/55">{sample?.name ?? t("Sample item")}</span>
-              <span className="font-semibold tabular-nums text-white">{t.money(samplePrice, sampleCurrency)}</span>
+              <span className="font-medium text-qp-text-2">{sample?.name ?? t("Sample item")}</span>
+              <span className="font-semibold tabular-nums text-qp-text">{t.money(samplePrice, sampleCurrency)}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span className="rounded-md border border-qp-accent/40 px-2 py-0.5 font-mono text-xs font-semibold text-qp-accent-text">{normal || "CODE"}</span>
+              <span className="rounded-md border border-qp-accent/40 px-2 py-0.5 font-mono text-qp-hint font-semibold text-qp-accent-text">{normal || "CODE"}</span>
               <span className="font-semibold tabular-nums text-emerald-300">{result.ok ? `-${t.money(fromMinorUnits(result.discountMinor, sampleCurrency), sampleCurrency)}` : off}</span>
             </div>
             <div className="mt-1 flex items-center justify-between gap-3 border-t border-qp-line pt-3">
-              <span className="font-semibold text-white">{t("Buyer pays")}</span>
-              <span className="text-lg font-semibold tabular-nums text-white">
+              <span className="font-semibold text-qp-text">{t("Buyer pays")}</span>
+              <span className="text-lg font-semibold tabular-nums text-qp-text">
                 {t.money(result.ok ? fromMinorUnits(result.totalMinor, sampleCurrency) : samplePrice, sampleCurrency)}
               </span>
             </div>
@@ -287,7 +287,7 @@ export default function DiscountSetup({ place, onClose }) {
           </div>
           {products.length > 0 && access.advancedCoupons && (
             <fieldset className="flex min-w-0 flex-col gap-2">
-              <legend className="mb-1 text-sm font-semibold text-white">{t("Works on")}</legend>
+              <legend className="mb-1 text-sm font-semibold text-qp-text">{t("Works on")}</legend>
               <div role="radiogroup" aria-label={t("Works on")} className={`${segmentGroupClass} max-w-sm`}>
                 {[
                   ["all", t("Every product")],
@@ -308,11 +308,11 @@ export default function DiscountSetup({ place, onClose }) {
                         onChange={() => setPicked((list) => (list.includes(product.id) ? list.filter((id) => id !== product.id) : [...list, product.id]))}
                         className="h-4 w-4 shrink-0 accent-qp-accent"
                       />
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{product.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-qp-text">{product.name}</span>
                     </label>
                   ))}
                   {show && limitErrors.products && (
-                    <p role="alert" className="text-xs font-medium text-red-400">
+                    <p role="alert" className="text-qp-hint font-medium text-red-400">
                       {limitErrors.products}
                     </p>
                   )}
@@ -340,10 +340,10 @@ export default function DiscountSetup({ place, onClose }) {
           <DoneHeader title={t("{code} is live", { code: created.code })}>
             {website ? t("The checkout now shows a code field. Share the code with your buyers.") : t("Members can use it in /buy right away.")}
           </DoneHeader>
-          <Section label={t("SHARE")}>
-            <CopyRow label={t("CODE")} value={created.code} copyLabel={t("Copy the code")} />
+          <Section label={t("Share")}>
+            <CopyRow label={t("Code")} value={created.code} copyLabel={t("Copy the code")} />
             <CopyRow
-              label={t("READY TO POST")}
+              label={t("Ready to post")}
               value={
                 website
                   ? t("Use the code {code} at checkout and get {off} off.", { code: created.code, off: kind === "percent" ? `${created.percentOff}%` : t.money(created.amountOff, created.currency) })

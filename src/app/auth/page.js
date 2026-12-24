@@ -1,17 +1,16 @@
 import { Suspense } from "react";
 
-import { getLang } from "@/lib/i18n-server";
-import { I18nProvider } from "@/components/i18n/I18nProvider";
-import PolishProvider from "@/components/i18n/PolishProvider";
+import DashProvider from "@/components/i18n/DashProvider";
+import { getBilingualLang } from "@/lib/i18n-server";
 import SignInClient from "./SignInClient";
 
+// Signing in is part of the public site, and its words are in English and Polish.
 export default async function AuthPage() {
-  const Provider = (await getLang()) === "pl" ? PolishProvider : I18nProvider;
   return (
-    <Provider>
+    <DashProvider lang={await getBilingualLang()}>
       <Suspense fallback={null}>
         <SignInClient />
       </Suspense>
-    </Provider>
+    </DashProvider>
   );
 }

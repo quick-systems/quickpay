@@ -11,7 +11,7 @@ import { confirmationPhrase, deletionBlockers, deletionWarnings } from "@/lib/ac
 import { Badge } from "@/components/ui/controls";
 import { PageHeader, Panel, linkButtonClass, textLinkClass } from "@/components/dash/ui";
 import Link from "next/link";
-import LanguageSwitch from "@/components/i18n/LanguageSwitch";
+import LanguagePicker from "@/components/i18n/LanguagePicker";
 import { getT } from "@/lib/i18n-server";
 
 export async function generateMetadata() {
@@ -67,12 +67,15 @@ export default async function AccountPage() {
           });
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <PageHeader eyebrow={t("ACCOUNT")} title={user.name || t("Your account")} description={user.email ? <span className="break-all">{user.email}</span> : null} />
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t("Account")}
+        description={<span className="break-words">{t("Signed in as {name}.", { name: [user.name, user.email && `(${user.email})`].filter(Boolean).join(" ") || user.id })}</span>}
+        actions={<AccountActions hasStripe={Boolean(user.stripeAccountId)} />}
+      />
 
       <Panel
         id="plan"
-        label={t("PLAN")}
         title={t("{plan} plan", { plan: current.name })}
         actions={
           <Badge tone={paid ? "accent" : "neutral"} dot={paid}>
@@ -81,8 +84,8 @@ export default async function AccountPage() {
         }
         className="qp-dash-enter"
       >
-        <p className="mt-2 text-sm font-medium text-white/55">{feeLine}</p>
-        <p className="mt-1 text-sm">
+        <p className="mt-1 text-sm text-qp-text-2">
+          {feeLine}{" "}
           <Link href="/dash/usage" className={textLinkClass}>
             {t("See your usage and limits")}
           </Link>
@@ -94,7 +97,7 @@ export default async function AccountPage() {
               <CancelPlanButton />
             </div>
           ) : (
-            <p className="mt-4 rounded-qp-control border border-qp-line bg-white/[0.04] px-4 py-3 text-sm font-medium text-white/70">{grantLine}</p>
+            <p className="mt-4 rounded-qp-control border border-qp-line bg-white/[0.04] px-4 py-3 text-sm text-qp-text-2">{grantLine}</p>
           ))}
         {planNotice && (
           <p className="mt-4 rounded-qp-control border border-qp-accent/30 bg-qp-accent-strong/10 px-4 py-3 text-sm font-medium text-qp-accent-text">
@@ -110,36 +113,30 @@ export default async function AccountPage() {
           cards={planCards(plans, t)}
           feeOverride={custom}
         />
-
-        <div className="mt-6 border-t border-white/5 pt-6">
-          <p className="mb-3 text-sm font-semibold text-white">{t("Stripe and session")}</p>
-          <AccountActions hasStripe={Boolean(user.stripeAccountId)} />
-        </div>
       </Panel>
 
       <BillingHistory />
 
       <Panel
         id="language"
-        label={t("LANGUAGE")}
         title={t("Dashboard language")}
         className="qp-dash-enter"
-        description={t("The language of your quickpay dashboard. Buyers still see each server and website in the language you set for it.")}
+        description={t("Buyers still see each server and website in the language you set for it.")}
       >
-        <LanguageSwitch value={t.lang} label={t("Dashboard language")} className="mt-6" />
+        <LanguagePicker variant="field" value={t.lang} label={t("Dashboard language")} align="left" className="mt-4 max-w-xs" />
       </Panel>
 
       <Panel
         id="data"
-        label={t("YOUR DATA")}
         title={t("Download your data")}
         className="qp-dash-enter"
-        description={t("Everything stored about your account on quickpay and quickshop as a JSON file: servers, websites, sales, shops, orders and purchases.")}
-      >
-        <a href="/api/account/export" download className={`mt-6 ${linkButtonClass}`}>
-          {t("Download data")}
-        </a>
-      </Panel>
+        description={t("Everything stored about your account on quickpay and quickshop, as a JSON file.")}
+        actions={
+          <a href="/api/account/export" download className={linkButtonClass}>
+            {t("Download data")}
+          </a>
+        }
+      />
 
       <DeleteAccount phrase={confirmationPhrase(user)} blockers={blockers} warnings={warnings} quickshopUrl={quickshopUrl} />
     </div>

@@ -6,14 +6,8 @@ const pl = {
   "Goals": "Zbiórki",
   "Overlays": "Nakładki",
   "Tip products": "Produkty na napiwki",
-  "TIPS": "NAPIWKI",
-  "Let supporters pay what they want with a name and a message, count it towards a goal and show it on stream.":
-    "Pozwól wspierającym zapłacić, ile chcą, z imieniem i wiadomością, licz to do zbiórki i pokazuj na streamie.",
   "Tip numbers": "Statystyki napiwków",
-  "TIPS, {days} DAYS": "NAPIWKI, {days} DNI",
-  "SUPPORTERS, {days} DAYS": "WSPIERAJĄCY, {days} DNI",
   "Paid tips, refunds left out": "Opłacone napiwki, bez zwrotów",
-  "ACTIVE GOALS": "AKTYWNE ZBIÓRKI",
   "{count} in total": "Łącznie {count}",
   "Tip sections": "Sekcje napiwków",
 
@@ -45,12 +39,6 @@ const pl = {
   "Create a pay what you want product first. Supporters then choose the amount and can leave a short public message.":
     "Najpierw utwórz produkt „zapłać, ile chcesz”. Wspierający wybiorą wtedy kwotę i mogą zostawić krótką publiczną wiadomość.",
   "Show messages": "Pokaż wiadomości",
-  "Latest {count} tips. Hidden tips stay off your alert overlay. The amount still counts towards goals.": {
-    one: "Ostatni {count} napiwek. Ukryte napiwki nie pojawiają się na nakładce z alertami, ale ich kwota nadal liczy się do zbiórek.",
-    few: "Ostatnie {count} napiwki. Ukryte napiwki nie pojawiają się na nakładce z alertami, ale ich kwota nadal liczy się do zbiórek.",
-    many: "Ostatnie {count} napiwków. Ukryte napiwki nie pojawiają się na nakładce z alertami, ale ich kwota nadal liczy się do zbiórek.",
-    other: "Ostatnie {count} napiwku. Ukryte napiwki nie pojawiają się na nakładce z alertami, ale ich kwota nadal liczy się do zbiórek.",
-  },
   "Nothing here.": "Nic tu nie ma.",
 
   "goal::Reached": "Osiągnięta",
@@ -77,13 +65,14 @@ const pl = {
   "{count} linked": "połączone: {count}",
   "You sell nothing in {currency} yet. Pick another currency, or create a tip product first.":
     "Nie sprzedajesz jeszcze niczego w {currency}. Wybierz inną walutę albo najpierw utwórz produkt na napiwki.",
-  "WEBSITE": "STRONA",
   "Language on the bar": "Język paska",
-  "WEBSITE GOAL BAR": "PASEK ZBIÓRKI NA STRONĘ",
+  "Same as the page it is on": "Taki jak strony, na której stoi",
+  "On stream there is no page to follow, so the bar is in English until you pick a language.":
+    "Na streamie nie ma strony, od której pasek przejąłby język, więc jest po angielsku, dopóki nie wybierzesz innego.",
+  "Language of {name}": "Język: {name}",
   "Copy website goal bar": "Kopiuj pasek zbiórki na stronę",
   "Paste it where the bar should appear. It updates about once a minute and only shows the title and the sums.":
     "Wklej go tam, gdzie ma się pojawić pasek. Odświeża się mniej więcej co minutę i pokazuje tylko tytuł i kwoty.",
-  "OBS BROWSER SOURCE": "ŹRÓDŁO PRZEGLĄDARKI W OBS",
   "Copy obs browser source": "Kopiuj źródło przeglądarki do OBS",
   "Secret link. Anyone with it can show this bar, so replace it if it leaks. Suggested size 1200 x 160.":
     "Tajny link. Każdy, kto go ma, może pokazać ten pasek, więc wymień go, jeśli wycieknie. Sugerowany rozmiar 1200 x 160.",
@@ -110,8 +99,6 @@ const pl = {
   "Could not replace the link. Try again.": "Nie udało się wymienić linku. Spróbuj ponownie.",
   "Link replaced": "Wymieniono link",
   "Copy the new link into OBS.": "Skopiuj nowy link do OBS.",
-  "A goal adds up paid sales of the products you link, minus refunds. Show it as a bar on your website or on stream.":
-    "Zbiórka sumuje opłaconą sprzedaż połączonych produktów minus zwroty. Pokaż ją jako pasek na swojej stronie albo na streamie.",
   "No goals yet": "Nie ma jeszcze zbiórek",
   "Create a goal": "Utwórz zbiórkę",
   "Set a target, link the products that should count and share the bar with your community.":
@@ -127,12 +114,8 @@ const pl = {
   "Could not send a test alert": "Nie udało się wysłać testowego alertu",
   "The current link stops working within a minute. Paste the new one into your OBS browser source afterwards.":
     "Obecny link przestanie działać w ciągu minuty. Potem wklej nowy do źródła przeglądarki w OBS.",
-  "TIP ALERTS": "ALERTY NAPIWKÓW",
   "New tip alert for OBS": "Alert o nowym napiwku dla OBS",
-  "Shows the supporter's name, amount and message with a short animation, one tip at a time. The background stays transparent.":
-    "Pokazuje imię wspierającego, kwotę i wiadomość z krótką animacją, po jednym napiwku naraz. Tło pozostaje przezroczyste.",
   "Send test alert": "Wyślij testowy alert",
-  "BROWSER SOURCE URL": "ADRES ŹRÓDŁA PRZEGLĄDARKI",
   "Copy the alert link": "Kopiuj link alertu",
   "Secret link. Keep it out of screenshots, and replace it if it leaks. Suggested size 800 x 400.":
     "Tajny link. Nie pokazuj go na zrzutach ekranu i wymień go, jeśli wycieknie. Sugerowany rozmiar 800 x 400.",
@@ -140,7 +123,6 @@ const pl = {
   "{seconds}s": "{seconds} s",
   "Accent": "Akcent",
   "Accent colour": "Kolor akcentu",
-  "PREVIEW": "PODGLĄD",
   "Preview of the tip alert": "Podgląd alertu napiwku",
   "A sample tip on loop. Real alerts play only when someone tips.": "Przykładowy napiwek w pętli. Prawdziwe alerty pojawiają się tylko wtedy, gdy ktoś da napiwek.",
   "Announcements on": "Ogłoszenia włączone",
@@ -150,14 +132,12 @@ const pl = {
   "Test sent": "Wysłano test",
   "Check the channel in Discord.": "Sprawdź kanał na Discordzie.",
   "Could not send the test": "Nie udało się wysłać testu",
-  "Announce new tips in a channel": "Ogłaszaj nowe napiwki na kanale",
   "Optional. Each paid tip is posted with the name, amount and message. Blocked words are masked and links are never allowed.":
     "Opcjonalne. Każdy opłacony napiwek trafia na kanał z imieniem, kwotą i wiadomością. Zablokowane słowa są maskowane, a linki nigdy nie przechodzą.",
   "Channel webhook URL": "Adres URL webhooka kanału",
   "In Discord: Channel settings, Integrations, Webhooks, New Webhook, then Copy Webhook URL. Leave empty to turn announcements off.":
     "Na Discordzie: Edytuj kanał, Integracje, Webhooki, Nowy webhook, a potem Kopiuj adres URL webhooka. Zostaw puste, aby wyłączyć ogłoszenia.",
   "Send test": "Wyślij test",
-  "SETUP": "KONFIGURACJA",
   "Add an overlay to OBS": "Dodaj nakładkę do OBS",
   "Copy a link above, or a goal's OBS link from the Goals tab.": "Skopiuj jeden z linków powyżej albo link zbiórki do OBS z karty Zbiórki.",
   "In OBS, add a source to your scene: Sources, +, Browser.": "W OBS dodaj źródło do sceny: Źródła, +, Przeglądarka.",
@@ -169,16 +149,9 @@ const pl = {
     "Streamlabs Desktop i inne narzędzia, które obsługują źródło przeglądarki, działają tak samo.",
   "Overlay guide": "Przewodnik po nakładkach",
 
-  "SET UP": "KONFIGURACJA",
   "Where supporters can tip": "Gdzie wspierający mogą dać napiwek",
-  "A tip product is a checkout button or a Discord product set to Pay what you want. You choose the currency, the lowest and highest amount and up to four quick amounts. The usual platform fee applies and supporters get the same receipts and invoices as buyers.":
-    "Produkt na napiwki to przycisk płatności albo produkt na Discordzie z ceną „Zapłać, ile chcesz”. Wybierasz walutę, najniższą i najwyższą kwotę oraz do czterech szybkich kwot. Obowiązuje zwykła prowizja platformy, a wspierający dostają takie same potwierdzenia płatności i faktury jak kupujący.",
   "On your website": "Na Twojej stronie",
-  "Open a website, choose Pay what you want above the button form and paste the snippet. The popup asks for the amount, a name and a message.":
-    "Otwórz stronę, wybierz „Zapłać, ile chcesz” nad formularzem przycisku i wklej fragment kodu. Okno płatności zapyta o kwotę, imię i wiadomość.",
   "In your Discord server": "Na Twoim serwerze Discord",
-  "Create a product and switch its pricing to Pay what you want. Members pick it in /buy and type the amount, a name and a message.":
-    "Utwórz produkt i przełącz cenę na „Zapłać, ile chcesz”. Członkowie wybiorą go w /buy i wpiszą kwotę, imię i wiadomość.",
   "No tip products yet": "Nie ma jeszcze produktów na napiwki",
   "Once you create one, it is listed here with its range.": "Gdy go utworzysz, pojawi się tutaj razem z zakresem kwot.",
   "paused": "wstrzymany",
@@ -205,11 +178,9 @@ const pl = {
   "A custom label and colors come with the {plan} plan. A look saved before is kept and comes back when you upgrade.": "Własna etykieta i kolory są dostępne w planie {plan}. Wygląd zapisany wcześniej zostaje zachowany i wróci po zmianie planu na wyższy.",
   "A monthly goal starts again from zero on the 1st of every month.": "Miesięczna zbiórka liczy od zera od 1. dnia każdego miesiąca.",
   "A sample tip on loop with your unsaved changes. Real alerts play only when someone tips.": "Przykładowy napiwek w pętli, z niezapisanymi zmianami. Prawdziwe alerty pojawiają się tylko wtedy, gdy ktoś wyśle napiwek.",
-  "A small list of your latest supporters, or the top supporters of the month added up by the name on screen. Updates by itself.": "Krótka lista ostatnich wspierających albo największych wspierających w miesiącu, sumowanych po imieniu widocznym na ekranie. Odświeża się sama.",
   "Alert message": "Treść alertu",
   "Alert sound": "Dźwięk alertu",
   "Anonymous for all": "Wszyscy anonimowo",
-  "Applies to the alerts and the supporters list on every plan. Only the name a supporter typed is ever shown, never an email or a Discord account.": "Dotyczy alertów i listy wspierających w każdym planie. Widać tylko imię wpisane przez wspierającego, nigdy adres e-mail ani konto Discord.",
   "As typed": "Tak, jak wpisano",
   "Bell": "Dzwon",
   "Bottom left": "Na dole po lewej",
@@ -247,7 +218,6 @@ const pl = {
   "Pop": "Pyknięcie",
   "Position on screen": "Pozycja na ekranie",
   "Preview of the supporters list": "Podgląd listy wspierających",
-  "PRIVACY": "PRYWATNOŚĆ",
   "Recent supporters list for OBS": "Lista ostatnich wspierających do OBS",
   "Repeats": "Powtarzanie",
   "Once": "Raz",
@@ -262,7 +232,6 @@ const pl = {
   "Smaller tips still count and are listed, they just do not pop up. In the tip's own currency; 0 alerts for every tip.": "Mniejsze napiwki nadal się liczą i są na liście, tylko nie wyskakują jako alert. W walucie napiwku; 0 oznacza alert dla każdego napiwku.",
   "Sound": "Dźwięk",
   "Supporter names": "Imiona wspierających",
-  "SUPPORTERS": "WSPIERAJĄCY",
   "Test event sent": "Wysłano test",
   "Text alignment": "Wyrównanie tekstu",
   "Text": "Tekst",
@@ -279,6 +248,29 @@ const pl = {
   "Discard": "Odrzuć",
   "Your custom look is kept but not shown on stream on your current plan. It comes back when you upgrade.": "Twój własny wygląd jest zachowany, ale w obecnym planie nie pojawia się na streamie. Wróci po zmianie planu na wyższy.",
   "Your overlays use the default look. A custom look comes with the {plan} plan.": "Twoje nakładki mają domyślny wygląd. Własny wygląd jest dostępny w planie {plan}.",
+  "Supporters pay what they want, leave a message and show up on your stream.":
+    "Wspierający płacą, ile chcą, zostawiają wiadomość i pojawiają się na Twoim streamie.",
+  "Tips, {days} days": "Napiwki, {days} dni",
+  "Supporters, {days} days": "Wspierający, {days} dni",
+  "Active goals": "Aktywne zbiórki",
+  "Website goal bar": "Pasek zbiórki na stronę",
+  "OBS browser source": "Źródło przeglądarki w OBS",
+  "Adds up paid sales of the products you link, minus refunds. Shown as a bar on your website or on stream.":
+    "Sumuje opłaconą sprzedaż połączonych produktów minus zwroty. Pasek pokażesz na swojej stronie albo na streamie.",
+  "Browser source URL": "Adres źródła przeglądarki",
+  "Shows the supporter's name, amount and message, one tip at a time, on a transparent background.":
+    "Pokazuje imię wspierającego, kwotę i wiadomość, po jednym napiwku naraz, na przezroczystym tle.",
+  "For the alerts and the supporters list. Only the name a supporter typed is shown, never an email or a Discord account.":
+    "Dotyczy alertów i listy wspierających. Widać tylko imię wpisane przez wspierającego, nigdy adres e-mail ani konto Discord.",
+  "Your latest supporters, or the top supporters of the month. Updates by itself.": "Ostatni wspierający albo najhojniejsi w tym miesiącu. Odświeża się sama.",
+  "Announce new tips on Discord": "Ogłaszaj nowe napiwki na Discordzie",
+  "A tip product is a checkout button or a Discord product set to Pay what you want.":
+    "Produkt na napiwki to przycisk płatności albo produkt na Discordzie z ceną „Zapłać, ile chcesz”.",
+  "Open a website, add a new product with Pay what you want and paste its snippet.":
+    "Otwórz stronę, dodaj nowy produkt z opcją „Zapłać, ile chcesz” i wklej jego kod.",
+  "Create a product and switch its pricing to Pay what you want. Members pick it in /buy.":
+    "Utwórz produkt i przełącz cenę na „Zapłać, ile chcesz”. Członkowie wybiorą go w /buy.",
+  "Latest {count} tips. Hidden ones stay off your overlay and still count towards goals.": { one: "Ostatni {count} napiwek. Ukryte nie pojawiają się na nakładce, ale nadal liczą się do zbiórek.", few: "Ostatnie {count} napiwki. Ukryte nie pojawiają się na nakładce, ale nadal liczą się do zbiórek.", many: "Ostatnie {count} napiwków. Ukryte nie pojawiają się na nakładce, ale nadal liczą się do zbiórek.", other: "Ostatnie {count} napiwku. Ukryte nie pojawiają się na nakładce, ale nadal liczą się do zbiórek." },
 };
 
 export default pl;

@@ -48,12 +48,10 @@ export default async function WebsitesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("WEBSITES")}
-        title={t("Sell from your own site")}
-        description={t("Register a domain, create checkout buttons and paste one snippet into your page.")}
+        title={t("Websites")}
+        description={t("Checkout buttons on your own site, and product pages with their own link.")}
         actions={
-          workspace.own &&
-          websites.length > 0 && (
+          workspace.own && (
             <>
               <SetupStart flow="page" variant="secondary">
                 {t("Create a product page")}
@@ -76,14 +74,7 @@ export default async function WebsitesPage() {
             </svg>
           }
           action={
-            workspace.own && (
-            <>
-              <SetupStart flow="embed">{t("Add your first website")}</SetupStart>
-              <SetupStart flow="page" variant="secondary">
-                {t("Create a product page")}
-              </SetupStart>
-            </>
-            )
+            workspace.own && <SetupStart flow="embed">{t("Add your first website")}</SetupStart>
           }
         >
           {t("Add a domain and a checkout button, then paste one snippet into your page. No website? A product page has its own link and QR code.")}
@@ -99,18 +90,18 @@ export default async function WebsitesPage() {
               <li key={website.id} className="qp-rise" style={{ "--i": Math.min(index, 6) }}>
                 <Link
                   href={`/dash/websites/${website.id}`}
-                  className={`${panelClass} group flex h-full flex-col gap-4 p-5 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:border-qp-accent/60 focus-visible:ring-2 focus-visible:ring-qp-accent/40`}
+                  className={`${panelClass} flex h-full flex-col gap-4 p-4 sm:p-5 outline-none transition-colors duration-200 hover:border-white/20 focus-visible:border-qp-accent/60 focus-visible:ring-2 focus-visible:ring-qp-accent/40`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-white" title={websiteLabel(website, t)}>
+                      <p className="truncate font-semibold text-qp-text" title={websiteLabel(website, t)}>
                         {websiteLabel(website, t)}
                       </p>
                       {website.linkOnly ? (
-                        <p className="mt-0.5 truncate text-[11px] font-medium text-white/40">{t("Product pages only")}</p>
+                        <p className="mt-0.5 truncate text-qp-hint text-qp-text-3">{t("Product pages only")}</p>
                       ) : (
                         website.name && (
-                          <p className="mt-0.5 truncate font-mono text-[11px] text-white/40" title={website.domain}>
+                          <p className="mt-0.5 truncate text-qp-hint text-qp-text-3" title={website.domain}>
                             {website.domain}
                           </p>
                         )
@@ -120,31 +111,21 @@ export default async function WebsitesPage() {
                       {live ? t("website::Live") : t("Needs a button")}
                     </Badge>
                   </div>
-                  <dl className="grid grid-cols-3 gap-3 text-xs">
+                  <dl className="grid grid-cols-3 gap-3 text-qp-hint">
                     <div>
-                      <dt className="font-medium text-white/45">{t("Buttons")}</dt>
-                      <dd className="mt-1 text-base font-semibold tabular-nums text-white">{website._count.buttons}</dd>
+                      <dt className="text-qp-text-3">{t("Buttons")}</dt>
+                      <dd className="mt-0.5 text-sm font-semibold tabular-nums text-qp-text">{website._count.buttons}</dd>
                     </div>
                     <div>
-                      <dt className="font-medium text-white/45">{t("Sales")}</dt>
-                      <dd className="mt-1 text-base font-semibold tabular-nums text-white">{sold}</dd>
+                      <dt className="text-qp-text-3">{t("Sales")}</dt>
+                      <dd className="mt-0.5 text-sm font-semibold tabular-nums text-qp-text">{sold}</dd>
                     </div>
                     <div>
-                      <dt className="font-medium text-white/45">{t("Last sale")}</dt>
-                      <dd className="mt-1 truncate text-sm font-semibold text-white/80">{last ? t.relative(last, now) : t("None yet")}</dd>
+                      <dt className="text-qp-text-3">{t("Last sale")}</dt>
+                      <dd className="mt-0.5 truncate text-sm font-semibold text-qp-text">{last ? t.relative(last, now) : t("None yet")}</dd>
                     </div>
                   </dl>
-                  <div className="mt-auto flex items-center justify-between border-t border-white/5 pt-3 text-xs font-medium">
-                    <span className={website.webhookUrl ? "text-white/55" : "text-white/40"}>
-                      {website.webhookUrl ? t("Webhook on") : t("No webhook")}
-                    </span>
-                    <span className="font-semibold text-white/55 transition-colors duration-200 group-hover:text-white">
-                      {t("Manage")}
-                      <span aria-hidden="true" className="ml-1 inline-block transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none">
-                        &rarr;
-                      </span>
-                    </span>
-                  </div>
+                  <p className="mt-auto text-qp-hint text-qp-text-3">{website.webhookUrl ? t("Webhook on") : t("No webhook")}</p>
                 </Link>
               </li>
             );

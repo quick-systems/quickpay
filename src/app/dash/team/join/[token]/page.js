@@ -32,8 +32,8 @@ export default async function TeamJoinPage({ params }) {
   const problem = invite?.seller?.deletedAt ? "unknown" : inviteProblem(invite, user);
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
-      <PageHeader eyebrow={t("TEAM INVITATION")} title={problem ? t("Invitation not available") : t("Join {name}'s team", { name: invite.seller.name || t("a seller") })} />
+    <div className="flex w-full max-w-xl flex-col gap-6">
+      <PageHeader title={problem ? t("Invitation not available") : t("Join {name}'s team", { name: invite.seller.name || t("a seller") })} />
       {problem ? (
         <Notice tone="warning" title={t(PROBLEMS[problem])}>
           {/* The username is stored at sign-in, so an account signed in before that has none yet. */}

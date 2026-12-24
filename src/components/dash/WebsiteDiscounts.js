@@ -185,7 +185,7 @@ export function CodeModal({ url, buttons, code, defaultCurrency, access = FULL_A
         )}
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-white">{t("Discount")}</span>
+          <span className="text-sm font-semibold text-qp-text">{t("Discount")}</span>
           <div className={`${segmentGroupClass} self-start`} role="radiogroup" aria-label={t("Discount type")}>
             {[
               ["percent", t("Percent")],
@@ -205,7 +205,7 @@ export function CodeModal({ url, buttons, code, defaultCurrency, access = FULL_A
             ))}
           </div>
           {!access.advancedCoupons && (
-            <PlanNote className="text-xs">{t("Fixed amounts and codes for chosen products come with the {plan} plan. Percent codes work on every plan.", { plan: access.upgrade ?? "Pro" })}</PlanNote>
+            <PlanNote className="text-qp-hint">{t("Fixed amounts and codes for chosen products come with the {plan} plan. Percent codes work on every plan.", { plan: access.upgrade ?? "Pro" })}</PlanNote>
           )}
           {form.kind === "percent" ? (
             <Field error={show("value")} className="max-w-[10rem]">
@@ -222,7 +222,7 @@ export function CodeModal({ url, buttons, code, defaultCurrency, access = FULL_A
                     placeholder="20"
                     className={`${inputClass} pr-8 tabular-nums`}
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/30">%</span>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-qp-text-3">%</span>
                 </div>
               )}
             </Field>
@@ -256,7 +256,7 @@ export function CodeModal({ url, buttons, code, defaultCurrency, access = FULL_A
               </Field>
             </div>
           )}
-          {form.kind === "amount" && <p className="text-xs font-medium text-white/45">{t("A fixed amount only works on products priced in {currency}.", { currency: form.currency })}</p>}
+          {form.kind === "amount" && <p className="text-qp-hint text-qp-text-3">{t("A fixed amount only works on products priced in {currency}.", { currency: form.currency })}</p>}
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -309,7 +309,7 @@ export function CodeModal({ url, buttons, code, defaultCurrency, access = FULL_A
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-white">{t("Works on")}</span>
+          <span className="text-sm font-semibold text-qp-text">{t("Works on")}</span>
           <div className={`${segmentGroupClass} self-start`} role="radiogroup" aria-label={t("Products")}>
             {[
               ["all", t("Every product")],
@@ -336,16 +336,16 @@ export function CodeModal({ url, buttons, code, defaultCurrency, access = FULL_A
                 return (
                   <label
                     key={button.id}
-                    className={`flex cursor-pointer items-center gap-3 rounded-qp-small px-3 py-2 text-sm font-medium transition-colors duration-200 ${checked ? "bg-white/5 text-white" : "text-white/60 hover:text-white"}`}
+                    className={`flex cursor-pointer items-center gap-3 rounded-qp-small px-3 py-2 text-sm font-medium transition-colors duration-200 ${checked ? "bg-white/5 text-qp-text" : "text-qp-text-2 hover:text-white"}`}
                   >
                     <input type="checkbox" checked={checked} onChange={() => toggleProduct(button.id)} className="h-4 w-4 shrink-0 accent-qp-accent" />
                     <span className="min-w-0 flex-1 truncate">{button.name}</span>
-                    <span className="shrink-0 tabular-nums text-white/45">{t.money(button.price, button.currency)}</span>
+                    <span className="shrink-0 tabular-nums text-qp-text-3">{t.money(button.price, button.currency)}</span>
                   </label>
                 );
               })}
               {show("products") && (
-                <p className="px-3 pb-1 text-xs font-medium text-red-400" role="alert">
+                <p className="px-3 pb-1 text-qp-hint font-medium text-red-400" role="alert">
                   {show("products")}
                 </p>
               )}
@@ -407,13 +407,13 @@ export function CodeDetails({ code, state, names }) {
     <>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <span className="flex min-w-0 items-center gap-0.5">
-          <span className="truncate font-mono text-sm font-semibold text-white">{code.code}</span>
+          <span className="truncate font-mono text-sm font-semibold text-qp-text">{code.code}</span>
           <CopyButton value={code.code} label={t("Copy {code}", { code: code.code })} />
         </span>
         <Badge tone="accent">{discountText(code, t)}</Badge>
         {STATE_BADGE[state] && <Badge tone={STATE_BADGE[state].tone}>{t(STATE_BADGE[state].label)}</Badge>}
       </div>
-      <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-white/40">
+      <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-qp-hint text-qp-text-3">
         <Usage code={code} />
         <span className="min-w-0 truncate" title={scope}>
           {scope}
@@ -507,16 +507,17 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
   return (
     <Panel
       id="website-discounts"
-      label={t("DISCOUNT CODES")}
-      title={t("Codes buyers can enter")}
-      description={t("The checkout popup shows a code field once this website has a code that is on. Codes work on the embedded buttons and on product pages.")}
+      title={t("Discount codes")}
+      description={t("Codes work on the embedded buttons and on product pages.")}
       actions={
-        <Button variant="primary" onClick={setup.start}>
-          {t("New code")}
-        </Button>
+        codes.length > 0 && (
+          <Button variant="primary" onClick={setup.start}>
+            {t("New code")}
+          </Button>
+        )
       }
     >
-      <div className="mt-6 min-w-0">
+      <div className="mt-4 min-w-0">
         {codes.length === 0 ? (
           <Empty
             title={t("No discount codes yet")}
@@ -529,18 +530,12 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
             {t("Take a percent or a fixed amount off, for every product or only some, with an optional limit and last day.")}
           </Empty>
         ) : (
-          <ul className="grid min-w-0 grid-cols-1 gap-2">
+          <ul className="min-w-0 divide-y divide-white/[0.06]">
             {codes.map((code) => {
               const state = codeState(code, new Date(now));
-              const muted = state !== "live";
               return (
-                <li
-                  key={code.id}
-                  className={`flex min-w-0 flex-col gap-3 rounded-qp-control border bg-white/[0.03] p-4 transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between ${
-                    muted ? "border-dashed border-qp-line" : "border-qp-line hover:border-white/20"
-                  }`}
-                >
-                  <div className={`flex min-w-0 flex-1 flex-col gap-1.5 ${muted ? "opacity-60" : ""}`}>
+                <li key={code.id} className="flex min-w-0 flex-col gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <CodeDetails code={code} state={state} names={names} />
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -566,7 +561,7 @@ export default function WebsiteDiscounts({ websiteId, codes: initialCodes, butto
       </div>
 
       {codes.length > 0 && (
-        <p className="mt-4 text-xs font-medium text-white/40">
+        <p className="mt-4 text-qp-hint text-qp-text-3">
           {t("A use is held while a buyer has the checkout open, so a limited code is never used more times than you allow. The price never drops below the 2.00 minimum.")}
         </p>
       )}

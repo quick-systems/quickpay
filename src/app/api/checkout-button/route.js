@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { domainVerified } from "@/lib/domain-verification";
 import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit";
 import { publicCheckoutTheme } from "@/lib/checkout-theme";
-import { normaliseLocale } from "@/lib/locales";
+import { buyerLocale } from "@/lib/buyer-locale";
 import { payText, popupLabels } from "@/lib/pay-i18n";
 import { chargesEnabled } from "@/lib/guilds";
 import { normaliseAffiliateCode } from "@/lib/affiliates";
@@ -51,6 +51,7 @@ export async function GET(request) {
       ...STOCK_FIELDS,
       interval: true,
       trialDays: true,
+      locale: true,
       website: {
         select: {
           checkoutTheme: true,
@@ -80,6 +81,7 @@ export async function GET(request) {
   if (referral?.id) await countAffiliateVisitSafely({ affiliateId: referral.id, sellerId: owner.id, client: clientIp(request) });
   const recurring = recurringOf(button);
   const tip = recurring ? null : publicTipSettings(tipSettingsOf(button.tipSettings, button.currency));
+  const locale = buyerLocale(button);
 
   return json({
     error: false,
@@ -97,14 +99,14 @@ export async function GET(request) {
     codes: tip || recurring ? false : codes,
     ...(referral ? { referral: { code: referral.code, days: owner.affiliateCookieDays ?? 30 } } : {}),
     theme: publicCheckoutTheme(button.website.checkoutTheme),
-    locale: normaliseLocale(button.website.locale),
+    locale,
     labels: {
       ...(tip
-        ? { ...popupLabels(button.website.locale), ...tipPopupLabels(button.website.locale), tipContinue: payText(button.website.locale, "continueToPayment") }
+        ? { ...popupLabels(locale), ...tipPopupLabels(locale), tipContinue: payText(locale, "continueToPayment") }
         : recurring
-          ? { ...popupLabels(button.website.locale), ...subscriptionPopupLabels(button.website.locale, recurring.trialDays) }
-          : popupLabels(button.website.locale)),
-      ...productPopupLabels(button.website.locale),
+          ? { ...popupLabels(locale), ...subscriptionPopupLabels(locale, recurring.trialDays) }
+          : popupLabels(locale)),
+      ...productPopupLabels(locale),
     },
   });
 }

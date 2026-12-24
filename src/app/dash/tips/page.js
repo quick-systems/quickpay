@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("Tips and goals") };
+  return { title: t("Tips") };
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -128,9 +128,8 @@ export default async function TipsPage({ searchParams }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("TIPS")}
-        title={t("Tips and goals")}
-        description={t("Let supporters pay what they want with a name and a message, count it towards a goal and show it on stream.")}
+        title={t("Tips")}
+        description={t("Supporters pay what they want, leave a message and show up on your stream.")}
         actions={<SetupStart flow="tips">{tipProducts.length ? t("Add a tip product") : t("Set up tips")}</SetupStart>}
       />
 
@@ -145,13 +144,13 @@ export default async function TipsPage({ searchParams }) {
       />
 
       <StatGrid label={t("Tip numbers")} columns={3}>
-        <StatCard t={t} label={t("TIPS, {days} DAYS", { days: TREND_DAYS })}>
+        <StatCard t={t} label={t("Tips, {days} days", { days: TREND_DAYS })}>
           <MoneyLines lines={data.recent} empty={mainCurrency} t={t} />
         </StatCard>
-        <StatCard t={t} label={t("SUPPORTERS, {days} DAYS", { days: TREND_DAYS })} hint={t("Paid tips, refunds left out")}>
+        <StatCard t={t} label={t("Supporters, {days} days", { days: TREND_DAYS })} hint={t("Paid tips, refunds left out")}>
           {supporters}
         </StatCard>
-        <StatCard t={t} label={t("ACTIVE GOALS")} hint={data.goals.length ? t("{count} in total", { count: data.goals.length }) : t("None yet")}>
+        <StatCard t={t} label={t("Active goals")} hint={data.goals.length ? t("{count} in total", { count: data.goals.length }) : t("None yet")}>
           {activeGoals}
         </StatCard>
       </StatGrid>

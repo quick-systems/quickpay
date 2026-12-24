@@ -1,10 +1,10 @@
-import { normaliseLang } from "@/lib/i18n";
 import { askedPageLang } from "@/lib/page-lang";
+import { bilingual } from "@/lib/site-lang";
 
 // The docs speak English or Polish. ?lang= in the link wins (shared links and search results open in the language
 // they name), then the visitor's language as everywhere else on quickpay: the qp_lang cookie, the country, the browser.
 export function pickDocsLang(query, visitor = "en") {
-  return askedPageLang(Array.isArray(query) ? query[0] : query) ?? normaliseLang(visitor) ?? "en";
+  return askedPageLang(Array.isArray(query) ? query[0] : query) ?? bilingual(visitor);
 }
 
 export const docsHref = (lang) => (lang === "pl" ? "/docs?lang=pl" : "/docs?lang=en");

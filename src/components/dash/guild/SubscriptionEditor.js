@@ -13,7 +13,7 @@ import { useT } from "@/components/i18n/I18nProvider";
 const MAX = { name: 80, description: 300 };
 const GRACE_CHIPS = [0, 3, 7, 14];
 const FIELD_ORDER = ["name", "monthlyPrice", "currency", "yearlyPrice", "role", "graceDays"];
-const sectionLabel = "qp-label text-white/40";
+const sectionLabel = "text-sm font-semibold text-qp-text";
 
 const priceDecimals = (currency) => (ZERO_DECIMAL.has(currency) ? 0 : 2);
 const lowestPrice = (currency) => fromMinorUnits(MIN_CHARGE_MINOR, currency).toFixed(priceDecimals(currency));
@@ -253,7 +253,7 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
       busy={saving}
       footer={
         <>
-          <span className="hidden text-xs font-medium text-white/40 sm:mr-auto sm:inline">{t("{key} + Enter to save", { key: isMac ? "Cmd" : "Ctrl" })}</span>
+          <span className="hidden text-qp-hint text-qp-text-3 sm:mr-auto sm:inline">{t("{key} + Enter to save", { key: isMac ? "Cmd" : "Ctrl" })}</span>
           <Button onClick={requestClose} disabled={saving}>
             {t("Cancel")}
           </Button>
@@ -349,8 +349,8 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
           <div className="flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-white">{t("Yearly price")}</p>
-                <p className="mt-0.5 text-xs font-medium text-white/40">{t("Let members pay once a year instead, usually for less.")}</p>
+                <p className="text-sm font-semibold text-qp-text">{t("Yearly price")}</p>
+                <p className="mt-0.5 text-qp-hint text-qp-text-3">{t("Let members pay once a year instead, usually for less.")}</p>
               </div>
               <Switch on={form.yearly} onChange={(yearly) => update({ yearly })} label={t("Yearly price")} />
             </div>
@@ -386,7 +386,7 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
           </h3>
           <div className="flex flex-col gap-1.5">
             {rolesSynced && (
-              <label htmlFor={ids.role} className="text-sm font-semibold text-white">
+              <label htmlFor={ids.role} className="text-sm font-semibold text-qp-text">
                 {t("Role subscribers get")}
               </label>
             )}
@@ -400,14 +400,14 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
               onChange={(roleId) => update({ roleId })}
             />
             {errorFor("role") && (
-              <p className="text-xs font-medium text-red-400" role="alert">
+              <p className="text-qp-hint font-medium text-red-400" role="alert">
                 {errorFor("role")}
               </p>
             )}
             {!errorFor("role") && selectedProblem && (
-              <p className="text-xs font-medium text-amber-300">{t("The bot cannot hand out this role right now. {problem}", { problem: selectedProblem })}</p>
+              <p className="text-qp-hint font-medium text-amber-300">{t("The bot cannot hand out this role right now. {problem}", { problem: selectedProblem })}</p>
             )}
-            <p className="text-xs font-medium text-white/40">
+            <p className="text-qp-hint text-qp-text-3">
               {t("The bot adds it when the first payment clears and removes it when the subscription ends.")}
               {isEdit ? ` ${t("A new role applies to new subscribers.")}` : ""}
             </p>
@@ -449,10 +449,10 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
                     type="button"
                     aria-pressed={selected}
                     onClick={() => update({ graceDays: String(chip) })}
-                    className={`cursor-pointer rounded-qp-small border px-2.5 py-1 text-xs font-semibold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${
+                    className={`cursor-pointer rounded-qp-small border px-2.5 py-1 text-qp-hint font-semibold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${
                       selected
                         ? "border-qp-accent/40 bg-qp-accent/10 text-qp-accent"
-                        : "border-qp-line text-white/50 hover:border-white/20 hover:text-white"
+                        : "border-qp-line text-qp-text-2 hover:border-white/20 hover:text-white"
                     }`}
                   >
                     {chip === 0 ? t("None") : t.n(chip, "{count} day", "{count} days")}
@@ -469,8 +469,8 @@ function EditorDialog({ open, guildId, product, roles, rolesSynced, onClose, onS
           </h3>
           <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-white">{t("On sale")}</p>
-              <p className="mt-0.5 text-xs font-medium text-white/40">
+              <p className="text-sm font-semibold text-qp-text">{t("On sale")}</p>
+              <p className="mt-0.5 text-qp-hint text-qp-text-3">
                 {form.active ? t("Listed in /buy.") : t("Paused. New members cannot subscribe; current subscribers keep renewing.")}
               </p>
             </div>

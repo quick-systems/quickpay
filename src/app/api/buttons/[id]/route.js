@@ -4,6 +4,7 @@ import { apiWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { buttonCurrency, buttonName, buttonPrice } from "@/lib/button-input";
+import { localeInput } from "@/lib/buyer-locale";
 import { normaliseOrigin, returnAddress } from "@/lib/origin";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { expireWebsiteCheckouts } from "@/lib/website-checkouts";
@@ -105,12 +106,18 @@ export async function PATCH(request, { params }) {
     data.redirectUrl = redirect.value;
   }
 
+  if (body?.locale !== undefined) {
+    const locale = localeInput(body.locale);
+    if (locale.error) return fail(locale.error);
+    data.locale = locale.value;
+  }
+
   if (Object.keys(data).length === 0) return fail("Nothing to update");
 
   const button = await prisma.checkoutButton.update({
     where: { id },
     data,
-    select: { id: true, name: true, price: true, currency: true, redirectUrl: true, tipSettings: true, interval: true, trialDays: true, graceDays: true },
+    select: { id: true, name: true, price: true, currency: true, redirectUrl: true, tipSettings: true, interval: true, trialDays: true, graceDays: true, locale: true },
   });
 
   const changed = CHECKOUT_FIELDS.some((key) => key in data && String(data[key]) !== String(key === "price" ? Number(current.price) : current[key]));

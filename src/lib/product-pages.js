@@ -1,3 +1,5 @@
+import { localeInput } from "@/lib/buyer-locale";
+
 export const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$/;
 export const SLUG_MAX = 48;
 export const DESCRIPTION_MAX = 2000;
@@ -76,6 +78,11 @@ export function pageSettingsInput(body, current) {
   if (body?.enabled !== undefined) {
     if (typeof body.enabled !== "boolean") return { error: "enabled must be true or false" };
     data.pageEnabled = body.enabled;
+  }
+  if (body?.locale !== undefined) {
+    const locale = localeInput(body.locale);
+    if (locale.error) return { error: locale.error };
+    data.locale = locale.value;
   }
   const slug = data.pageSlug ?? current?.pageSlug ?? null;
   if ((data.pageEnabled ?? current?.pageEnabled) && !slug) return { error: "Choose the page address first" };

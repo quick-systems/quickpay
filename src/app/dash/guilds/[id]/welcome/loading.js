@@ -3,7 +3,7 @@ import { msg } from "@/lib/i18n";
 
 export default function Loading() {
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+    <div className="flex w-full flex-col gap-6">
       <LoadingStatus label={msg("Loading server setup")} />
       <div className="flex items-center gap-4" aria-hidden="true">
         <Skeleton className="h-14 w-14 rounded-qp-panel" />

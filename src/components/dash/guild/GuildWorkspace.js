@@ -3,8 +3,8 @@
 import Link from "next/link";
 
 import { Badge, Notice } from "@/components/ui/controls";
-import { buttonClass, labelClass, surfaceClass } from "@/components/ui/styles";
-import { BackLink } from "@/components/dash/ui";
+import { buttonClass } from "@/components/ui/styles";
+import { BackLink, MoneyLines, StatCard, StatGrid } from "@/components/dash/ui";
 import { TabList, TabPanel, useTabState } from "@/components/dash/Tabs";
 import { msg } from "@/lib/i18n";
 import { useT } from "@/components/i18n/I18nProvider";
@@ -17,7 +17,6 @@ import GuildNotifications from "@/components/dash/GuildNotifications";
 import GuildRegion from "@/components/dash/guild/GuildRegion";
 import BotThemeEditor from "@/components/personalise/BotThemeEditor";
 import { GuildAvatar } from "@/components/dash/GuildCard";
-import CountUp from "@/components/CountUp";
 import SubscriptionSetup from "@/components/dash/setup/SubscriptionSetup";
 import DiscountSetup from "@/components/dash/setup/DiscountSetup";
 import { useSetup } from "@/components/dash/setup/useSetup";
@@ -145,15 +144,15 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-col gap-2">
+        <BackLink href="/dash/guilds" label={t("Discord servers")} />
         <div className="flex min-w-0 items-center gap-4">
           <GuildAvatar name={guild.name} icon={guild.icon} size="lg" />
           <div className="min-w-0">
-            <BackLink href="/dash" label={t("OVERVIEW")} />
-            <h1 className="mt-2 truncate text-2xl font-semibold text-white sm:text-3xl">{guild.name}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            <h1 className="truncate text-2xl font-semibold tracking-tight text-qp-text">{guild.name}</h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
               <PaymentStatus payments={payments} />
-              <Badge>{t("{onSale} of {total} on sale", { onSale, total: products.length })}</Badge>
+              <span className="text-sm text-qp-text-2">{t("{onSale} of {total} on sale", { onSale, total: products.length })}</span>
             </div>
           </div>
         </div>
@@ -161,27 +160,20 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
 
       <PaymentBanner payments={payments} onOpenSettings={() => select("settings")} />
 
-      <section
-        aria-label={t("Server numbers")}
-        className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4"
-      >
-        <Stat label={t("REVENUE")}>
-          {sortedRevenue.length === 0
-            ? t.money(0, region.currency)
-            : sortedRevenue.map((r, index) => (
-                <span key={r.currency} className={`block ${index > 0 ? "mt-0.5 text-base font-semibold text-white/60" : ""}`}>
-                  {index === 0 ? <CountUp value={r.amount} currency={r.currency} /> : t.money(r.amount, r.currency)}
-                </span>
-              ))}
-        </Stat>
-        <Stat label={t("ORDERS")}>
-          <CountUp value={revenue.reduce((sum, r) => sum + r.count, 0)} />
-        </Stat>
-        <Stat label={t("ON SALE")}>{onSale}</Stat>
-        <Stat label={t("NEEDS ATTENTION")} highlight={attention > 0}>
+      <StatGrid label={t("Server numbers")} columns={4}>
+        <StatCard label={t("Revenue")} t={t}>
+          <MoneyLines lines={sortedRevenue} empty={region.currency} t={t} />
+        </StatCard>
+        <StatCard label={t("Orders")} t={t}>
+          {t.number(revenue.reduce((sum, r) => sum + r.count, 0))}
+        </StatCard>
+        <StatCard label={t("On sale")} t={t}>
+          {onSale}
+        </StatCard>
+        <StatCard label={t("Needs attention")} tone={attention > 0 ? "warning" : "default"} t={t}>
           {attention}
-        </Stat>
-      </section>
+        </StatCard>
+      </StatGrid>
 
       <div>
         <TabList
@@ -238,15 +230,6 @@ export default function GuildWorkspace({ initialTab, guild, payments, revenue, p
           onClose={finishSetup(discountSetup, "discounts")}
         />
       )}
-    </div>
-  );
-}
-
-function Stat({ label, children, highlight = false }) {
-  return (
-    <div className={`min-w-0 rounded-qp-panel ${surfaceClass} px-4 py-4 sm:px-5`}>
-      <p className={labelClass}>{label}</p>
-      <div className={`mt-2 break-words text-2xl font-semibold tabular-nums ${highlight ? "text-amber-300" : "text-white"}`}>{children}</div>
     </div>
   );
 }

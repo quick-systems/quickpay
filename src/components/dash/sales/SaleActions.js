@@ -42,7 +42,7 @@ export default function SaleActions({ saleId, itemName, amountLabel, canRetry, c
             amount: <b>{amountLabel}</b>,
             item: <b>{itemName}</b>,
           })}{" "}
-          <a href="/docs#seller-refunds" target="_blank" rel="noopener noreferrer" className="font-semibold text-white/80 underline decoration-white/25 underline-offset-2 hover:text-white">
+          <a href="/docs#seller-refunds" target="_blank" rel="noopener noreferrer" className="font-semibold text-qp-text underline decoration-white/25 underline-offset-2 hover:text-white">
             {t("About refunds")}
           </a>
         </>
@@ -68,7 +68,7 @@ export default function SaleActions({ saleId, itemName, amountLabel, canRetry, c
   if (!canRetry && !canRefund && !refundRequested) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center justify-end gap-2">
       {canRetry && !refundRequested && (
         <Button variant="secondary" size="sm" busy={retrying} onClick={retry} aria-label={t("Retry delivery of {item}", { item: itemName })}>
           {retrying ? t("Retrying...") : t("Retry")}

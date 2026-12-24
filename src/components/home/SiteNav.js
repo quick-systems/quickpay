@@ -7,10 +7,11 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 
 import AccountMenu from "@/components/dash/AccountMenu";
-import NavLanguage from "@/components/home/NavLanguage";
 import { usePresence } from "@/components/home/hooks";
 import { useT } from "@/components/i18n/I18nProvider";
+import LanguagePicker from "@/components/i18n/LanguagePicker";
 import { msg } from "@/lib/i18n";
+import { BILINGUAL_LANGS } from "@/lib/site-lang";
 
 const LINKS = [
   { href: "#product", label: msg("Features") },
@@ -67,6 +68,8 @@ export default function SiteNav() {
   // The section links point at the homepage; on the landing pages they lead back to it.
   const onHome = usePathname() === "/";
   const hrefFor = (href) => (href.startsWith("#") && !onHome ? `/${href}` : href);
+  // The landing pages are written in English and Polish only.
+  const langs = onHome ? undefined : BILINGUAL_LANGS;
   const t = useT();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -187,7 +190,7 @@ export default function SiteNav() {
         </div>
 
         <div ref={actionsRef} className="hidden items-center gap-2 md:flex">
-          <NavLanguage value={t.lang} label={t("Language")} />
+          <LanguagePicker value={t.lang} langs={langs} label={t("Language")} />
           <AuthActions hideSignIn={tight} />
         </div>
 
@@ -229,7 +232,7 @@ export default function SiteNav() {
           </div>
           <div className="lp-menu-item mt-1 flex items-center justify-between border-t border-white/[0.06] px-2 pt-3" style={{ "--i": LINKS.length }}>
             <span className="text-sm font-semibold text-white/50">{t("Language")}</span>
-            <NavLanguage value={t.lang} label={t("Language")} />
+            <LanguagePicker value={t.lang} langs={langs} label={t("Language")} />
           </div>
           <div className="mt-4">
             <AuthActions compact onNavigate={() => setOpen(false)} />

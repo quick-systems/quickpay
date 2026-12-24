@@ -118,14 +118,14 @@ test("the docs language comes from ?lang=, then the visitor's language, and the 
   assert.equal(docsHref("en"), "/docs?lang=en");
 
   const page = await readFile(new URL("src/app/docs/page.js", root), "utf8");
-  assert.match(page, /Promise\.all\(\[searchParams, getLang\(\)\]\)/);
+  assert.match(page, /Promise\.all\(\[searchParams, getBilingualLang\(\)\]\)/);
   assert.match(page, /export async function generateMetadata/);
   assert.match(page, /languages: \{ en: "\/docs\?lang=en", pl: "\/docs\?lang=pl", "x-default": "\/docs" \}/);
   assert.match(page, /docs=\{lang === "pl" \? DOCS_PL : DOCS\}/);
   assert.doesNotMatch(page, /force-static/, "the docs follow the visitor's language, so they render per request");
   const shell = await readFile(new URL("src/components/docs/DocsShell.js", root), "utf8");
   assert.match(shell, /<div lang=\{lang\} className="min-h-screen">/);
-  assert.match(shell, /<LanguageSwitch value=\{lang\} label=\{ui\.language\} onPick=\{pickLanguage\} \/>/);
+  assert.match(shell, /<LanguagePicker value=\{lang\} onChange=\{pickLanguage\} langs=\{BILINGUAL_LANGS\} label=\{ui\.language\}/);
   assert.doesNotMatch(shell, /"(Search docs|Back to site|Previous|Next)"|>(Previous|Next|Menu|Close)</, "the shell's own words come from DOCS_UI");
 });
 
@@ -172,18 +172,21 @@ test("the proxy hands /docs?lang= to the root layout, so the first HTML carries 
   const { proxy, config } = await loadModule("src/proxy.js", { "next/server": { NextResponse } }, { URL, Headers });
   const { PAGE_LANG_HEADER } = await loadModule("src/lib/page-lang.js", {});
   assert.ok(config.matcher.includes("/docs"));
-  const visit = (query, sent = {}) => {
+  const visit = (query, sent = {}, cookie = null) => {
     const url = new URL(`https://quickpay.example/docs${query}`);
-    const result = proxy({ method: "GET", url: url.toString(), nextUrl: url, headers: new Headers(sent), cookies: { has: () => false } });
+    const cookies = { has: () => false, get: (name) => (name === "qp_lang" && cookie ? { value: cookie } : undefined) };
+    const result = proxy({ method: "GET", url: url.toString(), nextUrl: url, headers: new Headers(sent), cookies });
     assert.equal(result.kind, "next", "the docs need no session");
     return seen.at(-1).get(PAGE_LANG_HEADER);
   };
   assert.equal(visit("?lang=pl"), "pl");
   assert.equal(visit("?lang=EN"), "en");
-  assert.equal(visit(""), null);
-  assert.equal(visit("?lang=de"), null);
-  assert.equal(visit("", { [PAGE_LANG_HEADER]: "pl" }), null, "a client cannot set the header itself");
+  assert.equal(visit(""), "en");
+  assert.equal(visit("", { "x-vercel-ip-country": "PL" }), "pl");
+  assert.equal(visit("", {}, "de"), "en", "the docs have no German, whatever the rest of the site speaks");
+  assert.equal(visit("?lang=de", {}, "pl"), "pl");
+  assert.equal(visit("", { [PAGE_LANG_HEADER]: "pl" }), "en", "a client cannot set the header itself");
 
   const server = await readFile(new URL("src/lib/i18n-server.js", root), "utf8");
-  assert.match(server, /const page = normaliseLang\(list\.get\(PAGE_LANG_HEADER\)\);\n  if \(page\) return page;/);
+  assert.match(server, /return normaliseSiteLang\(list\.get\(PAGE_LANG_HEADER\)\) \?\? normaliseSiteLang\(list\.get\(DASH_LANG_HEADER\)\);/);
 });

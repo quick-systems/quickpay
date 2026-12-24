@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import LanguageSwitch from "@/components/i18n/LanguageSwitch";
-import { getSiteLang, getT } from "@/lib/i18n-server";
+import LanguagePicker from "@/components/i18n/LanguagePicker";
+import { getLang, getT } from "@/lib/i18n-server";
 import { SITE_LANGS } from "@/lib/site-lang";
 
 const SUPPORT_URL = "https://discord.gg/HJJtYx3jJT";
@@ -16,12 +16,12 @@ export const footerLinkClass =
  * The public site's footer, the same on the homepage and the pages around it.
  *
  * lang        the page's language; the homepage leaves it to the visitor's, as it always did
- * langs       what the language switch offers: the homepage's 19, or English and Polish on pages that only have those
+ * langs       what the language picker offers: the homepage's 19, or English and Polish on pages that only have those
  * anchorBase  "/" on pages other than the homepage, so Features, How it works and Pricing lead back to its sections
  * extra       one more link column, for the pages that list the landing pages
  */
 export default async function SiteFooter({ lang: pageLang, langs = SITE_LANGS, anchorBase = "", extra = null }) {
-  const [visitorLang, t] = await Promise.all([pageLang ? null : getSiteLang(), getT()]);
+  const [visitorLang, t] = await Promise.all([pageLang ? null : getLang(), getT()]);
   const lang = pageLang ?? visitorLang;
   // The legal documents are in English and Polish; every other language links to the English ones.
   const legalLang = lang === "pl" ? "pl" : "en";
@@ -114,7 +114,7 @@ export default async function SiteFooter({ lang: pageLang, langs = SITE_LANGS, a
         </nav>
       </div>
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-white/[0.06] px-5 py-6 sm:px-6">
-        <LanguageSwitch value={lang} langs={langs} label={t("Language")} />
+        <LanguagePicker value={lang} langs={langs} label={t("Language")} align="left" placement="top" />
         <p className="text-sm font-medium text-white/50">
           Copyright &copy; 2024-{new Date().getFullYear()}{" "}
           <Link href="https://kotelek.dev" target="_blank" className="rounded font-bold text-[#c99bff] outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-[#b66dff]/60">

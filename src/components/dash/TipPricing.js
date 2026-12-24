@@ -141,9 +141,9 @@ export default function TipPricing({ form, currency, errors = {}, onChange, idPr
         </Field>
       </div>
       <fieldset className="flex min-w-0 flex-col gap-1.5">
-        <legend className="mb-1.5 flex w-full items-baseline justify-between gap-3 text-sm font-semibold text-white">
+        <legend className="mb-1.5 flex w-full items-baseline justify-between gap-3 text-sm font-semibold text-qp-text">
           <span>{t("Quick amounts")}</span>
-          <span className="text-xs font-medium text-white/35">{t("Optional")}</span>
+          <span className="text-qp-hint text-qp-text-3">{t("Optional")}</span>
         </legend>
         <div className="grid grid-cols-4 gap-2">
           {form.suggested.map((value, index) => (
@@ -160,11 +160,11 @@ export default function TipPricing({ form, currency, errors = {}, onChange, idPr
           ))}
         </div>
         {errors.suggested ? (
-          <p className="text-xs font-medium text-red-400" role="alert">
+          <p className="text-qp-hint font-medium text-red-400" role="alert">
             {errors.suggested}
           </p>
         ) : (
-          <p className="text-xs font-medium text-white/45">
+          <p className="text-qp-hint text-qp-text-3">
             {t("One-tap buttons in the checkout. Supporters can still type any amount in the range and add a name and a short public message.")}
           </p>
         )}

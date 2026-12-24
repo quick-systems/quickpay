@@ -48,23 +48,23 @@ export function CancelPlanButton() {
 function PlanOption({ card, currency, action, included = null }) {
   const t = useT();
   return (
-    <div className="flex min-w-0 flex-col rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
+    <div className="flex min-w-0 flex-col rounded-qp-control bg-white/[0.04] p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-semibold text-white">{card.name}</p>
+        <p className="text-sm font-semibold text-qp-text">{card.name}</p>
         {currency && (
           <p className="text-sm font-semibold tabular-nums text-qp-accent-text">
             {formatPlanAmount(card.prices[currency], currency)}
-            <span className="font-medium text-white/40"> {t("a month")}</span>
+            <span className="font-medium text-qp-text-3"> {t("a month")}</span>
           </p>
         )}
       </div>
-      <p className="mt-2 text-sm font-medium text-white/70">{card.feeLabel}</p>
-      <p className="mt-1 text-xs font-medium text-white/45">{card.quickpay}.</p>
-      <p className="mt-0.5 text-xs font-medium text-white/45">
+      <p className="mt-2 text-sm text-qp-text-2">{card.feeLabel}</p>
+      <p className="mt-1 text-qp-hint text-qp-text-3">{card.quickpay}.</p>
+      <p className="mt-0.5 text-qp-hint text-qp-text-3">
         {card.quickshop}
         {card.prioritySupport ? `. ${t("Priority support")}` : ""}.
       </p>
-      {included && <p className="mt-3 text-xs font-semibold text-qp-accent-text">{included}</p>}
+      {included && <p className="mt-3 text-qp-hint font-semibold text-qp-accent-text">{included}</p>}
       <div className="mt-auto pt-4">{action}</div>
     </div>
   );
@@ -107,13 +107,13 @@ export default function PlanActions({ plan, subscribed = plan, grant = null, gra
   if (!paid) {
     const options = cards.filter((card) => planOffer(status, card.id) === "checkout");
     if (options.length === 0) {
-      return <p className="mt-6 text-sm font-medium text-white/55">{t("Your grant gives you every paid plan with no end date, so there is nothing to buy.")}</p>;
+      return <p className="mt-6 text-sm text-qp-text-2">{t("Your grant gives you every paid plan with no end date, so there is nothing to buy.")}</p>;
     }
     const covered = options.every((card) => grantCovers(grant, card.id));
     if (covered && !browsing) {
       return (
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <p className="min-w-0 flex-1 basis-56 text-sm font-medium text-white/55">
+          <p className="min-w-0 flex-1 basis-56 text-sm text-qp-text-2">
             {t("Your grant already includes every paid plan, so there is nothing to buy. A subscription would keep the plan after the grant ends.")}
           </p>
           <Button size="sm" onClick={() => setBrowsing(true)}>
@@ -125,7 +125,7 @@ export default function PlanActions({ plan, subscribed = plan, grant = null, gra
     return (
       <div className="mt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-white">{covered ? t("Subscribe") : t("Upgrade")}</p>
+          <p className="text-sm font-semibold text-qp-text">{covered ? t("Subscribe") : t("Upgrade")}</p>
           <PlanCurrencySwitch value={chosen} onChange={setChosen} label={t("Pay in")} />
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -139,7 +139,7 @@ export default function PlanActions({ plan, subscribed = plan, grant = null, gra
                 included={included}
                 action={
                   <Button
-                    variant={included ? "secondary" : "primary"}
+                    variant={included || card !== options[0] ? "secondary" : "primary"}
                     busy={busy === card.key}
                     disabled={Boolean(busy) && busy !== card.key}
                     className="w-full"
@@ -156,7 +156,7 @@ export default function PlanActions({ plan, subscribed = plan, grant = null, gra
             );
           })}
         </div>
-        <p className="mt-3 text-xs font-medium text-white/40">
+        <p className="mt-3 text-qp-hint text-qp-text-3">
           {grant ? `${t("Your grant stays as it is.")} ` : ""}
           {t("Billed monthly in {currency} until you cancel. The checkout asks for your name and billing address; a company name and tax ID are optional.", { currency: chosen })}
         </p>
@@ -197,7 +197,7 @@ export default function PlanActions({ plan, subscribed = plan, grant = null, gra
         <Button busy={busy === "portal"} disabled={Boolean(busy) && busy !== "portal"} onClick={() => go("portal", "/api/subscription/portal", {})}>
           {busy === "portal" ? t("Opening Stripe...") : t("Manage plan")}
         </Button>
-        <p className="min-w-0 flex-1 basis-56 text-xs font-medium text-white/40">
+        <p className="min-w-0 flex-1 basis-56 text-qp-hint text-qp-text-3">
           {currency ? `${t("Billed monthly in {currency}.", { currency })} ` : ""}
           {switches.length
             ? t("Stripe shows the prorated amount before you switch. Cancel or change the payment method with Manage plan.")

@@ -13,23 +13,22 @@ export default function MigrationNotice() {
   if (!show) return null;
 
   return (
-    <section aria-labelledby="migration-title" className={`qp-dash-enter rounded-qp-panel border border-qp-accent/40 ${surfaceClass} p-5 sm:p-8`}>
+    <section aria-labelledby="migration-title" className={`qp-dash-enter rounded-qp-panel border border-qp-accent/40 ${surfaceClass} p-4 sm:p-6`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
-          <p className="qp-label text-qp-accent">{t("WELCOME BACK")}</p>
-          <h2 id="migration-title" className="mt-3 text-lg font-semibold text-white">
+          <h2 id="migration-title" className="text-base font-semibold text-qp-text">
             {t("Your products and checkout buttons need adding again")}
           </h2>
-          <p className="mt-3 text-sm font-medium leading-relaxed text-white/55">
-            {t("quickpay now runs on Stripe Connect. Payments are created on your own Stripe account and pay out to your bank directly, and quickpay no longer stores your Stripe keys at all.")}
+          <p className="mt-2 text-sm text-qp-text-2">
+            {t("quickpay now runs on Stripe Connect: payments go to your own Stripe account and quickpay no longer stores your Stripe keys.")}
           </p>
-          <p className="mt-3 text-sm font-medium leading-relaxed text-white/55">
-            {t("That change could not carry your old records over. Your server products and website checkout buttons lived in your Stripe account rather than here, so they have to be created once more. Your account, servers, websites and sales history are all intact.")}
+          <p className="mt-2 text-sm text-qp-text-2">
+            {t("Your account, servers, websites and sales history are all here. Only server products and checkout buttons have to be created once more.")}
           </p>
 
-          <ul className="mt-5 space-y-2 text-sm font-medium text-white/70">
+          <ol className="mt-4 space-y-2 text-sm text-qp-text-2">
             <li className="flex gap-3">
-              <span className="font-mono text-qp-accent">1.</span>
+              <span className="font-semibold tabular-nums text-qp-accent-text">1.</span>
               <span>
                 {t("Connect Stripe on {payouts}. This replaces pasting an API key, and takes a couple of minutes.", {
                   payouts: (
@@ -41,11 +40,11 @@ export default function MigrationNotice() {
               </span>
             </li>
             <li className="flex gap-3">
-              <span className="font-mono text-qp-accent">2.</span>
+              <span className="font-semibold tabular-nums text-qp-accent-text">2.</span>
               <span>{t("Add your products again on each server's page.")}</span>
             </li>
             <li className="flex gap-3">
-              <span className="font-mono text-qp-accent">3.</span>
+              <span className="font-semibold tabular-nums text-qp-accent-text">3.</span>
               <span>
                 {t("Recreate your checkout buttons under {websites}, then paste the new snippet into your page.", {
                   websites: (
@@ -56,9 +55,9 @@ export default function MigrationNotice() {
                 })}
               </span>
             </li>
-          </ul>
+          </ol>
 
-          <p className="mt-5 text-xs font-medium text-white/40">
+          <p className="mt-4 text-qp-hint text-qp-text-3">
             {t("Your old products still exist in your Stripe dashboard if you need to check a price before entering it.")}
           </p>
         </div>

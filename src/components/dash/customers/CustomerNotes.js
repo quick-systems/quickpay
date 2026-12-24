@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { Badge, Button, Field } from "@/components/ui/controls";
 import { inputClass } from "@/components/ui/styles";
-import { Empty, Panel } from "@/components/dash/ui";
+import { Panel } from "@/components/dash/ui";
 import { useToast } from "@/components/ToastContext";
 import { useT } from "@/components/i18n/I18nProvider";
 
@@ -55,21 +55,18 @@ export default function CustomerNotes({ customerId, notes, canManage, planAllows
   return (
     <Panel
       id="customer-notes"
-      label={t("NOTES")}
       title={t("Internal notes")}
       description={t("Only your team sees these. They are never sent to the customer.")}
-      actions={<Badge tone="accent">Pro</Badge>}
+      actions={!planAllows && <Badge tone="accent">Pro</Badge>}
     >
       {notes.length === 0 ? (
-        <div className="mt-4">
-          <Empty title={t("No notes yet")}>{t("Keep context for your team, like a support conversation or an agreed exception.")}</Empty>
-        </div>
+        <p className="mt-4 text-sm text-qp-text-2">{t("No notes yet")}</p>
       ) : (
-        <ul className="mt-4 flex flex-col gap-2">
+        <ul className="mt-2 divide-y divide-white/[0.06]">
           {notes.map((note) => (
-            <li key={note.id} className="rounded-qp-control border border-qp-line p-3">
-              <p className="whitespace-pre-wrap break-words text-sm text-white/85">{note.body}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-white/45">
+            <li key={note.id} className="py-3">
+              <p className="whitespace-pre-wrap break-words text-sm text-qp-text">{note.body}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-qp-hint text-qp-text-3">
                 <span>{t.date(note.at, { dateStyle: "medium", timeStyle: "short" })}</span>
                 {note.author && <span>{note.author}</span>}
                 {canManage && (
@@ -105,7 +102,7 @@ export default function CustomerNotes({ customerId, notes, canManage, planAllows
         </form>
       )}
       {canManage && !planAllows && (
-        <p className="mt-4 text-xs text-white/55">
+        <p className="mt-4 text-sm text-qp-text-2">
           {t("Adding notes comes with Pro and Network. Notes you already have stay readable.")}{" "}
           <Link href="/dash/account#plan" className="font-semibold text-qp-accent-text underline-offset-4 hover:underline">
             {t("See plans")}

@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { GuildAvatar } from "@/components/dash/GuildCard";
 import { SETUP_STEPS, setupSteps } from "@/components/dash/guild/AddBotIntro";
-import { BotLanguagePreview, CurrencyGrid, LanguageGrid, currencyName } from "@/components/dash/guild/RegionPicker";
+import { BotLanguagePreview, CurrencyGrid, LanguageChoice, currencyName } from "@/components/dash/guild/RegionPicker";
 import { Badge, Button } from "@/components/ui/controls";
-import { buttonClass, labelClass, panelClass } from "@/components/ui/styles";
+import { buttonClass, panelClass } from "@/components/ui/styles";
 import { CheckIcon, StepProgress, SuccessMark } from "@/components/dash/ui";
 import { localeInfo } from "@/lib/locales";
 import { msg } from "@/lib/i18n";
@@ -87,7 +87,7 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
     go(Math.min(STEPS.length - 1, step + 1));
   };
 
-  const heading = (text, tone = "text-white") => (
+  const heading = (text, tone = "text-qp-text") => (
     <h2 ref={headingRef} tabIndex={-1} className={`text-xl font-semibold outline-none ${tone}`}>
       {text}
     </h2>
@@ -100,34 +100,33 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+    <div className="flex w-full flex-col gap-6">
       <div className="qp-dash-enter flex items-center gap-4">
         <GuildAvatar name={guild.name} icon={guild.icon} size="lg" />
         <div className="min-w-0">
-          <p className="font-mono text-xs tracking-[0.3em] text-qp-accent">{t("BOT ADDED")}</p>
-          <h1 className="mt-2 break-words text-2xl font-semibold text-white sm:text-3xl">{t("Set up {name}", { name: guild.name })}</h1>
-          <p className="mt-2 text-sm font-medium text-white/50">{t("A few choices and your server is ready to sell. Everything can be changed later in Settings.")}</p>
+          <h1 className="break-words text-2xl font-semibold tracking-tight text-qp-text">{t("Set up {name}", { name: guild.name })}</h1>
+          <p className="mt-1 text-sm text-qp-text-2">{t("The bot is in. A few choices and your server is ready to sell; you can change them later in Settings.")}</p>
         </div>
       </div>
 
       <form onSubmit={next} noValidate className="flex flex-col gap-5">
         <StepProgress steps={setupSteps(t)} current={step} label={t("Server setup steps")} t={t} />
 
-        <div key={current.id} className={`${panelClass} ${direction > 0 ? "qp-step-forward" : "qp-step-back"} grid grid-cols-1 gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_300px]`}>
+        <div key={current.id} className={`${panelClass} ${direction > 0 ? "qp-step-forward" : "qp-step-back"} grid grid-cols-1 gap-8 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_300px]`}>
           <div className="min-w-0">
             {current.id === "language" && (
               <>
                 {heading(t("Which language do your members speak?"))}
-                <p className="mb-6 mt-1.5 text-sm font-medium text-white/50">
+                <p className="mb-6 mt-1.5 text-sm text-qp-text-2">
                   {t("The bot, the payment pages and the Stripe checkout use it. Slash command descriptions follow each member's Discord language.")}
                 </p>
-                <LanguageGrid value={locale} onChange={setLocale} />
+                <LanguageChoice value={locale} onChange={setLocale} />
               </>
             )}
             {current.id === "currency" && (
               <>
                 {heading(t("Which currency do you sell in?"))}
-                <p className="mb-6 mt-1.5 text-sm font-medium text-white/50">{t("New products start in this currency. A single product can still use another one.")}</p>
+                <p className="mb-6 mt-1.5 text-sm text-qp-text-2">{t("New products start in this currency. A single product can still use another one.")}</p>
                 <CurrencyGrid value={currency} onChange={setCurrency} disabled={saving} />
               </>
             )}
@@ -137,7 +136,7 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
                   {t(payment.badge)}
                 </Badge>
                 <div className="mt-4">{heading(t(payment.title))}</div>
-                <p className="mt-2 max-w-lg text-sm font-medium text-white/55">{t(payment.text)}</p>
+                <p className="mt-2 max-w-lg text-sm text-qp-text-2">{t(payment.text)}</p>
                 {sellerState !== "ready" && (
                   <div className="mt-6 flex flex-wrap gap-2">
                     {ownStripe ? (
@@ -151,18 +150,18 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
                     )}
                   </div>
                 )}
-                <p className="mt-6 text-xs font-medium text-white/40">{t("You can finish this later. Products stay ready either way.")}</p>
+                <p className="mt-6 text-qp-hint text-qp-text-3">{t("You can finish this later. Products stay ready either way.")}</p>
               </>
             )}
             {current.id === "done" && (
               <>
                 <SuccessMark />
                 <div className="mt-5">{heading(t("Your server is set up"))}</div>
-                <dl className="mt-6 divide-y divide-white/5 rounded-qp-control border border-qp-line">
+                <dl className="mt-4 divide-y divide-white/[0.06] text-sm">
                   {summary.map(([key, term, value], index) => (
-                    <div key={key} style={{ "--i": index + 1 }} className="qp-rise flex items-center justify-between gap-4 px-4 py-3">
-                      <dt className="qp-label text-white/45">{term.toUpperCase()}</dt>
-                      <dd className="flex min-w-0 items-center gap-2 text-sm font-semibold text-white">
+                    <div key={key} style={{ "--i": index + 1 }} className="qp-rise flex items-center justify-between gap-4 py-3">
+                      <dt className="text-qp-text-2">{term}</dt>
+                      <dd className="flex min-w-0 items-center gap-2 text-sm font-semibold text-qp-text">
                         {key !== "payments" || sellerState === "ready" ? (
                           <CheckIcon className="h-3 w-3 shrink-0 text-emerald-300" />
                         ) : (
@@ -173,8 +172,8 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
                     </div>
                   ))}
                 </dl>
-                <p className="mt-4 text-sm font-medium text-white/50">
-                  {t("Next, add a product. Members buy it with {command} in your server.", { command: <span className="font-mono text-white/80">/buy</span> })}
+                <p className="mt-4 text-sm text-qp-text-2">
+                  {t("Next, add a product. Members buy it with {command} in your server.", { command: <span className="font-mono text-qp-text">/buy</span> })}
                 </p>
               </>
             )}
@@ -185,12 +184,12 @@ export default function GuildWelcome({ guild, initialLocale, initialCurrency, se
             )}
           </div>
           <div className="lg:sticky lg:top-8 lg:self-start">
-            <p className={`mb-3 ${labelClass}`}>{t("WHAT BUYERS SEE")}</p>
+            <p className="mb-3 text-sm font-semibold text-qp-text">{t("What buyers see")}</p>
             <BotLanguagePreview locale={locale} />
           </div>
         </div>
 
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-qp-panel border border-qp-line bg-qp-surface/85 p-3 shadow-2xl shadow-black/50 backdrop-blur-md">
+        <div className="sticky bottom-20 z-10 md:bottom-3 flex flex-wrap items-center justify-between gap-3 rounded-qp-panel border border-qp-line bg-qp-surface/85 p-3 shadow-2xl shadow-black/50 backdrop-blur-md">
           {step > 1 && current.id !== "done" ? (
             <Button onClick={() => go(step - 1)} disabled={saving}>
               {t("Back")}

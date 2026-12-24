@@ -16,7 +16,7 @@ function inline(text, keyPrefix, t) {
     if (match.index > last) parts.push(text.slice(last, match.index));
     const token = match[0];
     const key = `${keyPrefix}-${index++}`;
-    if (token.startsWith("**")) parts.push(<strong key={key} className="font-semibold text-white">{token.slice(2, -2)}</strong>);
+    if (token.startsWith("**")) parts.push(<strong key={key} className="font-semibold text-qp-text">{token.slice(2, -2)}</strong>);
     else if (token.startsWith("`")) parts.push(<code key={key} className="rounded bg-[#1e1f22] px-1 py-px font-mono text-[0.85em]">{token.slice(1, -1)}</code>);
     else if (token.startsWith("<t:")) {
       const seconds = Number(token.slice(3, token.indexOf(":", 3)));
@@ -49,7 +49,7 @@ function Markdown({ text }) {
       if (code === null) code = [];
       else {
         out.push(
-          <pre key={`code-${index}`} className="my-1 whitespace-pre-wrap rounded-md border border-[#1e1f22] bg-[#2b2d31] p-2 font-mono text-[13px] text-[#dbdee1]">
+          <pre key={`code-${index}`} className="my-1 whitespace-pre-wrap rounded-md border border-[#1e1f22] bg-[#2b2d31] p-2 font-mono text-qp-hint text-[#dbdee1]">
             {code.join("\n")}
           </pre>
         );
@@ -62,9 +62,9 @@ function Markdown({ text }) {
       return;
     }
     const key = `line-${index}`;
-    if (line.startsWith("## ")) out.push(<p key={key} className="text-[20px] font-semibold leading-tight text-white">{inline(line.slice(3), key, t)}</p>);
-    else if (line.startsWith("### ")) out.push(<p key={key} className="text-[16px] font-semibold leading-snug text-white">{inline(line.slice(4), key, t)}</p>);
-    else if (line.startsWith("-# ")) out.push(<p key={key} className="text-[12px] leading-snug text-[#949ba4]">{inline(line.slice(3), key, t)}</p>);
+    if (line.startsWith("## ")) out.push(<p key={key} className="text-[20px] font-semibold leading-tight text-qp-text">{inline(line.slice(3), key, t)}</p>);
+    else if (line.startsWith("### ")) out.push(<p key={key} className="text-[16px] font-semibold leading-snug text-qp-text">{inline(line.slice(4), key, t)}</p>);
+    else if (line.startsWith("-# ")) out.push(<p key={key} className="text-xs leading-snug text-[#949ba4]">{inline(line.slice(3), key, t)}</p>);
     else if (line.trim() === "") out.push(<div key={key} className="h-2" />);
     else out.push(<p key={key} className="leading-[1.375rem]">{inline(line, key, t)}</p>);
   });
@@ -77,7 +77,7 @@ function Picture({ url, label, className }) {
 
 function LinkButton({ label, emoji }) {
   return (
-    <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[3px] bg-[#4e5058] px-4 text-sm font-medium text-white">
+    <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[3px] bg-[#4e5058] px-4 text-sm font-medium text-qp-text">
       {emoji ? <span aria-hidden="true">{emoji}</span> : null}
       {label}
       <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 opacity-80" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -96,9 +96,9 @@ export function DiscordMessage({ rendered, ephemeral = true, botName = "quickpay
       </span>
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 text-[15px]">
-          <span className="font-medium text-white">{botName}</span>
-          <span className="rounded-[3px] bg-[#5865f2] px-1 text-[10px] font-semibold leading-4 text-white">APP</span>
-          <span className="text-xs text-[#949ba4]">{t("Today at {time}", { time: "21:30" })}</span>
+          <span className="font-medium text-qp-text">{botName}</span>
+          <span className="rounded-[3px] bg-[#5865f2] px-1 text-xs font-semibold leading-4 text-qp-text">APP</span>
+          <span className="text-qp-hint text-[#949ba4]">{t("Today at {time}", { time: "21:30" })}</span>
         </p>
         <div className="mt-1 max-w-[520px] overflow-hidden rounded-qp-small border border-[#3f4147] bg-[#2b2d31] p-4" style={{ borderLeft: `4px solid ${hex(rendered.color)}` }}>
           <div className="flex flex-col gap-2">
@@ -135,7 +135,7 @@ export function DiscordMessage({ rendered, ephemeral = true, botName = "quickpay
           </div>
         </div>
         {ephemeral ? (
-          <p className="mt-1 flex items-center gap-1 text-xs text-[#949ba4]">
+          <p className="mt-1 flex items-center gap-1 text-qp-hint text-[#949ba4]">
             <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d="M1.5 10s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z" />
               <circle cx="10" cy="10" r="2.5" />

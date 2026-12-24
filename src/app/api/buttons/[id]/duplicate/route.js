@@ -24,6 +24,7 @@ const SOURCE = {
   maxQuantity: true,
   publishAt: true,
   unpublishAt: true,
+  locale: true,
 };
 
 const CREATED = { ...SOURCE, active: true };

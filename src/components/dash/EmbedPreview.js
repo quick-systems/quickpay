@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { labelClass, segmentClass, segmentGroupClass } from "@/components/ui/styles";
+import { segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import { msg } from "@/lib/i18n";
 import { useT } from "@/components/i18n/I18nProvider";
 
@@ -46,7 +46,7 @@ export default function EmbedPreview({ websiteId, buttonId }) {
   return (
     <div className="mt-4 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={labelClass}>{t("LIVE PREVIEW")}</p>
+        <p className="text-sm font-semibold text-qp-text">{t("Live preview")}</p>
         <div className="flex flex-wrap gap-2">
           <Toggle label={t("Page background")} value={bg} options={CHOICES.bg} onChange={setBg} />
           <Toggle label={t("Preview size")} value={device} options={CHOICES.device} onChange={setDevice} />
@@ -62,8 +62,8 @@ export default function EmbedPreview({ websiteId, buttonId }) {
           style={{ width: device === "mobile" ? 390 : "100%", maxWidth: "100%" }}
         />
       </div>
-      <p className="mt-2 text-xs font-medium text-white/40">
-        {t("This runs the same script as your snippet, on a sample page. Clicking the button opens the real popup in test mode, so no payment can be made.")}
+      <p className="mt-2 text-qp-hint text-qp-text-3">
+        {t("The same script as your snippet, on a sample page. The popup opens in test mode, so no payment can be made.")}
       </p>
     </div>
   );

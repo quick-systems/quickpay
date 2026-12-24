@@ -34,9 +34,9 @@ export default async function WebsiteSubscribersPage({ params }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        back={canEdit ? { href: `/dash/websites/${website.id}`, label: t("WEBSITE") } : { href: "/dash/sales", label: t("SALES") }}
+        back={canEdit ? { href: `/dash/websites/${website.id}`, label: websiteLabel(website, t) } : { href: "/dash/sales", label: t("Sales") }}
         title={t("Subscribers")}
-        description={<span className="break-all">{websiteLabel(website, t)}</span>}
+        description={canEdit ? null : <span className="break-all">{websiteLabel(website, t)}</span>}
       />
       <WebsiteSubscribers
         data={data}

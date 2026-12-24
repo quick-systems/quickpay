@@ -8,7 +8,8 @@ import { useToast } from "@/components/ToastContext";
 import { usePopup } from "@/components/PopupContext";
 import { Badge, Button, Field } from "@/components/ui/controls";
 import { inputClass } from "@/components/ui/styles";
-import { Empty, Panel } from "@/components/dash/ui";
+import { Panel } from "@/components/dash/ui";
+import { useSetup } from "@/components/dash/setup/useSetup";
 import { useT } from "@/components/i18n/I18nProvider";
 
 async function call(url, method, body) {
@@ -16,7 +17,7 @@ async function call(url, method, body) {
   return res.json().catch(() => ({ error: true }));
 }
 
-function InviteForm({ roles, disabled, onCreated }) {
+function InviteForm({ roles, onCreated, onCancel }) {
   const t = useT();
   const { toast } = useToast();
   const [role, setRole] = useState("viewer");
@@ -26,7 +27,7 @@ function InviteForm({ roles, disabled, onCreated }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (busy || disabled) return;
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
@@ -48,7 +49,7 @@ function InviteForm({ roles, disabled, onCreated }) {
     <form onSubmit={submit} className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
       <Field label={t("Role")} hint={summary}>
         {({ id, describedBy }) => (
-          <select id={id} aria-describedby={describedBy} className={inputClass} value={role} onChange={(event) => setRole(event.target.value)} disabled={disabled || busy}>
+          <select id={id} aria-describedby={describedBy} className={inputClass} value={role} onChange={(event) => setRole(event.target.value)} disabled={busy}>
             {roles.map((item) => (
               <option key={item.value} value={item.value}>
                 {item.label}
@@ -59,7 +60,7 @@ function InviteForm({ roles, disabled, onCreated }) {
       </Field>
       <Field label={t("Discord username")} optional hint={t("Only this Discord account can use the link. Leave empty to let whoever opens it first join.")}>
         {({ id, describedBy }) => (
-          <input id={id} aria-describedby={describedBy} className={inputClass} value={username} onChange={(event) => setUsername(event.target.value)} maxLength={33} autoComplete="off" placeholder="username" disabled={disabled || busy} />
+          <input id={id} aria-describedby={describedBy} className={inputClass} value={username} onChange={(event) => setUsername(event.target.value)} maxLength={33} autoComplete="off" placeholder="username" disabled={busy} />
         )}
       </Field>
       {error && (
@@ -67,9 +68,12 @@ function InviteForm({ roles, disabled, onCreated }) {
           {error}
         </p>
       )}
-      <div className="md:col-span-2">
-        <Button type="submit" variant="primary" busy={busy} disabled={disabled}>
+      <div className="flex flex-wrap gap-2 md:col-span-2">
+        <Button type="submit" variant="primary" busy={busy}>
           {t("Create invitation link")}
+        </Button>
+        <Button onClick={onCancel} disabled={busy}>
+          {t("Cancel")}
         </Button>
       </div>
     </form>
@@ -122,15 +126,15 @@ function MemberPermissions({ member, permissions, allowed }) {
         aria-expanded={open}
         aria-controls={`perms-${member.id}`}
         onClick={() => setOpen((value) => !value)}
-        className="flex items-center gap-2 rounded text-xs font-semibold text-white/60 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
+        className="flex items-center gap-2 rounded text-qp-hint max-md:min-h-10 font-semibold text-qp-text-2 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
       >
         {custom ? t("Custom permissions") : t("Permissions: the role's defaults")}
-        <Badge tone="accent">Network</Badge>
+        {!allowed && <Badge tone="accent">{t("Network")}</Badge>}
       </button>
       {open && (
-        <div id={`perms-${member.id}`} className="mt-3 rounded-qp-control border border-qp-line p-3">
+        <div id={`perms-${member.id}`} className="mt-3 border-l-2 border-white/10 pl-4">
           {!allowed && (
-            <p className="mb-3 text-xs text-white/55">
+            <p className="mb-3 text-qp-hint text-qp-text-2">
               {t("On Network you can choose exactly what each member can do, instead of the role's defaults.")}{" "}
               <Link href="/dash/account#plan" className="font-semibold text-qp-accent-text underline-offset-4 hover:underline">
                 {t("See plans")}
@@ -138,7 +142,7 @@ function MemberPermissions({ member, permissions, allowed }) {
             </p>
           )}
           {ignored && (
-            <p className="mb-3 text-xs text-amber-300">{t("Saved custom permissions are not used on your plan. The role's defaults apply.")}</p>
+            <p className="mb-3 text-qp-hint text-amber-300">{t("Saved custom permissions are not used on your plan. The role's defaults apply.")}</p>
           )}
           <fieldset disabled={!allowed || busy}>
             <legend className="sr-only">{t("Permissions for {name}", { name: member.name })}</legend>
@@ -146,7 +150,7 @@ function MemberPermissions({ member, permissions, allowed }) {
               {permissions.map((item) => {
                 const checked = allowed ? chosen.has(item.value) : member.effective.includes(item.value);
                 return (
-                  <label key={item.value} className="flex items-center gap-2 text-xs text-white/75">
+                  <label key={item.value} className="flex items-center gap-2 text-sm text-qp-text max-md:min-h-10">
                     <input type="checkbox" className="h-4 w-4 accent-qp-accent" checked={checked} onChange={() => toggle(item.value)} />
                     {item.label}
                   </label>
@@ -154,7 +158,7 @@ function MemberPermissions({ member, permissions, allowed }) {
               })}
             </div>
           </fieldset>
-          <p className="mt-3 text-[11px] text-white/45">{t("Billing, payouts, Stripe, the team and deleting the account always stay with you.")}</p>
+          <p className="mt-3 text-qp-hint text-qp-text-3">{t("Billing, payouts, Stripe, the team and deleting the account always stay with you.")}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {allowed && (
               <Button size="sm" variant="primary" busy={busy} disabled={chosen.size === 0} onClick={() => save([...chosen])}>
@@ -178,6 +182,7 @@ function OwnerTeam({ owner, roles, permissions }) {
   const router = useRouter();
   const { toast } = useToast();
   const { confirm } = usePopup();
+  const invite = useSetup("invite");
   const [link, setLink] = useState("");
   const used = owner.members.length + owner.invites.length;
   const full = owner.limit === 0 || used >= owner.limit;
@@ -226,26 +231,50 @@ function OwnerTeam({ owner, roles, permissions }) {
 
   return (
     <>
+      {link ? (
+        <Panel tone="accent" title={t("Invitation link (shown once)")} description={t("It works once and expires in 7 days. Anyone with the link can join unless you named a Discord username.")}>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <input readOnly value={link} aria-label={t("Invitation link")} className={`${inputClass} min-w-0 flex-1 basis-56 font-mono`} onFocus={(event) => event.target.select()} />
+            <Button variant="primary" onClick={copy}>
+              {t("Copy")}
+            </Button>
+            <Button onClick={() => setLink("")}>{t("Done")}</Button>
+          </div>
+        </Panel>
+      ) : (
+        invite.open &&
+        !full && (
+          <Panel id="team-invite" title={t("Invite someone")}>
+            <InviteForm
+              roles={roles}
+              onCancel={invite.close}
+              onCreated={(url) => {
+                setLink(url);
+                invite.close();
+              }}
+            />
+          </Panel>
+        )
+      )}
+
       <Panel
         id="team-members"
-        label={t("MEMBERS")}
-        title={owner.limit === 0 ? t("Team access comes with Pro and Network") : t("{used} of {limit} seats used", { used, limit: owner.limit })}
-        description={owner.limit === 0 ? t("Pro includes 3 team members and Network 15. Each member signs in with their own Discord account.") : t("Open invitations count as seats until they are used, revoked or expire.")}
-        actions={
-          owner.limit === 0 ? (
-            <Link href="/dash/account#plan" className="text-sm font-semibold text-qp-accent-text underline-offset-4 hover:underline">
-              {t("See plans")}
-            </Link>
-          ) : null
+        title={owner.limit === 0 ? t("Team access comes with Pro and Network") : t("Members")}
+        description={
+          owner.limit === 0
+            ? t("Pro includes 3 team members and Network 15. Each member signs in with their own Discord account.")
+            : full
+              ? t("Every seat is taken or invited. Remove someone or revoke an invitation to invite again.")
+              : t("{used} of {limit} seats used", { used, limit: owner.limit })
         }
       >
         {owner.members.length > 0 && (
-          <ul className="mt-5 divide-y divide-white/[0.06] rounded-qp-control border border-qp-line">
+          <ul className="mt-3 divide-y divide-white/[0.06]">
             {owner.members.map((member) => (
-              <li key={member.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-white">{member.name}</p>
-                  {member.username && <p className="truncate text-xs text-white/45">@{member.username}</p>}
+              <li key={member.id} className="flex flex-wrap items-center gap-3 py-4 last:pb-0">
+                <div className="min-w-0 flex-1 basis-40">
+                  <p className="truncate text-sm font-semibold text-qp-text">{member.name}</p>
+                  {member.username && <p className="truncate text-qp-hint text-qp-text-3">@{member.username}</p>}
                 </div>
                 {member.paused && (
                   <Badge tone="warning" dot>
@@ -255,14 +284,14 @@ function OwnerTeam({ owner, roles, permissions }) {
                 <label className="sr-only" htmlFor={`role-${member.id}`}>
                   {t("Role for {name}", { name: member.name })}
                 </label>
-                <select id={`role-${member.id}`} className={`${inputClass} w-auto`} value={member.role} onChange={(event) => changeRole(member, event.target.value)}>
+                <select id={`role-${member.id}`} className={`${inputClass} w-auto!`} value={member.role} onChange={(event) => changeRole(member, event.target.value)}>
                   {roles.map((item) => (
                     <option key={item.value} value={item.value}>
                       {item.label}
                     </option>
                   ))}
                 </select>
-                <Button size="sm" variant="danger" onClick={() => remove(member)}>
+                <Button variant="dangerGhost" onClick={() => remove(member)}>
                   {t("Remove")}
                 </Button>
                 <MemberPermissions key={`${member.role}:${member.stored.join(",")}`} member={member} permissions={permissions} allowed={owner.customPermissions} />
@@ -270,28 +299,17 @@ function OwnerTeam({ owner, roles, permissions }) {
             ))}
           </ul>
         )}
-        {owner.limit > 0 && <InviteForm roles={roles} disabled={full} onCreated={setLink} />}
-        {full && owner.limit > 0 && <p className="mt-3 text-xs text-white/50">{t("Every seat is taken or invited. Remove someone or revoke an invitation to invite again.")}</p>}
-        {link && (
-          <div className="mt-5 rounded-qp-control border border-qp-accent/40 bg-qp-accent/[0.08] p-4">
-            <p className="text-sm font-semibold text-white">{t("Invitation link (shown once)")}</p>
-            <p className="mt-1 text-xs text-white/55">{t("It works once and expires in 7 days. Anyone with the link can join unless you named a Discord username.")}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <input readOnly value={link} aria-label={t("Invitation link")} className={`${inputClass} min-w-0 flex-1 font-mono text-xs`} onFocus={(event) => event.target.select()} />
-              <Button onClick={copy}>{t("Copy")}</Button>
-            </div>
-          </div>
-        )}
         {owner.invites.length > 0 && (
-          <div className="mt-6">
-            <h3 className="text-sm font-semibold text-white">{t("Open invitations")}</h3>
-            <ul className="mt-2 divide-y divide-white/[0.06] rounded-qp-control border border-qp-line">
-              {owner.invites.map((invite) => (
-                <li key={invite.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-                  <span className="font-semibold text-white">{roles.find((item) => item.value === invite.role)?.label}</span>
-                  <span className="text-white/50">{invite.discordUsername ? `@${invite.discordUsername}` : t("Anyone with the link")}</span>
-                  <span className="text-xs text-white/40">{t("Expires {date}", { date: t.date(invite.expiresAt, { dateStyle: "medium" }) })}</span>
-                  <Button size="sm" className="ml-auto" onClick={() => revoke(invite)}>
+          <div className="mt-5 border-t border-white/[0.06] pt-5">
+            <h3 className="text-sm font-semibold text-qp-text">{t("Open invitations")}</h3>
+            <p className="mt-0.5 text-qp-hint text-qp-text-3">{t("Open invitations count as seats until they are used, revoked or expire.")}</p>
+            <ul className="mt-2 divide-y divide-white/[0.06]">
+              {owner.invites.map((item) => (
+                <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm last:pb-0">
+                  <span className="font-semibold text-qp-text">{roles.find((role) => role.value === item.role)?.label}</span>
+                  <span className="text-qp-text-2">{item.discordUsername ? `@${item.discordUsername}` : t("Anyone with the link")}</span>
+                  <span className="text-qp-hint text-qp-text-3">{t("Expires {date}", { date: t.date(item.expiresAt, { dateStyle: "medium" }) })}</span>
+                  <Button size="sm" className="ml-auto" onClick={() => revoke(item)}>
                     {t("Revoke")}
                   </Button>
                 </li>
@@ -301,27 +319,27 @@ function OwnerTeam({ owner, roles, permissions }) {
         )}
       </Panel>
 
-      <Panel id="team-roles" label={t("ROLES")} title={t("What each role can do")}>
-        <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <Panel id="team-roles" title={t("What each role can do")}>
+        <dl className="mt-2 divide-y divide-white/[0.06] text-sm">
           {roles.map((item) => (
-            <div key={item.value} className="rounded-qp-control border border-qp-line p-3">
-              <dt className="text-sm font-semibold text-white">{item.label}</dt>
-              <dd className="mt-1 text-xs text-white/55">{item.summary}</dd>
+            <div key={item.value} className="grid grid-cols-1 gap-x-6 gap-y-0.5 py-3 last:pb-0 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              <dt className="font-semibold text-qp-text">{item.label}</dt>
+              <dd className="text-qp-text-2">{item.summary}</dd>
             </div>
           ))}
         </dl>
       </Panel>
 
       {owner.events.length > 0 && (
-        <Panel id="team-activity" label={t("ACTIVITY")} title={t("Recent team activity")} description={t("Kept for a year.")}>
-          <ul className="mt-4 flex flex-col gap-2 text-sm">
+        <Panel id="team-activity" title={t("Recent team activity")} description={t("Kept for a year.")}>
+          <ul className="mt-3 flex flex-col gap-2 text-sm">
             {owner.events.map((event) => (
-              <li key={event.id} className="flex flex-wrap gap-x-2 text-white/70">
-                <span className="text-xs tabular-nums text-white/40">{t.date(event.at, { dateStyle: "medium", timeStyle: "short" })}</span>
-                <span className="font-medium text-white">{event.actor ?? t("Someone")}</span>
+              <li key={event.id} className="flex flex-wrap gap-x-2 text-qp-text-2">
+                <span className="text-qp-hint tabular-nums text-qp-text-3">{t.date(event.at, { dateStyle: "medium", timeStyle: "short" })}</span>
+                <span className="font-medium text-qp-text">{event.actor ?? t("Someone")}</span>
                 <span>{event.text}</span>
-                {event.target && event.target !== event.actor && <span className="text-white/55">{event.target}</span>}
-                {event.detail && <span className="text-white/55">{event.detail}</span>}
+                {event.target && event.target !== event.actor && <span className="text-qp-text-2">{event.target}</span>}
+                {event.detail && <span className="text-qp-text-2">{event.detail}</span>}
               </li>
             ))}
           </ul>
@@ -356,17 +374,13 @@ export default function TeamPanel({ owner, teams, roles, permissions = [], own }
   return (
     <>
       {own && owner && <OwnerTeam owner={owner} roles={roles} permissions={permissions} />}
-      {!own && <p className="text-sm text-white/55">{t("Switch to your own account to manage your own team.")}</p>}
-      <Panel id="my-teams" label={t("YOUR TEAMS")} title={t("Accounts you work in")}>
-        {teams.length === 0 ? (
-          <div className="mt-4">
-            <Empty title={t("You are not on another team")}>{t("When a seller invites you, open their link while signed in to join.")}</Empty>
-          </div>
-        ) : (
-          <ul className="mt-4 divide-y divide-white/[0.06] rounded-qp-control border border-qp-line">
+      {!own && <p className="text-sm text-qp-text-2">{t("Switch to your own account to manage your own team.")}</p>}
+      {teams.length > 0 && (
+        <Panel id="my-teams" title={t("Accounts you work in")}>
+          <ul className="mt-2 divide-y divide-white/[0.06]">
             {teams.map((team) => (
-              <li key={team.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-                <span className="font-semibold text-white">{team.sellerName || t("Team account")}</span>
+              <li key={team.id} className="flex flex-wrap items-center gap-3 py-3 text-sm last:pb-0">
+                <span className="font-semibold text-qp-text">{team.sellerName || t("Team account")}</span>
                 <Badge>{team.roleLabel}</Badge>
                 <Button size="sm" className="ml-auto" onClick={() => leave(team)}>
                   {t("Leave")}
@@ -374,8 +388,8 @@ export default function TeamPanel({ owner, teams, roles, permissions = [], own }
               </li>
             ))}
           </ul>
-        )}
-      </Panel>
+        </Panel>
+      )}
     </>
   );
 }

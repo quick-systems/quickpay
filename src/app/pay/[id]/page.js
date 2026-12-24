@@ -3,16 +3,17 @@ import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import PayShell, { LockIcon, discordUrl, primaryLinkClass, secondaryLinkClass } from "@/components/pay/PayShell";
 import PayRedirect from "@/components/pay/PayRedirect";
-import { htmlLang, legalLanguage, normaliseLocale } from "@/lib/locales";
+import { askedLocale } from "@/lib/buyer-locale";
+import { legalLanguage, normaliseLocale } from "@/lib/locales";
 import { payStrings, payText } from "@/lib/pay-i18n";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }) {
-  const { id } = await params;
+export async function generateMetadata({ params, searchParams }) {
+  const [{ id }, search] = await Promise.all([params, searchParams]);
   const { link } = await loadLink(id);
   return {
-    title: payText(link?.locale, "metaRedirect"),
+    title: payText(askedLocale(search) ?? link?.locale, "metaRedirect"),
     robots: { index: false, follow: false },
   };
 }
@@ -49,21 +50,24 @@ async function loadLink(id) {
   }
 }
 
-export default async function PayPage({ params }) {
-  const { id } = await params;
+// The page speaks the server's language, or the one the buyer picks here (?lang=). Stripe's own page was opened by the
+// bot before the buyer got the link, so it stays in the server's language.
+export default async function PayPage({ params, searchParams }) {
+  const [{ id }, search] = await Promise.all([params, searchParams]);
   const { link, failed } = await loadLink(id);
-  const locale = link?.locale ?? "en";
+  const asked = askedLocale(search);
+  const locale = asked ?? link?.locale ?? "en";
   const t = payStrings(locale);
 
   if (failed) {
     return (
-      <PayShell lang={htmlLang(locale)}>
+      <PayShell locale={locale}>
         <StateIcon kind="alert" />
         <h1 className="mt-6 text-2xl font-black text-white">{t("loadFailedTitle")}</h1>
         <p className="mt-3 text-sm font-medium leading-relaxed text-white/50">
           {t("loadFailedText")}
         </p>
-        <a href={`/pay/${encodeURIComponent(id)}`} className={`${primaryLinkClass} mt-8`}>
+        <a href={`/pay/${encodeURIComponent(id)}${asked ? `?lang=${asked}` : ""}`} className={`${primaryLinkClass} mt-8`}>
           {t("tryAgain")}
         </a>
       </PayShell>
@@ -75,7 +79,7 @@ export default async function PayPage({ params }) {
 
   if (!link || !target || expired) {
     return (
-      <PayShell lang={htmlLang(locale)}>
+      <PayShell locale={locale}>
         <StateIcon kind={expired ? "clock" : "alert"} />
         <h1 className="mt-6 text-2xl font-black text-white">
           {expired ? t("expiredLinkTitle") : t("invalidLinkTitle")}
@@ -91,7 +95,7 @@ export default async function PayPage({ params }) {
   }
 
   return (
-    <PayShell lang={htmlLang(locale)}>
+    <PayShell locale={locale}>
       <noscript>
         <meta httpEquiv="refresh" content={`0;url=${target}`} />
       </noscript>

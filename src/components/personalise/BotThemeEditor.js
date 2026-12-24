@@ -196,8 +196,8 @@ function Editor({ guildId, initial }) {
             <Choice label={t("Between sections")} value={theme.style.separators} options={[{ value: "lines", label: t("lines") }, { value: "space", label: t("space only") }]} defaultValue={base.style.separators} onChange={(value) => editor.set("style.separators", value)} />
             <div className="flex items-center justify-between gap-3 rounded-qp-control border border-qp-line px-3 py-2.5">
               <span>
-                <span className="block text-xs font-semibold text-white/70">{t("Timestamp on every panel")}</span>
-                <span className="block text-xs font-medium text-white/40">{t("Shown in each buyer's own time zone.")}</span>
+                <span className="block text-qp-hint font-semibold text-qp-text-2">{t("Timestamp on every panel")}</span>
+                <span className="block text-qp-hint text-qp-text-3">{t("Shown in each buyer's own time zone.")}</span>
               </span>
               <Switch on={theme.style.timestamp} onChange={(value) => editor.set("style.timestamp", value)} label={t("Timestamp on every panel")} size="sm" />
             </div>
@@ -234,7 +234,7 @@ function Editor({ guildId, initial }) {
               onDelete={(variant) => run("variant", { action: "delete_variant", id: variant.id }, t("Variant \"{name}\" deleted.", { name: variant.name }))}
             />
           </EditorSection>
-          <p className="px-5 pb-5 text-xs font-medium text-white/40">{t("Product data, prices, legal notices, buttons' actions and permissions always come from quickpay.")}</p>
+          <p className="px-5 pb-5 text-qp-hint text-qp-text-3">{t("Product data, prices, legal notices, buttons' actions and permissions always come from quickpay.")}</p>
         </div>
 
         <div className="flex flex-col gap-3 xl:sticky xl:top-24">
@@ -253,10 +253,10 @@ function Editor({ guildId, initial }) {
             ))}
           </div>
           <div className="overflow-hidden rounded-qp-panel border border-qp-line bg-[#313338] py-4" aria-live="polite">
-            <p className="px-4 pb-2 text-xs font-semibold text-[#949ba4]">#shop</p>
+            <p className="px-4 pb-2 text-qp-hint font-semibold text-[#949ba4]">#shop</p>
             <DiscordMessage rendered={rendered} ephemeral={active.ephemeral !== false} />
           </div>
-          <p className="text-xs font-medium text-white/40">{t("Rendered by the same code the bot uses. Images load from your links.")}</p>
+          <p className="text-qp-hint text-qp-text-3">{t("Rendered by the same code the bot uses. Images load from your links.")}</p>
         </div>
       </div>
     </div>

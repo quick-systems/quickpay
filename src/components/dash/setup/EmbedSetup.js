@@ -36,7 +36,7 @@ export default function EmbedSetup({ places, origin, stripeReady, defaultCurrenc
     setSiteId(id);
     const next = sites.find((item) => item.id === id);
     setButtonId(next?.buttons[0]?.id ?? NEW);
-    if (next) setProduct((current) => ({ ...blankProduct(next.currency, current.name), pricing: current.pricing }));
+    if (next) setProduct((current) => ({ ...blankProduct(next.currency, current.name), pricing: current.pricing, locale: current.locale }));
     setCreated({});
   };
 
@@ -166,11 +166,11 @@ export default function EmbedSetup({ places, origin, stripeReady, defaultCurrenc
       content: (show) => (
         <>
           {buttons.length > 0 && <ChoiceCards label={t("Button")} value={buttonId} options={buttonOptions} onChange={setButtonId} columns={2} />}
-          {buttonId === NEW && <ProductFields idPrefix="setup-embed" product={product} onChange={setProduct} errors={show ? buttonErrors : {}} />}
+          {buttonId === NEW && <ProductFields idPrefix="setup-embed" siteLocale={site?.locale} product={product} onChange={setProduct} errors={show ? buttonErrors : {}} />}
         </>
       ),
       preview: (
-        <PreviewFrame label={t("PREVIEW")} note={t("Roughly how the checkout looks. The real one uses your popup design.")}>
+        <PreviewFrame label={t("Preview")} note={t("Roughly how the checkout looks. The real one uses your popup design.")}>
           {chosen ? (
             <CheckoutPreview shop={site?.label} name={chosen.name} currency={chosen.currency} price={chosen.price} tip={chosen.tip ? { min: String(chosen.tip.min), max: String(chosen.tip.max), suggested: chosen.tip.suggested.map(String) } : null} />
           ) : (
@@ -202,17 +202,17 @@ export default function EmbedSetup({ places, origin, stripeReady, defaultCurrenc
       done={() => (
         <div className="flex flex-col gap-5">
           <DoneHeader title={t("Your snippet is ready")}>{t("Paste it where the button should appear. It works on any page of {site}.", { site: siteOrigin ?? "" })}</DoneHeader>
-          <Section label={t("EMBED")}>
-            <CopyRow label={t("EMBED SNIPPET")} value={snippet} copyLabel={t("Copy the snippet")} multiline />
-            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm font-medium text-white/60 marker:text-qp-accent">
+          <Section label={t("Embed snippet")}>
+            <CopyRow label={t("Embed snippet")} value={snippet} copyLabel={t("Copy the snippet")} multiline />
+            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-qp-text-2 marker:text-qp-accent">
               <li>{t("Plain HTML: paste it into the page where the button goes.")}</li>
               <li>{t("WordPress: add a Custom HTML block and paste it there.")}</li>
               <li>{t("Wix, Squarespace, Webflow and others: use their Embed or Code block.")}</li>
             </ul>
             <EmbedPreview websiteId={created.websiteId} buttonId={created.buttonId} />
           </Section>
-          <Section label={t("NEXT")}>
-            <p className="text-sm font-medium text-white/55">
+          <Section label={t("Next")}>
+            <p className="text-sm text-qp-text-2">
               {t("After paying, buyers return to the same page with ?quickpay=paid. For automatic delivery, add a webhook and quickpay signs every sale it sends you.")}
             </p>
             <div className="flex flex-wrap gap-2">

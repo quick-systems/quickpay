@@ -7,6 +7,7 @@ import SetupWizard from "@/components/dash/setup/SetupWizard";
 import { ChoiceCards, CopyRow, DoneHeader, PreviewFrame, Section, send } from "@/components/dash/setup/parts";
 import { CheckoutPreview, DiscordPreview, GoalBarPreview, readAmount } from "@/components/dash/setup/previews";
 import TipPricing, { tipFormErrors, tipFormFrom, tipPayload } from "@/components/dash/TipPricing";
+import LanguageField, { GoalLanguageField } from "@/components/dash/LanguageField";
 import OverlayPreview from "@/components/dash/tips/OverlayPreview";
 import { SharePanel } from "@/components/dash/ProductPageModal";
 import { Button, Field, Notice, Switch, inputClass } from "@/components/ui/controls";
@@ -79,7 +80,7 @@ export function GoalFields({ goal, currency, onChange, onCurrency, errors = {} }
                 ))}
               </select>
             ) : (
-              <input id={id} value={currency} readOnly className={`${inputClass} text-white/60`} />
+              <input id={id} value={currency} readOnly className={`${inputClass} text-qp-text-2`} />
             )
           }
         </Field>
@@ -97,6 +98,7 @@ export function GoalFields({ goal, currency, onChange, onCurrency, errors = {} }
           />
         )}
       </Field>
+      <GoalLanguageField value={goal.locale} onChange={(locale) => set({ locale })} />
     </div>
   );
 }
@@ -121,16 +123,16 @@ export function StreamLinks({ origin, alertToken, currency, goal }) {
   };
 
   return (
-    <Section label={t("ON STREAM")}>
+    <Section label={t("On stream")}>
       <CopyRow
-        label={t("TIP ALERT, OBS BROWSER SOURCE")}
+        label={t("Tip alert, OBS browser source")}
         value={alertUrl}
         copyLabel={t("Copy the alert link")}
         hint={t("Secret link. In OBS add a Browser source, paste it as the URL and set 800 x 400.")}
       />
       <OverlayPreview src={preview} width={800} height={400} title={t("Preview of the tip alert")} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-medium text-white/40">{t("A sample tip on loop. Real alerts play only when someone tips.")}</p>
+        <p className="text-qp-hint text-qp-text-3">{t("A sample tip on loop. Real alerts play only when someone tips.")}</p>
         <Button size="sm" onClick={test} busy={testing}>
           {t("Send test alert")}
         </Button>
@@ -138,7 +140,7 @@ export function StreamLinks({ origin, alertToken, currency, goal }) {
       {goal && (
         <>
           <CopyRow
-            label={t("GOAL BAR, OBS BROWSER SOURCE")}
+            label={t("Goal bar, OBS browser source")}
             value={`${origin}/overlay/goal/${goal.overlayToken}`}
             copyLabel={t("Copy the goal bar link")}
             hint={t("Add it as a second Browser source, 1200 x 160.")}
@@ -206,6 +208,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
   const [currency, setCurrencyState] = useState(() => currencyOf(firstPlace, firstPlace === "discord" ? guilds[0]?.id : firstPlace === "website" ? sites[0]?.id : shops[0]?.id));
   const [name, setName] = useState(t("Support the stream"));
   const [tip, setTip] = useState(() => tipFormFrom(null, currency));
+  const [locale, setLocale] = useState(null);
   const [thanks, setThanks] = useState(t("Thank you for the support!"));
   const [goalOn, setGoalOn] = useState(true);
   const [goal, setGoal] = useState({ title: "", target: defaultTarget(currency), deadline: "" });
@@ -278,7 +281,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
         } else keep({ websiteId: place === "page" ? shopId : websiteId });
       }
       if (!state.buttonId) {
-        const { data, failed } = await send(`/api/websites/${encodeURIComponent(state.websiteId)}/buttons`, "POST", { name: name.trim(), currency, tip: tipPayload(tip) });
+        const { data, failed } = await send(`/api/websites/${encodeURIComponent(state.websiteId)}/buttons`, "POST", { name: name.trim(), currency, tip: tipPayload(tip), locale });
         if (failed) return { error: t.api(data.message, "Could not create the tip product. Try again."), step: "amounts" };
         keep({ buttonId: data.button.id });
       }
@@ -296,6 +299,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
         targetAmount: goal.target,
         currency,
         deadline: goal.deadline || null,
+        locale: goal.locale ?? null,
         buttonIds: [...(state.buttonId ? [state.buttonId] : []), ...linked.filter((item) => item.kind === "website").map((item) => item.id)],
         guildProductIds: [...(state.productId ? [state.productId] : []), ...linked.filter((item) => item.kind === "discord").map((item) => item.id)],
       });
@@ -461,6 +465,14 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
             </Field>
           </div>
           <TipPricing idPrefix="setup-tips" form={tip} currency={currency} errors={show ? amountErrors : {}} onChange={setTip} />
+          {place !== "discord" && (
+            <LanguageField
+              value={locale}
+              onChange={setLocale}
+              siteLocale={places.websites.find((site) => site.id === (place === "page" ? shopId : websiteId))?.locale}
+              hint={t("Supporters see the tip page, the popup and the Stripe checkout in this language.")}
+            />
+          )}
           {place === "discord" && (
             <Field label={t("Thank you message")} optional hint={t("The bot sends it to the supporter in a DM after the payment.")}>
               {({ id, describedBy }) => (
@@ -480,7 +492,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
       ),
       preview:
         place === "discord" ? (
-          <PreviewFrame label={t("PREVIEW")} note={t("Roughly how /buy shows it in Discord.")}>
+          <PreviewFrame label={t("Preview")} note={t("Roughly how /buy shows it in Discord.")}>
             <DiscordPreview
               server={placeLabel}
               title={name || t("Your product")}
@@ -489,7 +501,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
             />
           </PreviewFrame>
         ) : (
-          <PreviewFrame label={t("PREVIEW")} note={t("Roughly how the checkout looks. The real one uses your popup design.")}>
+          <PreviewFrame label={t("Preview")} note={t("Roughly how the checkout looks. The real one uses your popup design.")}>
             <CheckoutPreview shop={placeLabel} name={name} currency={currency} tip={tip} />
           </PreviewFrame>
         ),
@@ -504,8 +516,8 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
         <>
           <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-white">{t("Fundraising goal")}</p>
-              <p className="mt-0.5 text-xs font-medium text-white/45">{goalOn ? t("Paid tips count from today. Refunds are taken off again.") : t("No goal for now.")}</p>
+              <p className="text-sm font-semibold text-qp-text">{t("Fundraising goal")}</p>
+              <p className="mt-0.5 text-qp-hint text-qp-text-3">{goalOn ? t("Paid tips count from today. Refunds are taken off again.") : t("No goal for now.")}</p>
             </div>
             <Switch on={goalOn} onChange={setGoalOn} label={t("Fundraising goal")} />
           </div>
@@ -515,7 +527,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
               {others.length > 0 && (
                 <label className="flex cursor-pointer items-start gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3">
                   <input type="checkbox" checked={linkOthers} onChange={(event) => setLinkOthers(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-qp-accent" />
-                  <span className="text-sm font-medium text-white/70">
+                  <span className="text-sm text-qp-text-2">
                     {t.n(others.length, "Also count your other tip product in {currency}", "Also count your {count} other tip products in {currency}", { currency })}
                   </span>
                 </label>
@@ -525,7 +537,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
         </>
       ),
       preview: goalOn ? (
-        <PreviewFrame label={t("PREVIEW")} note={t("Sample progress. The real bar fills with paid tips.")}>
+        <PreviewFrame label={t("Preview")} note={t("Sample progress. The real bar fills with paid tips.")}>
           <GoalBarPreview title={goal.title} target={goal.target} currency={currency} />
         </PreviewFrame>
       ) : null,
@@ -556,10 +568,10 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
           </DoneHeader>
           {place === "page" && pageUrl && <SharePanel url={pageUrl} slug={created.pageSlug} />}
           {place !== "page" && (
-            <Section label={t("SHARE")}>
+            <Section label={t("Share")}>
               {place === "website" && (
                 <CopyRow
-                  label={t("EMBED SNIPPET")}
+                  label={t("Embed snippet")}
                   value={websiteSnippet(origin, created.websiteId, created.buttonId)}
                   copyLabel={t("Copy the snippet")}
                   hint={t("Paste it where the tip button should appear on {site}.", { site: placeLabel })}
@@ -568,7 +580,7 @@ export default function TipsSetup({ places, ownerName, alertToken, origin, strip
               )}
               {place === "discord" && (
                 <CopyRow
-                  label={t("ANNOUNCEMENT FOR YOUR SERVER")}
+                  label={t("Announcement for your server")}
                   value={t("Want to support me? Type /buy and pick \"{name}\". Choose any amount and leave a message.", { name: name.trim() })}
                   copyLabel={t("Copy the announcement")}
                   hint={t("Members tip with /buy in {server}. Their name and message show on your overlay.", { server: placeLabel })}

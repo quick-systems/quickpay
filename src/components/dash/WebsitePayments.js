@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/controls";
-import { Panel, linkButtonClass, primaryLinkClass } from "@/components/dash/ui";
+import { Panel, linkButtonClass } from "@/components/dash/ui";
 import { englishT, msg } from "@/lib/i18n";
 
 const STATES = {
@@ -27,8 +27,8 @@ export default function WebsitePayments({ state, feePercent, currencies, t = eng
   return (
     <Panel
       id="website-payments"
-      label={t("PAYMENTS")}
       title={t("Stripe and currencies")}
+      description={t(meta.text)}
       tone={state === "ready" ? "default" : "warning"}
       actions={
         <Badge tone={meta.tone} dot>
@@ -36,23 +36,20 @@ export default function WebsitePayments({ state, feePercent, currencies, t = eng
         </Badge>
       }
     >
-      <p className="mt-3 max-w-2xl text-sm font-medium text-white/55">{t(meta.text)}</p>
-
-      <dl className="mt-6 grid gap-px overflow-hidden rounded-qp-control border border-qp-line bg-white/10 sm:grid-cols-2">
-        <div className="bg-qp-surface px-4 py-3.5">
-          <dt className="qp-label text-white/45">{t("FEE PER SALE")}</dt>
-          <dd className="mt-1.5 text-sm font-semibold text-white">{t("{percent} plus Stripe's processing fee", { percent: t.percent(feePercent) })}</dd>
+      <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-qp-text-2">{t("Fee per sale")}</dt>
+          <dd className="mt-0.5 font-semibold text-qp-text">{t("{percent} plus Stripe's processing fee", { percent: t.percent(feePercent) })}</dd>
         </div>
-        <div className="bg-qp-surface px-4 py-3.5">
-          <dt className="qp-label text-white/45">{t("CURRENCIES")}</dt>
-          <dd className="mt-1.5 flex flex-wrap gap-1.5">
+        <div>
+          <dt className="text-qp-text-2">{t("Currencies")}</dt>
+          <dd className="mt-1 flex flex-wrap gap-1.5">
             {currencies.length === 0 ? (
-              <span className="text-sm font-medium text-white/45">{t("Set per button. None yet.")}</span>
+              <span className="text-qp-text-2">{t("Set per button. None yet.")}</span>
             ) : (
               currencies.map((line) => (
                 <Badge key={line.currency}>
-                  <span className="font-mono">{line.currency}</span>
-                  <span className="text-white/35">{t.n(line.count, "{count} button", "{count} buttons")}</span>
+                  {line.currency} <span className="text-qp-text-2">{t.n(line.count, "{count} button", "{count} buttons")}</span>
                 </Badge>
               ))
             )}
@@ -60,15 +57,9 @@ export default function WebsitePayments({ state, feePercent, currencies, t = eng
         </div>
       </dl>
 
-      <p className="mt-3 text-xs font-medium text-white/40">
-        {t("Each button charges in its own currency. New buttons start in the one you use most.")}
-      </p>
-
-      <div className="mt-6 flex flex-wrap gap-2 border-t border-white/5 pt-5">
-        <Link href="/dash/payouts" className={state === "ready" ? linkButtonClass : primaryLinkClass}>
-          {state === "ready" ? t("Payout settings") : state === "incomplete" ? t("Finish Stripe setup") : t("Connect Stripe")}
-        </Link>
-      </div>
+      <Link href="/dash/payouts" className={`mt-5 ${linkButtonClass}`}>
+        {state === "ready" ? t("Payout settings") : state === "incomplete" ? t("Finish Stripe setup") : t("Connect Stripe")}
+      </Link>
     </Panel>
   );
 }

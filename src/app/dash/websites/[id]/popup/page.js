@@ -33,7 +33,7 @@ export default async function PopupDesignPage({ params }) {
       <PageHeader
         back={{ href: `/dash/websites/${website.id}`, label: websiteLabel(website, t) }}
         title={t("Checkout popup design")}
-        description={t("Change how the payment popup looks on your site. The amount, currency and recipient always come from quickpay and Stripe.")}
+        description={t("Change how the payment popup looks on your site.")}
       />
       <PopupThemeEditor websiteId={website.id} domain={website.domain} sample={sample} />
     </div>

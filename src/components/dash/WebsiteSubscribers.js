@@ -6,7 +6,8 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 
 import Modal from "@/components/ui/Modal";
 import { Badge, Button, CopyButton, EmptyState, Notice, inputClass } from "@/components/ui/controls";
-import { labelClass, segmentClass, segmentGroupClass, surfaceClass, textLinkClass } from "@/components/ui/styles";
+import { segmentClass, segmentGroupClass, textLinkClass } from "@/components/ui/styles";
+import { MoneyLines, StatCard, StatGrid } from "@/components/dash/ui";
 import { usePopup } from "@/components/PopupContext";
 import { useToast } from "@/components/ToastContext";
 import { useT } from "@/components/i18n/I18nProvider";
@@ -71,20 +72,11 @@ function NextLine({ sub, now }) {
   return t("subscription::Ended");
 }
 
-function Stat({ label, children, highlight = false, className = "" }) {
-  return (
-    <div className={`min-w-0 rounded-qp-panel ${surfaceClass} px-4 py-4 sm:px-5 ${className}`}>
-      <p className={labelClass}>{label}</p>
-      <div className={`mt-2 break-words text-2xl font-semibold tabular-nums ${highlight ? "text-amber-300" : "text-white"}`}>{children}</div>
-    </div>
-  );
-}
-
 function DetailRow({ label, children }) {
   return (
     <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-4">
-      <dt className="shrink-0 qp-label text-white/45 sm:w-32 sm:pt-1">{label}</dt>
-      <dd className="min-w-0 flex-1 text-sm font-medium text-white/80">{children}</dd>
+      <dt className="shrink-0 qp-label sm:w-32 sm:pt-1">{label}</dt>
+      <dd className="min-w-0 flex-1 text-sm font-medium text-qp-text">{children}</dd>
     </div>
   );
 }
@@ -240,25 +232,21 @@ export default function WebsiteSubscribers({ data, canManage = false, defaultCur
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label={t("Subscription numbers")} className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
-        <Stat label="MRR">
-          {mrr.length === 0
-            ? t.money(0, defaultCurrency)
-            : mrr.map((row, index) => (
-                <span key={row.currency} className={`block ${index > 0 ? "mt-0.5 text-base font-semibold text-white/60" : ""}`}>
-                  {t.money(row.amount, row.currency)}
-                </span>
-              ))}
-        </Stat>
-        <Stat label={t("WITH ACCESS")}>{withAccess}</Stat>
-        <Stat label={t("PAYMENT PROBLEMS")} highlight={problems > 0} className="col-span-2 md:col-span-1">
+      <StatGrid label={t("Subscription numbers")} columns={3}>
+        <StatCard label="MRR" t={t}>
+          <MoneyLines lines={mrr} empty={defaultCurrency} t={t} />
+        </StatCard>
+        <StatCard label={t("With access")} t={t}>
+          {withAccess}
+        </StatCard>
+        <StatCard label={t("Payment problems")} tone={problems > 0 ? "warning" : "default"} t={t}>
           {problems}
-        </Stat>
-      </section>
+        </StatCard>
+      </StatGrid>
 
       <section className="flex flex-col gap-4" aria-labelledby="website-subscribers">
-        <h2 id="website-subscribers" className={labelClass}>
-          {t("SUBSCRIBERS")}
+        <h2 id="website-subscribers" className="sr-only">
+          {t("Subscribers")}
         </h2>
         {subscribers.length === 0 ? (
           <EmptyState
@@ -288,8 +276,8 @@ export default function WebsiteSubscribers({ data, canManage = false, defaultCur
                     >
                       {t(item.label)}
                       <span
-                        className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] ${
-                          item.key === "problems" && counts.problems > 0 ? "bg-amber-300/10 text-amber-300" : "bg-white/5 text-white/50"
+                        className={`rounded-md px-1.5 py-0.5 font-mono text-xs ${
+                          item.key === "problems" && counts.problems > 0 ? "bg-amber-300/10 text-amber-300" : "bg-white/5 text-qp-text-2"
                         }`}
                       >
                         {counts[item.key]}
@@ -328,13 +316,13 @@ export default function WebsiteSubscribers({ data, canManage = false, defaultCur
             ) : (
               <div className="overflow-hidden rounded-qp-panel border border-qp-line bg-qp-surface">
                 <div
-                  className="hidden gap-4 border-b border-qp-line px-5 py-3 qp-label text-white/45 md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.3fr)_10rem]"
+                  className="hidden gap-4 border-b border-qp-line px-5 py-3 qp-label md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.3fr)_10rem]"
                   aria-hidden="true"
                 >
-                  <span>{t("SUBSCRIPTION")}</span>
-                  <span>{t("PRICE")}</span>
-                  <span>{t("EMAIL")}</span>
-                  <span>{t("STATUS")}</span>
+                  <span>{t("Subscription")}</span>
+                  <span>{t("Price")}</span>
+                  <span>{t("Email")}</span>
+                  <span>{t("Status")}</span>
                 </div>
                 <ul className="divide-y divide-white/5">
                   {visible.map((sub) => (
@@ -347,11 +335,11 @@ export default function WebsiteSubscribers({ data, canManage = false, defaultCur
                           <button
                             type="button"
                             onClick={() => setOpenId(sub.id)}
-                            className="max-w-full cursor-pointer truncate text-left text-sm font-semibold text-white outline-none after:absolute after:inset-0 after:rounded-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-qp-accent/50"
+                            className="max-w-full cursor-pointer truncate text-left text-sm font-semibold text-qp-text outline-none after:absolute after:inset-0 after:rounded-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-qp-accent/50"
                           >
                             {sub.product}
                           </button>
-                          <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-white/40">
+                          <p className="mt-0.5 flex items-center gap-1.5 text-qp-hint text-qp-text-3">
                             {PROBLEMS.has(sub.state) && <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-hidden="true" />}
                             <span>
                               <NextLine sub={sub} now={now} />
@@ -362,12 +350,12 @@ export default function WebsiteSubscribers({ data, canManage = false, defaultCur
                           <StateBadge state={sub.state} />
                         </div>
                       </div>
-                      <p className="text-sm font-semibold text-white">
+                      <p className="text-sm font-semibold text-qp-text">
                         {t.money(sub.amount, sub.currency)}
-                        <span className="font-medium text-white/40"> / {t(per(sub.interval))}</span>
+                        <span className="font-medium text-qp-text-3"> / {t(per(sub.interval))}</span>
                       </p>
                       <span className="flex min-w-0 items-center gap-1">
-                        <span className="truncate text-xs font-medium text-white/70">{sub.email ?? "-"}</span>
+                        <span className="truncate text-qp-hint text-qp-text-2">{sub.email ?? "-"}</span>
                         {sub.email && <CopyButton value={sub.email} label={t("Copy email")} className="relative z-10" />}
                       </span>
                       <div className="hidden md:block">
@@ -380,7 +368,7 @@ export default function WebsiteSubscribers({ data, canManage = false, defaultCur
             )}
           </>
         )}
-        <p className="text-xs font-medium text-white/40">
+        <p className="text-qp-hint text-qp-text-3">
           {t("Every payment also shows on the {link}, where it can be exported and refunded. Your webhook gets subscription events with the buyer's access.", {
             link: (
               <Link href="/dash/sales?source=website" className={textLinkClass}>
@@ -403,10 +391,10 @@ export default function WebsiteSubscribers({ data, canManage = false, defaultCur
           <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-base font-semibold text-white">{shown.product}</p>
-                <p className="mt-0.5 text-2xl font-semibold text-white">
+                <p className="truncate text-base font-semibold text-qp-text">{shown.product}</p>
+                <p className="mt-0.5 text-2xl font-semibold text-qp-text">
                   {t.money(shown.amount, shown.currency)}
-                  <span className="text-base font-semibold text-white/40"> / {t(per(shown.interval))}</span>
+                  <span className="text-base font-semibold text-qp-text-3"> / {t(per(shown.interval))}</span>
                 </p>
               </div>
               <StateBadge state={shown.state} />
@@ -417,17 +405,17 @@ export default function WebsiteSubscribers({ data, canManage = false, defaultCur
               </Notice>
             )}
             <dl className="divide-y divide-white/5">
-              <DetailRow label={t("NEXT")}>
+              <DetailRow label={t("Next")}>
                 <NextLine sub={shown} now={now} />
               </DetailRow>
-              <DetailRow label={t("ACCESS")}>
+              <DetailRow label={t("Access")}>
                 {shown.access.active ? t("Until {date}", { date: <DateText iso={shown.access.until} now={now} /> }) : t("No access")}
               </DetailRow>
-              <DetailRow label={t("PAID")}>
+              <DetailRow label={t("amount::Paid")}>
                 {t.n(shown.payments, "{amount} in {count} payment", "{amount} in {count} payments", { amount: t.money(shown.paidTotal, shown.currency) })}
               </DetailRow>
               {shown.email && (
-                <DetailRow label={t("EMAIL")}>
+                <DetailRow label={t("Email")}>
                   <span className="flex min-w-0 items-center gap-1">
                     <span className="truncate">{shown.email}</span>
                     <CopyButton value={shown.email} label={t("Copy email")} />
@@ -436,13 +424,13 @@ export default function WebsiteSubscribers({ data, canManage = false, defaultCur
               )}
               <DetailRow label="ID">
                 <span className="flex min-w-0 items-center gap-1">
-                  <span className="truncate font-mono text-xs text-white/60">{shown.id}</span>
+                  <span className="truncate font-mono text-qp-hint text-qp-text-2">{shown.id}</span>
                   <CopyButton value={shown.id} label={t("Copy subscription ID")} />
                 </span>
               </DetailRow>
             </dl>
             {!canManage && shown.state !== "ended" && (
-              <p className="text-xs font-medium text-white/40">{t("Your role on this team can see subscribers but not cancel or refund them.")}</p>
+              <p className="text-qp-hint text-qp-text-3">{t("Your role on this team can see subscribers but not cancel or refund them.")}</p>
             )}
           </div>
         )}

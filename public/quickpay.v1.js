@@ -481,13 +481,14 @@
   `;
 
   const GOAL_REFRESH_MS = 60_000;
-  const GOAL_LANG = /^[a-z]{2}$/;
+  const LANG = /^[a-z]{2}$/;
 
+  // The page's language and, when the seller wrote one there, the one on the bar's own tag: that one goes before the
+  // language set for the goal in quickpay, the page's after it.
   function goalLang(host) {
     const own = String(host.getAttribute("lang") || "").toLowerCase();
-    if (GOAL_LANG.test(own)) return own;
     const page = String(document.documentElement.getAttribute("lang") || "").slice(0, 2).toLowerCase();
-    return GOAL_LANG.test(page) ? page : "en";
+    return `lang=${LANG.test(page) ? page : "en"}${LANG.test(own) ? `&tag=${own}` : ""}`;
   }
 
   function goalMoney(amount, currency, locale) {
@@ -559,7 +560,7 @@
     let shown;
     const load = async () => {
       try {
-        const response = await fetch(`${API}/api/goals/${encodeURIComponent(goalId)}/progress?lang=${encodeURIComponent(goalLang(host))}`);
+        const response = await fetch(`${API}/api/goals/${encodeURIComponent(goalId)}/progress?${goalLang(host)}`);
         const data = await response.json();
         if (data.error || !data.goal) {
           warn(`goal ${goalId}: ${data.message || "not available"}`);
@@ -1208,6 +1209,7 @@
       body.tip_message = choice.message;
     }
     if (current && current.page) body.page = current.page;
+    if (current && current.page && current.lang) body.lang = current.lang;
     if (current && current.quantity > 1) body.quantity = current.quantity;
     if (code) body.code = code;
     const referral = referralFor(websiteId);
@@ -1457,12 +1459,12 @@
     }
   }
 
-  function openCheckout(websiteId, buttonId, item, opener, page, quantity) {
+  function openCheckout(websiteId, buttonId, item, opener, page, quantity, lang) {
     if (checkoutOpen) return;
     const count = Number.isInteger(quantity) && quantity > 1 && !item.tip ? quantity : 1;
     // The summary shows the whole order; the server prices it again from the product and the quantity.
     const product = count > 1 ? { ...item, name: `${count} \u00d7 ${item.name}`, price: Math.round(item.price * count * 100) / 100 } : item;
-    current = { websiteId, buttonId, product, quantity: count, page: page || null, code: null, pricing: null, codeOpen: false, codeError: null, busy: false, draft: "" };
+    current = { websiteId, buttonId, product, quantity: count, page: page || null, lang: lang || null, code: null, pricing: null, codeOpen: false, codeError: null, busy: false, draft: "" };
     showDialog(themes.get(websiteId) || null, product, opener, websiteId);
     renderCodeRow();
     if (product.tip) return showTipForm(websiteId, buttonId, product, null, null);
@@ -1479,10 +1481,17 @@
     }
   }
 
+  // On a product page the buyer can pick another language than the seller's; the checkout opens in it too.
+  function pickedLang(host) {
+    const lang = String(host.getAttribute("lang") || "").toLowerCase();
+    return LANG.test(lang) ? lang : null;
+  }
+
   async function hydrateButton(host) {
     const websiteId = host.getAttribute("website-id");
     const buttonId = host.getAttribute("checkout-button-id");
     const page = host.getAttribute("page");
+    const lang = pickedLang(host);
 
     if (!websiteId || !buttonId) {
       warn("a button is missing website-id or checkout-button-id");
@@ -1526,8 +1535,8 @@
       const available = !data.button.availability || data.button.availability === "available";
       const sellable = TEST.state === "unavailable" ? false : Boolean(data.button.sellable) && available;
       if (sellable) products.set(`${websiteId}:${buttonId}`, product);
-      renderButton(host, { button: { ...data.button, tip, sellable } }, theme, (button, quantity) => openCheckout(websiteId, buttonId, product, button, page, quantity));
-      if (TEST.open && sellable) openCheckout(websiteId, buttonId, product, null, page);
+      renderButton(host, { button: { ...data.button, tip, sellable } }, theme, (button, quantity) => openCheckout(websiteId, buttonId, product, button, page, quantity, lang));
+      if (TEST.open && sellable) openCheckout(websiteId, buttonId, product, null, page, 1, lang);
     } catch (error) {
       warn(`button ${buttonId} failed to load:`, error.message);
       clearButton(host);
@@ -1620,7 +1629,7 @@
       warn("the payment was not completed, nothing was charged");
       if (!product || checkoutOpen) return;
       const host = Array.from(elements).find((node) => node.getAttribute("website-id") === websiteId && node.getAttribute("checkout-button-id") === data.button_id);
-      current = { websiteId, buttonId: data.button_id, product, page: host ? host.getAttribute("page") : null, code: null, pricing: null, codeOpen: false, codeError: null, busy: false, draft: "" };
+      current = { websiteId, buttonId: data.button_id, product, page: host ? host.getAttribute("page") : null, lang: host ? pickedLang(host) : null, code: null, pricing: null, codeOpen: false, codeError: null, busy: false, draft: "" };
       showDialog(themes.get(websiteId) || null, product, null, websiteId);
       renderCodeRow();
       const retry = product.tip ? () => showTipForm(websiteId, data.button_id, product, null, null) : () => startSession(websiteId, data.button_id, product);

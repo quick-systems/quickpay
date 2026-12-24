@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { buttonClass, inputClass, labelClass } from "@/components/ui/styles";
-import LanguageSwitch from "@/components/i18n/LanguageSwitch";
+import LanguagePicker, { saveLang } from "@/components/i18n/LanguagePicker";
 import { DOCS_UI, docsHref } from "@/lib/docs-lang";
+import { BILINGUAL_LANGS } from "@/lib/site-lang";
 
 const ringClass = "outline-none focus-visible:ring-2 focus-visible:ring-[#b66dff]/60";
 
@@ -142,7 +143,10 @@ export default function DocsShell({ docs, lang = "en", ui = DOCS_UI.en, accent =
   const [navOpen, setNavOpen] = useState(false);
 
   // Picking a language keeps the open article: the address names the language, so a shared link opens in it too.
-  const pickLanguage = (next) => router.replace(`${docsHref(next)}${window.location.hash}`, { scroll: false });
+  const pickLanguage = (next) => {
+    saveLang(next);
+    router.replace(`${docsHref(next)}${window.location.hash}`, { scroll: false });
+  };
 
   const sections = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -267,7 +271,7 @@ export default function DocsShell({ docs, lang = "en", ui = DOCS_UI.en, accent =
 
           <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-8">
             <div className="flex flex-wrap items-center gap-4">
-              <LanguageSwitch value={lang} label={ui.language} onPick={pickLanguage} />
+              <LanguagePicker value={lang} onChange={pickLanguage} langs={BILINGUAL_LANGS} label={ui.language} align="left" placement="top" />
               <a
                 href="https://status.kotelek.dev"
                 target="_blank"

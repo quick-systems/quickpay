@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import Modal from "@/components/ui/Modal";
 import { Badge, Button, CopyButton, EmptyState, Field, inputClass } from "@/components/ui/controls";
+import { GoalLanguageField } from "@/components/dash/LanguageField";
 import { labelClass, segmentClass, segmentGroupClass } from "@/components/ui/styles";
 import ColorPicker from "@/components/ui/ColorPicker";
 import { usePopup } from "@/components/PopupContext";
@@ -13,7 +14,6 @@ import { useSetup } from "@/components/dash/setup/useSetup";
 import { useT } from "@/components/i18n/I18nProvider";
 import { CURRENCY_CODES, ZERO_DECIMAL } from "@/lib/currencies";
 import { msg } from "@/lib/i18n";
-import { LOCALES } from "@/lib/locales";
 import { GOAL_LABEL_MAX } from "@/lib/overlay-settings";
 
 const TITLE_MAX = 80;
@@ -39,7 +39,7 @@ function ProgressBar({ percent, reached }) {
 }
 
 function blankGoal(currency) {
-  return { title: "", targetAmount: "", currency, deadline: "", buttonIds: [], guildProductIds: [], period: "", timezone: "", look: NO_LOOK };
+  return { title: "", targetAmount: "", currency, deadline: "", buttonIds: [], guildProductIds: [], period: "", timezone: "", locale: null, look: NO_LOOK };
 }
 
 function formFromGoal(goal) {
@@ -52,6 +52,7 @@ function formFromGoal(goal) {
     guildProductIds: goal.guildProductIds,
     period: goal.period ?? "",
     timezone: goal.timezone ?? "",
+    locale: goal.locale ?? null,
     look: { ...NO_LOOK, ...Object.fromEntries(Object.entries(goal.look ?? {}).map(([key, value]) => [key, value ?? ""])) },
   };
 }
@@ -214,7 +215,7 @@ function GoalModal({ goal, products, onClose, onSaved, plan = { pro: false, upgr
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-start">
           <div className="flex min-w-0 flex-col gap-1.5">
-            <p className="text-sm font-bold text-white">{t("Repeats")}</p>
+            <p className="text-sm font-semibold text-qp-text">{t("Repeats")}</p>
             <div role="radiogroup" aria-label={t("Repeats")} className={segmentGroupClass}>
               {[
                 ["", t("Once")],
@@ -225,7 +226,7 @@ function GoalModal({ goal, products, onClose, onSaved, plan = { pro: false, upgr
                 </button>
               ))}
             </div>
-            <p className="text-xs font-medium text-white/45">{t("A monthly goal starts again from zero on the 1st of every month.")}</p>
+            <p className="text-qp-hint text-qp-text-3">{t("A monthly goal starts again from zero on the 1st of every month.")}</p>
           </div>
           {form.period === "month" && (
             <Field label={t("Time zone for the reset")}>
@@ -243,12 +244,14 @@ function GoalModal({ goal, products, onClose, onSaved, plan = { pro: false, upgr
           )}
         </div>
 
-        <fieldset disabled={!plan.pro} className="flex min-w-0 flex-col gap-3 rounded-qp-control border border-qp-line p-3 disabled:opacity-70">
-          <legend className="flex items-center gap-2 px-1 text-sm font-bold text-white">
+        <GoalLanguageField value={form.locale} onChange={(locale) => update({ locale })} disabled={busy} />
+
+        <fieldset disabled={!plan.pro} className="flex min-w-0 flex-col gap-3 border-t border-white/[0.06] pt-4">
+          <legend className="flex items-center gap-2 pr-2 text-sm font-semibold text-qp-text">
             {t("Look of the bar")}
             {!plan.pro && <Badge tone="accent">{t("Pro and Network")}</Badge>}
           </legend>
-          {!plan.pro && <p className="text-xs font-medium text-white/50">{t("A custom label and colors come with the {plan} plan. A look saved before is kept and comes back when you upgrade.", { plan: plan.upgrade ?? "Pro" })}</p>}
+          {!plan.pro && <p className="text-qp-hint text-qp-text-2">{t("A custom label and colors come with the {plan} plan. A look saved before is kept and comes back when you upgrade.", { plan: plan.upgrade ?? "Pro" })}</p>}
           <Field label={t("Label above the title")} optional counter={`${form.look.label.length}/${GOAL_LABEL_MAX}`}>
             {({ id }) => (
               <input
@@ -279,12 +282,12 @@ function GoalModal({ goal, products, onClose, onSaved, plan = { pro: false, upgr
         </fieldset>
 
         <fieldset className="flex min-w-0 flex-col gap-2">
-          <legend className="mb-1 flex w-full items-baseline justify-between gap-3 text-sm font-semibold text-white">
+          <legend className="mb-1 flex w-full items-baseline justify-between gap-3 text-sm font-semibold text-qp-text">
             <span>{t("Counts sales of")}</span>
-            <span className="font-mono text-[11px] font-medium tabular-nums text-white/35">{t("{count} linked", { count: linked })}</span>
+            <span className="text-qp-hint font-normal tabular-nums text-qp-text-3">{t("{count} linked", { count: linked })}</span>
           </legend>
           {matching.length === 0 ? (
-            <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-5 text-center text-sm font-medium text-white/45">
+            <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-5 text-center text-sm text-qp-text-3">
               {t("You sell nothing in {currency} yet. Pick another currency, or create a tip product first.", { currency: form.currency })}
             </p>
           ) : (
@@ -292,7 +295,7 @@ function GoalModal({ goal, products, onClose, onSaved, plan = { pro: false, upgr
               {[...groups.values()].map((group) => (
                 <div key={`${group.kind}:${group.place}`} className="flex flex-col gap-1.5">
                   <p className={labelClass}>
-                    {group.kind === "buttonIds" ? t("WEBSITE") : "DISCORD"} · {group.place.toUpperCase()}
+                    {group.kind === "buttonIds" ? t("Website") : "Discord"}: {group.place}
                   </p>
                   {group.items.map((product) => (
                     <label
@@ -302,8 +305,8 @@ function GoalModal({ goal, products, onClose, onSaved, plan = { pro: false, upgr
                       }`}
                     >
                       <input type="checkbox" checked={selected(product)} onChange={() => toggle(product)} className="h-4 w-4 shrink-0 accent-qp-accent" />
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{product.name}</span>
-                      <span className={`shrink-0 text-xs font-semibold tabular-nums ${product.tip ? "text-qp-accent-text" : "text-white/55"}`}>{productLabel(product, t)}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-qp-text">{product.name}</span>
+                      <span className={`shrink-0 text-qp-hint font-semibold tabular-nums ${product.tip ? "text-qp-accent-text" : "text-qp-text-2"}`}>{productLabel(product, t)}</span>
                     </label>
                   ))}
                 </div>
@@ -327,51 +330,60 @@ function LinkRow({ label, copyLabel, value, hint, children }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <p className={labelClass}>{label}</p>
+        <p className="text-sm font-semibold text-qp-text">{label}</p>
         <div className="flex shrink-0 items-center gap-1">
           {children}
           <CopyButton value={value} label={copyLabel} />
         </div>
       </div>
-      <pre className="min-w-0 overflow-x-auto whitespace-pre-wrap break-all rounded-qp-small border border-qp-line bg-black/40 px-3 py-2.5 font-mono text-xs leading-relaxed text-white/65">
+      <pre className="min-w-0 overflow-x-auto whitespace-pre-wrap break-all rounded-qp-small border border-qp-line bg-black/40 px-3 py-2.5 font-mono text-qp-hint leading-relaxed text-qp-text-2">
         <code>{value}</code>
       </pre>
-      {hint && <p className="text-xs font-medium text-white/40">{hint}</p>}
+      {hint && <p className="text-qp-hint text-qp-text-3">{hint}</p>}
     </div>
   );
 }
 
-function GoalLinks({ goal, origin, onRegenerate, regenerating }) {
+function GoalLinks({ goal, origin, onRegenerate, regenerating, onSaved }) {
   const t = useT();
-  const [lang, setLang] = useState("en");
-  const query = lang === "en" ? "" : `?lang=${lang}`;
-  const overlay = `${origin}/overlay/goal/${goal.overlayToken}${query}`;
-  const snippet = `<quickpay-goal goal-id="${goal.id}"${lang === "en" ? "" : ` lang="${lang}"`}></quickpay-goal>
+  const { toast } = useToast();
+  const [saving, setSaving] = useState(false);
+  const overlay = `${origin}/overlay/goal/${goal.overlayToken}`;
+  const snippet = `<quickpay-goal goal-id="${goal.id}"></quickpay-goal>
 <script src="${origin}/quickpay.v1.js"></script>`;
+
+  // The language is saved with the goal, so the snippet and the link stay the same whatever it is.
+  const saveLanguage = async (locale) => {
+    setSaving(true);
+    try {
+      const response = await fetch(`/api/goals/${encodeURIComponent(goal.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ locale }),
+      });
+      const data = await response.json().catch(() => ({ error: true }));
+      if (data.error) throw new Error(t.api(data.message, "Try again in a moment."));
+      onSaved(data.goal);
+      toast(t("Language saved"), goal.title, { type: "success" });
+    } catch (error) {
+      toast(t("Could not save the language"), error instanceof TypeError ? t("Check your connection and try again.") : error.message, { type: "error" });
+    }
+    setSaving(false);
+  };
 
   return (
     <div className="qp-menu-in mt-4 flex min-w-0 flex-col gap-5 rounded-qp-control border border-qp-line bg-black/30 p-4">
-      <div className="max-w-xs">
-        <Field label={t("Language on the bar")}>
-          {({ id }) => (
-            <select id={id} value={lang} onChange={(event) => setLang(event.target.value)} className={`${inputClass} cursor-pointer [&>option]:bg-qp-surface`}>
-              {LOCALES.map((locale) => (
-                <option key={locale.code} value={locale.code}>
-                  {locale.label}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+      <div className="max-w-sm">
+        <GoalLanguageField value={goal.locale} onChange={saveLanguage} disabled={saving} />
       </div>
       <LinkRow
-        label={t("WEBSITE GOAL BAR")}
+        label={t("Website goal bar")}
         copyLabel={t("Copy website goal bar")}
         value={snippet}
         hint={t("Paste it where the bar should appear. It updates about once a minute and only shows the title and the sums.")}
       />
       <LinkRow
-        label={t("OBS BROWSER SOURCE")}
+        label={t("OBS browser source")}
         copyLabel={t("Copy obs browser source")}
         value={overlay}
         hint={t("Secret link. Anyone with it can show this bar, so replace it if it leaks. Suggested size 1200 x 160.")}
@@ -380,12 +392,12 @@ function GoalLinks({ goal, origin, onRegenerate, regenerating }) {
           {t("Replace link")}
         </Button>
       </LinkRow>
-      <OverlayPreview src={overlay} width={1200} height={160} title={t("Preview of the {title} goal bar", { title: goal.title })} />
+      <OverlayPreview key={goal.locale ?? "page"} src={overlay} width={1200} height={160} title={t("Preview of the {title} goal bar", { title: goal.title })} />
     </div>
   );
 }
 
-function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, regenerating }) {
+function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, regenerating, onSaved }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const status = goalStatus(goal.progress);
@@ -399,14 +411,14 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-56">
           <p className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-lg font-semibold text-white" title={goal.title}>
+            <span className="truncate text-lg font-semibold text-qp-text" title={goal.title}>
               {goal.title}
             </span>
             <Badge tone={status.tone} dot>
               {t(status.label)}
             </Badge>
           </p>
-          <p className="mt-1 text-xs font-medium text-white/40">
+          <p className="mt-1 text-qp-hint text-qp-text-3">
             {period === "month" && resetsAt && !ended
               ? t("Every month, starts again {date}", { date: t.date(resetsAt, { ...DATE, timeZone: goal.timezone || "UTC" }) })
               : deadline
@@ -434,9 +446,9 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
       </div>
 
       <div className="mt-5 flex flex-wrap items-end justify-between gap-2">
-        <p className="text-2xl font-semibold tabular-nums text-white">
+        <p className="text-2xl font-semibold tabular-nums text-qp-text">
           {t.money(raised, currency)}
-          <span className="ml-2 text-sm font-semibold text-white/45">{t("of {amount}", { amount: t.money(target, currency) })}</span>
+          <span className="ml-2 text-sm font-semibold text-qp-text-3">{t("of {amount}", { amount: t.money(target, currency) })}</span>
         </p>
         <p className="font-mono text-sm font-semibold tabular-nums text-qp-accent-text">{Math.floor(percent)}%</p>
       </div>
@@ -446,14 +458,14 @@ function GoalCard({ goal, products, origin, onEdit, onDelete, onRegenerate, rege
       {names.length > 0 && (
         <p className="mt-3 flex flex-wrap gap-1.5">
           {names.map((product) => (
-            <span key={product.id} className="max-w-full truncate rounded-md border border-qp-line bg-white/[0.04] px-2 py-0.5 text-[11px] font-semibold text-white/60">
+            <span key={product.id} className="max-w-full truncate rounded-md border border-qp-line bg-white/[0.04] px-2 py-0.5 text-xs font-semibold text-qp-text-2">
               {product.name}
             </span>
           ))}
         </p>
       )}
 
-      {open && <GoalLinks goal={goal} origin={origin} onRegenerate={() => onRegenerate(goal)} regenerating={regenerating} />}
+      {open && <GoalLinks goal={goal} origin={origin} onRegenerate={() => onRegenerate(goal)} regenerating={regenerating} onSaved={onSaved} />}
     </li>
   );
 }
@@ -527,11 +539,11 @@ export default function GoalsPanel({ initialGoals, products, origin, plan }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="max-w-xl text-sm font-medium text-white/50">
-          {t("A goal adds up paid sales of the products you link, minus refunds. Show it as a bar on your website or on stream.")}
+        <p className="max-w-xl text-sm text-qp-text-2">
+          {t("Adds up paid sales of the products you link, minus refunds. Shown as a bar on your website or on stream.")}
         </p>
         {goals.length > 0 && (
-          <Button variant="primary" onClick={goalSetup.start}>
+          <Button onClick={goalSetup.start}>
             {t("New goal")}
           </Button>
         )}
@@ -573,6 +585,7 @@ export default function GoalsPanel({ initialGoals, products, origin, plan }) {
               onDelete={remove}
               onRegenerate={regenerate}
               regenerating={regenerating === goal.id}
+              onSaved={saved}
             />
           ))}
         </ul>

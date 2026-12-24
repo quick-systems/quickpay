@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { legalFetch } from "@/lib/legal-client";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, Button } from "@/components/ui/controls";
-import { labelClass, surfaceClass, textLinkClass } from "@/components/ui/styles";
+import { surfaceClass, textLinkClass } from "@/components/ui/styles";
 import { CheckIcon, ErrorState, SuccessMark } from "@/components/dash/ui";
 import { useToast } from "@/components/ToastContext";
 import { payoutState } from "@/lib/dash-stats";
@@ -14,17 +14,17 @@ import { useT } from "@/components/i18n/I18nProvider";
 
 const STATES = {
   ready: {
-    title: msg("Connected"),
+    title: msg("Stripe account: connected"),
     badge: { tone: "success", label: msg("Ready to sell") },
     body: msg("Payments go straight to your own Stripe account and Stripe pays out to your bank on its normal schedule."),
   },
   review: {
-    title: msg("In review"),
+    title: msg("Stripe account: in review"),
     badge: { tone: "accent", label: msg("Stripe is reviewing") },
-    body: msg("Your details are in and Stripe is reviewing them. This usually clears within a day and there is nothing more for you to do. Test mode accounts sometimes stay here until switched to live."),
+    body: msg("Stripe is checking your details. This usually takes less than a day and there is nothing more for you to do."),
   },
   incomplete: {
-    title: msg("Setup unfinished"),
+    title: msg("Stripe account: setup unfinished"),
     badge: { tone: "warning", label: msg("Action needed") },
     body: msg("Stripe still needs a few details before it can accept payments or pay you out."),
   },
@@ -34,7 +34,7 @@ const STATES = {
     body: msg("Buyers pay into your own Stripe account and Stripe pays out to your bank. quickpay never sees card details or your API keys."),
   },
   unconfigured: {
-    title: msg("Not available"),
+    title: msg("Stripe payments are not available"),
     badge: { tone: "neutral", label: msg("Unavailable") },
     body: msg("Payments are not configured on this instance yet."),
   },
@@ -168,14 +168,13 @@ export default function PayoutsPanel() {
     <section
       aria-labelledby="stripe-title"
       aria-busy={state === "loading" || undefined}
-      className={`rounded-qp-panel border ${surfaceClass} p-5 transition-colors duration-300 sm:p-8 ${border}`}
+      className={`rounded-qp-panel border ${surfaceClass} p-4 transition-colors duration-300 sm:p-6 ${border}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
           {justConnected && <SuccessMark className="h-12 w-12" />}
           <div className="min-w-0">
-            <p className={labelClass}>{t("STRIPE ACCOUNT")}</p>
-            <h2 id="stripe-title" className="mt-3 text-lg font-semibold text-white">
+            <h2 id="stripe-title" className="text-base font-semibold text-qp-text">
               {justConnected ? t("Stripe is connected") : meta ? t(meta.title) : t("Checking your account")}
             </h2>
           </div>
@@ -195,31 +194,31 @@ export default function PayoutsPanel() {
         </div>
       ) : (
         <>
-          <p className="mt-3 max-w-2xl text-sm font-medium text-white/55">{t(meta.body)}</p>
+          <p className="mt-1 max-w-2xl text-sm text-qp-text-2">{t(meta.body)}</p>
 
           {checkingReturn && (
-            <p className="qp-dash-enter mt-4 flex items-center gap-2 text-xs font-medium text-white/55" role="status">
+            <p className="qp-dash-enter mt-4 flex items-center gap-2 text-qp-hint text-qp-text-2" role="status">
               <span aria-hidden="true" className="qp-pulse-dot h-2 w-2 rounded-full bg-qp-accent" />
               {t("Checking the details you just sent to Stripe.")}
             </p>
           )}
 
           {state === "incomplete" && status?.requirementsCount > 0 && (
-            <p className="mt-3 text-xs font-medium text-amber-200/80">
+            <p className="mt-3 text-qp-hint font-medium text-amber-200/80">
               {t.n(status.requirementsCount, "{count} item still required by Stripe.", "{count} items still required by Stripe.")}
             </p>
           )}
 
           {state === "disconnected" && (
-            <ol className="mt-6 grid gap-2 sm:grid-cols-3">
+            <ol className="mt-5 grid gap-4 sm:grid-cols-3">
               {CONNECT_STEPS.map((step, index) => (
-                <li key={step.title} style={{ "--i": index }} className="qp-rise flex gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
-                  <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 font-mono text-[10px] font-semibold text-white/60">
+                <li key={step.title} style={{ "--i": index }} className="qp-rise flex gap-3">
+                  <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 text-xs font-semibold tabular-nums text-qp-text-2">
                     {index + 1}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-white">{t(step.title)}</span>
-                    <span className="mt-1 block text-xs font-medium text-white/45">{t(step.text)}</span>
+                    <span className="block text-sm font-semibold text-qp-text">{t(step.title)}</span>
+                    <span className="mt-1 block text-qp-hint text-qp-text-3">{t(step.text)}</span>
                   </span>
                 </li>
               ))}
@@ -227,7 +226,7 @@ export default function PayoutsPanel() {
           )}
 
           {state === "ready" && (
-            <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-white/55">
+            <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-qp-text-2">
               {READY_LINES.map((line) => (
                 <li key={line} className="flex items-center gap-1.5">
                   <CheckIcon className="h-3 w-3 text-emerald-300" />
@@ -238,19 +237,14 @@ export default function PayoutsPanel() {
           )}
 
           {state !== "unconfigured" && (
-            <div className="mt-6 flex flex-wrap items-center gap-2">
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
               {(state === "incomplete" || state === "disconnected") && (
                 <Button variant="primary" size={state === "disconnected" ? "lg" : "md"} busy={busy} onClick={() => open("/api/stripe/connect")}>
                   {state === "incomplete" ? t("Finish Stripe setup") : t("Connect Stripe")}
                 </Button>
               )}
-              {status?.connected && (
-                <Button variant="secondary" disabled={busy} onClick={() => open("/api/stripe/dashboard")}>
-                  {t("Open Stripe dashboard")}
-                </Button>
-              )}
-              {state === "disconnected" && <span className="text-xs font-medium text-white/40">{t("Takes about five minutes on Stripe.")}</span>}
-              <Link href="/docs#seller-account" className={`text-xs ${textLinkClass} ${state === "disconnected" ? "basis-full sm:basis-auto" : ""}`}>
+              {state === "disconnected" && <span className="text-qp-hint text-qp-text-3">{t("Takes about five minutes on Stripe.")}</span>}
+              <Link href="/docs#seller-account" className={`text-sm ${textLinkClass} ${state === "disconnected" ? "basis-full sm:basis-auto" : ""}`}>
                 {t("Read the seller guide")}
               </Link>
             </div>

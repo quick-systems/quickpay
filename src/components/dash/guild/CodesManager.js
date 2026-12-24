@@ -106,10 +106,10 @@ const dangerIconButton = dangerIconButtonClass;
 
 function StockTile({ label, hint, value, tone }) {
   return (
-    <div className="min-w-0 bg-qp-surface px-3 py-3 sm:px-4">
-      <p className="truncate qp-label text-white/45">{label}</p>
-      <p className={`mt-1 text-xl font-semibold ${tone ?? "text-white"}`}>{value ?? <Skeleton className="mt-1 h-5 w-10" />}</p>
-      {hint && <p className="mt-0.5 truncate text-[11px] font-medium text-white/35">{hint}</p>}
+    <div className="min-w-0">
+      <p className="truncate qp-label">{label}</p>
+      <p className={`mt-1 text-xl font-semibold ${tone ?? "text-qp-text"}`}>{value ?? <Skeleton className="mt-1 h-5 w-10" />}</p>
+      {hint && <p className="mt-0.5 truncate text-xs text-qp-text-3">{hint}</p>}
     </div>
   );
 }
@@ -277,7 +277,7 @@ function CodesBody({ product, onChanged }) {
       description: (
         <>
           {t("{code} is removed from stock and can't be sold. This can't be undone.", {
-            code: <span className="font-mono text-white">{mask(code.code)}</span>,
+            code: <span className="font-mono text-qp-text">{mask(code.code)}</span>,
           })}
         </>
       ),
@@ -310,14 +310,14 @@ function CodesBody({ product, onChanged }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label={t("Stock")} className="grid grid-cols-3 gap-px overflow-hidden rounded-qp-control border border-qp-line bg-white/10">
+      <section aria-label={t("Stock")} className="grid grid-cols-3 gap-4 border-b border-white/[0.06] pb-5">
         <StockTile
-          label={t("AVAILABLE")}
+          label={t("codes::Available")}
           value={stock?.available}
-          tone={stock && stock.available === 0 ? "text-red-400" : stock && stock.available <= 3 ? "text-amber-300" : "text-white"}
+          tone={stock && stock.available === 0 ? "text-red-400" : stock && stock.available <= 3 ? "text-amber-300" : "text-qp-text"}
         />
-        <StockTile label={t("RESERVED")} hint={t("In open checkouts")} value={stock?.reserved} />
-        <StockTile label={t("SOLD")} value={stock?.sold} />
+        <StockTile label={t("codes::Reserved")} hint={t("In open checkouts")} value={stock?.reserved} />
+        <StockTile label={t("codes::Sold")} value={stock?.sold} />
       </section>
 
       <form onSubmit={add} className="flex flex-col gap-3">
@@ -337,13 +337,13 @@ function CodesBody({ product, onChanged }) {
               rows={5}
               spellCheck={false}
               autoComplete="off"
-              className={`${inputClass} qp-scroll min-h-28 resize-y font-mono text-xs leading-relaxed`}
+              className={`${inputClass} qp-scroll min-h-28 resize-y font-mono text-qp-hint leading-relaxed`}
             />
           )}
         </Field>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs font-medium text-white/50" aria-live="polite">
-            {summary.join(" · ")}
+          <p className="text-qp-hint text-qp-text-2" aria-live="polite">
+            {summary.join(", ")}
           </p>
           <div className="flex shrink-0 items-center gap-2">
             <input
@@ -368,13 +368,13 @@ function CodesBody({ product, onChanged }) {
 
       <section aria-labelledby="unsold-heading" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 id="unsold-heading" className="flex items-center gap-2 text-sm font-semibold text-white">
+          <h3 id="unsold-heading" className="flex items-center gap-2 text-sm font-semibold text-qp-text">
             {t("Unsold codes")}
-            {stock && <span className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/50">{totalUnsold}</span>}
-            {pending && data && <Spinner className="h-3 w-3 text-white/40" />}
+            {stock && <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-xs tabular-nums text-qp-text-2">{totalUnsold}</span>}
+            {pending && data && <Spinner className="h-3 w-3 text-qp-text-3" />}
           </h3>
           {data?.canSeeCodes !== false && (
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-white/60">
+            <label className="flex cursor-pointer items-center gap-2 text-qp-hint font-semibold text-qp-text-2">
               <Switch size="sm" on={showAll} onChange={setShowAll} label={t("Show codes")} />
               {t("Show codes")}
             </label>
@@ -399,7 +399,7 @@ function CodesBody({ product, onChanged }) {
           <LoadingState />
         ) : data ? (
           data.canSeeCodes === false ? (
-            <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-6 text-center text-sm font-medium text-white/50">
+            <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-6 text-center text-sm text-qp-text-2">
               {t.n(totalUnsold, "{count} code in stock.", "{count} codes in stock.")}{" "}
               {t("Only the server's owner can see unsold codes. You can still add more.")}
             </p>
@@ -410,7 +410,7 @@ function CodesBody({ product, onChanged }) {
           ) : (
             <>
               <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/30">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-qp-text-3">
                   <Icon name="search" />
                 </span>
                 <input
@@ -424,17 +424,17 @@ function CodesBody({ product, onChanged }) {
               </div>
 
               {visible.length === 0 ? (
-                <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-8 text-center text-sm font-medium text-white/40">
+                <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-8 text-center text-sm text-qp-text-3">
                   {t("No codes match \"{query}\".", { query: query.trim() })}
                 </p>
               ) : (
-                <ul className="divide-y divide-white/5 overflow-hidden rounded-qp-control border border-qp-line">
+                <ul className="divide-y divide-white/[0.06]">
                   {visible.map((code) => {
                     const open = showAll || revealed.has(code.id);
                     return (
-                      <li key={code.id} className="flex items-center gap-2 px-3 py-2 sm:px-4">
+                      <li key={code.id} className="flex items-center gap-2 py-2">
                         <span
-                          className={`min-w-0 flex-1 break-all font-mono text-xs ${open ? "text-white" : "text-white/50"}`}
+                          className={`min-w-0 flex-1 break-all font-mono text-qp-hint ${open ? "text-qp-text" : "text-qp-text-2"}`}
                           aria-label={open ? undefined : t("Hidden code")}
                         >
                           {open ? code.code : mask(code.code)}
@@ -475,7 +475,7 @@ function CodesBody({ product, onChanged }) {
               )}
 
               {(visible.length < shownTotal || !loadedAll) && (
-                <p className="text-xs font-medium text-white/40">
+                <p className="text-qp-hint text-qp-text-3">
                   {loadedAll
                     ? t("Showing {shown} of {total}.", { shown: visible.length, total: shownTotal })
                     : t("Showing {shown} of {total}. Search covers the oldest {count} codes.", { shown: visible.length, total: shownTotal, count: data.unsold.length })}
@@ -493,15 +493,15 @@ function CodesBody({ product, onChanged }) {
             onClick={() => setSoldOpen((value) => !value)}
             aria-expanded={soldOpen}
             aria-controls="sold-codes"
-            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-qp-control px-4 py-3 text-left text-sm font-semibold text-white/80 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
+            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-qp-control px-4 py-3 text-left text-sm font-semibold text-qp-text outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-qp-accent/50"
           >
             <span className="flex items-center gap-2">
               {t("Sold codes")}
-              <span className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/50">{stock?.sold ?? data.sold.length}</span>
+              <span className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-xs text-qp-text-2">{stock?.sold ?? data.sold.length}</span>
             </span>
             <Icon
               name="chevron"
-              className={`h-4 w-4 text-white/40 motion-safe:transition-transform motion-safe:duration-200 ${soldOpen ? "rotate-90" : ""}`}
+              className={`h-4 w-4 text-qp-text-3 motion-safe:transition-transform motion-safe:duration-200 ${soldOpen ? "rotate-90" : ""}`}
             />
           </button>
           {soldOpen && (
@@ -509,13 +509,13 @@ function CodesBody({ product, onChanged }) {
               <ul className="divide-y divide-white/5">
                 {data.sold.map((code) => (
                   <li key={code.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
-                    <span className="min-w-0 break-all font-mono text-xs text-white/60">{code.code}</span>
-                    <span className="text-xs font-medium text-white/35">{formatDate(code.soldAt, t)}</span>
+                    <span className="min-w-0 break-all font-mono text-qp-hint text-qp-text-2">{code.code}</span>
+                    <span className="text-qp-hint text-qp-text-3">{formatDate(code.soldAt, t)}</span>
                   </li>
                 ))}
               </ul>
               {(stock?.sold ?? 0) > data.sold.length && (
-                <p className="pt-2 text-xs font-medium text-white/35">{t("Showing the latest {count} sold codes.", { count: data.sold.length })}</p>
+                <p className="pt-2 text-qp-hint text-qp-text-3">{t("Showing the latest {count} sold codes.", { count: data.sold.length })}</p>
               )}
             </div>
           )}

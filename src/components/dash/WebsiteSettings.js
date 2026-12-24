@@ -78,9 +78,8 @@ export default function WebsiteSettings({ websiteId, initialDomain, initialRedir
   return (
     <Panel
       id="website-general"
-      label={t("GENERAL")}
       title={t("Name, address and return page")}
-      description={t("How the site is labelled, where you sell from, and where buyers go after paying when the checkout does not say.")}
+      description={t("How the site is named, where you sell from and where buyers go after paying.")}
     >
       <form onSubmit={save} noValidate className="mt-6 flex flex-col gap-5">
         <Field
@@ -179,7 +178,7 @@ export default function WebsiteSettings({ websiteId, initialDomain, initialRedir
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-white/5 pt-5">
+        <div className="flex flex-wrap items-center gap-2 ">
           <Button type="submit" variant="primary" busy={saving} disabled={!dirty || invalid}>
             {saving ? t("Saving") : t("Save changes")}
           </Button>

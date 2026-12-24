@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { Badge, EmptyState } from "@/components/ui/controls";
 import { Panel } from "@/components/dash/ui";
-import SetupStart from "@/components/dash/setup/SetupStart";
+import TipLanguage from "@/components/dash/tips/TipLanguage";
 import { buttonClass } from "@/components/ui/styles";
 import { englishT } from "@/lib/i18n";
 import { ZERO_DECIMAL } from "@/lib/currencies";
@@ -24,23 +24,21 @@ export default function TipProducts({ products, t = englishT }) {
     <div className="flex flex-col gap-6">
       <Panel
         id="tip-setup"
-        label={t("SET UP")}
         title={t("Where supporters can tip")}
-        description={t("A tip product is a checkout button or a Discord product set to Pay what you want. You choose the currency, the lowest and highest amount and up to four quick amounts. The usual platform fee applies and supporters get the same receipts and invoices as buyers.")}
-        actions={<SetupStart flow="tips">{t("Set up tips")}</SetupStart>}
+        description={t("A tip product is a checkout button or a Discord product set to Pay what you want.")}
       >
-        <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
-            <p className="font-semibold text-white">{t("On your website")}</p>
-            <p className="text-sm font-medium text-white/50">{t("Open a website, choose Pay what you want above the button form and paste the snippet. The popup asks for the amount, a name and a message.")}</p>
+        <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-semibold text-qp-text">{t("On your website")}</p>
+            <p className="text-sm text-qp-text-2">{t("Open a website, add a new product with Pay what you want and paste its snippet.")}</p>
           </div>
-          <div className="flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
-            <p className="font-semibold text-white">{t("In your Discord server")}</p>
-            <p className="text-sm font-medium text-white/50">{t("Create a product and switch its pricing to Pay what you want. Members pick it in /buy and type the amount, a name and a message.")}</p>
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-semibold text-qp-text">{t("In your Discord server")}</p>
+            <p className="text-sm text-qp-text-2">{t("Create a product and switch its pricing to Pay what you want. Members pick it in /buy.")}</p>
           </div>
-          <div className="flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
-            <p className="font-semibold text-white">{t("On a tip page")}</p>
-            <p className="text-sm font-medium text-white/50">{t("A page on quickpay with its own link and QR code. No website needed.")}</p>
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-semibold text-qp-text">{t("On a tip page")}</p>
+            <p className="text-sm text-qp-text-2">{t("A page on quickpay with its own link and QR code. No website needed.")}</p>
           </div>
         </div>
       </Panel>
@@ -48,19 +46,20 @@ export default function TipProducts({ products, t = englishT }) {
       {list.length === 0 ? (
         <EmptyState title={t("No tip products yet")}>{t("Once you create one, it is listed here with its range.")}</EmptyState>
       ) : (
-        <ul className="grid min-w-0 grid-cols-1 gap-2">
+        <ul className="min-w-0 divide-y divide-white/[0.06] rounded-qp-panel border border-qp-line bg-qp-surface">
           {list.map((product) => (
-            <li key={product.id} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
+            <li key={product.id} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:px-5">
               <div className="min-w-0 flex-1 basis-48">
-                <p className="truncate font-semibold text-white" title={product.name}>
+                <p className="truncate font-semibold text-qp-text" title={product.name}>
                   {product.name}
                 </p>
-                <p className="mt-1 truncate text-xs font-medium text-white/40">
-                  {product.kind === "website" ? t("Website") : "Discord"} · {product.place}
-                  {product.active === false ? ` · ${t("paused")}` : ""}
+                <p className="mt-1 truncate text-qp-hint text-qp-text-3">
+                  {product.kind === "website" ? t("Website") : "Discord"}: {product.place}
+                  {product.active === false ? `, ${t("paused")}` : ""}
                 </p>
               </div>
               <Badge tone="accent">{rangeText(t, product.tip, product.currency)}</Badge>
+              {product.kind === "website" && <TipLanguage id={product.id} name={product.name} locale={product.locale} siteLocale={product.siteLocale} />}
               <Link href={editLink(product)} className={buttonClass("secondary", "sm")}>
                 {t("Edit")}
               </Link>

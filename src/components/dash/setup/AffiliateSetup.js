@@ -151,7 +151,7 @@ export default function AffiliateSetup({ places, cookieDays, onClose }) {
                     onChange={(event) => setPercent(event.target.value)}
                     className={`${inputClass} pr-8 tabular-nums`}
                   />
-                  <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-white/40">
+                  <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-qp-text-3">
                     %
                   </span>
                 </div>
@@ -174,7 +174,7 @@ export default function AffiliateSetup({ places, cookieDays, onClose }) {
                   aria-invalid={invalid || undefined}
                   aria-describedby={describedBy}
                   onChange={(event) => setDays(event.target.value.replace(/[^\d]/g, "").slice(0, 3))}
-                  className={`${inputClass} w-24 tabular-nums`}
+                  className={`${inputClass} w-24! tabular-nums`}
                 />
                 {WINDOWS.map((option) => (
                   <button
@@ -193,19 +193,19 @@ export default function AffiliateSetup({ places, cookieDays, onClose }) {
         </>
       ),
       preview: (
-        <PreviewFrame label={t("PREVIEW")} note={t("A sale of 100 in any currency, after discounts and refunds.")}>
+        <PreviewFrame label={t("Preview")} note={t("A sale of 100 in any currency, after discounts and refunds.")}>
           <div aria-hidden="true" className="flex flex-col gap-3 text-sm">
             <div className="flex items-center justify-between gap-3">
-              <span className="font-medium text-white/55">{t("Their link")}</span>
-              <span className="min-w-0 truncate font-mono text-xs text-qp-accent-text">{exampleLink ?? `?ref=${shownCode || "CODE"}`}</span>
+              <span className="font-medium text-qp-text-2">{t("Their link")}</span>
+              <span className="min-w-0 truncate font-mono text-qp-hint text-qp-accent-text">{exampleLink ?? `?ref=${shownCode || "CODE"}`}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span className="font-medium text-white/55">{t("Their code")}</span>
-              <span className="rounded-md border border-qp-accent/40 px-2 py-0.5 font-mono text-xs font-semibold text-qp-accent-text">{shownCode || "CODE"}</span>
+              <span className="font-medium text-qp-text-2">{t("Their code")}</span>
+              <span className="rounded-md border border-qp-accent/40 px-2 py-0.5 font-mono text-qp-hint font-semibold text-qp-accent-text">{shownCode || "CODE"}</span>
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-qp-line pt-3">
-              <span className="font-semibold text-white">{t("They earn")}</span>
-              <span className="text-lg font-semibold tabular-nums text-white">{Number.isFinite(value) ? t.number(Math.round(value * 100) / 100, { maximumFractionDigits: 2 }) : 0}</span>
+              <span className="font-semibold text-qp-text">{t("They earn")}</span>
+              <span className="text-lg font-semibold tabular-nums text-qp-text">{Number.isFinite(value) ? t.number(Math.round(value * 100) / 100, { maximumFractionDigits: 2 }) : 0}</span>
             </div>
           </div>
         </PreviewFrame>
@@ -226,9 +226,9 @@ export default function AffiliateSetup({ places, cookieDays, onClose }) {
       done={() => (
         <div className="flex flex-col gap-5">
           <DoneHeader title={t("{name} is set up", { name: created.name })}>{t("Send them their link and code. Their sales show up on this page.")}</DoneHeader>
-          <Section label={t("SEND THIS TO THEM")}>
+          <Section label={t("Send this to them")}>
             {links.length > 0 ? (
-              links.slice(0, 4).map((link) => <CopyRow key={link.url} label={link.label.toUpperCase()} value={link.url} copyLabel={t("Copy the link for {place}", { place: link.label })} />)
+              links.slice(0, 4).map((link) => <CopyRow key={link.url} label={link.label} value={link.url} copyLabel={t("Copy the link for {place}", { place: link.label })} />)
             ) : (
               <Notice
                 tone="neutral"
@@ -243,7 +243,7 @@ export default function AffiliateSetup({ places, cookieDays, onClose }) {
               </Notice>
             )}
             <CopyRow
-              label={t("MESSAGE")}
+              label={t("Message")}
               value={t("Your code is {code}. Buyers can type it at checkout, or use your link. You earn {percent}% of every sale you bring, after refunds.", {
                 code: created.code,
                 percent: t.number(created.commissionPercent, { maximumFractionDigits: 2 }),

@@ -54,16 +54,15 @@ export default function CustomerPrivacy({ customerId, blockers }) {
   return (
     <Panel
       id="customer-privacy"
-      label={t("PRIVACY")}
       title={t("Data requests")}
-      description={t("When this customer asks what you hold about them, or asks you to delete it. Customer data is for running your sales, never for marketing.")}
+      description={t("For when this customer asks what you hold about them, or asks you to delete it.")}
     >
       <div className="mt-4 flex flex-wrap gap-2">
         <a href={`/api/customers/${encodeURIComponent(customerId)}/data`} download className={linkButtonClass}>
           {t("Download their data (JSON)")}
         </a>
         {!open && (
-          <Button variant="danger" onClick={() => setOpen(true)}>
+          <Button variant="dangerGhost" onClick={() => setOpen(true)}>
             {t("Erase this customer")}
           </Button>
         )}
@@ -79,10 +78,17 @@ export default function CustomerPrivacy({ customerId, blockers }) {
               </ul>
             </Notice>
           ) : (
-            <form onSubmit={erase} className="flex flex-col gap-3 rounded-qp-control border border-red-500/30 p-4">
-              <p className="text-sm text-white/75">
-                {t("Their email, Discord id, supporter names and messages, and your notes about them are removed from your records. Amounts, dates, products and Stripe payment ids stay, because your accounting, refunds and disputes need them. This cannot be undone.")}
-              </p>
+            <form onSubmit={erase} className="flex flex-col gap-4 border-t border-white/[0.06] pt-4">
+              <div className="grid gap-4 text-sm sm:grid-cols-2">
+                <div>
+                  <h3 className="font-semibold text-qp-text">{t("Deleted now")}</h3>
+                  <p className="mt-1 text-qp-text-2">{t("Their email, Discord id, supporter names and messages, and your notes about them")}</p>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-qp-text">{t("Kept for accounting, refunds and disputes")}</h3>
+                  <p className="mt-1 text-qp-text-2">{t("Amounts, dates, products and Stripe payment ids")}</p>
+                </div>
+              </div>
               <Field label={t("Type erase to confirm")} error={error}>
                 {({ id, describedBy }) => (
                   <input id={id} aria-describedby={describedBy} className={inputClass} value={word} onChange={(event) => setWord(event.target.value)} autoComplete="off" disabled={busy} />

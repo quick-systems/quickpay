@@ -47,7 +47,6 @@ export default function DeleteWebsite({ websiteId, domain, label = domain, butto
     <Panel
       id="delete-website"
       tone="danger"
-      label={t("DANGER ZONE")}
       title={t("Delete website")}
       description={t("Removes {name}, its checkout buttons, popup design and webhook. Sales stay in your history.", {
         name: label === domain ? domain : `${label} (${domain})`,

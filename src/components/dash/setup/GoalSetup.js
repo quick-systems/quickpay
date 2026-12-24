@@ -45,6 +45,7 @@ export default function GoalSetup({ products, origin, onClose }) {
       targetAmount: goal.target,
       currency,
       deadline: goal.deadline || null,
+      locale: goal.locale ?? null,
       buttonIds: chosen.filter((product) => product.kind === "buttonIds").map((product) => product.id),
       guildProductIds: chosen.filter((product) => product.kind === "guildProductIds").map((product) => product.id),
     });
@@ -68,7 +69,7 @@ export default function GoalSetup({ products, origin, onClose }) {
       errors: detailErrors,
       content: (show) => <GoalFields goal={goal} currency={currency} onChange={setGoal} onCurrency={setCurrency} errors={show ? detailErrors : {}} />,
       preview: (
-        <PreviewFrame label={t("PREVIEW")} note={t("Sample progress. The real bar fills with paid sales.")}>
+        <PreviewFrame label={t("Preview")} note={t("Sample progress. The real bar fills with paid sales.")}>
           <GoalBarPreview title={goal.title} target={goal.target} currency={currency} />
         </PreviewFrame>
       ),
@@ -81,7 +82,7 @@ export default function GoalSetup({ products, origin, onClose }) {
       errors: linkErrors,
       content: (show) =>
         matching.length === 0 ? (
-          <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-5 text-center text-sm font-medium text-white/45">
+          <p className="rounded-qp-control border border-dashed border-qp-line px-4 py-5 text-center text-sm text-qp-text-3">
             {t("You sell nothing in {currency} yet. Pick another currency, or create a tip product first.", { currency })}
           </p>
         ) : (
@@ -96,18 +97,18 @@ export default function GoalSetup({ products, origin, onClose }) {
               >
                 <input type="checkbox" checked={selected.includes(product.id)} onChange={() => toggle(product.id)} className="h-4 w-4 shrink-0 accent-qp-accent" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-white">{product.name}</span>
-                  <span className="block truncate text-xs font-medium text-white/40">
+                  <span className="block truncate text-sm font-semibold text-qp-text">{product.name}</span>
+                  <span className="block truncate text-qp-hint text-qp-text-3">
                     {product.kind === "buttonIds" ? t("Website") : "Discord"} · {product.place}
                   </span>
                 </span>
-                <span className={`shrink-0 text-xs font-semibold tabular-nums ${product.tip ? "text-qp-accent-text" : "text-white/55"}`}>
+                <span className={`shrink-0 text-qp-hint font-semibold tabular-nums ${product.tip ? "text-qp-accent-text" : "text-qp-text-2"}`}>
                   {product.tip ? t("Pay what you want") : t.money(product.price, product.currency)}
                 </span>
               </label>
             ))}
             {show && linkErrors.products && (
-              <p role="alert" className="text-xs font-medium text-red-400">
+              <p role="alert" className="text-qp-hint font-medium text-red-400">
                 {linkErrors.products}
               </p>
             )}
@@ -129,19 +130,19 @@ export default function GoalSetup({ products, origin, onClose }) {
       done={() => (
         <div className="flex flex-col gap-5">
           <DoneHeader title={t("{title} is live", { title: created.title })}>{t("Copy the bar into OBS or onto your website. It updates about once a minute.")}</DoneHeader>
-          <Section label={t("ON STREAM")}>
+          <Section label={t("On stream")}>
             <CopyRow
-              label={t("GOAL BAR, OBS BROWSER SOURCE")}
+              label={t("Goal bar, OBS browser source")}
               value={`${origin}/overlay/goal/${created.overlayToken}`}
               copyLabel={t("Copy the goal bar link")}
               hint={t("Secret link. In OBS add a Browser source, paste it as the URL and set 1200 x 160.")}
             />
-            <p className={labelClass}>{t("LIVE PREVIEW")}</p>
+            <p className={labelClass}>{t("Live preview")}</p>
             <OverlayPreview src={`/overlay/goal/${created.overlayToken}`} width={1200} height={160} title={t("Preview of the {title} goal bar", { title: created.title })} />
           </Section>
-          <Section label={t("ON YOUR WEBSITE")}>
+          <Section label={t("On your website")}>
             <CopyRow
-              label={t("WEBSITE GOAL BAR")}
+              label={t("Website goal bar")}
               value={snippet}
               copyLabel={t("Copy website goal bar")}
               hint={t("Paste it where the bar should appear. It updates about once a minute and only shows the title and the sums.")}

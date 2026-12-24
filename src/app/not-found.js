@@ -2,12 +2,12 @@ import Link from "next/link";
 import Image from "next/image";
 
 import { buttonClass } from "@/components/ui/styles";
-import { getT } from "@/lib/i18n-server";
+import { getBilingualT } from "@/lib/i18n-server";
 
 // Rendered on the server, so the message is there without JavaScript and a crawler reads it with the 404 status
 // (Next.js adds the noindex tag itself). The entrance is a CSS animation that reduced motion turns off.
 export default async function NotFound() {
-  const t = await getT();
+  const t = await getBilingualT();
   return (
     <div className="lp flex min-h-screen flex-col items-center justify-center px-6 text-center">
       <div className="lp-fade-up flex flex-col items-center">

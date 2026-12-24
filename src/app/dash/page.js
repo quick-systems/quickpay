@@ -3,9 +3,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { currentWorkspace } from "@/lib/workspace";
 import { PLAN_FIELDS } from "@/lib/plan-features";
-import { ROLE_LABELS } from "@/lib/team";
-import { msg } from "@/lib/i18n";
-import { getGuildsWithBotState, botInviteUrl } from "@/lib/discord";
+import { getGuildsWithBotState } from "@/lib/discord";
 import { getBaseUrl } from "@/lib/stripe";
 import { chargesEnabled } from "@/lib/guilds";
 import { sellerChecklist } from "@/lib/onboarding";
@@ -13,19 +11,19 @@ import { websiteLabel } from "@/lib/website-name";
 import { getT } from "@/lib/i18n-server";
 import { isLegacyAccount } from "@/lib/fees";
 import { keptSales } from "@/lib/sales";
-import { comparePeriods, moneyByCurrency, periodWindows, totalCount, trend, trendBuckets, trendRange, TREND_RANGES } from "@/lib/dash-stats";
+import { comparePeriods, moneyByCurrency, periodWindows, totalCount, trendBuckets, trendRange } from "@/lib/dash-stats";
 import { planCatalog, planOf } from "@/lib/plans";
-import GuildList from "@/components/dash/GuildList";
+import GuildRows from "@/components/dash/GuildRows";
 import ReconnectButton from "@/components/dash/ReconnectButton";
+import RangeSwitch from "@/components/dash/RangeSwitch";
 import SetupChecklist from "@/components/dash/SetupChecklist";
 import GuidedSetup from "@/components/dash/GuidedSetup";
 import { setupHref } from "@/lib/setup-links";
 import { productPageUrl } from "@/lib/product-pages";
 import MigrationNotice from "@/components/dash/MigrationNotice";
-import CountUp from "@/components/CountUp";
 import { Badge, Notice } from "@/components/ui/controls";
 import { SALE_STATUS, attentionWhere, saleStatus } from "@/components/dash/sales/status";
-import { DailyBars, Empty, MoneyLines, PageHeader, Section, TrendPill, buttonClass, labelClass, linkButtonClass, panelClass, textLinkClass } from "@/components/dash/ui";
+import { DailyBars, MoneyLines, PageHeader, Section, TrendPill, buttonClass, labelClass, linkButtonClass, loneLinkClass, panelClass } from "@/components/dash/ui";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -110,24 +108,9 @@ async function loadOverview(userId, range) {
 }
 
 function PaymentsTable({ sales, now, t }) {
-  if (sales.length === 0) {
-    return (
-      <Empty
-        title={t("No sales yet")}
-        icon={
-          <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M3 5h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5L3 5Zm4 0V4a3 3 0 0 1 6 0v1" strokeLinejoin="round" />
-          </svg>
-        }
-      >
-        {t("Your latest payments appear here the moment Stripe confirms them.")}
-      </Empty>
-    );
-  }
-
   return (
     <div className={`${panelClass} overflow-hidden`}>
-      <table className="w-full table-fixed text-sm">
+      <table className="w-full text-sm sm:table-fixed">
         <caption className="sr-only">{t("Latest payments")}</caption>
         <thead className="hidden border-b border-qp-line sm:table-header-group">
           <tr className="text-left">
@@ -147,8 +130,8 @@ function PaymentsTable({ sales, now, t }) {
               <tr key={sale.id} className="group relative transition-colors duration-150 hover:bg-white/[0.025]">
                 <td className="px-4 py-3 sm:px-5">
                   <Link href={href} className="block min-w-0 outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-qp-accent/50">
-                    <span className="line-clamp-2 font-medium leading-snug text-white [overflow-wrap:anywhere] sm:line-clamp-1">{sale.itemName}</span>
-                    <span className="block truncate text-xs text-white/45">
+                    <span className="line-clamp-2 font-medium leading-snug text-qp-text [overflow-wrap:anywhere] sm:line-clamp-1">{sale.itemName}</span>
+                    <span className="block text-qp-hint text-qp-text-3 [overflow-wrap:anywhere] sm:truncate">
                       {source}
                       <span className="sm:hidden">
                         <span aria-hidden="true"> · </span>
@@ -160,11 +143,11 @@ function PaymentsTable({ sales, now, t }) {
                 <td className="hidden px-3 py-3 sm:table-cell">
                   <Badge tone={meta.tone}>{t(meta.label)}</Badge>
                 </td>
-                <td className="hidden px-3 py-3 text-xs text-white/50 sm:table-cell">
+                <td className="hidden px-3 py-3 text-sm text-qp-text-3 sm:table-cell">
                   <time dateTime={sale.createdAt.toISOString()}>{t.relative(sale.createdAt, now)}</time>
                 </td>
-                <td className="w-28 px-4 py-3 text-right sm:w-32 sm:px-5">
-                  <span className={`font-mono text-sm font-medium tabular-nums ${sale.refundedAt ? "text-white/40 line-through" : "text-white"}`}>
+                <td className="px-4 py-3 text-right sm:px-5">
+                  <span className={`text-sm font-semibold tabular-nums ${sale.refundedAt ? "text-qp-text-3 line-through" : "text-qp-text"}`}>
                     {t.money(Number(sale.amount), sale.currency)}
                   </span>
                   <span className="mt-1 block sm:hidden">
@@ -180,99 +163,73 @@ function PaymentsTable({ sales, now, t }) {
   );
 }
 
-// The chart range switch. Ranges past the plan link to the plans instead; the server clamps the range either way.
-function RangeSwitch({ range, ranges, t }) {
-  const plans = planCatalog();
-  // Each range names the first plan that opens it.
-  const options = TREND_RANGES.map((days) => ({ days, plan: ["BASIC", "PRO", "NETWORK"].map((id) => plans[id]).find((plan) => plan.analyticsDays >= days)?.name }));
-  return (
-    <nav aria-label={t("Chart range")} className="flex flex-wrap items-center gap-1 rounded-qp-control bg-white/[0.04] p-1">
-      {options.map((option) => {
-        const open = ranges.includes(option.days);
-        const label = t("{days} days", { days: option.days });
-        if (!open) {
-          return (
-            <Link
-              key={option.days}
-              href="/dash/account#plan"
-              className="flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-xs text-white/35 transition-colors hover:text-white/70"
-              title={t("Charts reach back {days} days on {plan}", { days: option.days, plan: option.plan })}
-            >
-              {label}
-              <span className="rounded-full border border-white/10 px-1.5 text-[10px] font-semibold uppercase tracking-wide text-white/45">{option.plan}</span>
-            </Link>
-          );
-        }
-        return (
-          <Link
-            key={option.days}
-            href={option.days === 30 ? "/dash" : `/dash?range=${option.days}`}
-            scroll={false}
-            aria-current={option.days === range ? "page" : undefined}
-            className={`rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors ${option.days === range ? "bg-white/10 text-white" : "text-white/55 hover:text-white"}`}
-          >
-            {label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
-
-function MoneyPanel({ data, primary, days, range, ranges, period, allTime, totalSales, places, t }) {
+function MoneyPanel({ data, range, ranges, t }) {
+  const { primary, days, period, allTime } = data;
+  const totalSales = totalCount(allTime);
   const weekly = days.some((day) => day.span > 1);
   const best = days.reduce((top, day) => (day.amount > (top?.amount ?? 0) ? day : top), null);
   const others = period.slice(1).filter((line) => line.amount > 0 || line.previousAmount > 0);
-  const average = primary?.count > 0 ? primary.amount / primary.count : null;
-  // With nothing kept in the period, zero is shown in the currency the seller sells in (their kept sales, else their
-  // latest sale), so the headline and "All time" agree.
-  const quiet = allTime[0]?.currency ?? data.recent?.[0]?.currency ?? "PLN";
-  const facts = [
-    { label: t("Payments"), value: <CountUp value={data.countNow} />, hint: t.n(data.countBefore, "{count} in the {days} days before", "{count} in the {days} days before", { days: range }) },
-    { label: t("Average sale"), value: average ? t.money(average, primary.currency) : "-" },
-    { label: t("All time"), value: <MoneyLines lines={allTime} empty={quiet} t={t} />, hint: t.n(totalSales, "{count} payment kept", "{count} payments kept") },
-    {
-      label: t("Selling in"),
-      value: places.total,
-      hint: `${t.n(places.servers, "{count} server", "{count} servers")}, ${t.n(places.websites, "{count} website", "{count} websites")}`,
-    },
-  ];
+  const quiet = data.countNow === 0;
+  const header = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 id="money-title" className="text-base font-semibold text-qp-text">
+        {t("Earned in the last {days} days", { days: range })}
+      </h2>
+      <RangeSwitch range={range} ranges={ranges} hrefFor={(days) => (days === 30 ? "/dash" : `/dash?range=${days}`)} t={t} />
+    </div>
+  );
 
-  return (
-    <section aria-labelledby="money-title" className={`qp-dash-enter ${panelClass} flex flex-col`}>
-      <div className="flex flex-wrap items-start justify-between gap-4 p-4 sm:p-6">
-        <div className="min-w-0">
-          <h2 id="money-title" className={labelClass}>
-            {t("Earned in the last {days} days", { days: range })}
-          </h2>
-          <p className="mt-2 font-mono text-4xl font-medium tracking-tight text-white tabular-nums sm:text-5xl">
-            {primary ? <CountUp value={primary.amount} currency={primary.currency} /> : t.money(0, quiet)}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-            {primary && <TrendPill trend={primary.trend} period={range === 30 ? undefined : t("vs previous {days} days", { days: range })} t={t} />}
-            {others.map((line) => (
-              <span key={line.currency} className="font-mono text-xs text-white/55 tabular-nums">
-                + {t.money(line.amount, line.currency)}
-              </span>
-            ))}
-          </div>
-        </div>
-        {best && (
-          <div className="text-right">
-            <p className={labelClass}>{weekly ? t("Best week") : t("Best day")}</p>
-            <p className="mt-1 font-mono text-sm font-medium text-white tabular-nums">{t.money(best.amount, primary.currency)}</p>
-            <p className="text-xs text-white/45">{t.date(`${best.date}T00:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" })}</p>
+  // Nothing sold in the period: one line and the all-time numbers, instead of an empty chart over a row of zeros.
+  if (quiet) {
+    return (
+      <section aria-labelledby="money-title" className={`qp-dash-enter ${panelClass} p-4 sm:p-6`}>
+        {header}
+        <p className="mt-3 text-sm text-qp-text-2">
+          {totalSales > 0
+            ? t("No sales in the last {days} days.", { days: range })
+            : t("No sales yet. Your first payment shows up here the moment Stripe confirms it.")}
+        </p>
+        {totalSales > 0 && (
+          <div className="mt-4 border-t border-qp-line pt-4">
+            <p className={labelClass}>{t("All time")}</p>
+            <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-qp-text">
+              <MoneyLines lines={allTime} t={t} />
+            </div>
+            <p className="mt-1 text-qp-hint text-qp-text-3">{t.n(totalSales, "{count} payment kept", "{count} payments kept")}</p>
           </div>
         )}
-      </div>
+      </section>
+    );
+  }
 
-      <div className="px-4 pb-3 sm:px-6">
-        <RangeSwitch range={range} ranges={ranges} t={t} />
-      </div>
+  const facts = [
+    { label: t("Payments"), value: t.number(data.countNow), hint: t.n(data.countBefore, "{count} in the {days} days before", "{count} in the {days} days before", { days: range }) },
+    { label: t("Average sale"), value: primary?.count > 0 ? t.money(primary.amount / primary.count, primary.currency) : "-" },
+    best && {
+      label: weekly ? t("Best week") : t("Best day"),
+      value: t.money(best.amount, primary.currency),
+      hint: t.date(`${best.date}T00:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" }),
+    },
+    { label: t("All time"), value: <MoneyLines lines={allTime} t={t} />, hint: t.n(totalSales, "{count} payment kept", "{count} payments kept") },
+  ].filter(Boolean);
 
-      <div className="px-4 sm:px-6">
-        {days.some((day) => day.count > 0) ? (
-          <>
+  return (
+    <section aria-labelledby="money-title" className={`qp-dash-enter ${panelClass}`}>
+      <div className="p-4 sm:p-6">
+        {header}
+        <p className="mt-3 break-words text-4xl font-semibold tracking-tight tabular-nums text-qp-text">
+          {t.money(primary.amount, primary.currency)}
+        </p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <TrendPill trend={primary.trend} period={range === 30 ? undefined : t("vs previous {days} days", { days: range })} t={t} />
+          {others.map((line) => (
+            <span key={line.currency} className="text-sm tabular-nums text-qp-text-2">
+              + {t.money(line.amount, line.currency)}
+            </span>
+          ))}
+        </div>
+        {days.some((day) => day.count > 0) && (
+          <div className="mt-6">
             <DailyBars
               days={days}
               currency={primary.currency}
@@ -283,24 +240,19 @@ function MoneyPanel({ data, primary, days, range, ranges, period, allTime, total
               }
               t={t}
             />
-            <div className="mt-1.5 flex justify-between text-[11px] text-white/35">
+            <div className="mt-1.5 flex justify-between text-xs text-qp-text-3">
               <span>{t("{days} days ago", { days: range })}</span>
               <span>{t("Today")}</span>
             </div>
-          </>
-        ) : (
-          <p className="rounded-qp-control bg-white/[0.03] px-4 py-6 text-center text-sm text-white/45">
-            {t("No sales in the last {days} days yet. The chart fills in as payments arrive.", { days: range })}
-          </p>
+          </div>
         )}
       </div>
-
-      <dl className="mt-4 grid grid-cols-2 border-t border-qp-line sm:grid-cols-4">
-        {facts.map((fact, index) => (
-          <div key={fact.label} className={`min-w-0 px-4 py-3.5 sm:px-6 ${index % 2 ? "border-l border-qp-line" : ""} ${index > 1 ? "border-t border-qp-line sm:border-t-0" : ""} ${index === 2 ? "sm:border-l" : ""}`}>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-5 border-t border-qp-line p-4 sm:px-6 sm:py-5 md:grid-cols-4">
+        {facts.map((fact) => (
+          <div key={fact.label} className="min-w-0">
             <dt className={labelClass}>{fact.label}</dt>
-            <dd className="mt-1 break-words font-mono text-base font-medium text-white tabular-nums">{fact.value}</dd>
-            {fact.hint && <dd className="mt-0.5 text-xs text-white/40">{fact.hint}</dd>}
+            <dd className="mt-1 break-words text-base font-semibold tabular-nums text-qp-text">{fact.value}</dd>
+            {fact.hint && <dd className="mt-0.5 text-qp-hint text-qp-text-3">{fact.hint}</dd>}
           </div>
         ))}
       </dl>
@@ -308,40 +260,78 @@ function MoneyPanel({ data, primary, days, range, ranges, period, allTime, total
   );
 }
 
-function NextUp({ items, t }) {
-  if (items.length === 0) return null;
+function LatestPayments({ data, t }) {
+  if (data.recent.length === 0) return null;
   return (
-    <section aria-labelledby="next-title" className={`qp-dash-enter ${panelClass} overflow-hidden`}>
-      <h2 id="next-title" className="border-b border-qp-line px-4 py-3 text-sm font-semibold text-white sm:px-5">
-        {t("Next up")}
-      </h2>
-      <ul className="divide-y divide-white/[0.05]">
-        {items.map((item) => (
-          <li key={item.key} className="flex items-start gap-3 px-4 py-4 sm:px-5">
-            <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.tone === "warning" ? "bg-amber-300" : "bg-qp-accent"}`} />
-            <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5">
-              <div>
-                <p className="text-sm font-medium text-white">{item.title}</p>
-                <p className="mt-0.5 text-xs text-white/50">{item.text}</p>
-              </div>
-              <Link href={item.href} className={buttonClass(item.tone === "warning" ? "primary" : "secondary", "sm")}>
-                {item.action}
-              </Link>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Section
+      id="recent"
+      title={t("Latest payments")}
+      action={
+        <Link href="/dash/sales" className={loneLinkClass}>
+          {t("View all")}
+        </Link>
+      }
+    >
+      <PaymentsTable sales={data.recent} now={data.now} t={t} />
+    </Section>
   );
 }
 
-const TEAM_LINKS = [
-  { href: "/dash/sales", label: msg("Sales"), permission: "sales.view" },
-  { href: "/dash/customers", label: msg("Customers"), permission: "customers.view" },
-  { href: "/dash/websites", label: msg("Websites"), permission: "websites.manage" },
-  { href: "/dash/affiliates", label: msg("Affiliates"), permission: "affiliates.view" },
-  { href: "/dash/exports", label: msg("Scheduled exports"), permission: "sales.export" },
-];
+function WebsiteRows({ websites, sales, t }) {
+  return (
+    <ul className={`${panelClass} divide-y divide-white/[0.06] overflow-hidden`}>
+      {websites.map((website) => {
+        const live = website._count.buttons > 0;
+        return (
+          <li key={website.id}>
+            <Link
+              href={`/dash/websites/${website.id}`}
+              className="flex min-h-[3.75rem] items-center justify-between gap-3 px-4 py-3 outline-none transition-colors duration-150 hover:bg-white/[0.03] focus-visible:bg-white/[0.06]"
+            >
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium text-qp-text">{websiteLabel(website, t)}</span>
+                <span className="block truncate text-qp-hint text-qp-text-3">
+                  {t.n(website._count.buttons, "{count} button", "{count} buttons")}
+                  <span aria-hidden="true">, </span>
+                  {t.n(sales.get(website.id) ?? 0, "{count} sale", "{count} sales")}
+                </span>
+              </span>
+              <Badge tone={live ? "success" : "neutral"} dot>
+                {live ? t("website::Live") : t("Needs a button")}
+              </Badge>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** One of the two lists under "Where you sell": the first few places and the way to all of them. */
+function Places({ id, title, href, more, empty, action, children }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 id={id} className="text-sm text-qp-text-2">
+          {title}
+        </h3>
+        {children && (
+          <Link href={href} className={loneLinkClass}>
+            {more}
+          </Link>
+        )}
+      </div>
+      {children ?? (
+        <div className={`${panelClass} flex flex-1 flex-wrap items-center justify-between gap-3 p-4`}>
+          <p className="min-w-0 flex-1 basis-48 text-sm text-qp-text-2">{empty}</p>
+          <Link href={action.href} className={buttonClass("secondary", "sm")}>
+            {action.label}
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** The overview a team member sees inside someone else's account: their numbers, nothing about the owner's setup. */
 function AccessNotice({ notice, paused, t }) {
@@ -358,31 +348,25 @@ function AccessNotice({ notice, paused, t }) {
 }
 
 async function TeamOverview({ workspace, requested, blocked, t }) {
-  const seller = await prisma.user.findUnique({ where: { id: workspace.sellerId }, select: { name: true, ...PLAN_FIELDS } });
+  const seller = await prisma.user.findUnique({ where: { id: workspace.sellerId }, select: PLAN_FIELDS });
   const { days: range, ranges } = trendRange(requested, planCatalog()[planOf(seller)].analyticsDays);
-  const [data, websites] = await Promise.all([
-    loadOverview(workspace.sellerId, range),
-    prisma.website.count({ where: { ownerId: workspace.sellerId } }),
-  ]);
-  const totalSales = totalCount(data.allTime);
-  const links = TEAM_LINKS.filter((link) => workspace.permissions.includes(link.permission));
+  const data = await loadOverview(workspace.sellerId, range);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("TEAM ACCOUNT")}
-        title={seller?.name || t("Team account")}
-        description={t("You work in this account as {role}. Payouts, billing and the owner's settings stay with the owner.", { role: t(ROLE_LABELS[workspace.role]) })}
-        actions={links.map((link) => (
-          <Link key={link.href} href={link.href} className={linkButtonClass}>
-            {t(link.label)}
-          </Link>
-        ))}
+        title={t("Overview")}
+        description={t("Payouts, billing and the owner's settings stay with the owner.")}
+        actions={
+          workspace.permissions.includes("sales.export") && (
+            <Link href="/dash/exports" className={linkButtonClass}>
+              {t("Scheduled exports")}
+            </Link>
+          )
+        }
       />
       {blocked}
-      <MoneyPanel data={data} primary={data.primary} days={data.days} range={range} ranges={ranges} period={data.period} allTime={data.allTime} totalSales={totalSales} places={{ servers: 0, websites, total: websites }} t={t} />
-      <Section id="recent" title={t("Latest payments")} action={data.recent.length > 0 && <Link href="/dash/sales" className={`text-sm ${textLinkClass}`}>{t("View all")}</Link>}>
-        <PaymentsTable sales={data.recent} now={data.now} t={t} />
-      </Section>
+      <MoneyPanel data={data} range={range} ranges={ranges} t={t} />
+      <LatestPayments data={data} t={t} />
     </div>
   );
 }
@@ -412,29 +396,19 @@ export default async function DashOverview({ searchParams }) {
       select: { pageSlug: true },
     }),
   ]);
-  const [tipButtons, tipProducts, codes, affiliates, subscriptionProducts] = await Promise.all([
-    prisma.checkoutButton.count({ where: { website: { ownerId: user.id }, tipSettings: { not: null } } }),
-    prisma.guildProduct.count({ where: { guild: { ownerId: user.id }, tipSettings: { not: null } } }),
-    prisma.discountCode.count({ where: { OR: [{ website: { ownerId: user.id } }, { guild: { ownerId: user.id } }] } }),
-    prisma.affiliate.count({ where: { sellerId: user.id } }),
-    prisma.roleSubscriptionProduct.count({ where: { guild: { ownerId: user.id } } }),
-  ]);
 
   websites.sort((a, b) => websiteLabel(a, t).localeCompare(websiteLabel(b, t)));
-  const withBot = guilds.filter((guild) => guild.botAdded).length;
-  const returnUrl = `${getBaseUrl()}/dash/guilds/added`;
-  const guildsWithInvites = guilds.map((guild) => ({ ...guild, inviteUrl: botInviteUrl(guild.id, returnUrl, user.id) }));
+  const liveGuilds = guilds.filter((guild) => guild.botAdded);
   const totalSales = totalCount(data.allTime);
-  const firstName = String(user.name ?? "").trim().split(/\s+/)[0];
   const single = data.attentionCount === 1;
 
-  const liveGuild = guilds.find((guild) => guild.botAdded);
+  const liveGuild = liveGuilds[0];
   const buttonCount = websites.reduce((sum, website) => sum + website._count.buttons, 0);
   const productCount = guilds.reduce((sum, guild) => sum + (guild.botAdded ? guild.productCount : 0), 0);
   const checklist = sellerChecklist({
     stripeReady,
     stripeConnected: Boolean(user.stripeAccountId),
-    places: withBot + websites.length,
+    places: liveGuilds.length + websites.length,
     products: productCount + buttonCount,
     sales: totalSales,
   });
@@ -455,7 +429,7 @@ export default async function DashOverview({ searchParams }) {
       title: t("Add a Discord server or a website"),
       hint: t("Add the bot to a server you manage, add your website, or start with a product page that needs neither."),
       actions: [
-        guilds.length > 0 && { href: "#servers-title", label: t("Add the bot") },
+        guilds.length > 0 && { href: "/dash/guilds", label: t("Add the bot") },
         { href: setupHref("/dash/websites", "embed"), label: t("Add a website") },
         { href: setupHref("/dash/websites", "page"), label: t("Product page") },
       ].filter(Boolean),
@@ -481,111 +455,65 @@ export default async function DashOverview({ searchParams }) {
     },
   };
 
-  const liveGuilds = guilds.filter((guild) => guild.botAdded);
-  const places = { servers: withBot, websites: websites.length, total: withBot + websites.length };
-  const discountTarget = websites[0] ? `/dash/websites/${websites[0].id}` : liveGuild ? `/dash/guilds/${liveGuild.id}` : null;
-  const ideas = [
-    tipButtons + tipProducts === 0 && {
-      key: "tips",
-      title: t("Take tips with a goal bar"),
-      text: t("Pay what you want with stream alerts, set up in one go."),
-      href: setupHref("/dash/tips", "tips"),
-      action: t("Set up"),
-    },
-    liveGuild && subscriptionProducts === 0 && {
-      key: "subscription",
-      title: t("Sell a role subscription"),
-      text: t("Monthly income from members of {server}.", { server: liveGuild.name }),
-      href: setupHref(`/dash/guilds/${liveGuild.id}`, "subscription", { tab: "subscriptions" }),
-      action: t("Set up"),
-    },
-    !livePage && {
-      key: "page",
-      title: t("Publish a product page"),
-      text: t("A link and QR code you can share anywhere."),
-      href: setupHref("/dash/websites", "page"),
-      action: t("Set up"),
-    },
-    discountTarget && codes === 0 && {
-      key: "discount",
-      title: t("Run a launch discount"),
-      text: t("A code with a limit and a last day."),
-      href: setupHref(discountTarget, "discount", { tab: "discounts" }),
-      action: t("Set up"),
-    },
-    affiliates === 0 && totalSales > 0 && {
-      key: "affiliate",
-      title: t("Invite an affiliate"),
-      text: t("Partners bring buyers with a link and a code."),
-      href: setupHref("/dash/affiliates", "affiliate"),
-      action: t("Set up"),
-    },
-  ].filter(Boolean);
-  const nextUp = [
-    data.attentionCount > 0 && {
-      key: "attention",
-      tone: "warning",
-      title: t.n(data.attentionCount, "{count} Discord order needs attention", "{count} Discord orders need attention"),
-      text: single ? t("The bot could not deliver it yet. Retry, or add codes if a product ran out.") : t("The bot could not deliver them yet. Retry, or add codes if a product ran out."),
-      href: "/dash/sales?status=attention",
-      action: single ? t("Review it") : t("Review them"),
-    },
-    ...(checklist.complete ? ideas.slice(0, 3) : []),
-  ].filter(Boolean);
-
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={firstName ? t("Welcome back, {name}", { name: firstName }) : t("Welcome back")}
-        description={
-          totalSales > 0
-            ? t("Your numbers for the last {days} days, compared with the {days} days before.", { days: range })
-            : t("Set up payouts and a place to sell, and your numbers show up here.")
-        }
-        actions={
-          <>
-            <Link href="/dash/payouts" className={linkButtonClass}>
-              {user.stripeAccountId ? t("Payouts") : t("Connect Stripe")}
-            </Link>
-            {totalSales > 0 && (
-              <Link href="/dash/sales" className={linkButtonClass}>
-                {t("All sales")}
-              </Link>
-            )}
-          </>
-        }
-      />
+      <PageHeader title={t("Overview")} />
 
       {blocked}
 
-      {isLegacyAccount(user) && <MigrationNotice />}
+      {reauthorise && (
+        <Notice tone="accent" title={t("Discord needs permission again")} action={<ReconnectButton variant="secondary" />}>
+          {t("We could not read your server list. Signing in again restores it.")}
+        </Notice>
+      )}
+
+      {data.attentionCount > 0 && (
+        <Notice
+          tone="warning"
+          title={t.n(data.attentionCount, "{count} Discord order needs attention", "{count} Discord orders need attention")}
+          action={
+            <Link href="/dash/sales?status=attention" className={linkButtonClass}>
+              {single ? t("Review it") : t("Review them")}
+            </Link>
+          }
+        >
+          {single ? t("The bot could not deliver it yet. Retry, or add codes if the product ran out.") : t("The bot could not deliver them yet. Retry, or add codes if the product ran out.")}
+        </Notice>
+      )}
+
+      {/* Old accounts add their products again once; with Stripe connected and one of them back, that is done. */}
+      {isLegacyAccount(user) && !(stripeReady && productCount + buttonCount > 0) && <MigrationNotice />}
 
       <SetupChecklist checklist={checklist} items={checklistItems} />
 
-      <div className={`grid grid-cols-1 gap-4 sm:gap-6 ${nextUp.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
-        <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
-          <MoneyPanel data={data} primary={data.primary} days={data.days} range={range} ranges={ranges} period={data.period} allTime={data.allTime} totalSales={totalSales} places={places} t={t} />
-          <Section
-            id="recent"
-            title={t("Latest payments")}
-            action={
-              data.recent.length > 0 && (
-                <Link href="/dash/sales" className={`text-sm ${textLinkClass}`}>
-                  {t("View all")}
-                </Link>
-              )
-            }
-          >
-            <PaymentsTable sales={data.recent} now={data.now} t={t} />
-          </Section>
-        </div>
+      <MoneyPanel data={data} range={range} ranges={ranges} t={t} />
 
-        {nextUp.length > 0 && (
-          <aside aria-label={t("Next actions")} className="min-w-0 lg:self-start">
-            <NextUp items={nextUp} t={t} />
-          </aside>
-        )}
-      </div>
+      <LatestPayments data={data} t={t} />
+
+      <Section id="places" title={t("Where you sell")}>
+        <div className="grid grid-cols-1 gap-x-4 gap-y-6 lg:grid-cols-2">
+          <Places
+            id="places-servers"
+            title={t("Discord servers")}
+            href="/dash/guilds"
+            more={t("All servers")}
+            empty={guilds.length > 0 || reauthorise ? t("The bot is not in any of your servers yet.") : t("You need the Manage Server permission in a Discord server to sell there.")}
+            action={{ href: "/dash/guilds", label: t("Add the bot") }}
+          >
+            {liveGuilds.length > 0 ? <GuildRows guilds={liveGuilds.slice(0, PLACES_SHOWN)} t={t} /> : null}
+          </Places>
+          <Places
+            id="places-websites"
+            title={t("Websites")}
+            href="/dash/websites"
+            more={t("All websites")}
+            empty={t("Add a checkout button to your own site, or sell from a product page.")}
+            action={{ href: setupHref("/dash/websites", "embed"), label: t("Add a website") }}
+          >
+            {websites.length > 0 ? <WebsiteRows websites={websites.slice(0, PLACES_SHOWN)} sales={data.websiteSales} t={t} /> : null}
+          </Places>
+        </div>
+      </Section>
 
       <GuidedSetup
         t={t}
@@ -593,77 +521,6 @@ export default async function DashOverview({ searchParams }) {
         guilds={liveGuilds.map((guild) => ({ id: guild.id, label: guild.name }))}
         websites={websites.map((website) => ({ id: website.id, label: websiteLabel(website, t) }))}
       />
-
-      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-2">
-        <Section
-          id="servers"
-          title={t("Your servers")}
-          action={guilds.length > 0 && <span className="text-xs text-white/45">{t("{live}/{total} with bot", { live: withBot, total: guilds.length })}</span>}
-        >
-          {reauthorise ? (
-            <Notice tone="accent" title={t("Discord needs permission again")} action={<ReconnectButton />}>
-              {t("We could not read your server list. Signing in again restores it.")}
-            </Notice>
-          ) : guilds.length === 0 ? (
-            <Empty title={t("No servers to manage")}>{t("You need the Manage Server permission in a Discord server to sell there.")}</Empty>
-          ) : (
-            <GuildList guilds={guildsWithInvites} limit={PLACES_SHOWN} />
-          )}
-        </Section>
-        <Section
-          id="websites"
-          title={t("Your websites")}
-          action={
-            <Link href={setupHref("/dash/websites", "embed")} className={`text-sm ${textLinkClass}`}>
-              {t("Add website")}
-            </Link>
-          }
-        >
-          {websites.length === 0 ? (
-            <Empty title={t("No websites yet")}>{t("Add a domain, create a checkout button, then paste one snippet into your page.")}</Empty>
-          ) : (
-            <div className={`${panelClass} overflow-hidden`}>
-              <ul className="divide-y divide-white/[0.05]">
-                {websites.slice(0, PLACES_SHOWN).map((website) => {
-                  const live = website._count.buttons > 0;
-                  const sold = data.websiteSales.get(website.id) ?? 0;
-                  return (
-                    <li key={website.id}>
-                      <Link
-                        href={`/dash/websites/${website.id}`}
-                        className="flex items-center justify-between gap-3 px-4 py-3 outline-none transition-colors duration-150 hover:bg-white/[0.025] focus-visible:bg-white/[0.04]"
-                      >
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium text-white">{websiteLabel(website, t)}</span>
-                          <span className="block truncate text-xs text-white/45">
-                            {t.n(website._count.buttons, "{count} button", "{count} buttons")}
-                            <span aria-hidden="true"> · </span>
-                            {t.n(sold, "{count} sale", "{count} sales")}
-                          </span>
-                        </span>
-                        <Badge tone={live ? "success" : "neutral"} dot>
-                          {live ? t("website::Live") : t("Needs a button")}
-                        </Badge>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-              {websites.length > PLACES_SHOWN && (
-                <Link
-                  href="/dash/websites"
-                  className="flex items-center justify-between border-t border-qp-line px-4 py-3 text-sm text-white/60 outline-none transition-colors duration-150 hover:bg-white/[0.025] hover:text-white focus-visible:bg-white/[0.04]"
-                >
-                  {t("View all {count} websites", { count: websites.length })}
-                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                    <path d="m6 4 4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </Link>
-              )}
-            </div>
-          )}
-        </Section>
-      </div>
     </div>
   );
 }

@@ -5,11 +5,13 @@ import { requireOwnWorkspace } from "@/lib/workspace";
 import { feePercentForUser, planCatalog, planStatus } from "@/lib/plans";
 import { grantLabelText } from "@/lib/plan-view";
 import { getT } from "@/lib/i18n-server";
+import { isStripeConfigured } from "@/lib/stripe";
+import { StripeButton } from "@/components/dash/AccountActions";
 import PayoutsPanel from "@/components/dash/PayoutsPanel";
 import BuyerInvoices from "@/components/dash/BuyerInvoices";
 import PaymentMethods from "@/components/dash/PaymentMethods";
 import { Badge } from "@/components/ui/controls";
-import { PageHeader, Section, StatCard, StatGrid, textLinkClass } from "@/components/dash/ui";
+import { PageHeader, Section, StatCard, StatGrid, loneLinkClass } from "@/components/dash/ui";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -38,6 +40,7 @@ export default async function PayoutsPage() {
   const { plan, grant, granted } = planStatus(user);
   const current = plans[plan];
   const paid = plan !== "BASIC";
+  const connected = Boolean(user.stripeAccountId);
   const custom = user.feePercentOverride != null;
   const planHint = granted
     ? grantLabelText(grant, t)
@@ -52,9 +55,9 @@ export default async function PayoutsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("PAYOUTS")}
-        title={t("Getting paid")}
+        title={t("Payouts")}
         description={t("Buyers pay into your own Stripe account. Stripe then pays out to your bank on its usual schedule.")}
+        actions={isStripeConfigured() && <StripeButton hasStripe={connected} variant={connected ? "secondary" : "primary"} />}
       />
 
       <PayoutsPanel />
@@ -65,18 +68,18 @@ export default async function PayoutsPage() {
 
       <StatGrid label={t("Fees and plan")} columns={2}>
         <StatCard
-          label={t("YOUR FEE")}
+          label={t("Your fee")}
           hint={custom ? t("A custom rate set for your account, on top of Stripe's own processing fee") : t("Per sale, on top of Stripe's own processing fee")}
           t={t}
         >
           {t.percent(feePercent)}
         </StatCard>
         <StatCard
-          label={t("PLAN")}
+          label={t("Plan")}
           hint={planHint}
           t={t}
           footer={
-            <Link href="/dash/account" className={`mt-1 w-fit text-xs ${textLinkClass}`}>
+            <Link href="/dash/account" className={`mt-1 w-fit ${loneLinkClass}`}>
               {paid ? t("Manage plan") : t("Compare plans")}
             </Link>
           }
@@ -92,14 +95,14 @@ export default async function PayoutsPage() {
               <caption className="sr-only">{t("Earlier payouts")}</caption>
               <thead>
                 <tr>
-                  <th scope="col" className="border-b border-qp-line px-4 py-3 qp-label text-white/45 sm:px-5">
-                    {t("REQUESTED")}
+                  <th scope="col" className="border-b border-qp-line px-4 py-3 qp-label sm:px-5">
+                    {t("Requested")}
                   </th>
-                  <th scope="col" className="border-b border-qp-line px-4 py-3 qp-label text-white/45 sm:px-5">
-                    {t("STATUS")}
+                  <th scope="col" className="border-b border-qp-line px-4 py-3 qp-label sm:px-5">
+                    {t("Status")}
                   </th>
-                  <th scope="col" className="border-b border-qp-line px-4 py-3 text-right qp-label text-white/45 sm:px-5">
-                    {t("AMOUNT")}
+                  <th scope="col" className="border-b border-qp-line px-4 py-3 text-right qp-label sm:px-5">
+                    {t("Amount")}
                   </th>
                 </tr>
               </thead>
@@ -110,13 +113,13 @@ export default async function PayoutsPage() {
                   const cell = `px-4 py-3.5 sm:px-5 ${index < withdrawals.length - 1 ? "border-b border-white/5" : ""}`;
                   return (
                     <tr key={withdrawal.id}>
-                      <td className={`${cell} text-white/70`}>
+                      <td className={`${cell} text-qp-text-2`}>
                         <time dateTime={withdrawal.createdAt.toISOString()}>{t.date(withdrawal.createdAt, { dateStyle: "medium", timeZone: "UTC" })}</time>
                       </td>
                       <td className={cell}>
                         <Badge tone={meta.tone}>{meta.label}</Badge>
                       </td>
-                      <td className={`${cell} text-right font-semibold tabular-nums text-white`}>
+                      <td className={`${cell} text-right font-semibold tabular-nums text-qp-text`}>
                         {t.number(withdrawal.amount, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}
                       </td>
                     </tr>

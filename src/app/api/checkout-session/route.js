@@ -17,6 +17,7 @@ import { toMinorUnits, fromMinorUnits, MIN_CHARGE_MINOR } from "@/lib/currencies
 import { buyerLegalLinks } from "@/lib/buyer-legal";
 import { stripeBranding } from "@/lib/checkout-theme";
 import { checkoutIdentityParams } from "@/lib/checkout-identity";
+import { askedLocale, buyerLocale, withLocale } from "@/lib/buyer-locale";
 import { stripeLocale } from "@/lib/locales";
 import { chargesEnabled } from "@/lib/guilds";
 import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
@@ -172,6 +173,7 @@ export async function POST(request) {
       redirectUrl: true,
       pageEnabled: true,
       pageSlug: true,
+      locale: true,
       ...STOCK_FIELDS,
       website: {
         select: {
@@ -233,6 +235,10 @@ export async function POST(request) {
   if (!sellerLimit.ok) return tooManyRequests(sellerLimit.retryAfter, CORS);
 
   const page = typeof body?.page === "string" && button.pageEnabled && button.pageSlug && body.page === button.pageSlug ? button.pageSlug : null;
+  // On its product page a buyer may read, and so pay, in another language than the seller picked. The page sends it
+  // as `lang`, and the way back from a bank page keeps it.
+  const asked = page ? askedLocale(body) : null;
+  const locale = buyerLocale(button, asked);
   if (button.website.linkOnly && !page) {
     return json({ error: true, message: "This product is sold on its product page" }, 409);
   }
@@ -288,7 +294,7 @@ export async function POST(request) {
     }
   };
   const destination = page
-    ? productPageUrl(siteUrl(), page)
+    ? withLocale(productPageUrl(siteUrl(), page), asked)
     : onSite(returnUrl) || onSite(button.redirectUrl) || onSite(button.website.redirectUrl) || siteOrigin;
   const pricing = !discount && attribution?.source !== "code" ? null : {
     currency: button.currency,
@@ -300,7 +306,7 @@ export async function POST(request) {
 
   // Test pages inside quickpay stop here: every check above ran, but no Stripe session is created.
   if (dryRun === true) {
-    const legal = buyerLegalLinks(undefined, button.website.locale);
+    const legal = buyerLegalLinks(undefined, locale);
     return json({ error: false, dry_run: true, ...(pricing ? { pricing } : {}), ...(legal ? { legal } : {}) });
   }
 
@@ -354,12 +360,12 @@ export async function POST(request) {
           invoices,
           page,
           returnUrl: paidReturnUrl(destination),
-          locale: button.website.locale,
+          locale,
         })
       : {
         ui_mode: "embedded_page",
         mode: "payment",
-        locale: stripeLocale(button.website.locale),
+        locale: stripeLocale(locale),
         line_items: [
           {
             quantity: quantity.value,
@@ -407,7 +413,7 @@ export async function POST(request) {
     if (hold) await attachHold(prisma, hold, session.id);
     if (stockHold) await attachStockHold(prisma, stockHold, session.id);
 
-    const legal = buyerLegalLinks(undefined, button.website.locale);
+    const legal = buyerLegalLinks(undefined, locale);
     return json({
       error: false,
       client_secret: session.client_secret,

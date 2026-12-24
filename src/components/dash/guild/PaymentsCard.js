@@ -62,7 +62,7 @@ function StayingSubscriptions({ staying, owner, isOwner, guildId }) {
   const t = useT();
   if (!staying?.length) return null;
   const link = (
-    <Link href={`/dash/guilds/${encodeURIComponent(guildId)}?tab=subscriptions`} className="font-semibold text-white underline decoration-white/25 underline-offset-2">
+    <Link href={`/dash/guilds/${encodeURIComponent(guildId)}?tab=subscriptions`} className="font-semibold text-qp-text underline decoration-white/25 underline-offset-2">
       {t("Subscriptions")}
     </Link>
   );
@@ -75,22 +75,22 @@ function StayingSubscriptions({ staying, owner, isOwner, guildId }) {
             ? t("Stripe cannot move a subscription to another account. After a handover these keep renewing and paying {name}'s Stripe account, and only that account can cancel or refund them. To end them, cancel them in {link} first.", { name: owner.name, link })
             : t("Stripe cannot move a subscription to another account. After a handover these keep renewing and paying the current account's Stripe account, and only that account can cancel or refund them. To end them, cancel them in {link} first.", { link })}
       </Notice>
-      <ul className="divide-y divide-white/5 rounded-qp-control border border-qp-line bg-white/5">
+      <ul className="divide-y divide-white/[0.06]">
         {staying.slice(0, 10).map((sub) => (
-          <li key={sub.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <span className="min-w-0 truncate text-sm font-semibold text-white">
+          <li key={sub.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="min-w-0 truncate text-sm font-semibold text-qp-text">
               {sub.product}{" "}
-              <span className="font-medium text-white/45">
+              <span className="font-medium text-qp-text-3">
                 {sub.interval === "year"
                   ? t("{amount} / year", { amount: t.money(sub.amount, sub.currency) })
                   : t("{amount} / month", { amount: t.money(sub.amount, sub.currency) })}
               </span>
             </span>
-            <span className="shrink-0 font-mono text-[11px] text-white/45">{sub.discordUserId}</span>
+            <span className="shrink-0 font-mono text-xs text-qp-text-3">{sub.discordUserId}</span>
           </li>
         ))}
         {staying.length > 10 && (
-          <li className="px-4 py-3 text-xs font-medium text-white/40">{t("and {count} more", { count: staying.length - 10 })}</li>
+          <li className="py-3 text-qp-hint text-qp-text-3">{t("and {count} more", { count: staying.length - 10 })}</li>
         )}
       </ul>
     </div>
@@ -168,7 +168,7 @@ function HandoverModal({ open, onClose, guildId, onDone, staying = 0 }) {
               onChange={(event) => setUnderstood(event.target.checked)}
               className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-qp-accent-strong"
             />
-            <span className="text-sm font-medium text-white/70">
+            <span className="text-sm text-qp-text-2">
               {t.n(staying, "I understand that {count} role subscription keep renewing on my Stripe account after the handover, and only I can cancel or refund them.", "I understand that {count} role subscriptions keep renewing on my Stripe account after the handover, and only I can cancel or refund them.")}
             </span>
           </label>
@@ -213,24 +213,24 @@ function eventText(t, { action, actor, from, to }) {
 function PayoutHistory({ events }) {
   const t = useT();
   return (
-    <div className="mt-6">
-      <h3 className="text-sm font-semibold text-white">{t("Recent changes")}</h3>
-      <p className="mt-1 text-xs font-medium text-white/40">
-        {t("Every claim, handover and response for this server's payouts. Only you and the Discord server owner can see this.")}
+    <div className="mt-5 border-t border-white/[0.06] pt-5">
+      <h3 className="text-sm font-semibold text-qp-text">{t("Recent changes")}</h3>
+      <p className="mt-1 text-qp-hint text-qp-text-3">
+        {t("Only you and the Discord server owner can see this.")}
       </p>
       {events.length ? (
-        <ul className="mt-3 divide-y divide-white/5 rounded-qp-control border border-qp-line bg-white/5">
+        <ul className="mt-3 divide-y divide-white/[0.06]">
           {events.map((event) => (
-            <li key={event.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-sm font-medium text-white/70">{eventText(t, event)}</span>
-              <time dateTime={event.createdAt} className="shrink-0 text-xs font-medium text-white/40">
+            <li key={event.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-sm text-qp-text-2">{eventText(t, event)}</span>
+              <time dateTime={event.createdAt} className="shrink-0 text-qp-hint text-qp-text-3">
                 {eventTime(t, event.createdAt)}
               </time>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-3 rounded-qp-control border border-qp-line bg-white/5 px-4 py-3 text-sm font-medium text-white/40">
+        <p className="mt-3 text-sm text-qp-text-2">
           {t("No payout changes yet.")}
         </p>
       )}
@@ -340,7 +340,6 @@ export default function PaymentsCard({ guildId, payments }) {
   return (
     <Panel
       id="guild-payouts"
-      label={t("PAYOUTS")}
       title={t("Who gets paid")}
       description={t("The Stripe account that receives money from /buy in this server.")}
       actions={
@@ -349,16 +348,15 @@ export default function PaymentsCard({ guildId, payments }) {
         </Badge>
       }
     >
-
-      <div className="mt-6 flex flex-col gap-4 rounded-qp-control border border-qp-line bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar person={payments.owner} />
           <div className="min-w-0">
-            <p className="truncate font-semibold text-white">
+            <p className="truncate font-semibold text-qp-text">
               {payments.owner ? payments.owner.name || t("Unnamed account") : t("Nobody")}
-              {payments.isOwner && <span className="ml-2 text-xs font-medium text-white/40">{t("(you)")}</span>}
+              {payments.isOwner && <span className="ml-2 text-qp-hint text-qp-text-3">{t("(you)")}</span>}
             </p>
-            <p className="text-xs font-medium text-white/40">{t(state.text)}</p>
+            <p className="text-qp-hint text-qp-text-3">{t(state.text)}</p>
           </div>
         </div>
         {action}
@@ -368,14 +366,14 @@ export default function PaymentsCard({ guildId, payments }) {
         <div className="mt-3 flex flex-col gap-3 rounded-qp-control border border-qp-accent/25 bg-qp-accent/5 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <Avatar person={payments.pendingTo} />
-            <p className="min-w-0 text-sm font-medium text-white/70">
+            <p className="min-w-0 text-sm text-qp-text-2">
               {payments.isOwner
-                ? t("Waiting for {name} to accept.", { name: <span className="font-semibold text-white">{payments.pendingTo.name || t("them")}</span> })
+                ? t("Waiting for {name} to accept.", { name: <span className="font-semibold text-qp-text">{payments.pendingTo.name || t("them")}</span> })
                 : t("This handover is waiting for you.")}
               {payments.pendingExpiresAt && (
-                <span className="block text-xs text-white/40">
+                <span className="block text-qp-hint text-qp-text-3">
                   {t("Expires {date}", {
-                    date: t.lang === "pl" ? t.date(payments.pendingExpiresAt) : new Date(payments.pendingExpiresAt).toLocaleDateString(),
+                    date: t.lang === "en" ? new Date(payments.pendingExpiresAt).toLocaleDateString() : t.date(payments.pendingExpiresAt),
                   })}
                 </span>
               )}
@@ -389,7 +387,7 @@ export default function PaymentsCard({ guildId, payments }) {
         <StayingSubscriptions staying={payments.staying} owner={payments.owner} isOwner={payments.isOwner} guildId={guildId} />
       )}
 
-      <p className="mt-3 text-xs font-medium text-white/40">
+      <p className="mt-4 text-qp-hint text-qp-text-3">
         {payments.isOwner
           ? t("Only you can refund orders paid to your account or hand payouts to someone else. Server managers can still edit products, orders and settings.")
           : payments.canClaim

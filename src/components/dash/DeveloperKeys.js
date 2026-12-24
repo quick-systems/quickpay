@@ -8,6 +8,7 @@ import { useToast } from "@/components/ToastContext";
 import { usePopup } from "@/components/PopupContext";
 import { Badge, Button, CopyButton, Field, Notice, inputClass } from "@/components/ui/controls";
 import { Panel, textLinkClass } from "@/components/dash/ui";
+import { useSetup } from "@/components/dash/setup/useSetup";
 import { useT } from "@/components/i18n/I18nProvider";
 
 const STATE_TONES = { active: "success", expired: "neutral", revoked: "neutral" };
@@ -29,7 +30,7 @@ function NewKey({ t, secret, onDone }) {
       }
     >
       <span className="flex items-center gap-2">
-        <span className="break-all font-mono text-xs text-white/80">{secret}</span>
+        <span className="break-all font-mono text-qp-hint text-qp-text">{secret}</span>
         <CopyButton value={secret} label={t("Copy API key")} />
       </span>
       <span className="mt-1 block">{t("quickpay keeps only a hash of it, so it is shown only this once.")}</span>
@@ -68,7 +69,7 @@ export default function DeveloperKeys({ initialKeys, usage, scopes, allowed, upg
   const router = useRouter();
   const { toast } = useToast();
   const { confirm } = usePopup();
-  const [creating, setCreating] = useState(false);
+  const { open: creating, close: closeForm } = useSetup("key");
   const [name, setName] = useState("");
   const [chosen, setChosen] = useState(["sales:read"]);
   const [saving, setSaving] = useState(false);
@@ -89,7 +90,7 @@ export default function DeveloperKeys({ initialKeys, usage, scopes, allowed, upg
       if (data.error) setError(t.api(data.message, "Could not create the key. Try again."));
       else {
         setSecret(data.secret);
-        setCreating(false);
+        closeForm();
         setName("");
         router.refresh();
       }
@@ -150,28 +151,20 @@ export default function DeveloperKeys({ initialKeys, usage, scopes, allowed, upg
 
       <Panel
         id="api-keys"
-        label={t("API KEYS")}
-        title={t("Keys")}
-        description={t("{used} of {limit} keys in use. Send a key as Authorization: Bearer <key>. Each key may make {rate} requests a minute.", { used: active, limit, rate: rateLimit })}
-        actions={
-          allowed && !full && !creating ? (
-            <Button size="sm" variant="primary" onClick={() => setCreating(true)}>
-              {t("Create key")}
-            </Button>
-          ) : null
-        }
+        title={t("API keys")}
+        description={allowed && t("{used} of {limit} keys in use. Send a key as Authorization: Bearer <key>. Each key may make {rate} requests a minute.", { used: active, limit, rate: rateLimit })}
       >
-        {creating && (
-          <form onSubmit={create} noValidate className="mt-5 flex flex-col gap-4 rounded-qp-control border border-qp-line p-4">
+        {creating && allowed && !full && (
+          <form onSubmit={create} noValidate className="mt-5 flex flex-col gap-4 rounded-qp-control bg-white/[0.04] p-4 sm:p-5">
             <Field label={t("Name")} error={error} hint={t("Where the key is used, for example Accounting sync.")}>
               {({ id, invalid, describedBy }) => (
                 <input id={id} value={name} maxLength={60} onChange={(event) => setName(event.target.value)} aria-invalid={invalid || undefined} aria-describedby={describedBy} className={inputClass} />
               )}
             </Field>
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-bold text-white">{t("Scopes")}</legend>
+              <legend className="text-sm font-semibold text-qp-text">{t("Scopes")}</legend>
               {scopes.map((scope) => (
-                <label key={scope} className="flex items-center gap-2 font-mono text-xs text-white/75">
+                <label key={scope} className="flex items-center gap-2 font-mono text-qp-hint text-qp-text max-md:min-h-10">
                   <input
                     type="checkbox"
                     checked={chosen.includes(scope)}
@@ -186,7 +179,7 @@ export default function DeveloperKeys({ initialKeys, usage, scopes, allowed, upg
               <Button type="submit" variant="primary" busy={saving} disabled={!name.trim() || chosen.length === 0}>
                 {t("Create key")}
               </Button>
-              <Button onClick={() => setCreating(false)} disabled={saving}>
+              <Button onClick={closeForm} disabled={saving}>
                 {t("Cancel")}
               </Button>
             </div>
@@ -194,21 +187,21 @@ export default function DeveloperKeys({ initialKeys, usage, scopes, allowed, upg
         )}
 
         {keys.length === 0 ? (
-          <p className="mt-5 text-sm text-white/50">{t("No API keys yet.")}</p>
+          <p className="mt-5 text-sm text-qp-text-2">{t("No API keys yet.")}</p>
         ) : (
-          <ul className="mt-5 divide-y divide-white/[0.06] overflow-hidden rounded-qp-control border border-qp-line">
+          <ul className="mt-3 divide-y divide-white/[0.06]">
             {keys.map((key) => (
-              <li key={key.id} className="flex flex-col gap-2 px-4 py-3 sm:px-5">
+              <li key={key.id} className="flex flex-col gap-2 py-4 last:pb-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   <Badge tone={STATE_TONES[key.state]} dot>
                     {stateLabel(key)}
                   </Badge>
-                  <span className="text-sm font-semibold text-white">{key.name}</span>
-                  <span className="font-mono text-xs text-white/55">{key.prefix}...</span>
-                  <span className="ml-auto text-xs tabular-nums text-white/50">{t.n(usage.perKey[key.id] ? Object.values(usage.perKey[key.id]).reduce((a, b) => a + b, 0) : 0, "{count} request", "{count} requests")}</span>
+                  <span className="text-sm font-semibold text-qp-text">{key.name}</span>
+                  <span className="font-mono text-qp-hint text-qp-text-2">{key.prefix}...</span>
+                  <span className="ml-auto text-qp-hint tabular-nums text-qp-text-2">{t.n(usage.perKey[key.id] ? Object.values(usage.perKey[key.id]).reduce((a, b) => a + b, 0) : 0, "{count} request", "{count} requests")}</span>
                 </div>
-                <p className="font-mono text-xs text-white/60">{key.scopes.join(", ")}</p>
-                <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/45">
+                <p className="font-mono text-qp-hint text-qp-text-2">{key.scopes.join(", ")}</p>
+                <p className="flex flex-wrap gap-x-4 gap-y-1 text-qp-hint text-qp-text-3">
                   <span>{t("Created {date}", { date: when(t, key.createdAt) })}</span>
                   <span>{key.lastUsedAt ? t("Last used {date}", { date: when(t, key.lastUsedAt) }) : t("Never used")}</span>
                   {key.state === "active" && key.expiresAt && <span className="text-amber-200/90">{t("Stops working {date}", { date: when(t, key.expiresAt) })}</span>}
@@ -236,10 +229,12 @@ export default function DeveloperKeys({ initialKeys, usage, scopes, allowed, upg
         )}
       </Panel>
 
-      <Panel id="api-usage" label={t("USAGE")} title={t("Requests in the last {days} days", { days: usageDays })} description={t.n(total, "{count} request across all keys", "{count} requests across all keys")}>
-        <div className="mt-5">
-          <UsageBars t={t} days={usage.days} />
-        </div>
+      <Panel id="api-usage" title={t("Requests in the last {days} days", { days: usageDays })} description={total > 0 ? t.n(total, "{count} request across all keys", "{count} requests across all keys") : t("No requests in this period.")}>
+        {total > 0 && (
+          <div className="mt-5">
+            <UsageBars t={t} days={usage.days} />
+          </div>
+        )}
       </Panel>
     </div>
   );

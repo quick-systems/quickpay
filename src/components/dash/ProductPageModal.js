@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import LanguageField from "@/components/dash/LanguageField";
 import Modal from "@/components/ui/Modal";
 import { Badge, Button, CopyButton, Field, Switch, inputClass } from "@/components/ui/controls";
 import { buttonClass, labelClass } from "@/components/ui/styles";
@@ -41,9 +42,9 @@ export function SharePanel({ url, slug }) {
         dangerouslySetInnerHTML={{ __html: svg }}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <p className={labelClass}>{t("SHARE")}</p>
+        <p className={labelClass}>{t("Share")}</p>
         <div className="flex min-w-0 items-center gap-1 rounded-qp-small border border-qp-line bg-white/5 py-1 pl-3 pr-1">
-          <span className="min-w-0 flex-1 truncate font-mono text-xs text-white/75" title={url}>
+          <span className="min-w-0 flex-1 truncate font-mono text-qp-hint text-qp-text" title={url}>
             {url}
           </span>
           <CopyButton value={url} label={t("Copy the page link")} />
@@ -61,7 +62,7 @@ export function SharePanel({ url, slug }) {
   );
 }
 
-export default function ProductPageModal({ button, base, onClose }) {
+export default function ProductPageModal({ button, base, siteLocale = "en", onClose }) {
   const t = useT();
   const router = useRouter();
   const { toast } = useToast();
@@ -69,6 +70,7 @@ export default function ProductPageModal({ button, base, onClose }) {
   const [slug, setSlug] = useState(button.pageSlug ?? suggestSlug(button.name));
   const [description, setDescription] = useState(button.description ?? "");
   const [imageUrl, setImageUrl] = useState(button.imageUrl ?? "");
+  const [locale, setLocale] = useState(button.locale ?? null);
   const [saved, setSaved] = useState({ enabled: Boolean(button.pageEnabled), slug: button.pageSlug });
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -93,7 +95,7 @@ export default function ProductPageModal({ button, base, onClose }) {
       const response = await fetch(`/api/buttons/${encodeURIComponent(button.id)}/page`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled, slug: slug.trim().toLowerCase(), description, imageUrl: imageUrl.trim() }),
+        body: JSON.stringify({ enabled, slug: slug.trim().toLowerCase(), description, imageUrl: imageUrl.trim(), locale }),
       });
       const body = await response.json().catch(() => ({ error: true }));
       if (body.error || !body.page) {
@@ -131,8 +133,8 @@ export default function ProductPageModal({ button, base, onClose }) {
       <form onSubmit={save} noValidate className="flex flex-col gap-5">
         <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-white">{t("Public page")}</p>
-            <p className="mt-0.5 text-xs font-medium text-white/45">{enabled ? t("Anyone with the link can see it and buy.") : t("Off: the link shows a not found page.")}</p>
+            <p className="text-sm font-semibold text-qp-text">{t("Public page")}</p>
+            <p className="mt-0.5 text-qp-hint text-qp-text-3">{enabled ? t("Anyone with the link can see it and buy.") : t("Off: the link shows a not found page.")}</p>
           </div>
           <div className="flex items-center gap-2">
             {saved.enabled && <Badge tone="success" dot>{t("page::Live")}</Badge>}
@@ -145,8 +147,8 @@ export default function ProductPageModal({ button, base, onClose }) {
         <Field label={t("Address")} error={show("slug")} counter={`${slug.length}/${SLUG_MAX}`}>
           {({ id, invalid: bad, describedBy }) => (
             <div className={`flex min-w-0 items-center overflow-hidden rounded-qp-control border bg-white/5 transition-colors duration-200 focus-within:border-qp-accent/60 ${bad ? "border-red-500/50" : "border-qp-line hover:border-white/20"}`}>
-              <span className="hidden shrink-0 pl-4 font-mono text-xs text-white/35 sm:block">{base.replace(/^https?:\/\//, "")}/p/</span>
-              <span className="shrink-0 pl-4 font-mono text-xs text-white/35 sm:hidden">/p/</span>
+              <span className="hidden shrink-0 pl-4 font-mono text-qp-hint text-qp-text-3 sm:block">{base.replace(/^https?:\/\//, "")}/p/</span>
+              <span className="shrink-0 pl-4 font-mono text-qp-hint text-qp-text-3 sm:hidden">/p/</span>
               <input
                 id={id}
                 value={slug}
@@ -155,7 +157,7 @@ export default function ProductPageModal({ button, base, onClose }) {
                 aria-describedby={describedBy}
                 autoComplete="off"
                 spellCheck={false}
-                className="min-w-0 flex-1 bg-transparent py-2.5 pl-0.5 pr-4 font-mono text-sm font-medium text-white outline-none"
+                className="min-w-0 flex-1 bg-transparent py-2.5 pl-0.5 pr-4 font-mono text-sm font-medium text-qp-text outline-none"
               />
             </div>
           )}
@@ -194,13 +196,21 @@ export default function ProductPageModal({ button, base, onClose }) {
           )}
         </Field>
 
+        <LanguageField
+          value={locale}
+          onChange={setLocale}
+          siteLocale={siteLocale}
+          disabled={busy}
+          hint={t("The page, the popup and the Stripe checkout open in this language. Buyers can pick another one on the page.")}
+        />
+
         {error && (
           <p role="alert" className="rounded-qp-control border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
             {error}
           </p>
         )}
 
-        <p className="text-xs font-medium text-white/40">{t("The page uses the popup design of this website: its colors, font, logo and shop name.")}</p>
+        <p className="text-qp-hint text-qp-text-3">{t("The page uses the popup design of this website: its colors, font, logo and shop name.")}</p>
         <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
       </form>
     </Modal>

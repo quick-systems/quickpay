@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { prisma } from "@/lib/prisma";
 import { can, requireWorkspace, workspaceSeller } from "@/lib/workspace";
 import { getT } from "@/lib/i18n-server";
@@ -5,9 +7,15 @@ import { quickpayLimits } from "@/lib/plan-features";
 import { EXPORT_FREQUENCY_LABELS, EXPORT_KIND_LABELS, scheduleSeats } from "@/lib/scheduled-exports";
 import { EXPORT_TIMEZONES } from "@/lib/export-periods";
 import ExportSchedules from "@/components/dash/ExportSchedules";
-import { PageHeader } from "@/components/dash/ui";
+import SetupStart from "@/components/dash/setup/SetupStart";
+import { PageHeader, primaryLinkClass } from "@/components/dash/ui";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Scheduled exports") };
+}
 
 export default async function ExportsPage() {
   const workspace = await requireWorkspace("sales.export");
@@ -40,11 +48,20 @@ export default async function ExportsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("SALES")}
         title={t("Scheduled exports")}
-        description={t("A CSV of your sales or affiliate commissions every day, week or month, in the same format as Export CSV, from all your sales (not only what a chart shows). Files are encrypted and deleted after {days} days.", {
-          days: limits.exportRetentionDays || 30,
-        })}
+        back={{ href: "/dash/sales", label: t("Sales") }}
+        description={t("A CSV of your sales or affiliate commissions every day, week or month.")}
+        actions={
+          limits.exportSchedules === 0 ? (
+            workspace.own && (
+              <Link href="/dash/account#plan" className={primaryLinkClass}>
+                {t("See plans")}
+              </Link>
+            )
+          ) : (
+            can(workspace, "exports.manage") && schedules.length < limits.exportSchedules && <SetupStart flow="schedule">{t("New schedule")}</SetupStart>
+          )
+        }
       />
       <ExportSchedules
         canManage={can(workspace, "exports.manage")}

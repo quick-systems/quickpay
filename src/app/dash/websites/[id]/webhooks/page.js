@@ -13,7 +13,7 @@ import { msg } from "@/lib/i18n";
 import DeliveryRetry from "@/components/dash/DeliveryRetry";
 import WebhookEndpoints from "@/components/dash/WebhookEndpoints";
 import { Badge } from "@/components/ui/controls";
-import { Empty, PageHeader, linkButtonClass, panelClass, textLinkClass } from "@/components/dash/ui";
+import { Empty, PageHeader, linkButtonClass, loneLinkClass, panelClass, textLinkClass } from "@/components/dash/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -108,7 +108,7 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
       <PageHeader
         back={{ href: `/dash/websites/${website.id}`, label: websiteLabel(website, t) }}
         title={t("Webhook deliveries")}
-        description={t("Every event sent to your endpoint in the last {days} days. Failed deliveries are retried automatically: after 1 minute, 5 and 30 minutes, then 2, 6, 12 and 24 hours.", { days })}
+        description={t("Every event of the last {days} days. Failed ones are sent again automatically, up to 24 hours later.", { days })}
         actions={
           <Link href={`/dash/websites/${website.id}?tab=webhook`} className={linkButtonClass}>
             {t("Webhook settings")}
@@ -137,9 +137,9 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
                 key={option.id ?? "all"}
                 href={href({ status, endpoint: option.id })}
                 aria-current={active ? "page" : undefined}
-                className={`max-w-xs truncate rounded-full border px-3 py-1.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${active ? "border-qp-accent/50 bg-qp-accent/15 text-white" : "border-qp-line text-white/60 hover:text-white"}`}
+                className={`inline-flex min-h-[var(--qp-hit-sm)] max-w-xs items-center rounded-full border px-3 py-1.5 text-qp-hint font-semibold outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${active ? "border-qp-accent/50 bg-qp-accent/15 text-qp-text" : "border-qp-line text-qp-text-2 hover:text-white"}`}
               >
-                {option.label}
+                <span className="truncate">{option.label}</span>
               </Link>
             );
           })}
@@ -155,16 +155,17 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
               key={option}
               href={href({ status: option })}
               aria-current={active ? "page" : undefined}
-              className={`rounded-full border px-3 py-1.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${active ? "border-qp-accent/50 bg-qp-accent/15 text-white" : "border-qp-line text-white/60 hover:text-white"}`}
+              className={`inline-flex min-h-[var(--qp-hit-sm)] items-center gap-1.5 rounded-full border px-3 py-1.5 text-qp-hint font-semibold outline-none focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${active ? "border-qp-accent/50 bg-qp-accent/15 text-qp-text" : "border-qp-line text-qp-text-2 hover:text-white"}`}
             >
-              {t(STATUS_LABELS[option])} <span className="tabular-nums text-white/40">{count}</span>
+              {t(STATUS_LABELS[option])}
+              <span className="tabular-nums text-qp-text-3">{count}</span>
             </Link>
           );
         })}
       </nav>
 
       {!website.webhookUrl && (
-        <p className="text-sm text-white/55">{t("This website has no webhook address, so nothing is sent. Add one in the webhook settings.")}</p>
+        <p className="text-sm text-qp-text-2">{t("This website has no webhook address, so nothing is sent. Add one in the webhook settings.")}</p>
       )}
 
       {deliveries.length === 0 ? (
@@ -180,40 +181,40 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
                   <Badge tone={STATUS_TONES[delivery.status]} dot>
                     {t(STATUS_LABELS[delivery.status])}
                   </Badge>
-                  <span className="font-mono text-xs text-white">{delivery.event}</span>
+                  <span className="font-mono text-qp-hint text-qp-text">{delivery.event}</span>
                   {delivery.test && <Badge>{t("Test")}</Badge>}
                   {endpoints.length > 0 && (
-                    <span className="max-w-[16rem] truncate text-xs text-white/45">
+                    <span className="max-w-[16rem] truncate text-qp-hint text-qp-text-3">
                       {delivery.endpointId ? endpointUrls.get(delivery.endpointId) ?? delivery.endpointId : t("Primary")}
                     </span>
                   )}
-                  <span className="text-xs text-white/45">{when(t, delivery.createdAt)}</span>
-                  <span className="ml-auto text-xs tabular-nums text-white/50">
+                  <span className="text-qp-hint text-qp-text-3">{when(t, delivery.createdAt)}</span>
+                  <span className="ml-auto text-qp-hint tabular-nums text-qp-text-2">
                     {t.n(delivery.attempts, "{count} attempt", "{count} attempts")}
-                    {delivery.lastStatus ? ` · HTTP ${delivery.lastStatus}` : ""}
+                    {delivery.lastStatus ? `, HTTP ${delivery.lastStatus}` : ""}
                   </span>
                 </summary>
-                <div className="mt-3 flex flex-col gap-3 text-xs text-white/60">
+                <div className="mt-3 flex flex-col gap-3 text-qp-hint text-qp-text-2">
                   <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
                     <div className="flex gap-2">
-                      <dt className="text-white/40">{t("Event ID")}</dt>
-                      <dd className="break-all font-mono text-white/75">{delivery.eventId}</dd>
+                      <dt className="text-qp-text-3">{t("Event ID")}</dt>
+                      <dd className="break-all font-mono text-qp-text">{delivery.eventId}</dd>
                     </div>
                     {delivery.deliveredAt && (
                       <div className="flex gap-2">
-                        <dt className="text-white/40">{t("Delivered")}</dt>
+                        <dt className="text-qp-text-3">{t("Delivered")}</dt>
                         <dd>{when(t, delivery.deliveredAt)}</dd>
                       </div>
                     )}
                     {delivery.status === "retrying" && delivery.nextAttemptAt && (
                       <div className="flex gap-2">
-                        <dt className="text-white/40">{t("Next try")}</dt>
+                        <dt className="text-qp-text-3">{t("Next try")}</dt>
                         <dd>{when(t, delivery.nextAttemptAt)}</dd>
                       </div>
                     )}
                     {reasonText(t, delivery) && delivery.status !== "delivered" && (
                       <div className="flex gap-2">
-                        <dt className="text-white/40">{t("Last problem")}</dt>
+                        <dt className="text-qp-text-3">{t("Last problem")}</dt>
                         <dd className="text-amber-200/90">{reasonText(t, delivery)}</dd>
                       </div>
                     )}
@@ -221,7 +222,7 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
                   {delivery.attemptsLog.length > 0 && (
                     <table className="w-full text-left">
                       <caption className="sr-only">{t("Attempts")}</caption>
-                      <thead className="text-white/40">
+                      <thead className="text-qp-text-3">
                         <tr>
                           <th scope="col" className="py-1 pr-3 font-medium">#</th>
                           <th scope="col" className="py-1 pr-3 font-medium">{t("Time")}</th>
@@ -247,7 +248,7 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
                   {retrying && canRetry(delivery) && (
                     <div className="flex flex-wrap items-center gap-3">
                       <DeliveryRetry websiteId={website.id} deliveryId={delivery.id} />
-                      <span className="text-white/40">
+                      <span className="text-qp-text-3">
                         {delivery.status === "failed" && delivery.attempts >= MAX_AUTO_ATTEMPTS
                           ? t("Automatic retries are used up. Sending again goes to your current webhook address.")
                           : t("Sends the same event, with the same ID, to your current webhook address.")}
@@ -257,11 +258,11 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
                   {retrying && !canRetry(delivery) && canReplay(delivery) && (
                     <div className="flex flex-wrap items-center gap-3">
                       <DeliveryRetry websiteId={website.id} deliveryId={delivery.id} mode="replay" />
-                      <span className="text-white/40">{t("Sends the same event again, with the same ID and a fresh signature. Your server should skip IDs it has already handled.")}</span>
+                      <span className="text-qp-text-3">{t("Sends the same event again, with the same ID and a fresh signature. Your server should skip IDs it has already handled.")}</span>
                     </div>
                   )}
                   {delivery.status === "delivered" && !delivery.payload && (
-                    <p className="text-white/40">{t("The body of a delivered event is kept for {days} days, so this one can no longer be replayed.", { days: DELIVERED_BODY_DAYS })}</p>
+                    <p className="text-qp-text-3">{t("The body of a delivered event is kept for {days} days, so this one can no longer be replayed.", { days: DELIVERED_BODY_DAYS })}</p>
                   )}
                 </div>
               </details>
@@ -272,13 +273,13 @@ export default async function WebhookDeliveriesPage({ params, searchParams }) {
 
       {pages > 1 && (
         <nav aria-label={t("Pages")} className="flex items-center justify-between text-sm">
-          {page > 1 ? <Link href={href({ status, page: page - 1 })} className={textLinkClass}>{t("Newer")}</Link> : <span />}
-          <span className="text-white/45">{t("Page {page} of {pages}", { page, pages })}</span>
-          {page < pages ? <Link href={href({ status, page: page + 1 })} className={textLinkClass}>{t("Older")}</Link> : <span />}
+          {page > 1 ? <Link href={href({ status, page: page - 1 })} className={loneLinkClass}>{t("Newer")}</Link> : <span />}
+          <span className="text-qp-text-3">{t("Page {page} of {pages}", { page, pages })}</span>
+          {page < pages ? <Link href={href({ status, page: page + 1 })} className={loneLinkClass}>{t("Older")}</Link> : <span />}
         </nav>
       )}
 
-      <p className="text-xs text-white/40">
+      <p className="text-qp-hint text-qp-text-3">
         {t("Each event has an id that stays the same on every retry (also in the X-Quickpay-Event-Id header). Store it and skip ids you have already handled.")}{" "}
         <Link href="/docs#webhooks" className={textLinkClass}>
           {t("Webhook docs")}

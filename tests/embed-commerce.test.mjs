@@ -146,6 +146,25 @@ test("product pages hand the button over inline and send the page, but only from
   assert.equal(foreign.button().textContent, "Buy VIP - 10.00 EUR");
 });
 
+test("a buyer's language on a product page goes along to the checkout, a lang on the seller's own site does not", async () => {
+  const visit = async (attributes) => {
+    const embed = await runEmbed({
+      href: "http://localhost:3000/p/vip-rank",
+      script: { src: "http://localhost:3000/quickpay.v1.js", attributes: {} },
+      buttons: [{ "website-id": "web_1", "checkout-button-id": "btn_1", ...attributes }],
+      stripe: fakeStripe().Stripe,
+      fetch: api(),
+    });
+    await embed.button().click();
+    await flush();
+    return posts(embed)[0];
+  };
+  assert.equal((await visit({ page: "vip-rank", lang: "ja" })).lang, "ja");
+  assert.equal("lang" in (await visit({ page: "vip-rank" })), false);
+  assert.equal("lang" in (await visit({ page: "vip-rank", lang: "x\"y" })), false);
+  assert.equal("lang" in (await visit({ lang: "ja" })), false);
+});
+
 test("a tip checkout shows the amount the supporter chose, not the button's base price", async () => {
   const stripe = fakeStripe();
   const tipButton = { ...BUTTON, id: "btn_tip", name: "Support the stream", price: 5, currency: "PLN", tip: { min: 2, max: 500, suggested: [5, 10, 50] } };

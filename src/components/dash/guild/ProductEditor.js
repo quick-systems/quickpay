@@ -21,7 +21,7 @@ const DISCORD_FONT = { fontFamily: '"gg sans", "Noto Sans", system-ui, -apple-sy
 const SAMPLE_CODE = "XXXX-XXXX-XXXX";
 const DAY_MS = 86400000;
 
-const sectionLabel = "qp-label text-white/40";
+const sectionLabel = "text-sm font-semibold text-qp-text";
 
 const priceDecimals = (currency) => (ZERO_DECIMAL.has(currency) ? 0 : 2);
 const lowestPrice = (currency) => fromMinorUnits(MIN_CHARGE_MINOR, currency).toFixed(priceDecimals(currency));
@@ -174,7 +174,7 @@ const botLine = (locale, english) => tr(locale, english).replace(/^-# /, "");
 function Counter({ value, max }) {
   const near = value > max * 0.9;
   return (
-    <span className={`shrink-0 tabular-nums ${near ? "text-amber-300" : "text-white/30"}`} aria-live="polite">
+    <span className={`shrink-0 tabular-nums ${near ? "text-amber-300" : "text-qp-text-3"}`} aria-live="polite">
       {value}/{max}
     </span>
   );
@@ -264,7 +264,7 @@ function DeliverableCard({ id, kind, on, onToggle, title, text, invalid, childre
       >
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-qp-control transition-colors duration-200 ${
-            on ? "bg-qp-accent-strong text-white" : "bg-white/5 text-white/50"
+            on ? "bg-qp-accent-strong text-white" : "bg-white/5 text-qp-text-2"
           }`}
         >
           <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -272,8 +272,8 @@ function DeliverableCard({ id, kind, on, onToggle, title, text, invalid, childre
           </svg>
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-white">{title}</span>
-          <span className="mt-0.5 block text-xs font-medium text-white/45">{text}</span>
+          <span className="block text-sm font-semibold text-qp-text">{title}</span>
+          <span className="mt-0.5 block text-qp-hint text-qp-text-3">{text}</span>
         </span>
         <span
           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors duration-200 ${
@@ -334,7 +334,7 @@ function DiscordMarkdown({ source }) {
     if (line.trim().startsWith("```")) {
       if (code) {
         blocks.push(
-          <pre key={key} className="my-1 whitespace-pre-wrap break-words rounded-md border border-[#1e1f22] bg-[#1e1f22] p-2 font-mono text-[12px] text-[#dbdee1]">
+          <pre key={key} className="my-1 whitespace-pre-wrap break-words rounded-md border border-[#1e1f22] bg-[#1e1f22] p-2 font-mono text-xs text-[#dbdee1]">
             {code.join("\n")}
           </pre>
         );
@@ -351,7 +351,7 @@ function DiscordMarkdown({ source }) {
     if (line.startsWith("### ")) blocks.push(<p key={key} className="mt-1 text-[15px] font-semibold text-[#f2f3f5]">{renderInline(line.slice(4), key)}</p>);
     else if (line.startsWith("## ")) blocks.push(<p key={key} className="mt-1 text-[17px] font-semibold text-[#f2f3f5]">{renderInline(line.slice(3), key)}</p>);
     else if (line.startsWith("# ")) blocks.push(<p key={key} className="mt-1 text-[20px] font-semibold text-[#f2f3f5]">{renderInline(line.slice(2), key)}</p>);
-    else if (line.startsWith("-# ")) blocks.push(<p key={key} className="text-[11px] text-[#949ba4]">{renderInline(line.slice(3), key)}</p>);
+    else if (line.startsWith("-# ")) blocks.push(<p key={key} className="text-xs text-[#949ba4]">{renderInline(line.slice(3), key)}</p>);
     else if (line.startsWith("> ")) {
       blocks.push(
         <p key={key} className="border-l-4 border-[#4e5058] pl-2">
@@ -371,7 +371,7 @@ function DiscordMarkdown({ source }) {
 
   if (code) {
     blocks.push(
-      <pre key="tail" className="my-1 whitespace-pre-wrap break-words rounded-md bg-[#1e1f22] p-2 font-mono text-[12px] text-[#dbdee1]">
+      <pre key="tail" className="my-1 whitespace-pre-wrap break-words rounded-md bg-[#1e1f22] p-2 font-mono text-xs text-[#dbdee1]">
         {code.join("\n")}
       </pre>
     );
@@ -383,11 +383,11 @@ function DiscordMarkdown({ source }) {
 function BotHeader() {
   return (
     <div className="flex items-center gap-2">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-qp-accent-strong text-[11px] font-semibold text-white" aria-hidden="true">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-qp-accent-strong text-xs font-semibold text-white" aria-hidden="true">
         Q
       </span>
-      <span className="text-[13px] font-semibold text-[#f2f3f5]">quickpay</span>
-      <span className="rounded bg-[#5865f2] px-1 py-px text-[9px] font-semibold leading-tight text-white">APP</span>
+      <span className="text-qp-hint font-semibold text-[#f2f3f5]">quickpay</span>
+      <span className="rounded bg-[#5865f2] px-1 py-px text-xs font-semibold leading-tight text-qp-text">APP</span>
     </div>
   );
 }
@@ -395,7 +395,7 @@ function BotHeader() {
 function DiscordPanel({ accent, children }) {
   return (
     <div
-      className="flex flex-col gap-1.5 rounded-qp-small border-l-4 bg-[#2b2d31] px-3 py-2.5 text-[13px] leading-snug text-[#dbdee1]"
+      className="flex flex-col gap-1.5 rounded-qp-small border-l-4 bg-[#2b2d31] px-3 py-2.5 text-qp-hint leading-snug text-[#dbdee1]"
       style={{ borderLeftColor: accent }}
     >
       {children}
@@ -417,7 +417,7 @@ function BuyPreview({ name, priceText, currency, stock, timedDays, active, descr
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[11px] font-semibold text-white/50">/buy</p>
+      <p className="text-xs font-semibold text-qp-text-2">/buy</p>
       <div className="rounded-qp-control bg-[#313338] p-3" style={DISCORD_FONT}>
         <BotHeader />
         <div className="mt-2 pl-9">
@@ -432,7 +432,7 @@ function BuyPreview({ name, priceText, currency, stock, timedDays, active, descr
               <p>
                 <strong className="font-semibold text-[#f2f3f5]">{name}</strong> ·{" "}
                 <code className="rounded bg-[#1e1f22] px-1 py-px font-mono text-[0.85em]">{optionText}</code>
-                {subtext && <span className="mt-0.5 block text-[11px] text-[#949ba4]">{subtext}</span>}
+                {subtext && <span className="mt-0.5 block text-xs text-[#949ba4]">{subtext}</span>}
               </p>
             )}
             <Divider />
@@ -444,20 +444,20 @@ function BuyPreview({ name, priceText, currency, stock, timedDays, active, descr
                 </svg>
               </div>
               {soldOut ? (
-                <p className="border-t border-[#2b2d31] bg-[#2b2d31]/60 px-2.5 py-2 text-[11px] text-[#949ba4]">
+                <p className="border-t border-[#2b2d31] bg-[#2b2d31]/60 px-2.5 py-2 text-xs text-[#949ba4]">
                   {t("Not in the menu while sold out.")}
                 </p>
               ) : (
                 <div className="border-t border-[#2b2d31] bg-[#2b2d31] px-2.5 py-2">
-                  <p className="truncate text-[13px] text-[#f2f3f5]">{label}</p>
-                  <p className="truncate text-[11px] text-[#b5bac1]">{optionText}</p>
+                  <p className="truncate text-qp-hint text-[#f2f3f5]">{label}</p>
+                  <p className="truncate text-xs text-[#b5bac1]">{optionText}</p>
                 </div>
               )}
             </div>
           </DiscordPanel>
         </div>
       </div>
-      {!active && <p className="text-[11px] font-medium text-amber-300">{t("Paused, so /buy does not list it until you turn sales back on.")}</p>}
+      {!active && <p className="text-xs font-medium text-amber-300">{t("Paused, so /buy does not list it until you turn sales back on.")}</p>}
     </div>
   );
 }
@@ -466,7 +466,7 @@ function DmPreview({ name, guildName, giveRole, expiry, giveCode, message, local
   const t = useT();
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[11px] font-semibold text-white/50">{t("DM after payment")}</p>
+      <p className="text-xs font-semibold text-qp-text-2">{t("DM after payment")}</p>
       <div className="rounded-qp-control bg-[#313338] p-3" style={DISCORD_FONT}>
         <BotHeader />
         <div className="mt-2 pl-9">
@@ -477,16 +477,16 @@ function DmPreview({ name, guildName, giveRole, expiry, giveCode, message, local
               <BotRich text={tr(locale, "Thanks for your support. **{product}** is now yours.")} values={{ product: name }} strongClass="font-semibold text-[#f2f3f5]" />
             </p>
             {giveRole && (
-              <p className="text-[11px] text-[#949ba4]">
+              <p className="text-xs text-[#949ba4]">
                 <BotRich text={botLine(locale, "-# Your role has been added in **{server}**.")} values={{ server: guildName }} strongClass="font-semibold" />
               </p>
             )}
-            {giveRole && expiry && <p className="text-[11px] text-[#949ba4]">{fillBot(botLine(locale, "-# It lasts until {date}."), { date: expiry })}</p>}
+            {giveRole && expiry && <p className="text-xs text-[#949ba4]">{fillBot(botLine(locale, "-# It lasts until {date}."), { date: expiry })}</p>}
             {giveCode && (
               <>
                 <Divider />
                 <p className="text-[15px] font-semibold text-[#f2f3f5]">{tr(locale, "Your code")}</p>
-                <pre className="rounded-md border border-[#1e1f22] bg-[#1e1f22] p-2 font-mono text-[12px] text-[#dbdee1]">{SAMPLE_CODE}</pre>
+                <pre className="rounded-md border border-[#1e1f22] bg-[#1e1f22] p-2 font-mono text-xs text-[#dbdee1]">{SAMPLE_CODE}</pre>
               </>
             )}
             {message && (
@@ -497,12 +497,12 @@ function DmPreview({ name, guildName, giveRole, expiry, giveCode, message, local
               </>
             )}
             {(giveCode || message) && (
-              <p className="text-[11px] text-[#949ba4]">{tr(locale, "Lost this message? Run /purchases in the server to see it again.")}</p>
+              <p className="text-xs text-[#949ba4]">{tr(locale, "Lost this message? Run /purchases in the server to see it again.")}</p>
             )}
           </DiscordPanel>
         </div>
       </div>
-      {giveCode && <p className="text-xs font-medium text-white/40">{t("The code shown is an example. Each buyer gets a real one from your pool.")}</p>}
+      {giveCode && <p className="text-qp-hint text-qp-text-3">{t("The code shown is an example. Each buyer gets a real one from your pool.")}</p>}
     </div>
   );
 }
@@ -512,7 +512,7 @@ function RolePill({ role, roleId }) {
   const hex = roleHex(role?.color);
   return (
     <span
-      className="inline-flex max-w-full items-center truncate rounded px-1.5 py-0.5 text-xs font-semibold"
+      className="inline-flex max-w-full items-center truncate rounded px-1.5 py-0.5 text-qp-hint font-semibold"
       style={{ color: hex, backgroundColor: `${hex}26` }}
     >
       @{role?.name ?? t("role {id}", { id: roleId })}
@@ -684,13 +684,13 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
   const previewBody = (
     <div className="flex flex-col gap-5">
       {(form.giveRole || form.giveCode || form.giveMessage) && (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-white/45">
+        <div className="flex flex-wrap items-center gap-1.5 text-qp-hint text-qp-text-3">
           <span>{t("Buyer gets")}</span>
           {form.giveRole && form.roleId.trim() && <RolePill role={selectedRole} roleId={form.roleId.trim()} />}
           {form.giveRole && form.roleId.trim() && <span>{timedDays ? t("for {duration}", { duration: dayLabel(timedDays, t) }) : t("for good")}</span>}
-          {form.giveRole && !form.roleId.trim() && <span className="rounded bg-white/5 px-1.5 py-0.5 font-semibold text-white/60">{t("a role")}</span>}
-          {form.giveCode && <span className="rounded bg-white/5 px-1.5 py-0.5 font-semibold text-white/60">{t("a code")}</span>}
-          {form.giveMessage && <span className="rounded bg-white/5 px-1.5 py-0.5 font-semibold text-white/60">{t("a DM")}</span>}
+          {form.giveRole && !form.roleId.trim() && <span className="rounded bg-white/5 px-1.5 py-0.5 font-semibold text-qp-text-2">{t("a role")}</span>}
+          {form.giveCode && <span className="rounded bg-white/5 px-1.5 py-0.5 font-semibold text-qp-text-2">{t("a code")}</span>}
+          {form.giveMessage && <span className="rounded bg-white/5 px-1.5 py-0.5 font-semibold text-qp-text-2">{t("a DM")}</span>}
         </div>
       )}
       <BuyPreview
@@ -726,7 +726,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
       busy={saving}
       footer={
         <>
-          <span className="hidden text-xs font-medium text-white/40 sm:mr-auto sm:inline">
+          <span className="hidden text-qp-hint text-qp-text-3 sm:mr-auto sm:inline">
             {t("{keys} + Enter to save", { keys: isMac ? "Cmd" : "Ctrl" })}
           </span>
           <Button onClick={requestClose} disabled={saving}>
@@ -800,7 +800,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
             <PricingSwitch value={form.pricing} onChange={(pricing) => update({ pricing })} />
             <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
               {form.pricing === "tip" ? (
-                <p id={ids.price} tabIndex={-1} className="self-end pb-2.5 text-xs font-medium text-white/45 outline-none">
+                <p id={ids.price} tabIndex={-1} className="self-end pb-2.5 text-qp-hint text-qp-text-3 outline-none">
                   {t("Members pick the amount in a short form after choosing it in /buy, with an optional name and public message.")}
                 </p>
               ) : (
@@ -866,7 +866,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
               <h3 id={`${uid}-gets-label`} className={sectionLabel}>
                 {t("What the buyer gets")}
               </h3>
-              <p className="mt-1.5 text-xs font-medium text-white/40">
+              <p className="mt-1.5 text-qp-hint text-qp-text-3">
                 {form.pricing === "tip"
                   ? t("Optional for pay what you want. A thank-you role or message is delivered right after payment.")
                   : t("Pick one or more. Everything is delivered right after payment.")}
@@ -874,7 +874,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
             </div>
 
             {errorFor("gets") && (
-              <p className="text-xs font-medium text-red-400" role="alert">
+              <p className="text-qp-hint font-medium text-red-400" role="alert">
                 {errorFor("gets")}
               </p>
             )}
@@ -890,7 +890,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
             >
               <div className="flex flex-col gap-1.5">
                 {rolesSynced && (
-                  <label htmlFor={ids.role} className="text-sm font-semibold text-white">
+                  <label htmlFor={ids.role} className="text-sm font-semibold text-qp-text">
                     {t("Role")}
                   </label>
                 )}
@@ -904,17 +904,17 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
                   onChange={(roleId) => update({ roleId })}
                 />
                 {errorFor("role") && (
-                  <p className="text-xs font-medium text-red-400" role="alert">
+                  <p className="text-qp-hint font-medium text-red-400" role="alert">
                     {errorFor("role")}
                   </p>
                 )}
                 {!errorFor("role") && selectedProblem && (
-                  <p className="text-xs font-medium text-amber-300">{t("The bot cannot hand out this role right now. {problem}", { problem: t.api(selectedProblem) })}</p>
+                  <p className="text-qp-hint font-medium text-amber-300">{t("The bot cannot hand out this role right now. {problem}", { problem: t.api(selectedProblem) })}</p>
                 )}
               </div>
 
               <div className="flex flex-col gap-2">
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-qp-text">
                   {t("How long")}
                 </p>
                 <Segmented
@@ -955,10 +955,10 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
                           type="button"
                           aria-pressed={selected}
                           onClick={() => update({ days: String(chip) })}
-                          className={`cursor-pointer rounded-qp-small border px-2.5 py-1 text-xs font-semibold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${
+                          className={`cursor-pointer rounded-qp-small border px-2.5 py-1 text-qp-hint font-semibold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-qp-accent/60 ${
                             selected
                               ? "border-qp-accent/40 bg-qp-accent/10 text-qp-accent"
-                              : "border-qp-line text-white/50 hover:border-white/20 hover:text-white"
+                              : "border-qp-line text-qp-text-2 hover:border-white/20 hover:text-white"
                           }`}
                         >
                           {dayLabel(chip, t)}
@@ -966,7 +966,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
                       );
                     })}
                   </div>
-                  <p className="text-xs font-medium text-white/40">
+                  <p className="text-qp-hint text-qp-text-3">
                     {t("When the time runs out, the bot removes the role. Buying again extends it.")}
                   </p>
                 </div>
@@ -1014,7 +1014,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
               title={t("Unique code")}
               text={t("A license key, gift card or any one-time code.")}
             >
-              <p className="text-sm font-medium text-white/55">
+              <p className="text-sm text-qp-text-2">
                 {t("Each buyer gets one code from this product's pool. The same code is never sent twice.")}
               </p>
 
@@ -1022,12 +1022,12 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
                 <div className="flex flex-col gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] p-3 sm:flex-row sm:items-center sm:justify-between">
                   <dl className="grid grid-cols-3 gap-4 text-center sm:text-left">
                     {[
-                      [t("codes::Available"), stockInfo.available, stockInfo.available === 0 ? "text-red-400" : "text-white"],
-                      [t("codes::Reserved"), stockInfo.reserved, "text-white"],
-                      [t("codes::Sold"), stockInfo.sold, "text-white"],
+                      [t("codes::Available"), stockInfo.available, stockInfo.available === 0 ? "text-red-400" : "text-qp-text"],
+                      [t("codes::Reserved"), stockInfo.reserved, "text-qp-text"],
+                      [t("codes::Sold"), stockInfo.sold, "text-qp-text"],
                     ].map(([label, value, tone]) => (
                       <div key={label}>
-                        <dt className="qp-label text-white/40">{label}</dt>
+                        <dt className="qp-label">{label}</dt>
                         <dd className={`text-lg font-semibold tabular-nums ${tone}`}>{value}</dd>
                       </div>
                     ))}
@@ -1065,8 +1065,8 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
 
             <div className="flex items-center justify-between gap-4 rounded-qp-control border border-qp-line bg-white/[0.03] p-4">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-white">{t("On sale")}</p>
-                <p className="mt-0.5 text-xs font-medium text-white/40">
+                <p className="text-sm font-semibold text-qp-text">{t("On sale")}</p>
+                <p className="mt-0.5 text-qp-hint text-qp-text-3">
                   {form.active ? t("product::Listed in /buy.") : t("Paused. It stays here but /buy does not list it.")}
                 </p>
               </div>
@@ -1074,7 +1074,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
             </div>
 
             <div className="flex flex-col gap-2">
-              <p className="text-sm font-semibold text-white">{t("Limit per buyer")}</p>
+              <p className="text-sm font-semibold text-qp-text">{t("Limit per buyer")}</p>
               <Segmented
                 label={t("Limit per buyer")}
                 options={[
@@ -1103,7 +1103,7 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
                   )}
                 </Field>
               ) : (
-                <p className="text-xs font-medium text-white/40">
+                <p className="text-qp-hint text-qp-text-3">
                   {form.limitMode === "once"
                     ? t("Each Discord account can buy this one time.")
                     : t("Buyers can purchase this as many times as they like.")}
@@ -1121,10 +1121,10 @@ function EditorDialog({ open, guildId, guildName, locale = "en", product, roles,
             onClick={() => setPreviewOpen((value) => !value)}
             className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-qp-control border border-qp-line bg-white/[0.03] px-4 py-3 text-left outline-none transition-colors duration-200 hover:border-white/20 focus-visible:ring-2 focus-visible:ring-qp-accent/60 lg:hidden"
           >
-            <span className="text-sm font-semibold text-white">{t("Preview in Discord")}</span>
+            <span className="text-sm font-semibold text-qp-text">{t("Preview in Discord")}</span>
             <svg
               viewBox="0 0 20 20"
-              className={`h-4 w-4 text-white/40 motion-safe:transition-transform motion-safe:duration-200 ${previewOpen ? "rotate-180" : ""}`}
+              className={`h-4 w-4 text-qp-text-3 motion-safe:transition-transform motion-safe:duration-200 ${previewOpen ? "rotate-180" : ""}`}
               fill="none"
               stroke="currentColor"
               strokeWidth="2"

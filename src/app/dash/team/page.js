@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { prisma } from "@/lib/prisma";
 import { currentWorkspace } from "@/lib/workspace";
 import { getT } from "@/lib/i18n-server";
@@ -5,9 +7,15 @@ import { msg } from "@/lib/i18n";
 import { PLAN_FIELDS, quickpayLimits } from "@/lib/plan-features";
 import { PERMISSIONS, PERMISSION_LABELS, ROLE_LABELS, ROLE_SUMMARIES, TEAM_ROLES, customPermissionsAllowed, effectivePermissions, permissionsOf, seatState, workspacesOf } from "@/lib/team";
 import TeamPanel from "@/components/dash/TeamPanel";
-import { PageHeader } from "@/components/dash/ui";
+import SetupStart from "@/components/dash/setup/SetupStart";
+import { PageHeader, primaryLinkClass } from "@/components/dash/ui";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Team") };
+}
 
 const EVENT_LABELS = {
   "invite.created": msg("Invitation created"),
@@ -90,9 +98,18 @@ export default async function TeamPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("TEAM")}
-        title={t("Team access")}
-        description={t("Invite people to work in your account with their own Discord login. Each role allows only its own actions, and quickpay checks it on every request. Payouts, billing, Stripe and the team itself stay with you.")}
+        title={workspace.own ? t("Team") : t("Your teams")}
+        description={workspace.own ? t("People who work in your account with their own Discord login. Payouts and billing stay with you.") : null}
+        actions={
+          owner &&
+          (owner.limit === 0 ? (
+            <Link href="/dash/account#plan" className={primaryLinkClass}>
+              {t("See plans")}
+            </Link>
+          ) : (
+            owner.members.length + owner.invites.length < owner.limit && <SetupStart flow="invite">{t("Invite someone")}</SetupStart>
+          ))
+        }
       />
       <TeamPanel owner={owner} teams={teams} roles={roles} permissions={permissions} own={workspace.own} />
     </div>

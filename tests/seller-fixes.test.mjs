@@ -395,3 +395,25 @@ test("the sales CSV writes yen without decimals and other currencies with two", 
   assert.match(yen, /,"1200","JPY",/);
   assert.match(zloty, /,"9\.50","PLN",/);
 });
+
+test("the website page lists the products first and keeps rare and destructive actions in one menu", async () => {
+  const list = await source("src/components/dash/WebsiteButtons.js");
+  // The form opens from "New product", and by itself only while there is nothing to list.
+  assert.match(list, /const showForm = adding \|\| empty;/);
+  assert.match(list, /\{showForm && \(\s*<form id="new-product"/);
+  assert.match(list, /t\("New product"\)/);
+  assert.match(list, /<ProductRowMenu [^>]*onDelete=\{\(\) => remove\(button\)\}/);
+  const manager = await source("src/components/dash/ProductManager.js");
+  const menu = manager.slice(manager.indexOf("export function ProductRowMenu"), manager.indexOf("export function ProductRowChart"));
+  const items = [...menu.matchAll(/onClick=\{\(\) => pick\(/g)];
+  assert.equal(items.length, 5);
+  assert.ok(menu.indexOf("pick(onDelete)") > menu.indexOf("pick(copyId)"), "Delete is the last item");
+});
+
+test("the notice about adding products again goes away once it is done, and money never counts up from zero", async () => {
+  const overview = await source("src/app/dash/page.js");
+  assert.match(overview, /isLegacyAccount\(user\) && !\(stripeReady && productCount \+ buttonCount > 0\) && <MigrationNotice/);
+  for (const path of ["src/app/dash/page.js", "src/components/dash/ui.js", "src/components/dash/guild/GuildWorkspace.js"]) {
+    assert.doesNotMatch(await source(path), /CountUp|requestAnimationFrame/, path);
+  }
+});

@@ -1,3 +1,6 @@
+import BuyerLanguage from "@/components/pay/BuyerLanguage";
+import { htmlLang } from "@/lib/locales";
+
 const MOTION_CSS = `
 @keyframes qpPayRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes qpPayPop { from { opacity: 0; transform: scale(0.82); } 70% { opacity: 1; transform: scale(1.04); } to { opacity: 1; transform: scale(1); } }
@@ -24,14 +27,16 @@ const MOTION_CSS = `
 }
 `;
 
-export default function PayShell({ children, lang }) {
+// `locale` is the language the page is written in, one of quickpay's 19; the corner picker offers the others.
+export default function PayShell({ children, locale }) {
   return (
-    <main lang={lang} className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#050008] px-4 py-12">
+    <main lang={htmlLang(locale)} className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#050008] px-4 py-12">
       <style>{MOTION_CSS}</style>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] max-w-[140vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#611aa8]/20 blur-[120px]"
       />
+      <BuyerLanguage value={locale} className="absolute right-4 top-4 z-10" />
 
       <div className="qp-pay-rise relative w-full max-w-md rounded-2xl border border-white/10 bg-[#0d0a12] px-5 py-8 text-center sm:px-10 sm:py-10">
         {children}

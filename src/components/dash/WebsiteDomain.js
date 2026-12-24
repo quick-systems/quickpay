@@ -57,16 +57,16 @@ export default function WebsiteDomain({ websiteId, initial }) {
     >
       {record && (
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-[auto_1fr]">
-          <dt className="font-semibold text-white/60">{t("Type")}</dt>
-          <dd className="font-mono text-white">{record.type}</dd>
-          <dt className="font-semibold text-white/60">{t("Name")}</dt>
+          <dt className="font-semibold text-qp-text-2">{t("Type")}</dt>
+          <dd className="font-mono text-qp-text">{record.type}</dd>
+          <dt className="font-semibold text-qp-text-2">{t("Name")}</dt>
           <dd className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 break-all font-mono text-white">{record.name}</span>
+            <span className="min-w-0 break-all font-mono text-qp-text">{record.name}</span>
             <CopyButton value={record.name} label={t("Copy name")} />
           </dd>
-          <dt className="font-semibold text-white/60">{t("Value")}</dt>
+          <dt className="font-semibold text-qp-text-2">{t("Value")}</dt>
           <dd className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 break-all font-mono text-white">{record.value}</span>
+            <span className="min-w-0 break-all font-mono text-qp-text">{record.value}</span>
             <CopyButton value={record.value} label={t("Copy value")} />
           </dd>
         </dl>

@@ -13,8 +13,8 @@ import { websiteLabel } from "@/lib/website-name";
 import AffiliatesPanel from "@/components/dash/AffiliatesPanel";
 import AffiliateView from "@/components/dash/AffiliateView";
 import AffiliateSetupHost from "@/components/dash/setup/AffiliateSetupHost";
-import { Notice } from "@/components/ui/controls";
-import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass } from "@/components/dash/ui";
+import SetupStart from "@/components/dash/setup/SetupStart";
+import { MoneyLines, PageHeader, StatCard, StatGrid, linkButtonClass, textLinkClass } from "@/components/dash/ui";
 import { getT } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
@@ -208,61 +208,45 @@ export default async function AffiliatesPage() {
   const compact = programs.length > 0 && affiliates.length === 0;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={t("AFFILIATES")}
         title={t("Affiliates")}
-        description={t("Partners who send you buyers through a link or a code. quickpay tracks their sales and commission after refunds. You pay affiliates yourself; quickpay only keeps the ledger.")}
+        description={t("Partners who send you buyers through a link or a code.")}
         actions={
-          affiliates.length > 0 ? (
-            <>
+          <>
+            {affiliates.length > 0 && (
               <Link href="/dash/affiliates/reports" className={linkButtonClass}>
                 {t("Reports")}
               </Link>
-              {canExport && (
-                <>
-                  <a href="/api/affiliates/export" download className={linkButtonClass}>
-                    {t("Export commissions")}
-                  </a>
-                  <a href="/api/affiliates/export?type=payouts" download className={linkButtonClass}>
-                    {t("Export payouts")}
-                  </a>
-                </>
-              )}
-            </>
-          ) : null
+            )}
+            {canManage && plan.allowed && <SetupStart flow="affiliate">{t("New affiliate")}</SetupStart>}
+          </>
         }
       />
 
       {programs.length > 0 && <AffiliateView programs={programs} />}
 
       {!compact && (
-        <Notice
-          tone="accent"
-          title={t("quickpay tracks commission, you pay it")}
-          action={
-            <Link href="/docs#affiliates" className={linkButtonClass}>
-              {t("How it works")}
-            </Link>
-          }
-        >
-          {t("Payments go straight to your own Stripe account, so quickpay cannot move part of a sale to an affiliate. Pay them the way you agreed, then click \"Mark as paid\".")}{" "}
-          {t.n(hold.holdDays, "Commission stays pending for {count} day after a sale, while refunds and disputes are still likely, then counts as approved.", "Commission stays pending for {count} days after a sale, while refunds and disputes are still likely, then counts as approved.")}
-        </Notice>
+        <p className="text-sm text-qp-text-2">
+          {t("quickpay counts the commission. You pay it yourself, then click \"Mark as paid\".")}{" "}
+          <Link href="/docs#affiliates" className={textLinkClass}>
+            {t("How it works")}
+          </Link>
+        </p>
       )}
 
       {affiliates.length > 0 && (
         <StatGrid label={t("Affiliate numbers")} columns={4}>
-          <StatCard t={t} label={t("APPROVED, NOT PAID")} tone={owedNow.length ? "accent" : "default"} hint={t("Past the hold period, minus what you marked as paid")}>
+          <StatCard t={t} label={t("Approved, not paid")} tone={owedNow.length ? "accent" : "default"} hint={t("Past the hold period, minus what you marked as paid")}>
             <MoneyLines lines={owedNow} t={t} />
           </StatCard>
-          <StatCard t={t} label={t("PENDING")} hint={t.n(hold.holdDays, "Inside the {count} day hold, or disputed", "Inside the {count} day hold, or disputed")}>
+          <StatCard t={t} label={t("commission::Pending")} hint={t.n(hold.holdDays, "Inside the {count} day hold, or disputed", "Inside the {count} day hold, or disputed")}>
             <MoneyLines lines={toLines(totals, "pendingMinor")} t={t} />
           </StatCard>
-          <StatCard t={t} label={t("REVERSED")} hint={t("Refunds, lost disputes and flagged sales")}>
+          <StatCard t={t} label={t("commission::Reversed")} hint={t("Refunds, lost disputes and flagged sales")}>
             <MoneyLines lines={toLines(totals, "reversedMinor")} t={t} />
           </StatCard>
-          <StatCard t={t} label={t("REFERRED SALES")} hint={t.n(activeCount, "{count} active affiliate", "{count} active affiliates")}>
+          <StatCard t={t} label={t("Referred sales")} hint={t.n(activeCount, "{count} active affiliate", "{count} active affiliates")}>
             {allReferrals.length}
           </StatCard>
         </StatGrid>
@@ -273,6 +257,7 @@ export default async function AffiliatesPage() {
       <AffiliatesPanel
         canManage={canManage}
         canAdd={plan.allowed}
+        canExport={canExport}
         upgrade={plan.upgrade?.name ?? null}
         affiliates={rows}
         cookieDays={seller.affiliateCookieDays ?? 30}

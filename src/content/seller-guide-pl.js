@@ -30,7 +30,7 @@ export const SELLER_GUIDE_PL = [
     title: "Metody płatności",
     summary: "Które metody płatności włączyć i gdzie.",
     blocks: [
-      { type: "p", text: "quickpay nigdy sam nie wybiera metod płatności. Każda płatność, na Discordzie i na Twoich stronach, oferuje to, co jest włączone na Twoim koncie Stripe, a Stripe pokazuje każdemu kupującemu te metody, które pasują do waluty ceny, kwoty i kraju kupującego. Sekcja METODY PŁATNOŚCI na stronie „Wypłaty” pokazuje, co jest włączone." },
+      { type: "p", text: "quickpay nigdy sam nie wybiera metod płatności. Każda płatność, na Discordzie i na Twoich stronach, oferuje to, co jest włączone na Twoim koncie Stripe, a Stripe pokazuje każdemu kupującemu te metody, które pasują do waluty ceny, kwoty i kraju kupującego. Sekcja „Jak kupujący mogą płacić” na stronie „Wypłaty” pokazuje, co jest włączone." },
       {
         type: "steps",
         items: [

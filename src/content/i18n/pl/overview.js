@@ -1,12 +1,4 @@
 const pl = {
-  "OVERVIEW": "PRZEGLĄD",
-  "Welcome back, {name}": "Witaj ponownie, {name}",
-  "Welcome back": "Witaj ponownie",
-  "Your numbers for the last {days} days, compared with the {days} days before.":
-    "Twoje wyniki z ostatnich {days} dni w porównaniu z {days} dniami wcześniej.",
-  "Set up payouts and a place to sell, and your numbers show up here.":
-    "Skonfiguruj wypłaty i miejsce sprzedaży, a Twoje wyniki pojawią się tutaj.",
-  "All sales": "Cała sprzedaż",
   "{count} Discord order needs attention": {
     one: "{count} zamówienie z Discorda wymaga uwagi",
     few: "{count} zamówienia z Discorda wymagają uwagi",
@@ -15,33 +7,20 @@ const pl = {
   },
   "Review it": "Sprawdź je",
   "Review them": "Sprawdź je",
-  "The bot could not deliver it yet. Retry, or add codes if a product ran out.":
-    "Bot nie zdołał go jeszcze dostarczyć. Ponów próbę albo dodaj kody, jeśli produkt się wyczerpał.",
-  "The bot could not deliver them yet. Retry, or add codes if a product ran out.":
-    "Bot nie zdołał ich jeszcze dostarczyć. Ponów próbę albo dodaj kody, jeśli produkt się wyczerpał.",
-  "SALES, {days} DAYS": "SPRZEDAŻ, {days} DNI",
-  "EARNED, ALL TIME": "ZAROBIONE OGÓŁEM",
   "{count} payment kept": {
     one: "{count} płatność bez zwrotu",
     few: "{count} płatności bez zwrotu",
     many: "{count} płatności bez zwrotu",
     other: "{count} płatności bez zwrotu",
   },
-  "NEEDS ATTENTION": "WYMAGA UWAGI",
-  "REVENUE, {days} DAYS": "PRZYCHÓD, {days} DNI",
   "Daily revenue in {currency} over the last {days} days": "Dzienny przychód w {currency} z ostatnich {days} dni",
   "{days} days ago": "{days} dni temu",
   "Today": "Dziś",
-  "No sales in the last {days} days yet. The chart fills in as payments arrive.":
-    "Brak sprzedaży w ostatnich {days} dniach. Wykres wypełni się, gdy pojawią się płatności.",
   "View all": "Zobacz wszystko",
   "No sales yet": "Brak sprzedaży",
-  "Your latest payments appear here the moment Stripe confirms them.":
-    "Najnowsze płatności pojawią się tutaj, gdy tylko Stripe je potwierdzi.",
   "Website": "Strona",
   "Discord server": "Serwer Discord",
 
-  "GET READY TO SELL": "PRZYGOTUJ SIĘ DO SPRZEDAŻY",
   "{count} step to your first sale": {
     one: "{count} krok do pierwszej sprzedaży",
     few: "{count} kroki do pierwszej sprzedaży",
@@ -65,8 +44,6 @@ const pl = {
   "Add a product": "Dodaj produkt",
   "Add a button": "Dodaj przycisk",
 
-  "Your servers": "Twoje serwery",
-  "{live}/{total} with bot": "{live}/{total} z botem",
   "Discord needs permission again": "Discord ponownie potrzebuje zgody",
   "We could not read your server list. Signing in again restores it.":
     "Nie udało się odczytać listy Twoich serwerów. Ponowne zalogowanie ją przywróci.",
@@ -88,12 +65,7 @@ const pl = {
   "Add the bot to {name}": "Dodaj bota do serwera {name}",
   "Add bot": "Dodaj bota",
 
-  "WELCOME BACK": "WITAJ PONOWNIE",
   "Your products and checkout buttons need adding again": "Produkty i przyciski płatności trzeba dodać ponownie",
-  "quickpay now runs on Stripe Connect. Payments are created on your own Stripe account and pay out to your bank directly, and quickpay no longer stores your Stripe keys at all.":
-    "quickpay działa teraz na Stripe Connect. Płatności powstają na Twoim własnym koncie Stripe i trafiają bezpośrednio na Twoje konto bankowe, a quickpay w ogóle nie przechowuje już Twoich kluczy Stripe.",
-  "That change could not carry your old records over. Your server products and website checkout buttons lived in your Stripe account rather than here, so they have to be created once more. Your account, servers, websites and sales history are all intact.":
-    "Przy tej zmianie nie dało się przenieść starych danych. Produkty z serwerów i przyciski płatności ze stron były zapisane na Twoim koncie Stripe, a nie tutaj, więc trzeba je utworzyć jeszcze raz. Twoje konto, serwery, strony i historia sprzedaży są nienaruszone.",
   "Connect Stripe on {payouts}. This replaces pasting an API key, and takes a couple of minutes.":
     "Połącz Stripe w zakładce {payouts}. Zastępuje to wklejanie klucza API i zajmuje kilka minut.",
   "Add your products again on each server's page.": "Dodaj ponownie produkty na stronie każdego serwera.",
@@ -103,16 +75,9 @@ const pl = {
     "Stare produkty nadal są w panelu Stripe, jeśli chcesz sprawdzić cenę przed jej wpisaniem.",
   "Got it": "Rozumiem",
 
-  "WEBSITES": "STRONY",
-  "Sell from your own site": "Sprzedawaj na własnej stronie",
-  "Register a domain, create checkout buttons and paste one snippet into your page.":
-    "Zarejestruj domenę, utwórz przyciski płatności i wklej jeden fragment kodu na swoją stronę.",
-  "Your websites": "Twoje strony",
   "Add website": "Dodaj stronę",
   "No websites yet": "Nie masz jeszcze stron",
   "Add your first website": "Dodaj pierwszą stronę",
-  "Add a domain, create a checkout button, then paste one snippet into your page.":
-    "Dodaj domenę, utwórz przycisk płatności i wklej jeden fragment kodu na swoją stronę.",
   "Product pages": "Strony produktów",
   "Product pages only": "Tylko strony produktów",
   "website::Live": "Aktywna",
@@ -152,7 +117,6 @@ const pl = {
   "Website numbers": "Wyniki strony",
   "Website sections": "Sekcje strony",
 
-  "PAYMENTS": "PŁATNOŚCI",
   "Stripe and currencies": "Stripe i waluty",
   "Taking payments": "Przyjmuje płatności",
   "Setup unfinished": "Konfiguracja niedokończona",
@@ -163,18 +127,11 @@ const pl = {
     "Stripe potrzebuje jeszcze kilku informacji. Do tego czasu przyciski są dla kupujących niedostępne.",
   "Connect a Stripe account so buyers can pay. The buttons show as unavailable until you do.":
     "Połącz konto Stripe, aby kupujący mogli płacić. Do tego czasu przyciski są niedostępne.",
-  "FEE PER SALE": "PROWIZJA OD SPRZEDAŻY",
   "{percent} plus Stripe's processing fee": "{percent} plus opłata Stripe za obsługę płatności",
-  "CURRENCIES": "WALUTY",
   "Set per button. None yet.": "Ustawiana dla każdego przycisku. Jeszcze żadnej.",
-  "Each button charges in its own currency. New buttons start in the one you use most.":
-    "Każdy przycisk pobiera opłatę we własnej walucie. Nowe przyciski dostają tę, której używasz najczęściej.",
   "Payout settings": "Ustawienia wypłat",
 
-  "GENERAL": "OGÓLNE",
   "Name, address and return page": "Nazwa, adres i strona powrotu",
-  "How the site is labelled, where you sell from, and where buyers go after paying when the checkout does not say.":
-    "Jak strona jest podpisana, skąd sprzedajesz i dokąd wracają kupujący po zapłacie, gdy płatność tego nie określa.",
   "Shown in your dashboard and sales. Empty uses {fallback}.":
     "Widoczna w panelu i sprzedaży. Jeśli zostawisz puste, użyjemy: {fallback}.",
   "the address": "adres strony",
@@ -208,18 +165,16 @@ const pl = {
   "Your shop name is updated.": "Nazwa sklepu została zmieniona.",
   "Save name": "Zapisz nazwę",
 
-  "CHECKOUT LANGUAGE": "JĘZYK PŁATNOŚCI",
-  "What buyers read": "Co czytają kupujący",
   "The buy button, the popup and the Stripe checkout use this language. A label you wrote on a button stays as written.":
     "W tym języku działają przycisk zakupu, okno płatności i Stripe Checkout. Etykieta wpisana przez Ciebie na przycisku zostaje bez zmian.",
   "Checkout language": "Język płatności",
+  "Buy button": "Przycisk zakupu",
   "Save language": "Zapisz język",
   "Could not save the language": "Nie udało się zapisać języka",
   "Language saved": "Zapisano język",
   "The checkout now speaks {language}.": "Język płatności: {language}.",
   "Try again in a moment.": "Spróbuj ponownie za chwilę.",
 
-  "DANGER ZONE": "STREFA ZAGROŻENIA",
   "Delete website": "Usuń stronę",
   "Delete this website?": "Usunąć tę stronę?",
   "{name} and its {count} checkout button stop working wherever they are embedded.": {
@@ -237,7 +192,6 @@ const pl = {
   "Removes {name}, its checkout buttons, popup design and webhook. Sales stay in your history.":
     "Usuwa stronę {name} wraz z jej przyciskami płatności, wyglądem okna płatności i webhookiem. Sprzedaż zostaje w Twojej historii.",
 
-  "LIVE PREVIEW": "PODGLĄD NA ŻYWO",
   "Light page": "Jasna strona",
   "Dark page": "Ciemna strona",
   "Desktop": "Komputer",
@@ -245,8 +199,6 @@ const pl = {
   "Page background": "Tło strony",
   "Preview size": "Rozmiar podglądu",
   "Checkout button preview": "Podgląd przycisku płatności",
-  "This runs the same script as your snippet, on a sample page. Clicking the button opens the real popup in test mode, so no payment can be made.":
-    "Działa tu ten sam skrypt co w Twoim fragmencie kodu, na przykładowej stronie. Przycisk otwiera prawdziwe okno płatności w trybie testowym, więc nie da się nic zapłacić.",
 
   "Sell on your website or by link": "Sprzedawaj na stronie lub przez link",
   "Three short steps. No website? Sell through product pages with their own link and QR code.":
@@ -301,7 +253,6 @@ const pl = {
   "Connect Stripe so the buttons can take payments. You can do it right after this.":
     "Połącz Stripe, aby przyciski mogły przyjmować płatności. Możesz to zrobić zaraz potem.",
   "Connect Stripe so the buttons can take payments.": "Połącz Stripe, aby przyciski mogły przyjmować płatności.",
-  "HOW A SALE WORKS": "JAK PRZEBIEGA SPRZEDAŻ",
   "How a sale works": "Jak przebiega sprzedaż",
   "A buyer opens your product page": "Kupujący otwiera stronę produktu",
   "A buyer clicks your button": "Kupujący klika Twój przycisk",
@@ -341,33 +292,45 @@ const pl = {
   "{count} in the {days} days before": { one: "{count} w poprzednich {days} dniach", few: "{count} w poprzednich {days} dniach", many: "{count} w poprzednich {days} dniach", other: "{count} w poprzednich {days} dniach" },
   "Average sale": "Średnia sprzedaż",
   "All time": "Od początku",
-  "Selling in": "Sprzedajesz w",
-  "{count} server": { one: "{count} serwer", few: "{count} serwery", many: "{count} serwerów", other: "{count} serwera" },
   "{count} website": { one: "{count} strona", few: "{count} strony", many: "{count} stron", other: "{count} strony" },
   "Earned in the last {days} days": "Zarobione w ostatnich {days} dniach",
   "Best day": "Najlepszy dzień",
   "Best week": "Najlepszy tydzień",
-  "Chart range": "Zakres wykresu",
-  "{days} days": "{days} dni",
-  "Charts reach back {days} days on {plan}": "Na planie {plan} wykres sięga {days} dni wstecz",
   "Weekly revenue in {currency} over the last {days} days": "Tygodniowy przychód w {currency} z ostatnich {days} dni",
   "vs previous {days} days": "wobec poprzednich {days} dni",
   "Week of {date}": "Tydzień od {date}",
-  "Next up": "Do zrobienia",
-  "Next actions": "Następne kroki",
-  "Take tips with a goal bar": "Zbieraj napiwki z paskiem zbiórki",
-  "Pay what you want with stream alerts, set up in one go.": "„Zapłać, ile chcesz” z alertami na streamie, skonfigurowane za jednym razem.",
-  "Sell a role subscription": "Sprzedawaj subskrypcję roli",
-  "Monthly income from members of {server}.": "Comiesięczny przychód od członków {server}.",
-  "Publish a product page": "Opublikuj stronę produktu",
-  "A link and QR code you can share anywhere.": "Link i kod QR, które udostępnisz wszędzie.",
-  "Run a launch discount": "Zrób rabat na start",
-  "A code with a limit and a last day.": "Kod z limitem i ostatnim dniem.",
-  "Partners bring buyers with a link and a code.": "Partnerzy przyprowadzają kupujących przez link i kod.",
   "Choose where": "Wybierz miejsce",
-  "View all {count} websites": "Zobacz wszystkie strony ({count})",
-  "View all {count} servers": "Zobacz wszystkie serwery ({count})",
-  "Show fewer": "Pokaż mniej",
+  "Loading your servers": "Wczytywanie serwerów",
+  "Add the bot to a server and members buy there with /buy.": "Dodaj bota do serwera, a członkowie kupią na nim przez /buy.",
+  "Add a server": "Dodaj serwer",
+  "No sales in the last {days} days.": "Brak sprzedaży w ostatnich {days} dniach.",
+  "No sales yet. Your first payment shows up here the moment Stripe confirms it.":
+    "Nie masz jeszcze sprzedaży. Pierwsza płatność pojawi się tutaj, gdy tylko Stripe ją potwierdzi.",
+  "All servers": "Wszystkie serwery",
+  "The bot is not in any of your servers yet.": "Bota nie ma jeszcze na żadnym z Twoich serwerów.",
+  "All websites": "Wszystkie strony",
+  "Add a checkout button to your own site, or sell from a product page.": "Dodaj przycisk płatności na swoją stronę albo sprzedawaj ze strony produktu.",
+  "Revenue, {days} days": "Przychód, {days} dni",
+  "Sales, {days} days": "Sprzedaż, {days} dni",
+  "Earned, all time": "Zarobione ogółem",
+  "Checkout buttons on your own site, and product pages with their own link.": "Przyciski płatności na Twojej stronie i strony produktów z własnym linkiem.",
+  "Live preview": "Podgląd na żywo",
+  "The same script as your snippet, on a sample page. The popup opens in test mode, so no payment can be made.":
+    "Ten sam skrypt co w Twoim fragmencie kodu, na przykładowej stronie. Okno otwiera się w trybie testowym, więc nie da się nic zapłacić.",
+  "Servers with the bot": "Serwery z botem",
+  "Add the bot to a server": "Dodaj bota do serwera",
+  "Servers where you have the Manage Server permission.": "Serwery, na których masz uprawnienie Zarządzanie serwerem.",
+  "quickpay now runs on Stripe Connect: payments go to your own Stripe account and quickpay no longer stores your Stripe keys.":
+    "quickpay działa teraz na Stripe Connect: płatności trafiają na Twoje własne konto Stripe, a quickpay nie przechowuje już Twoich kluczy Stripe.",
+  "Your account, servers, websites and sales history are all here. Only server products and checkout buttons have to be created once more.":
+    "Twoje konto, serwery, strony i historia sprzedaży są na miejscu. Jeszcze raz trzeba utworzyć tylko produkty na serwerach i przyciski płatności.",
+  "Chart range": "Zakres wykresu",
+  "{days} days": "{days} dni",
+  "Charts reach back {days} days on {plan}": "Na planie {plan} wykres sięga {days} dni wstecz",
+  "Fee per sale": "Prowizja od sprzedaży",
+  "Currencies": "Waluty",
+  "How the site is named, where you sell from and where buyers go after paying.":
+    "Jak nazywa się strona, skąd sprzedajesz i dokąd trafiają kupujący po zapłacie.",
 };
 
 export default pl;

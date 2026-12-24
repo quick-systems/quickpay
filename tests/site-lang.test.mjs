@@ -93,7 +93,7 @@ test("the proxy names the homepage's language for every request and never passes
   assert.equal(visit("", { [PAGE_LANG_HEADER]: "ja", "accept-language": "en" }), "en", "a client cannot set the header itself");
 });
 
-test("the root layout, the homepage and the switch all follow the site's language", async () => {
+test("the root layout, the homepage and the language picker all follow the site's language", async () => {
   const read = (path) => readFile(new URL(path, root), "utf8");
   const [layout, home, server, provider, sitemap] = await Promise.all([
     read("src/app/layout.js"),
@@ -103,13 +103,13 @@ test("the root layout, the homepage and the switch all follow the site's languag
     read("src/app/sitemap.js"),
   ]);
   assert.match(layout, /const lang = htmlLang\(await getDocumentLang\(\)\);/);
-  assert.match(home, /const \[lang, t\] = await Promise\.all\(\[getSiteLang\(\), getT\(\)\]\);/);
-  // The footer, shared with the landing pages, holds the switch; the homepage hands it the page's language.
+  assert.match(home, /const \[lang, t\] = await Promise\.all\(\[getLang\(\), getT\(\)\]\);/);
+  // The footer, shared with the landing pages, holds the picker; the homepage hands it the page's language.
   const footer = await read("src/components/home/SiteFooter.js");
   assert.match(home, /<SiteFooter lang=\{lang\}/);
   assert.match(footer, /export default async function SiteFooter\(\{ lang: pageLang, langs = SITE_LANGS,/);
-  assert.match(footer, /<LanguageSwitch value=\{lang\} langs=\{langs\}/);
-  assert.match(home, /const Provider = lang === "pl" \? PolishProvider : lang === "en" \? I18nProvider : SiteProvider;/);
+  assert.match(footer, /<LanguagePicker value=\{lang\} langs=\{langs\}/);
+  assert.match(home, /const Provider = lang === "en" \|\| lang === "pl" \? DashProvider : SiteProvider;/);
   assert.match(server, /if \(site && site !== "en" && site !== "pl"\) return createT\(site, await loadSiteMessages\(site\)\);/);
   assert.match(provider, /document\.documentElement\.lang = htmlLang\(t\.lang\);/);
   assert.match(sitemap, /SITE_LANGS\.map\(\(lang\) => \(\{ url: absoluteUrl\(`\/\?lang=\$\{lang\}`\)/);

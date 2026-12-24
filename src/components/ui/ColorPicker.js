@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { useT } from "@/components/i18n/I18nProvider";
 import { colorFormat, contrast, formatColor, hsvToRgb, parseColor, rgbToHsl } from "@/lib/color";
 import { commitText, hsvaFrom, keyStep, outputColor, pointToRatio, pointToSv, pushRecent, readRecent, sameColor, writeRecent } from "@/lib/color-picker";
 
@@ -48,6 +49,8 @@ function useDrag(onMove) {
 }
 
 function ChannelInputs({ hsva, format, alpha, onCommit, labelId }) {
+  const t = useT();
+  const channelNames = { R: t("Red"), G: t("Green"), B: t("Blue"), H: t("Hue"), S: t("Saturation"), L: t("Lightness") };
   const rgb = hsvToRgb(hsva);
   const hsl = rgbToHsl(rgb);
   const a = Math.round((hsva.a ?? 1) * 100);
@@ -69,7 +72,7 @@ function ChannelInputs({ hsva, format, alpha, onCommit, labelId }) {
     return (
       <label className="block">
         <span className="sr-only" id={`${labelId}-hex`}>
-          HEX value
+          {t("HEX value")}
         </span>
         <input
           aria-labelledby={`${labelId}-hex`}
@@ -100,7 +103,7 @@ function ChannelInputs({ hsva, format, alpha, onCommit, labelId }) {
       {channels.map(([name, value, max, make]) => (
         <label key={name} className="block">
           <input
-            aria-label={`${name === "H" ? "Hue" : name === "S" ? "Saturation" : name === "L" ? "Lightness" : name === "R" ? "Red" : name === "G" ? "Green" : "Blue"}`}
+            aria-label={channelNames[name]}
             inputMode="numeric"
             value={value}
             onChange={(event) => commitChannel(make, event.target.value, max)}
@@ -112,7 +115,7 @@ function ChannelInputs({ hsva, format, alpha, onCommit, labelId }) {
       {alpha ? (
         <label className="block">
           <input
-            aria-label="Opacity percent"
+            aria-label={t("Opacity percent")}
             inputMode="numeric"
             value={a}
             onChange={(event) => {
@@ -129,7 +132,9 @@ function ChannelInputs({ hsva, format, alpha, onCommit, labelId }) {
   );
 }
 
-export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = false, defaultValue, recentKey = "default", label = "Color", onClose, labelId }) {
+export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = false, defaultValue, recentKey = "default", label, onClose, labelId }) {
+  const t = useT();
+  const name = label || t("Color");
   const formatOf = useCallback((text) => (hexOnly ? "hex" : colorFormat(text)), [hexOnly]);
   const [hsva, setHsva] = useState(() => hsvaFrom(value, defaultValue));
   const [format, setFormat] = useState(() => colorFormat(value));
@@ -240,7 +245,7 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
     } catch {
       ok = false;
     }
-    setCopied(ok ? `Copied ${shown}` : "Copy is blocked by the browser");
+    setCopied(ok ? t("Copied {color}", { color: shown }) : t("Your browser blocked the clipboard."));
     setTimeout(() => setCopied(""), 1600);
   }
 
@@ -261,11 +266,11 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
         ref={svRef}
         role="slider"
         tabIndex={0}
-        aria-label={`${label}: saturation and brightness`}
+        aria-label={t("{label}: saturation and brightness", { label: name })}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(hsva.s)}
-        aria-valuetext={`Saturation ${Math.round(hsva.s)}%, brightness ${Math.round(hsva.v)}%`}
+        aria-valuetext={t("Saturation {saturation}%, brightness {brightness}%", { saturation: Math.round(hsva.s), brightness: Math.round(hsva.v) })}
         onPointerDown={onSv}
         onKeyDown={keys("sv")}
         className="relative h-36 w-full cursor-crosshair touch-none select-none rounded-xl outline-none ring-offset-2 ring-offset-[#111114] focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)]"
@@ -280,11 +285,11 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
       <div
         role="slider"
         tabIndex={0}
-        aria-label={`${label}: hue`}
+        aria-label={t("{label}: hue", { label: name })}
         aria-valuemin={0}
         aria-valuemax={359}
         aria-valuenow={Math.round(hsva.h)}
-        aria-valuetext={`Hue ${Math.round(hsva.h)} degrees`}
+        aria-valuetext={t("Hue {degrees}°", { degrees: Math.round(hsva.h) })}
         onPointerDown={onHue}
         onKeyDown={keys("hue")}
         className="relative h-3 w-full cursor-pointer touch-none select-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111114]"
@@ -300,11 +305,11 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
         <div
           role="slider"
           tabIndex={0}
-          aria-label={`${label}: opacity`}
+          aria-label={t("{label}: opacity", { label: name })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(hsva.a * 100)}
-          aria-valuetext={`Opacity ${Math.round(hsva.a * 100)}%`}
+          aria-valuetext={t("Opacity {percent}%", { percent: Math.round(hsva.a * 100) })}
           onPointerDown={onAlpha}
           onKeyDown={keys("alpha")}
           className="relative h-3 w-full cursor-pointer touch-none select-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111114]"
@@ -319,7 +324,7 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
 
       <div className="flex items-center gap-2">
         <Swatch color={shown} className="h-8 w-8 shrink-0 rounded-lg border border-white/15" />
-        <div role="radiogroup" aria-label="Color format" className="flex flex-1 rounded-lg border border-white/10 bg-white/5 p-0.5">
+        <div role="radiogroup" aria-label={t("Color format")} className="flex flex-1 rounded-lg border border-white/10 bg-white/5 p-0.5">
           {FORMATS.map((item) => (
             <button
               key={item}
@@ -358,11 +363,11 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
 
       <div className="flex flex-wrap items-center gap-1.5">
         <button type="button" onClick={copy} className={toolClass}>
-          Copy HEX
+          {t("Copy HEX")}
         </button>
         {canPick ? (
           <button type="button" onClick={pick} className={toolClass}>
-            Pick from screen
+            {t("Pick from screen")}
           </button>
         ) : null}
         {defaultValue ? (
@@ -376,7 +381,7 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
             }}
             className={toolClass}
           >
-            Reset
+            {t("Reset")}
           </button>
         ) : null}
         <span role="status" aria-live="polite" className="text-[11px] font-medium text-emerald-400">
@@ -386,13 +391,13 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
 
       {recent.length ? (
         <div>
-          <p className="mb-1.5 font-mono text-[10px] tracking-[0.3em] text-white/35">RECENT</p>
+          <p className="mb-1.5 font-mono text-[10px] tracking-[0.3em] text-white/35">{t("RECENT")}</p>
           <div className="flex flex-wrap gap-1.5">
             {recent.map((item) => (
               <button
                 key={item}
                 type="button"
-                aria-label={`Use recent color ${item}`}
+                aria-label={t("Use recent color {color}", { color: item })}
                 title={item}
                 onClick={() => {
                   const next = hsvaFrom(item);
@@ -454,12 +459,13 @@ export default function ColorPicker({
   error,
   hint,
   contrastWith,
-  contrastLabel = "Contrast with text",
+  contrastLabel,
   contrastMin = 4.5,
   recentKey = "default",
   compact = false,
   hexOnly = false,
 }) {
+  const t = useT();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -470,7 +476,8 @@ export default function ColorPicker({
   const effective = value || placeholder || defaultValue || "";
   const parsed = parseColor(effective);
   const display = parsed ? formatColor(parsed, "hex", { alpha }) : "";
-  const ratio = useMemo(() => (contrastWith && parsed ? contrast(contrastWith, effective) : null), [contrastWith, effective, parsed]);
+  const ratio = contrastWith && parsed ? contrast(contrastWith, effective) : null;
+  const name = label || t("Color");
   const invalidDraft = draft !== null && draft.trim() !== "" && !parseColor(draft);
 
   useEffect(() => {
@@ -502,7 +509,7 @@ export default function ColorPicker({
           disabled={disabled}
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-label={`${label || "Color"}: ${display || "not set"}. Open color picker`}
+          aria-label={t("{label}: {color}. Open color picker", { label: name, color: display || t("not set") })}
           onClick={() => setOpen((state) => !state)}
           className={`group relative shrink-0 cursor-pointer rounded-lg p-0.5 outline-none ring-1 ring-white/15 transition-[box-shadow,transform] duration-150 hover:ring-white/35 focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${
             open ? "ring-2 ring-[var(--picker-accent,#a855f7)]" : ""
@@ -538,8 +545,8 @@ export default function ColorPicker({
             type="button"
             disabled={disabled}
             onClick={() => onChange(defaultValue)}
-            title="Reset to default"
-            aria-label={`Reset ${label || "color"} to default`}
+            title={t("Reset to default")}
+            aria-label={t("Reset {label}", { label: name })}
             className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-white/10 text-xs text-white/45 outline-none transition-colors duration-200 hover:border-purple-500/40 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)]"
           >
             <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -552,10 +559,10 @@ export default function ColorPicker({
       <div id={`${id}-help`} className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium">
         {ratio !== null ? (
           <span className={ratio >= contrastMin ? "text-emerald-400/90" : "text-amber-400"}>
-            {contrastLabel}: {ratio.toFixed(2)}:1 {ratio >= contrastMin ? "" : `(below ${contrastMin}:1)`}
+            {contrastLabel ?? t("Contrast with text")}: {ratio.toFixed(2)}:1 {ratio >= contrastMin ? "" : t("(below {min}:1)", { min: contrastMin })}
           </span>
         ) : null}
-        {invalidDraft ? <span className="text-red-400">Use #rrggbb, rgb() or hsl()</span> : null}
+        {invalidDraft ? <span className="text-red-400">{t("Use #rrggbb, rgb() or hsl()")}</span> : null}
         {error ? (
           <span role="alert" className="text-red-400">
             {error}
@@ -568,7 +575,7 @@ export default function ColorPicker({
             <div
               ref={panel}
               role="dialog"
-              aria-label={`${label || "Color"} picker`}
+              aria-label={t("{label}: color picker", { label: name })}
               className="z-[2147483600] rounded-2xl border border-white/10 bg-[#111114] p-3 shadow-[0_24px_64px_rgba(0,0,0,0.6)] [animation:qs-picker-in_140ms_ease-out] motion-reduce:[animation:none]"
               style={style ?? { position: "fixed", top: -9999, left: -9999, width: PANEL_WIDTH }}
             >
@@ -579,7 +586,7 @@ export default function ColorPicker({
                 hexOnly={hexOnly}
                 defaultValue={defaultValue}
                 recentKey={recentKey}
-                label={label || "Color"}
+                label={label}
                 labelId={id}
                 onClose={close}
               />
