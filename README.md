@@ -68,23 +68,26 @@ returning to a success page. A buyer closing the tab cannot lose an order.
 |---|---|
 | **Discord shops** | Products that grant a role (permanent or for 1 to 3650 days), DM a message, hand out a unique code from a pool, or any mix. Per buyer limits, pause, duplicate. Buyers use `/buy` and `/purchases`. |
 | **Role subscriptions** | Monthly or yearly memberships for a Discord role, billed by Stripe on the seller's account with the plan fee as `application_fee_percent`. The role follows the subscription, with a grace period for failed renewals. Buyers manage them in the seller's Stripe customer portal through `/subscriptions` or their DM; sellers see subscribers, MRR, cancel and refund. |
-| **Website checkout** | One custom element plus one script tag renders an embedded Stripe checkout popup, with a published design per website. |
+| **Website checkout** | One custom element plus one script tag renders an embedded Stripe checkout popup, with a published design per website. Products can bill once, monthly or yearly with a free trial, and track stock. Pro adds a quantity selector and scheduled publishing. Buttons take payments once the website's domain is verified with a DNS record. |
 | **Product pages** | Any checkout button can also be a public page at `/p/<address>`, shared as a link or QR code, so selling needs no website. Same checkout, discount codes and webhook. |
-| **Signed webhooks** | HMAC-SHA256 over `timestamp.body` on `payment.completed`, `payment.refunded`, `payment.disputed` and `payment.dispute_closed`, with a test sender and secret rotation in the dashboard. |
-| **Discount codes** | On Discord (percentage off) and on websites and product pages (percentage or fixed amount), with usage limits. A use is held atomically when the checkout starts, so the last one cannot be double spent, and given back when the checkout expires unpaid or its delayed payment fails. |
-| **Affiliates** | Referral links (`?ref=CODE`) and codes on website buttons and product pages, with commission tracked after discounts and refunds. quickpay never pays affiliates: the seller pays them and records the payout. Affiliates who sign in see their own sales and what they are owed. |
-| **Tips and goals** | Pay what you want products on websites and in Discord with supporters' names and messages, fundraising goals that fill with paid sales, OBS overlays for tip alerts and goal bars, and tip announcements in a Discord channel. |
+| **Signed webhooks** | HMAC-SHA256 over `timestamp.body` on five `payment.*` events (completed, refunded, refund_failed, disputed, dispute_closed) and six `subscription.*` events, with retries, delivery history, replay, a test sender and secret rotation. Network adds up to four more endpoints per website, each with its own secret and event filter. |
+| **Discount codes** | Percentage codes on Discord, websites and product pages on every plan. Fixed amounts, codes for chosen products and start dates come with Pro. Usage limits are optional. A use is held atomically when the checkout starts, so the last one cannot be double spent, and given back when the checkout expires unpaid or its delayed payment fails. |
+| **Affiliates** | Referral links (`?ref=CODE`) and codes on website buttons and product pages, with commission tracked after discounts and refunds. Part of Pro and Network. Commission stays pending for a hold period (14 days by default), and self-referrals are flagged. quickpay never pays affiliates: the seller pays them and records the payout. Affiliates who sign in see their own sales and what they are owed. |
+| **Tips and goals** | Pay what you want products on websites and in Discord with supporters' names and messages, fundraising goals that fill with paid sales, OBS overlays for tip alerts, goal bars and a supporters list, with a custom look on Pro, and tip announcements in a Discord channel. |
 | **Payment methods** | Whatever Stripe offers on the seller's account for the buyer's country and currency: cards, Apple Pay, Google Pay, Link, BLIK, Przelewy24, iDEAL, Bancontact, EPS and more. No PayPal (Stripe does not offer it on direct charges) and no paysafecard (Stripe does not process it). |
 | **Refunds and disputes** | One click refunds on the seller's connected account (the platform fee is returned when the payment carried one). Disputes hold undelivered goods; a lost dispute ends the order like a refund. |
 | **Receipts and invoices** | Stripe receipts from the seller's account, Receipt and Invoice (PDF) buttons in the bot's DM, `receipt_url` and invoice links in website webhooks, optional Stripe invoices for buyers with VAT ID collection, credit notes on full and partial refunds, plan invoices and monthly platform fee documents with PDFs on the Account page. |
 | **Payout ownership** | Each server has one payout account. The Discord server owner claims it, the payout account can hand it over with explicit acceptance, and every change is logged. |
-| **Notifications** | Per event Discord channel messages for new sale, failed payment, checkout started, refund, disputes and payout changes. |
+| **Notifications** | Per event Discord channel messages for new sale, failed payment, checkout started, refund, disputes and payout changes. Pro adds low stock and sales milestones, and opt-in posts for website sales, refunds, disputes, subscriptions and milestones. |
 | **Personalisation** | Bot design editor per server (presets, colors, style, images, 23 texts) and checkout popup editor per website, both with drafts, variants and live previews. |
-| **19 languages** | Per server and per website: the bot, payment pages and Stripe Checkout. The dashboard and the homepage are in English and Polish, picked by the `qp_lang` cookie, then a Polish IP country or browser language. |
+| **19 languages** | Per server and per website: the bot, payment pages and Stripe Checkout. The homepage speaks the same 19 languages; the dashboard, docs and landing pages are in English and Polish. The `qp_lang` cookie wins, then a Polish IP country, then the browser language. |
 | **Guided setups** | Tips and goals, role subscriptions, product pages, discount codes, affiliates and the website embed each have a short setup in one dialog, with validation, defaults, a preview where it helps and what to share at the end. They open from the New menu, the overview or any page link with `?setup=`. A first-run checklist (connect Stripe, add a Discord server or a website, create the first product, share the link) ticks off from real data and can be hidden. |
-| **Plans** | Start free. Lower fees as you grow. Free (`AccountType` `BASIC`, 5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0%), shared with quickshop and paid in PLN, EUR or USD. In quickpay the plan only sets the platform fee; shops, sales history, Pro themes and custom domains are quickshop features of the same plan, and Network adds priority support. Admins can grant Pro or Network, and a seller's individual fee rate overrides the plan's. |
+| **Plans** | Start free. Lower fees as you grow. Free (`AccountType` `BASIC`, 5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0%), shared with quickshop and paid in PLN, EUR or USD. In quickpay the plan also sets how many Discord servers, websites and active products a seller can add, team seats, chart length and tools such as affiliates, scheduled exports and API keys (see [Plans](#plans)). Shops, Pro themes and custom domains are quickshop features of the same plan, and Network adds priority support. Admins can grant Pro or Network, and a seller's individual fee rate overrides the plan's. |
+| **Team access** | Up to 3 members on Pro and 15 on Network, with the Admin, Developer, Support and Viewer roles. Network adds custom permissions per member. |
+| **Customers** | A view per buyer built from the seller's own sales, with data export and erasure. Pro adds notes, segments and CSV. |
+| **REST API** | Read-only `/api/v1` for sales, products, subscriptions and usage, with scoped keys on Network and 120 requests a minute per key. |
 | **13 currencies** | Including zero decimal JPY, handled correctly in Stripe's minor units. |
-| **Data export and deletion** | Sales as CSV, the whole quickpay and quickshop account as JSON, and self service account deletion with blockers. |
+| **Data export and deletion** | Sales as CSV, on demand or on a schedule (Pro), the whole quickpay and quickshop account as JSON, and self service account deletion with blockers. |
 | **Legal documents** | Terms, seller terms, data processing agreement, privacy and cookie policies in Polish and English at `/terms`, `/seller-terms`, `/dpa`, `/privacy` and `/cookies` (`?lang=en` for English), shared word for word with quickshop. Sellers accept the current versions before connecting Stripe, adding a website, claiming payouts or changing a paid plan, a banner asks again after a new version, and analytics load only after cookie consent. |
 
 The seller and buyer documentation lives in [`src/content/docs.js`](src/content/docs.js) and is served at
@@ -113,15 +116,18 @@ src/
   app/
     api/             route handlers
       bot/           server to server, guarded by BOT_SECRET
+      cron/          jobs called by Vercel Cron
+      v1/            read-only REST API
       webhooks/      Stripe webhook, where sales are recorded
     dash/            the seller dashboard
     admin/           platform admin panel (ADMIN_PASSWORD)
     docs/            public documentation
     p/               public product pages
     pay/             the Discord checkout redirect page
-    overlay/         OBS tip alerts and goal bars
-  components/        UI, split into dash/ (with the guided setups in dash/setup/), personalise/, legal/, admin/, pay/, i18n/, ui/ and shared
-  content/           docs, the seller guide, the legal documents (legal-v2) and the Polish UI text (i18n/pl), as data
+    overlay/         OBS tip alerts, supporters list and goal bars
+    discord-shop/, sell-digital-products/, website-checkout/, webhooks/, creators/   landing pages
+  components/        UI, split into dash/ (with the guided setups in dash/setup/), personalise/, legal/, admin/, pay/, home/, docs/, seo/, i18n/, ui/ and shared
+  content/           docs, the seller guide, the legal documents (legal-v2), the Polish UI text (i18n/pl) and the homepage in 17 more languages (site/), as data
   lib/               stripe, fees, currencies, auth, rate limiting, webhooks, bot theme and i18n
 tests/               node:test suites, run with npm test
 ```
@@ -130,8 +136,9 @@ tests/               node:test suites, run with npm test
 |---|---|
 | `node scripts/migrate.mjs [--status] [--reapply-changed] [--baseline]` | Applies pending migrations, or lists them. `--baseline` records pending migrations as applied without running them. See below. |
 | `node scripts/refresh-subscription-status.mjs [--commit]` | Fills `stripeSubscriptionStatus` for Pro subscriptions stored before that column existed. Dry run without `--commit`. |
-| `node scripts/stripe-webhook-reconcile.mjs --since <date> [--until <date>]` | Read only. Lists Stripe events (last 30 days at most) that quickpay did not record and says which to resend from the Stripe Dashboard. |
+| `node scripts/stripe-webhook-reconcile.mjs --since <date> [--until <date>]` | Read only. Lists Stripe events (last 30 days at most) that quickpay did not record and says which to resend from the Stripe Dashboard. It does not check role or website subscription, invoice or `refund.*` events. |
 | `DATABASE_URL=... node scripts/grant-admin-role.mjs <discord-user-id> [--role themes_admin] [--revoke] [--commit] [--yes-production]` | Grants or revokes an admin role in the shared database (Themes Admin lives in quickshop). Dry run without `--commit`. |
+| `DATABASE_URL=... STORED_SECRETS_KEY=... node scripts/seal-stored-secrets.mjs [--commit] [--yes-production]` | Seals webhook secrets stored in plain text and re-seals them after a key rotation. Dry run without `--commit`. |
 | `node scripts/sync-bot-theme.mjs` | Regenerates `quickpay-bot/src/theme.js` and `src/i18n.js` from `src/lib/bot-theme.js` and `src/lib/bot-i18n.js`. A test fails while they differ. |
 | `node scripts/import-legacy.mjs <dump.sql> [--commit] [--trust-owner-names]` | One-off import of the pre Stripe Connect data. Dry run without `--commit`. A website whose dump row has no owner id is skipped and listed, unless `--trust-owner-names` lets a unique display name decide its owner. |
 
@@ -157,11 +164,12 @@ Stripe test keys.
 | Stripe | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_CONNECT`, `STRIPE_CONNECT_APPLICATION_ID`, `STRIPE_PRO_PRICE_ID`, `STRIPE_PORTAL_CONFIG_ID` | See [Stripe webhooks](#stripe-webhooks), [Plans](#plans) and [Invoices and receipts](#invoices-and-receipts). |
 | Plans | `PLAN_FEE_PERCENT_FREE` (5), `PLAN_FEE_PERCENT_PRO` (1.5), `PLAN_FEE_PERCENT_NETWORK` (0), `PLAN_PRICE_PRO_PLN` (49), `PLAN_PRICE_PRO_EUR` (12), `PLAN_PRICE_PRO_USD` (12), `PLAN_PRICE_NETWORK_PLN` (119), `PLAN_PRICE_NETWORK_EUR` (29), `PLAN_PRICE_NETWORK_USD` (29), `LEGACY_CUTOFF` | Keep them equal to quickshop's `NEXT_PUBLIC_PLAN_*`. A per-account `feePercentOverride` wins over every rate. |
 | Issuer | `ISSUER_NAME`, `ISSUER_ADDRESS`, `ISSUER_VAT_NOTE`, `ISSUER_ACTIVITY_NOTE` | Printed on the platform's own documents. Empty uses the legal documents' name and address and the default VAT exemption and działalność nierejestrowana notes. |
-| Cron | `CRON_SECRET` | Bearer secret Vercel Cron sends to `/api/cron/platform-fees`. |
+| Cron | `CRON_SECRET` | Bearer secret Vercel Cron sends to `/api/cron/platform-fees`, `/api/cron/jobs` and `/api/cron/retries`. |
+| Encryption | `DATA_ENCRYPTION_KEY`, `STORED_SECRETS_KEY`, `STORED_SECRETS_KEY_PREVIOUS` | The first encrypts export files and stored webhook bodies, the others seal webhook secrets in the database. |
 | Admin | `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` | Empty password = `/admin` answers 404. |
 | Income limit | `MINIMUM_WAGE_<year>` | Minimum wage in PLN for the quarterly limit on `/admin/income`. 2026 and 2027 are built in. |
 | Bot | `BOT_SECRET` | Must equal the bot's `BOT_SECRET`. |
-| quickshop | `QUICKSHOP_DISCORD_CLIENT_ID`, `QUICKSHOP_DISCORD_CLIENT_SECRET`, `NEXT_PUBLIC_QUICKSHOP_URL`, `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `THEME_TOKEN_KEY`, `THEME_TOKEN_KEY_PREVIOUS` | Used by account deletion to revoke the quickshop grants. |
+| quickshop | `QUICKSHOP_DISCORD_CLIENT_ID`, `QUICKSHOP_DISCORD_CLIENT_SECRET`, `NEXT_PUBLIC_QUICKSHOP_URL`, `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `THEME_TOKEN_KEY`, `THEME_TOKEN_KEY_PREVIOUS` | `NEXT_PUBLIC_QUICKSHOP_URL` links quickshop stores from the Account page. The rest are used by account deletion to revoke the quickshop grants. |
 
 The embed script only talks to `https://quickpay.kotelek.dev` (or to
 `http://localhost` / `127.0.0.1` when it is loaded from there), whatever host
@@ -207,10 +215,12 @@ separate signing secrets from `.env.example`:
 | Destination | Events |
 | --- | --- |
 | Your account (`STRIPE_WEBHOOK_SECRET`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded` |
-| Connected accounts (`STRIPE_WEBHOOK_SECRET_CONNECT`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.created`, `invoice.paid`, `invoice.payment_failed` |
+| Connected accounts (`STRIPE_WEBHOOK_SECRET_CONNECT`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.created`, `invoice.paid`, `invoice.payment_failed`, `refund.created`, `refund.updated`, `refund.failed` |
+
+The `refund.*` events undo a refund that fails or is canceled after it was made.
 
 `checkout.session.expired` and `checkout.session.async_payment_failed` release what an
-unpaid Discord checkout held: its unique code and its discount code use, each once.
+unpaid checkout held: a unique code, a discount code use or website stock, each once.
 Without them on the Connected accounts destination a discount use stays counted (a
 reserved code is still freed when its hold runs out).
 
@@ -353,13 +363,27 @@ Start free. Lower fees as you grow.
 |---|---|---|---|
 | Platform fee per sale | 5% | 1.5% | 0% |
 | Price a month | Nothing | 49 PLN, 12 EUR or 12 USD | 119 PLN, 29 EUR or 29 USD |
-| quickshop shops | Up to 10 | Up to 10 | Unlimited |
-| quickshop sales history | 30 days | 90 days | 365 days |
+| Discord servers receiving payouts | 1 | 3 | Unlimited, fair use |
+| Websites and product page shops | 1 | 5 | Unlimited, fair use |
+| Active products in quickpay | 25 | 250 | Unlimited, fair use |
+| quickshop shops | 1 | 5 | Unlimited, fair use |
+| Team members in quickpay | No | 3 | 15 |
+| Sales charts in quickpay and quickshop | 30 days | 90 days | 365 days |
+| Webhook delivery history | 7 days | 30 days | 90 days |
+| Webhook endpoints per website | 1 | 1 | 5 |
+| REST API keys | No | No | 10 |
+| Scheduled exports | No | 3 | 10 |
+| Affiliates, scheduled promotions, advanced discounts, customer notes and segments, checkout branding, website notifications | No | Yes | Yes |
+| Custom team permissions | No | No | Yes |
 | Pro themes and a custom domain in quickshop | No | Yes | Yes |
 | Priority support | No | No | Yes |
 
-In quickpay the plan changes the platform fee and nothing else: servers,
-websites and products are unlimited on every plan. The fees and prices are
+Limits only refuse the next resource: after a downgrade everything a seller
+already has keeps selling, and switched off products do not count. Network is
+unlimited under fair use, capped at 100 Discord servers, 100 websites, 100 shops
+and 5000 active products. Checkout, delivery, refunds and disputes work the same
+on every plan. `/dash/usage` shows the limits and what is used. The limits live
+in `src/lib/plans.js` and `src/lib/plan-features.js`. The fees and prices are
 defaults that the `PLAN_*` variables override.
 
 Free, Pro and Network are one plan shared with quickshop, stored in
@@ -481,6 +505,14 @@ The public status page at [status.kotelek.dev](https://status.kotelek.dev)
 ([xKotelek/status](https://github.com/xKotelek/status)) checks quickpay, this
 endpoint and quickshop every five minutes.
 
+## Background jobs
+
+Webhook retries and scheduled exports run after the bot's queue poll and from
+Vercel Cron at `/api/cron/retries` every 5 minutes. `/api/cron/jobs` runs daily
+at 05:15 UTC, catches up, deletes expired data and reads back subscription
+checkouts whose webhooks never arrived. `/api/cron/platform-fees` issues the
+monthly platform fee documents.
+
 ## Checks
 
 ```bash
@@ -497,9 +529,12 @@ whose text still contains `OWNER CONFIRMATION REQUIRED`, fails the tests and
 
 The `*-pg` and integration suites run against a real Postgres only when
 `QUICKPAY_TEST_DATABASE_URL` (migrations, payout events, dispute holds, plugin
-keys, theme palettes, webhook reconcile, admin roles, legacy import) or
-`QP_TEST_DATABASE_URL` (account deletion and data export, creation guards,
-legal acceptances, theme export) points at a local scratch database with every migration applied.
+keys, theme palettes, webhook reconcile, admin roles, legacy import, stored
+secrets, refund lifecycle, webhook deliveries and endpoints, website
+subscriptions, scheduled exports, team access) or `QP_TEST_DATABASE_URL`
+(account deletion and data export, creation guards, legal acceptances, theme
+export, product stock, customers, sales milestones, deletion guards and cleanup)
+points at a local scratch database with every migration applied.
 They refuse any non-local host and are skipped when the variable is unset.
 
 The payment tests isolate Stripe, database and notification services and verify
@@ -507,9 +542,9 @@ real Stripe signature validation with local test secrets. They do not make live
 payments. Before deploying payment changes, also exercise a successful payment,
 delayed payment, refund, a Pro or Network subscription and a switch between them in a Stripe sandbox.
 
-The dependency overrides pin `deepmerge-ts` under `@prisma/config` and `mysql2`
-under `prisma` to versions with security fixes that upstream has not picked up
-yet. Keep Prisma schema validation, client generation and the production build
+The dependency overrides pin `deepmerge-ts` under `@prisma/config`, `mysql2`
+under `prisma`, and `postcss`, `fast-uri`, `brace-expansion` and `effect` to
+patched versions. Keep Prisma schema validation, client generation and the production build
 passing when changing them.
 
 ## The quick systems family

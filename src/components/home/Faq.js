@@ -71,7 +71,7 @@ export const FAQ_ITEMS = Object.freeze([
     id: "subscriptions",
     question: msg("Can I sell subscriptions?"),
     answer: msg(
-      "Yes, in Discord. A role subscription charges members every month, or every year when you set a yearly price, on your own Stripe account. The bot keeps the role while they pay and removes it when the subscription ends, and members manage or cancel it in Stripe's customer portal. Checkout buttons on websites take one-time payments."
+      "Yes, in Discord and on your website. A role subscription charges members every month or year on your own Stripe account, and the bot keeps the role while they pay. Website products can bill monthly or yearly too, with an optional free trial, and your server gets a webhook when access starts, renews or ends. Buyers manage or cancel in Stripe's customer portal."
     ),
     href: "/docs#role-subscriptions",
   },
