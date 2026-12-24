@@ -38,9 +38,11 @@ async function loadLink(id) {
       select: { id: true, url: true, expiresAt: true, status: true, productName: true, guildId: true, sellerId: true },
     });
     if (link?.guildId && link.sellerId) {
-      const guild = await prisma.guild.findUnique({ where: { id: link.guildId }, select: { ownerId: true, locale: true } });
+      const guild = await prisma.guild.findUnique({ where: { id: link.guildId }, select: { ownerId: true, locale: true, owner: { select: { stripeAccountId: true } } } });
       const locale = normaliseLocale(guild?.locale);
-      if (guild?.ownerId !== link.sellerId) return { link: { ...link, locale, status: "EXPIRED" } };
+      // A seller whose Stripe account is gone cannot be paid, so their open links lead nowhere.
+      const unpayable = Boolean(guild?.owner) && !guild.owner.stripeAccountId;
+      if (guild?.ownerId !== link.sellerId || unpayable) return { link: { ...link, locale, status: "EXPIRED" } };
       return { link: { ...link, locale } };
     }
     return { link: link ? { ...link, locale: "en" } : link };
@@ -51,7 +53,7 @@ async function loadLink(id) {
 }
 
 // The page speaks the server's language, or the one the buyer picks here (?lang=). Stripe's own page was opened by the
-// bot before the buyer got the link, so it stays in the server's language.
+// bot in the server's language, so a picked one is asked for while this page is on the screen (see PayRedirect).
 export default async function PayPage({ params, searchParams }) {
   const [{ id }, search] = await Promise.all([params, searchParams]);
   const { link, failed } = await loadLink(id);
@@ -124,7 +126,7 @@ export default async function PayPage({ params, searchParams }) {
         </p>
       )}
 
-      <PayRedirect url={target} labels={{ redirecting: t("redirecting"), opening: t("openingStripe"), continue: t("continueToPayment") }} />
+      <PayRedirect url={target} payLinkId={link.id} lang={asked} labels={{ redirecting: t("redirecting"), opening: t("openingStripe"), continue: t("continueToPayment") }} />
 
       <p className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-white/40">
         <LockIcon />

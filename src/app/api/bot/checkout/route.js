@@ -10,8 +10,8 @@ import { guildSellerState } from "@/lib/guilds";
 import { reserveCode, releaseCode } from "@/lib/product-codes";
 import { rateLimit } from "@/lib/rate-limit";
 import { buyerLegalLinks } from "@/lib/buyer-legal";
-import { isLocale, stripeLocale } from "@/lib/locales";
-import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
+import { buyerInvoicesFor } from "@/lib/billing-documents";
+import { paymentCheckoutParams } from "@/lib/guild-checkout";
 import { isSubscriptionProductId } from "@/lib/role-subscriptions";
 import { startRoleSubscriptionCheckout } from "@/lib/role-subscription-checkout";
 import { parseTipAmount, tipSettingsOf } from "@/lib/tip-input";
@@ -382,23 +382,16 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
 
   try {
     const session = await getStripe().checkout.sessions.create(
-      {
-        mode: "payment",
-        locale: stripeLocale(product.guild.locale),
-        line_items: [
-          {
-            quantity: 1,
-            price_data: {
-              currency: product.currency.toLowerCase(),
-              unit_amount: amount,
-              product_data: { name: product.name },
-            },
-          },
-        ],
-        payment_intent_data: {
-          application_fee_amount: applicationFee(amount, feePercentForUser(owner)),
-        },
-        ...buyerInvoiceParams(invoices, { guild_id: product.guild.id, product_id: product.id }),
+      paymentCheckoutParams({
+        base,
+        guildId: product.guild.id,
+        payLinkId,
+        locale: product.guild.locale,
+        currency: product.currency,
+        amount,
+        name: product.name,
+        fee: applicationFee(amount, feePercentForUser(owner)),
+        invoices,
         metadata: {
           guild_id: product.guild.id,
           product_id: product.id,
@@ -409,10 +402,8 @@ async function startCheckout({ product, buyerId, buyer, codeInput, guildId, full
           code_id: codeId ?? "",
           ...(supporter ? tipMetadata(supporter) : {}),
         },
-        ...(expiresAt ? { expires_at: expiresAt } : {}),
-        success_url: `${base}/paid?guild=${product.guild.id}${isLocale(product.guild.locale) && product.guild.locale !== "en" ? `&lang=${product.guild.locale}` : ""}`,
-        cancel_url: `${base}/pay/${payLinkId}/canceled`,
-      },
+        expiresAt,
+      }),
       { stripeAccount: seller, ...STRIPE_CALL }
     );
 

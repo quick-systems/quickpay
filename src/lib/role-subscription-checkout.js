@@ -8,8 +8,8 @@ import { MIN_CHARGE_MINOR, toMinorUnits } from "@/lib/currencies";
 import { guildSellerState } from "@/lib/guilds";
 import { rateLimit } from "@/lib/rate-limit";
 import { buyerLegalLinks } from "@/lib/buyer-legal";
-import { isLocale, stripeLocale } from "@/lib/locales";
 import { buyerInvoicesFor } from "@/lib/billing-documents";
+import { subscriptionCheckoutParams } from "@/lib/guild-checkout";
 import {
   BILLING_STATUSES,
   ROLE_SUBSCRIPTION,
@@ -192,7 +192,6 @@ async function openCheckout({ product, interval, owner, buyerId, buyer }, db) {
   const fee = Math.round(feePercentForUser(owner) * 100) / 100;
   const payLinkId = newPayLinkId();
   const locale = product.guild.locale;
-  const base = getBaseUrl();
   const metadata = {
     quickpay: ROLE_SUBSCRIPTION,
     guild_id: product.guild.id,
@@ -206,19 +205,17 @@ async function openCheckout({ product, interval, owner, buyerId, buyer }, db) {
   };
 
   const session = await stripe.checkout.sessions.create(
-    {
-      mode: "subscription",
-      locale: stripeLocale(locale),
-      line_items: [{ price, quantity: 1 }],
-      subscription_data: { ...(fee > 0 ? { application_fee_percent: fee } : {}), metadata },
-      ...(returning?.stripeCustomerId
-        ? { customer: returning.stripeCustomerId, ...(invoices ? { customer_update: { name: "auto", address: "auto" } } : {}) }
-        : {}),
-      ...(invoices ? { tax_id_collection: { enabled: true }, billing_address_collection: "required" } : {}),
+    subscriptionCheckoutParams({
+      base: getBaseUrl(),
+      guildId: product.guild.id,
+      payLinkId,
+      locale,
+      price,
+      fee,
+      customer: returning?.stripeCustomerId,
+      invoices,
       metadata,
-      success_url: `${base}/paid?guild=${product.guild.id}${isLocale(locale) && locale !== "en" ? `&lang=${locale}` : ""}`,
-      cancel_url: `${base}/pay/${payLinkId}/canceled`,
-    },
+    }),
     options
   );
 

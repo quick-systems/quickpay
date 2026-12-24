@@ -9,6 +9,7 @@ import {
 import { notifyGuild } from "@/lib/notify";
 import { deliverWebhook } from "@/lib/deliver-webhook";
 import { markCheckout, releaseCheckout } from "@/lib/pay-link";
+import { forgetDeauthorizedAccount } from "@/lib/stripe-gone";
 import { fromMinorUnits } from "@/lib/currencies";
 import { claimCodeForSale, CODE_PENDING, LIMIT_EXCEEDED, OUT_OF_CODES } from "@/lib/product-codes";
 import { DISPUTE_RELEASED, lockRoleStack } from "@/lib/deliveries";
@@ -149,6 +150,8 @@ export async function POST(request) {
       await handleDisputeOpen(event);
     } else if (event.type === "charge.dispute.closed") {
       await handleDisputeClosed(event);
+    } else if (event.account && event.type === "account.application.deauthorized") {
+      await forgetDeauthorizedAccount(getStripe(), event.account);
     }
   } catch (error) {
     console.error(`handling ${event.type} failed:`, error);
@@ -765,6 +768,8 @@ async function syncSubscription(sub, checkoutUserId, attempt = 0) {
 async function handleExpired(event) {
   const session = event.data.object;
   if (!session?.id) return;
+  // Closed because the buyer changed the language of the page: the pay link goes on with a new session (pay-language.js).
+  if (session.metadata?.replaced) return;
   if (event.account && session.metadata?.website_id && session.metadata?.stock_hold) await releaseStockHold(prisma, session.id);
   if (event.account && session.metadata?.website_id && session.metadata?.discount_code_id) {
     await releaseHold(prisma, session.id);

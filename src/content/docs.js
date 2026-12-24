@@ -390,7 +390,7 @@ export const DOCS = [
         type: "steps",
         items: [
           "`/buy` shows the shop. If the server cannot sell yet, it says why instead (no payout account, Stripe not connected or not finished).",
-          "Picking a product shows \"Almost there\" with a \"Pay now\" button and the buyer notice. The link opens Stripe Checkout in the server's language.",
+          "Picking a product shows \"Almost there\" with a \"Pay now\" button and the buyer notice. The link opens Stripe Checkout in the server's language, or in the one the buyer picks on the page before it.",
           "After paying, the buyer lands on \"Payment received\". Within about 15 seconds the role is added, the DM arrives and the private message changes to \"Payment complete\".",
           "If they close checkout, the message changes to \"Payment canceled\", and the same link can still be paid until it expires: after 24 hours, or 31 minutes for products with unique codes or a buyer limit. Running `/buy` again for the same product reuses the open link.",
         ],

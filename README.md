@@ -215,9 +215,13 @@ separate signing secrets from `.env.example`:
 | Destination | Events |
 | --- | --- |
 | Your account (`STRIPE_WEBHOOK_SECRET`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded` |
-| Connected accounts (`STRIPE_WEBHOOK_SECRET_CONNECT`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.created`, `invoice.paid`, `invoice.payment_failed`, `refund.created`, `refund.updated`, `refund.failed` |
+| Connected accounts (`STRIPE_WEBHOOK_SECRET_CONNECT`) | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.created`, `invoice.paid`, `invoice.payment_failed`, `refund.created`, `refund.updated`, `refund.failed`, `account.application.deauthorized` |
 
 The `refund.*` events undo a refund that fails or is canceled after it was made.
+
+`account.application.deauthorized` arrives when a seller deletes or disconnects their Stripe
+account. The account is unlinked, so the dashboard asks them to connect Stripe again, and the
+unpaid checkouts opened on it are closed.
 
 `checkout.session.expired` and `checkout.session.async_payment_failed` release what an
 unpaid checkout held: a unique code, a discount code use or website stock, each once.

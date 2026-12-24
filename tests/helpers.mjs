@@ -20,6 +20,7 @@ export const PURE_MODULES = {
   "@/lib/notice-i18n": "src/lib/notice-i18n.js",
   "@/lib/website-name": "src/lib/website-name.js",
   "@/lib/billing-documents": "src/lib/billing-documents.js",
+  "@/lib/guild-checkout": "src/lib/guild-checkout.js",
   "@/lib/payment-methods": "src/lib/payment-methods.js",
   "@/content/seller-guide": "src/content/seller-guide.js",
   "@/content/seller-guide-pl": "src/content/seller-guide-pl.js",
@@ -82,6 +83,7 @@ const PACKAGES = { react: () => import("react"), "node:crypto": () => import("no
 // subscription event is a role subscription's, no sale is a subscription's, and no checkout is recurring. A test
 // about website subscriptions passes the real modules.
 const QUIET_MODULES = {
+  "@/lib/stripe-gone": { forgetDeauthorizedAccount: async () => false },
   "@/lib/website-subscription-sync": {
     subscriptionEventKind: async () => "role",
     handleWebsiteSubscriptionEvent: async () => false,

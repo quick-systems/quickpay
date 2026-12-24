@@ -396,7 +396,7 @@ export const DOCS_PL = [
         type: "steps",
         items: [
           "`/buy` pokazuje sklep. Jeśli serwer nie może jeszcze sprzedawać, bot zamiast tego podaje powód (brak konta wypłat, Stripe niepołączony albo nieskonfigurowany do końca).",
-          "Po wyborze produktu pojawia się „Prawie gotowe” z przyciskiem „Zapłać teraz” i informacją dla kupującego. Link otwiera Stripe Checkout w języku serwera.",
+          "Po wyborze produktu pojawia się „Prawie gotowe” z przyciskiem „Zapłać teraz” i informacją dla kupującego. Link otwiera Stripe Checkout w języku serwera albo w tym, który kupujący wybierze na stronie przed płatnością.",
           "Po zapłacie kupujący trafia na stronę „Płatność otrzymana”. W ciągu około 15 sekund dostaje rolę i wiadomość prywatną, a prywatny komunikat zmienia się na „Płatność zakończona”.",
           "Jeśli kupujący zamknie płatność, komunikat zmienia się na „Płatność anulowana”, a ten sam link można opłacić aż do jego wygaśnięcia: po 24 godzinach albo po 31 minutach dla produktów z unikalnymi kodami lub limitem na kupującego. Ponowne `/buy` dla tego samego produktu używa otwartego linku.",
         ],
