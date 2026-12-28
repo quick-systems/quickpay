@@ -1,4 +1,5 @@
 import { htmlLang } from "@/lib/locales";
+import { bilingualPath } from "@/lib/page-lang";
 import { prisma } from "@/lib/prisma";
 import { absoluteUrl, INDEX_PRODUCT_PAGES, LANDING_PATHS, LEGAL_PATHS, productSitemapEntries, productSitemapQuery, servesLangVariants } from "@/lib/seo";
 import { SITE_LANGS } from "@/lib/site-lang";
@@ -18,11 +19,11 @@ function homeEntries() {
   ];
 }
 
-// English and Polish addresses where ?lang= renders that language on the server; the plain path otherwise.
+// The plain path for English and ?lang=pl for Polish, where ?lang= renders that language on the server.
 function bilingualEntries(path, { changeFrequency, priority }) {
   if (!servesLangVariants(path)) return [{ url: absoluteUrl(path), changeFrequency, priority }];
-  const languages = { en: absoluteUrl(`${path}?lang=en`), pl: absoluteUrl(`${path}?lang=pl`), "x-default": absoluteUrl(path) };
-  return ["en", "pl"].map((lang) => ({ url: absoluteUrl(`${path}?lang=${lang}`), changeFrequency, priority, alternates: { languages } }));
+  const languages = { en: absoluteUrl(bilingualPath(path, "en")), pl: absoluteUrl(bilingualPath(path, "pl")), "x-default": absoluteUrl(path) };
+  return ["en", "pl"].map((lang) => ({ url: absoluteUrl(bilingualPath(path, lang)), changeFrequency, priority, alternates: { languages } }));
 }
 
 // Product pages that may be indexed, most recently changed first. A database that cannot be reached leaves them out

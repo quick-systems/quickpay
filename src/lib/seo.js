@@ -1,5 +1,5 @@
 import { ZERO_DECIMAL } from "@/lib/currencies";
-import { PAGE_LANG_PATHS } from "@/lib/page-lang";
+import { bilingualPath, PAGE_LANG_PATHS } from "@/lib/page-lang";
 import { PLAN_CURRENCIES, PLAN_IDS, planCatalog } from "@/lib/plans";
 import { pageVisible, productPagePath, shortDescription, slugInput } from "@/lib/product-pages";
 
@@ -63,16 +63,16 @@ const askedLang = (value) => {
 };
 
 /**
- * Canonical and hreflang for a page in English and Polish. With language addresses the canonical names the
- * language that rendered (as /docs does) and the plain path is x-default, since it follows the visitor; without
- * them the plain path is the only address and the page carries no alternates.
+ * Canonical and hreflang for a page in English and Polish (the landing pages and /docs). The plain path is the
+ * English page and x-default: the proxy sends visitors who read Polish on to ?lang=pl, so it never answers in
+ * Polish, and ?lang=en names it as canonical. Without language addresses the page carries no alternates.
  */
 export function pageAlternates(path, { lang = "en", query = null, paths = PAGE_LANG_PATHS } = {}) {
   if (!servesLangVariants(path, paths)) return { canonical: path };
   const rendered = askedLang(query?.lang) ?? (lang === "pl" ? "pl" : "en");
   return {
-    canonical: `${path}?lang=${rendered}`,
-    languages: { en: `${path}?lang=en`, pl: `${path}?lang=pl`, "x-default": path },
+    canonical: bilingualPath(path, rendered),
+    languages: { en: bilingualPath(path, "en"), pl: bilingualPath(path, "pl"), "x-default": path },
   };
 }
 

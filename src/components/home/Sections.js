@@ -46,7 +46,7 @@ const USE_CASES = [
     points: [msg("No website needed"), msg("A link and a QR code to share"), msg("A webhook for your own delivery")],
     href: "/sell-digital-products",
     link: msg("Sell digital products"),
-    extra: { href: "/payment-links", label: msg("Share a payment link") },
+    extra: { href: "/sell-digital-products#how-it-works", label: msg("Share a payment link") },
   },
 ];
 

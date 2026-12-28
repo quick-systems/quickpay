@@ -145,6 +145,8 @@ export default function DocsShell({ docs, lang = "en", ui = DOCS_UI.en, accent =
   // Picking a language keeps the open article: the address names the language, so a shared link opens in it too.
   const pickLanguage = (next) => {
     saveLang(next);
+    // Links fetched ahead may hold a redirect to the old language (polishPageRedirect), so forget them first.
+    router.refresh();
     router.replace(`${docsHref(next)}${window.location.hash}`, { scroll: false });
   };
 

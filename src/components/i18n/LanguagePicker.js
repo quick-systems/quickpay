@@ -155,7 +155,10 @@ export default function LanguagePicker({
       const url = new URL(window.location.href);
       if (url.searchParams.has("lang")) {
         url.searchParams.delete("lang");
-        router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false });
+        // A full load, which keeps the scroll position: the router may remember that this address redirected to the
+        // old language (polishPageRedirect) and would go straight back to it.
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+        window.location.reload();
       } else {
         router.refresh();
       }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { bilingualPageLang, DASH_LANG_HEADER, dashPageLang, PAGE_LANG_HEADER, PAGE_LANG_PATHS, SITE_LANG_PATHS, sitePageLang } from "@/lib/page-lang";
+import { bilingualPageLang, DASH_LANG_HEADER, dashPageLang, PAGE_LANG_HEADER, PAGE_LANG_PATHS, polishPageRedirect, SITE_LANG_PATHS, sitePageLang } from "@/lib/page-lang";
 
 const SESSION_COOKIES = [
   "next-auth.session-token",
@@ -40,7 +40,12 @@ export function proxy(request) {
 
   // The homepage speaks the site's 19 languages, the docs and the landing pages English and Polish. All take ?lang=.
   if (SITE_LANG_PATHS.includes(pathname)) return nextInLang(request, PAGE_LANG_HEADER, sitePageLang(request));
-  if (PAGE_LANG_PATHS.includes(pathname)) return nextInLang(request, PAGE_LANG_HEADER, bilingualPageLang(request));
+  if (PAGE_LANG_PATHS.includes(pathname)) {
+    // Temporary and never cached: it depends on the visitor's saved language, country and browser.
+    const polish = polishPageRedirect(request);
+    if (polish) return NextResponse.redirect(polish, { status: 307, headers: { "Cache-Control": "private, no-store" } });
+    return nextInLang(request, PAGE_LANG_HEADER, bilingualPageLang(request));
+  }
 
   if (pathname.startsWith("/api/")) {
     // A directory ("/api/bot/") covers what is under it; a single route is matched exactly, so a future

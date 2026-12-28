@@ -34,3 +34,17 @@ export function sitePageLang(request) {
 export function bilingualPageLang(request) {
   return askedPageLang(request.nextUrl.searchParams.get("lang")) ?? pickBilingualLang(signals(request));
 }
+
+/** The one address of a page in English and Polish per language: the plain path is English, ?lang=pl is Polish. */
+export const bilingualPath = (path, lang) => (lang === "pl" ? `${path}?lang=pl` : path);
+
+/**
+ * Where a visitor who reads Polish goes from a plain address, or null. The plain address only ever answers in
+ * English, so search engines can list it as the English page; ?lang=en keeps English for a visitor who asked for it.
+ */
+export function polishPageRedirect(request) {
+  if (askedPageLang(request.nextUrl.searchParams.get("lang")) || bilingualPageLang(request) !== "pl") return null;
+  const target = new URL(request.url);
+  target.searchParams.set("lang", "pl");
+  return target;
+}

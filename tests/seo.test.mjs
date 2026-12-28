@@ -13,6 +13,7 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const seo = await loadModule("src/lib/seo.js", {}, pure);
 const robots = await loadModule("src/app/robots.js", { "@/lib/seo": seo }, pure);
 const siteLang = await loadModule("src/lib/site-lang.js", {}, pure);
+const pageLang = await loadModule("src/lib/page-lang.js", {}, pure);
 
 // A product page row as productSitemapQuery selects it, eligible unless a test changes it.
 const row = (overrides = {}) => ({
@@ -55,7 +56,7 @@ async function loadSitemap(findMany, { module = seo } = {}) {
   };
   const loaded = await loadModule(
     "src/app/sitemap.js",
-    { "@/lib/prisma": { prisma }, "@/lib/seo": module, "@/lib/site-lang": siteLang, "@/lib/locales": await loadModule("src/lib/locales.js", {}, pure) },
+    { "@/lib/prisma": { prisma }, "@/lib/seo": module, "@/lib/page-lang": pageLang, "@/lib/site-lang": siteLang, "@/lib/locales": await loadModule("src/lib/locales.js", {}, pure) },
     { ...pure, console: { error() {}, log() {}, warn() {} } }
   );
   return { sitemap: loaded.default, calls };
@@ -145,11 +146,14 @@ test("the sitemap lists the homepage in every language, the landing pages, the d
   const home = entries.find((entry) => entry.url === `${base}/`);
   assert.equal(home.alternates.languages["x-default"], `${base}/`);
   assert.equal(home.alternates.languages.pl, `${base}/?lang=pl`);
-  assert.ok(urls.includes(`${base}/docs?lang=en`) && urls.includes(`${base}/docs?lang=pl`));
   for (const path of seo.LEGAL_PATHS) assert.ok(urls.includes(`${base}${path}`), path);
-  for (const path of seo.LANDING_PATHS) {
-    // Until the proxy renders ?lang= on a landing page, its plain address is the only one.
-    assert.ok(seo.servesLangVariants(path) ? urls.includes(`${base}${path}?lang=en`) : urls.includes(`${base}${path}`), path);
+  for (const path of [...seo.LANDING_PATHS, "/docs"]) {
+    assert.ok(seo.servesLangVariants(path), `${path} renders ?lang=`);
+    assert.ok(!urls.includes(`${base}${path}?lang=en`), `${path}: English has one address, the plain one`);
+    for (const url of [`${base}${path}`, `${base}${path}?lang=pl`]) {
+      const entry = entries.find((item) => item.url === url);
+      assert.deepEqual(plain(entry?.alternates.languages), { en: `${base}${path}`, pl: `${base}${path}?lang=pl`, "x-default": `${base}${path}` }, url);
+    }
   }
   assert.ok(!urls.some((url) => /\/(dash|api|admin|auth|pay|paid|overlay)\b/.test(url)), "no private route is listed");
   assert.equal(new Set(urls).size, urls.length, "no address twice");
@@ -168,9 +172,9 @@ test("language alternates are offered only where ?lang= really renders that lang
   assert.deepEqual(plain(seo.pageAlternates("/discord-shop", { lang: "pl", paths: [] })), { canonical: "/discord-shop" });
   const served = seo.pageAlternates("/discord-shop", { lang: "pl", paths: ["/discord-shop"] });
   assert.equal(served.canonical, "/discord-shop?lang=pl");
-  assert.deepEqual(plain(served.languages), { en: "/discord-shop?lang=en", pl: "/discord-shop?lang=pl", "x-default": "/discord-shop" });
-  assert.equal(seo.pageAlternates("/discord-shop", { lang: "pl", query: { lang: "en" }, paths: ["/discord-shop"] }).canonical, "/discord-shop?lang=en");
-  assert.equal(seo.pageAlternates("/discord-shop", { lang: "de", paths: ["/discord-shop"] }).canonical, "/discord-shop?lang=en");
+  assert.deepEqual(plain(served.languages), { en: "/discord-shop", pl: "/discord-shop?lang=pl", "x-default": "/discord-shop" });
+  assert.equal(seo.pageAlternates("/discord-shop", { lang: "pl", query: { lang: "en" }, paths: ["/discord-shop"] }).canonical, "/discord-shop");
+  assert.equal(seo.pageAlternates("/discord-shop", { lang: "de", paths: ["/discord-shop"] }).canonical, "/discord-shop");
 
   const meta = seo.landingMetadata({ path: "/webhooks", title: "Webhooks", description: "Signed events.", paths: [] });
   assert.equal(meta.alternates.canonical, "/webhooks");
@@ -223,4 +227,43 @@ test("each landing page has one h1, its own metadata and a footer link, and no d
     assert.match(source, new RegExp(`const PATH = "${path}"`), path);
     assert.ok(!source.includes("\u2014"), `${path} has an em dash`);
   }
+});
+
+test("every internal link in the homepage's sections leads to a page that exists", async () => {
+  const source = await read("src/components/home/Sections.js");
+  const links = [...source.matchAll(/href: "(\/[^"]*)"/g)].map((match) => match[1].split("#")[0]);
+  assert.ok(links.includes("/sell-digital-products"));
+  for (const path of links) await assert.doesNotReject(read(`src/app${path}/page.js`), path);
+});
+
+test("the old payment links address moves for good to a real landing page", async () => {
+  const { PAGE_REDIRECTS } = await import("../next.config.mjs");
+  assert.deepEqual([...PAGE_REDIRECTS], [{ source: "/payment-links", destination: "/sell-digital-products", permanent: true }]);
+  for (const rule of PAGE_REDIRECTS) assert.ok(seo.LANDING_PATHS.includes(rule.destination), rule.destination);
+});
+
+test("a plain landing or docs address never answers in Polish: visitors who read Polish are sent to ?lang=pl", async () => {
+  const NextResponse = {
+    next: (init) => ({ lang: init.request.headers.get(pageLang.PAGE_LANG_HEADER) }),
+    redirect: (url, init) => ({ to: `${url.pathname}${url.search}`, status: init.status, cache: init.headers["Cache-Control"] }),
+  };
+  const { proxy, config } = await loadModule("src/proxy.js", { "next/server": { NextResponse } }, { URL, Headers });
+  const visit = (address, sent = {}, cookie = null) => {
+    const url = new URL(address, "https://quickpay.example");
+    const cookies = { has: () => false, get: (name) => (name === "qp_lang" && cookie ? { value: cookie } : undefined) };
+    return plain(proxy({ method: "GET", url: url.toString(), nextUrl: url, headers: new Headers(sent), cookies }));
+  };
+  for (const path of [...seo.LANDING_PATHS, "/docs"]) {
+    assert.ok(config.matcher.includes(path), path);
+    const polish = { to: `${path}?lang=pl`, status: 307, cache: "private, no-store" };
+    assert.deepEqual(visit(path, { "x-vercel-ip-country": "PL" }), polish, `${path}: country`);
+    assert.deepEqual(visit(path, { "accept-language": "pl-PL,pl;q=0.9,en;q=0.8" }), polish, `${path}: browser`);
+    assert.deepEqual(visit(path, {}, "pl"), polish, `${path}: saved choice`);
+    assert.deepEqual(visit(path), { lang: "en" }, `${path}: a crawler that names no language`);
+    assert.deepEqual(visit(path, { "x-vercel-ip-country": "PL" }, "en"), { lang: "en" }, `${path}: English was chosen`);
+    assert.deepEqual(visit(`${path}?lang=pl`), { lang: "pl" }, `${path}: no redirect loop`);
+    assert.deepEqual(visit(`${path}?lang=en`, { "x-vercel-ip-country": "PL" }), { lang: "en" }, `${path}: ?lang=en wins`);
+  }
+  assert.equal(visit("/creators?ref=abc", {}, "pl").to, "/creators?ref=abc&lang=pl", "other parameters are kept");
+  assert.deepEqual(visit("/", { "x-vercel-ip-country": "PL" }), { lang: "pl" }, "the homepage still follows the visitor");
 });
