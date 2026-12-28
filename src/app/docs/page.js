@@ -6,11 +6,12 @@ import { DOCS } from "@/content/docs";
 import { DOCS_PL } from "@/content/docs-pl";
 import { DOCS_UI, pickDocsLang } from "@/lib/docs-lang";
 import { getBilingualLang } from "@/lib/i18n-server";
-import { breadcrumbJsonLd } from "@/lib/seo";
+import { bilingualPath } from "@/lib/page-lang";
+import { breadcrumbJsonLd, pageAlternates } from "@/lib/seo";
 import JsonLd from "@/components/seo/JsonLd";
 
-// English or Polish: ?lang= wins, then the visitor's language. /docs?lang=en and /docs?lang=pl are the two
-// addresses search engines index; plain /docs follows the visitor.
+// English or Polish. /docs and /docs?lang=pl are the two addresses search engines index: the proxy sends visitors
+// who read Polish from plain /docs to the Polish one, and /docs?lang=en is the English page for those who ask for it.
 async function docsLang(searchParams) {
   const [query, visitor] = await Promise.all([searchParams, getBilingualLang()]);
   return pickDocsLang(query?.lang, visitor);
@@ -21,19 +22,16 @@ async function docsLang(searchParams) {
 export async function generateMetadata({ searchParams }) {
   const lang = await docsLang(searchParams);
   const { title, description } = DOCS_UI[lang];
-  const canonical = `/docs?lang=${lang}`;
+  const alternates = pageAlternates("/docs", { lang });
   return {
     title,
     description,
-    alternates: {
-      canonical,
-      languages: { en: "/docs?lang=en", pl: "/docs?lang=pl", "x-default": "/docs" },
-    },
+    alternates,
     // The root's link preview, with this page's own title, description, address and language.
     openGraph: {
       type: "website",
       siteName: "quickpay",
-      url: canonical,
+      url: alternates.canonical,
       title: `${title} - quickpay`,
       description,
       locale: lang === "pl" ? "pl_PL" : "en_US",
@@ -48,7 +46,7 @@ export default async function DocsPage({ searchParams }) {
   // The provider also puts the cookie notice and the rest of the site's own words in the docs' language.
   const crumbs = [
     { name: "quickpay", path: "/" },
-    { name: DOCS_UI[lang].title, path: `/docs?lang=${lang}` },
+    { name: DOCS_UI[lang].title, path: bilingualPath("/docs", lang) },
   ];
   return (
     <DashProvider key={lang} lang={lang}>

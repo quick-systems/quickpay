@@ -120,7 +120,7 @@ test("the docs language comes from ?lang=, then the visitor's language, and the 
   const page = await readFile(new URL("src/app/docs/page.js", root), "utf8");
   assert.match(page, /Promise\.all\(\[searchParams, getBilingualLang\(\)\]\)/);
   assert.match(page, /export async function generateMetadata/);
-  assert.match(page, /languages: \{ en: "\/docs\?lang=en", pl: "\/docs\?lang=pl", "x-default": "\/docs" \}/);
+  assert.match(page, /pageAlternates\("\/docs", \{ lang \}\)/, "canonical and hreflang follow the same rule as the landing pages");
   assert.match(page, /docs=\{lang === "pl" \? DOCS_PL : DOCS\}/);
   assert.doesNotMatch(page, /force-static/, "the docs follow the visitor's language, so they render per request");
   const shell = await readFile(new URL("src/components/docs/DocsShell.js", root), "utf8");
@@ -176,15 +176,16 @@ test("the proxy hands /docs?lang= to the root layout, so the first HTML carries 
     const url = new URL(`https://quickpay.example/docs${query}`);
     const cookies = { has: () => false, get: (name) => (name === "qp_lang" && cookie ? { value: cookie } : undefined) };
     const result = proxy({ method: "GET", url: url.toString(), nextUrl: url, headers: new Headers(sent), cookies });
+    if (result.kind === "redirect") return result.url;
     assert.equal(result.kind, "next", "the docs need no session");
     return seen.at(-1).get(PAGE_LANG_HEADER);
   };
   assert.equal(visit("?lang=pl"), "pl");
   assert.equal(visit("?lang=EN"), "en");
   assert.equal(visit(""), "en");
-  assert.equal(visit("", { "x-vercel-ip-country": "PL" }), "pl");
+  assert.equal(visit("", { "x-vercel-ip-country": "PL" }), "https://quickpay.example/docs?lang=pl", "plain /docs is always English");
   assert.equal(visit("", {}, "de"), "en", "the docs have no German, whatever the rest of the site speaks");
-  assert.equal(visit("?lang=de", {}, "pl"), "pl");
+  assert.equal(visit("?lang=de", {}, "pl"), "https://quickpay.example/docs?lang=pl");
   assert.equal(visit("", { [PAGE_LANG_HEADER]: "pl" }), "en", "a client cannot set the header itself");
 
   const server = await readFile(new URL("src/lib/i18n-server.js", root), "utf8");
