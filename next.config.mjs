@@ -31,8 +31,13 @@ export function legalRedirects() {
     ...LEGAL_SLUGS.map((slug) => ({ source: `/legal/preview/${slug}`, destination: `/${slug}`, permanent: true })),
     { source: "/legal/preview", destination: "/terms", permanent: true },
     { source: "/legal", destination: "/terms", permanent: true },
+    // An old address search engines still know. Next strips a trailing slash first, so /privacy-policy/ gets here too.
+    { source: "/privacy-policy", destination: "/privacy", permanent: true },
   ];
 }
+
+// The homepage used to link a payment links page that was never built. Product pages are what it meant.
+export const PAGE_REDIRECTS = Object.freeze([{ source: "/payment-links", destination: "/sell-digital-products", permanent: true }]);
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -42,7 +47,7 @@ const nextConfig = {
   serverExternalPackages: ["@prisma/client", ".prisma/client"],
 
   async redirects() {
-    return legalRedirects();
+    return [...legalRedirects(), ...PAGE_REDIRECTS];
   },
 
   async headers() {

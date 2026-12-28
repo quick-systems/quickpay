@@ -224,3 +224,16 @@ test("each landing page has one h1, its own metadata and a footer link, and no d
     assert.ok(!source.includes("\u2014"), `${path} has an em dash`);
   }
 });
+
+test("every internal link in the homepage's sections leads to a page that exists", async () => {
+  const source = await read("src/components/home/Sections.js");
+  const links = [...source.matchAll(/href: "(\/[^"]*)"/g)].map((match) => match[1].split("#")[0]);
+  assert.ok(links.includes("/sell-digital-products"));
+  for (const path of links) await assert.doesNotReject(read(`src/app${path}/page.js`), path);
+});
+
+test("the old payment links address moves for good to a real landing page", async () => {
+  const { PAGE_REDIRECTS } = await import("../next.config.mjs");
+  assert.deepEqual([...PAGE_REDIRECTS], [{ source: "/payment-links", destination: "/sell-digital-products", permanent: true }]);
+  for (const rule of PAGE_REDIRECTS) assert.ok(seo.LANDING_PATHS.includes(rule.destination), rule.destination);
+});

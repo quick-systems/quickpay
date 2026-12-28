@@ -99,14 +99,15 @@ test("the preview paths and /legal redirect to the published pages and the query
   const config = await import("../next.config.mjs");
   assert.deepEqual([...config.LEGAL_SLUGS].sort(), [...SLUGS].sort());
   const redirects = await config.default.redirects();
-  assert.deepEqual(redirects, config.legalRedirects());
+  assert.deepEqual(redirects, [...config.legalRedirects(), ...config.PAGE_REDIRECTS]);
   const target = (path) => redirects.find((rule) => rule.source === path);
   for (const slug of SLUGS) {
     assert.deepEqual(target(`/legal/preview/${slug}`), { source: `/legal/preview/${slug}`, destination: `/${slug}`, permanent: true }, slug);
   }
   assert.equal(target("/legal/preview").destination, "/terms");
   assert.equal(target("/legal").destination, "/terms");
-  for (const rule of redirects) {
+  assert.deepEqual(target("/privacy-policy"), { source: "/privacy-policy", destination: "/privacy", permanent: true });
+  for (const rule of config.legalRedirects()) {
     assert.ok(!rule.destination.includes("?"), "Next passes ?lang= through on its own");
     assert.ok(SLUGS.includes(rule.destination.slice(1)), rule.destination);
   }
