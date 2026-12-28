@@ -140,6 +140,7 @@ tests/               node:test suites, run with npm test
 | `DATABASE_URL=... node scripts/grant-admin-role.mjs <discord-user-id> [--role themes_admin] [--revoke] [--commit] [--yes-production]` | Grants or revokes an admin role in the shared database (Themes Admin lives in quickshop). Dry run without `--commit`. |
 | `DATABASE_URL=... STORED_SECRETS_KEY=... node scripts/seal-stored-secrets.mjs [--commit] [--yes-production]` | Seals webhook secrets stored in plain text and re-seals them after a key rotation. Dry run without `--commit`. |
 | `node scripts/sync-bot-theme.mjs` | Regenerates `quickpay-bot/src/theme.js` and `src/i18n.js` from `src/lib/bot-theme.js` and `src/lib/bot-i18n.js`. A test fails while they differ. |
+| `npm run indexnow` | Submits the URLs of the live sitemap to IndexNow (Bing, Yandex, Seznam, Naver). Run it by hand after a deploy that changed pages; it is not part of the build. |
 | `node scripts/import-legacy.mjs <dump.sql> [--commit] [--trust-owner-names]` | One-off import of the pre Stripe Connect data. Dry run without `--commit`. A website whose dump row has no owner id is skipped and listed, unless `--trust-owner-names` lets a unique display name decide its owner. |
 
 ## Running locally
