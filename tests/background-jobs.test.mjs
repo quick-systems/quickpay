@@ -189,3 +189,29 @@ test("every run releases stock holds whose checkout expiry passed without word f
   const quiet = await jobs();
   assert.equal((await quiet.lib.runJobs({ db: quiet.db, source: "kick", log: recorder().log })).stockHolds, undefined);
 });
+
+test("a delivery whose attempt breaks every time uses up its attempts instead of coming back for ever", async () => {
+  const lib = await loadModule("src/lib/webhook-deliveries.js", {
+    "@/lib/prisma": { prisma: {} },
+    "@/lib/deliver-webhook": { newEventId: () => "evt", webhookBody: () => "{}", attemptWebhook: async () => ({ ok: true }) },
+    "@/lib/data-box": { DataBoxError: class extends Error {}, openText: (v) => v, sealText: (v) => v },
+  }, { process: { env: {} }, Buffer, URL, setTimeout, clearTimeout, Math, JSON, console: { error() {} } });
+  const row = { id: "d1", websiteId: "w", eventId: "e1", event: "payment.completed", attempts: 0, test: false, status: "pending", payload: "{}" };
+  const db = {
+    $queryRaw: async () => (due && ["pending", "retrying"].includes(row.status) ? ((due = false), [{ ...row }]) : []),
+    website: { findUnique: async () => { throw new Error("secret cannot be read"); } },
+    webhookDelivery: { updateMany: async ({ where, data }) => (where.attempts === row.attempts ? (Object.assign(row, data), { count: 1 }) : { count: 0 }) },
+  };
+  let due = true;
+  await lib.runDueDeliveries(db, { budgetMs: 1_000 });
+  assert.equal(row.attempts, 1);
+  assert.equal(row.status, "retrying");
+  assert.ok(row.nextAttemptAt > new Date());
+  assert.equal(row.lockedUntil, null);
+  for (let run = 0; run < 50 && row.status === "retrying"; run += 1) {
+    due = true;
+    await lib.runDueDeliveries(db, { budgetMs: 1_000 });
+  }
+  assert.equal(row.status, "failed");
+  assert.equal(row.nextAttemptAt, null);
+});

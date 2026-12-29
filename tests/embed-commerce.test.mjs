@@ -189,3 +189,50 @@ test("a tip checkout shows the amount the supporter chose, not the button's base
   assert.match(root.querySelector(".summary-price").textContent, /50/);
   assert.doesNotMatch(root.querySelector(".summary-price").textContent, /^\D*5[,.]00/);
 });
+
+test("a refused code entered while the checkout is still opening brings the checkout back", async () => {
+  const stripe = fakeStripe();
+  let release;
+  const first = new Promise((resolve) => (release = resolve));
+  let sessions = 0;
+  const answer = api({ session: (body) => (body.code ? { error: true, code_error: "invalid", message: "no" } : SESSION) });
+  const embed = await runEmbed({
+    stripe: stripe.Stripe,
+    fetch: async (url, init = {}) => {
+      if (init.method === "POST" && ++sessions === 1) await first;
+      return answer(url, init);
+    },
+  });
+  await Promise.race([embed.button().click(), flush()]);
+  const root = embed.dialogHost().shadowRoot;
+  await root.querySelector(".code-toggle").click();
+  root.querySelector(".code-input").value = "nope";
+  await root.querySelector(".code-form").dispatch("submit");
+  await flush();
+  release();
+  await flush();
+  assert.deepEqual(stripe.calls.mounted, ["cs_1"]);
+  assert.ok(root.querySelector(".state").hasAttribute("hidden"), "nothing keeps loading");
+  assert.equal(root.querySelector(".code-error").textContent, "That code is not valid");
+});
+
+test("trying again after Stripe.js failed to load asks for it again", async () => {
+  const stripe = fakeStripe();
+  const embed = await runEmbed({ fetch: api() });
+  await Promise.race([embed.button().click(), flush()]);
+  const tags = () => embed.document.head.children.filter((node) => node.src === "https://js.stripe.com/v3/");
+  assert.equal(tags().length, 1);
+  const [failed] = tags();
+  await failed.dispatch("error");
+  await flush();
+  assert.equal(tags().length, 0);
+  const root = embed.dialogHost().shadowRoot;
+  const retry = root.querySelector(".state").querySelector("button");
+  await Promise.race([retry.click(), flush()]);
+  assert.equal(tags().length, 1);
+  assert.notEqual(tags()[0], failed);
+  embed.window.Stripe = stripe.Stripe;
+  await tags()[0].dispatch("load");
+  await flush();
+  assert.deepEqual(stripe.calls.mounted, ["cs_1"]);
+});

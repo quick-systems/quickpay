@@ -59,7 +59,7 @@ function serialised(prisma) {
   return prisma;
 }
 
-async function world({ graceDays = 3, trialDays = null, webhookUrl = "https://shop.example/hook", seller = {} } = {}) {
+async function world({ deliverFails = () => false, graceDays = 3, trialDays = null, webhookUrl = "https://shop.example/hook", seller = {} } = {}) {
   const db = memoryPrisma(
     {
       user: [{ id: "seller_1", stripeAccountId: "acct_1", accountType: "BASIC", feePercentOverride: 4.5, deletedAt: null, ...seller }],
@@ -80,6 +80,7 @@ async function world({ graceDays = 3, trialDays = null, webhookUrl = "https://sh
   const sent = [];
   const seen = new Set();
   const deliverWebhook = async (url, secret, event, data, delivery) => {
+    if (deliverFails(event)) throw new Error("database is away");
     if (delivery?.dedupeKey && seen.has(`${delivery.websiteId}:${delivery.dedupeKey}`)) return { ok: true, duplicate: true };
     if (delivery?.dedupeKey) seen.add(`${delivery.websiteId}:${delivery.dedupeKey}`);
     sent.push({ url, secret, event, data: plain(data), delivery });
@@ -794,4 +795,38 @@ test("MRR counts paying subscriptions by currency, yearly ones as a twelfth, and
     { currency: "EUR", amount: 20, count: 2 },
     { currency: "PLN", amount: 25, count: 1 },
   ]);
+});
+
+test("the end of access that could not be told is told by the next sweep", async () => {
+  let away = false;
+  const w = await world({ deliverFails: (event) => away && event === "subscription.ended" });
+  await w.subscribe();
+  const later = new Date(new Date(w.row().accessUntil).getTime() + 1000);
+  away = true;
+  assert.equal(await w.sync.sweepEndedAccess({ now: later }), 0);
+  assert.equal(w.row().accessEndedAt, null, "the mark is taken back");
+  away = false;
+  assert.equal(await w.sync.sweepEndedAccess({ now: later }), 1);
+  assert.equal(await w.sync.sweepEndedAccess({ now: later }), 0);
+  assert.equal(w.events("subscription.ended").length, 1);
+});
+
+test("refund and cancel never reaches back to an older payment once the newest one was refunded", async () => {
+  const w = await world();
+  await w.subscribe();
+  const [sale] = w.db.tables.sale;
+  w.db.tables.sale.push({ ...sale, id: "sale_old", paymentIntentId: "pi_old", createdAt: new Date(new Date(sale.createdAt).getTime() - 86_400_000) });
+  sale.refundedAt = new Date();
+  const result = await w.manage.changeWebsiteSubscription(w.row(), "refund_and_cancel");
+  assert.equal(result.refunded, null);
+  assert.equal(w.calls.filter(([name]) => name === "refunds.create").length, 0);
+  assert.equal(w.row().status, "canceled");
+});
+
+test("a long backlog is worked on in turns, so failing entries at the front never hold back the rest", async () => {
+  const { sync } = await world();
+  const list = Array.from({ length: 7 }, (_, index) => index);
+  assert.deepEqual(plain(sync.turnOf(list.slice(0, 3), 3, new Date(0))), [0, 1, 2]);
+  const seen = [0, 1, 2].flatMap((turn) => plain(sync.turnOf(list, 3, new Date(turn * 6 * 60 * 60 * 1000))));
+  assert.deepEqual(seen, list);
 });

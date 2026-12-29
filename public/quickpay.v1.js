@@ -583,18 +583,19 @@
     if (typeof window.Stripe === "function") return Promise.resolve();
 
     return new Promise((resolve, reject) => {
-      const existing = document.querySelector(`script[src="${STRIPE_JS}"]`);
-      if (existing) {
-        existing.addEventListener("load", resolve);
-        existing.addEventListener("error", reject);
-        return;
+      let script = document.querySelector(`script[src="${STRIPE_JS}"]`);
+      const added = Boolean(script);
+      if (!added) {
+        script = document.createElement("script");
+        script.src = STRIPE_JS;
       }
-
-      const script = document.createElement("script");
-      script.src = STRIPE_JS;
-      script.onload = resolve;
-      script.onerror = () => reject(new Error("Stripe.js failed to load"));
-      document.head.appendChild(script);
+      script.addEventListener("load", resolve);
+      script.addEventListener("error", () => {
+        // A tag that failed never fires again: without it, the next try adds a new one.
+        script.remove();
+        reject(new Error("Stripe.js failed to load"));
+      });
+      if (!added) document.head.appendChild(script);
     });
   }
 
@@ -1329,6 +1330,14 @@
     return labels.codeInvalid;
   }
 
+  // Applying a code replaces a checkout that is still opening. When the code is refused there is nothing to go back to,
+  // so the checkout is opened again without it, and the reason stays on screen.
+  function reopenIfEmpty() {
+    if (activeCheckout || SANDBOX) return;
+    const { websiteId, buttonId, product } = current;
+    startSession(websiteId, buttonId, product);
+  }
+
   async function applyCode(value) {
     if (!current || !checkoutOpen || current.busy) return;
     const code = String(value || "").trim().toUpperCase();
@@ -1349,6 +1358,7 @@
       if (data.error) {
         current.codeError = data.code_error ? codeMessage(data.code_error) : labels.codeFailed;
         renderCodeRow();
+        reopenIfEmpty();
         return;
       }
       current.code = code;

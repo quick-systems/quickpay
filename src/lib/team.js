@@ -211,6 +211,8 @@ export async function pruneTeamData(db, now = new Date()) {
   const eventsBefore = new Date(now.getTime() - TEAM_EVENT_DAYS * 86_400_000);
   const invitesBefore = new Date(now.getTime() - 30 * 86_400_000);
   await db.teamEvent.deleteMany({ where: { createdAt: { lt: eventsBefore } } });
+  // Deleting an account leaves its places on other teams; they would keep taking the seller's seats.
+  await db.teamMember.deleteMany({ where: { user: { deletedAt: { not: null } } } });
   // Invitations that can no longer be used are kept a month so the owner sees what happened to them.
   await db.teamInvite.deleteMany({
     where: { OR: [{ acceptedAt: { lt: invitesBefore } }, { revokedAt: { lt: invitesBefore } }, { expiresAt: { lt: invitesBefore } }] },
