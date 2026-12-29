@@ -198,7 +198,13 @@ export async function claimEnded(row, now = new Date()) {
   });
   if (!claimed.count) return false;
   const until = new Date(row.accessUntil);
-  await announce([{ event: "subscription.ended", key: `${row.stripeSubscriptionId}:${until.getTime()}` }], { ...row, accessEndedAt: now }, now);
+  try {
+    await announce([{ event: "subscription.ended", key: `${row.stripeSubscriptionId}:${until.getTime()}` }], { ...row, accessEndedAt: now }, now);
+  } catch (error) {
+    // Not told: the mark is taken back so the next sweep tells it. The delivery's key keeps it from being sent twice.
+    await prisma.websiteSubscription.updateMany({ where: { id: row.id, accessEndedAt: now }, data: { accessEndedAt: null } });
+    throw error;
+  }
   return true;
 }
 
@@ -510,6 +516,16 @@ const LOOKBACK_MS = 3 * 24 * 60 * 60 * 1000;
 const STALE_AFTER_MS = 2 * 60 * 60 * 1000;
 const MAX_ACCOUNTS = 100;
 const MAX_PAGES = 5;
+const TURN_MS = 6 * 60 * 60 * 1000;
+
+// The part of a list this run works on. Each run takes the next part, so entries that keep failing at the front never
+// hold back the ones behind them.
+export function turnOf(list, size, now) {
+  if (list.length <= size) return list;
+  const parts = Math.ceil(list.length / size);
+  const part = Math.floor(now.getTime() / TURN_MS) % parts;
+  return list.slice(part * size, (part + 1) * size);
+}
 
 async function recordPaidInvoices(stripe, account, subscriptionId, now) {
   const options = { stripeAccount: account };
@@ -532,9 +548,10 @@ export async function reconcileWebsiteSubscriptions({ now = new Date(), limit = 
   const recurring = await prisma.checkoutButton.findMany({
     where: { interval: { not: null } },
     select: { website: { select: { ownerId: true } } },
+    orderBy: { id: "asc" },
     take: 5_000,
   });
-  const ownerIds = [...new Set(recurring.map((button) => button.website?.ownerId).filter(Boolean))].slice(0, MAX_ACCOUNTS);
+  const ownerIds = turnOf([...new Set(recurring.map((button) => button.website?.ownerId).filter(Boolean))].sort(), MAX_ACCOUNTS, now);
   const sellers = ownerIds.length
     ? await prisma.user.findMany({
         where: { id: { in: ownerIds }, deletedAt: null, stripeAccountId: { not: null } },
@@ -580,10 +597,10 @@ export async function reconcileWebsiteSubscriptions({ now = new Date(), limit = 
   const stale = await prisma.websiteSubscription.findMany({
     where: { status: { in: BILLING_STATUSES }, currentPeriodEnd: { lt: new Date(now.getTime() - STALE_AFTER_MS) } },
     orderBy: { currentPeriodEnd: "asc" },
-    take: limit,
+    take: 5_000,
     select: { id: true, stripeAccountId: true, stripeSubscriptionId: true },
   });
-  for (const row of stale) {
+  for (const row of turnOf(stale, limit, now)) {
     result.checked += 1;
     try {
       const synced = await syncWebsiteSubscription(row.stripeAccountId, row.stripeSubscriptionId, { now });

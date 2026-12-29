@@ -191,7 +191,7 @@ test("a second Pro checkout is refused while the customer already has a live sub
     const route = await checkoutRoute(world, stripe);
     const response = await route.POST(new Request("https://quickpay.test/api/subscription/checkout", { method: "POST", body: "{}" }));
     assert.equal(response.status, 409, status);
-    assert.match((await response.json()).message, /already have a plan/);
+    assert.match((await response.json()).message, status === "past_due" ? /Check your billing details/ : /already have a plan/);
     assert.equal(calls(log, "checkout.sessions.create").length, 0);
     assert.equal(calls(log, "customers.create").length, 0);
   }

@@ -276,6 +276,17 @@ export async function sendClaimed(db, delivery, { manual = false, replay = false
   return performAttempt(db, delivery, { url: target.url, secret: target.secret, body, manual, replay });
 }
 
+// An attempt that broke before it could be recorded still counts, so a delivery that breaks every time runs out of
+// attempts like any other instead of coming back for ever.
+async function countBrokenAttempt(db, delivery) {
+  const attempts = delivery.attempts + 1;
+  const next = afterAttempt({ ok: false, reason: "error", attempts, test: delivery.test }, Date.now());
+  await db.webhookDelivery.updateMany({
+    where: { id: delivery.id, attempts: delivery.attempts, status: { in: ["pending", "retrying"] } },
+    data: { attempts, status: next.status, nextAttemptAt: next.nextAttemptAt, lastError: "error", lockedUntil: null },
+  });
+}
+
 /** Works through due retries until there are none or the time budget is spent. */
 export async function runDueDeliveries(db = prisma, { budgetMs = 20_000, batch = 10 } = {}) {
   const started = Date.now();
@@ -285,10 +296,13 @@ export async function runDueDeliveries(db = prisma, { budgetMs = 20_000, batch =
     const due = await claimDue(db, { now: new Date(), limit: batch });
     if (!due.length) break;
     const results = await Promise.allSettled(due.map((delivery) => sendClaimed(db, delivery)));
-    for (const result of results) {
+    for (const [index, result] of results.entries()) {
       if (result.status === "fulfilled" && result.value.ok) sent += 1;
       else failed += 1;
-      if (result.status === "rejected") console.error("webhook retry failed:", result.reason?.message || result.reason);
+      if (result.status === "rejected") {
+        console.error("webhook retry failed:", result.reason?.message || result.reason);
+        await countBrokenAttempt(db, due[index]).catch((error) => console.error("webhook retry could not be counted:", error?.message || error));
+      }
     }
   }
   return { sent, failed };

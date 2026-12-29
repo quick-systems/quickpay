@@ -60,11 +60,12 @@ export const SUBSCRIBER_ACTIONS = ["cancel_at_period_end", "resume", "cancel_now
 
 async function refundLatest(stripe, row) {
   const sale = await prisma.sale.findFirst({
-    where: { roleSubscriptionId: row.id, refundedAt: null, paymentIntentId: { not: null }, amount: { gt: 0 } },
+    where: { roleSubscriptionId: row.id, paymentIntentId: { not: null }, amount: { gt: 0 } },
     orderBy: { createdAt: "desc" },
-    select: { id: true, paymentIntentId: true },
+    select: { id: true, paymentIntentId: true, refundedAt: true },
   });
-  if (!sale) return { refunded: null };
+  // Only the newest payment: when it was refunded already, the one before it is not the seller's to lose by surprise.
+  if (!sale || sale.refundedAt) return { refunded: null };
   try {
     await refundPayment(stripe, {
       paymentIntentId: sale.paymentIntentId,

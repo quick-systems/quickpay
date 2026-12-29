@@ -2,13 +2,15 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
-import { liveSubscriptions, planCheckoutParams, planPriceId } from "@/lib/plan-billing";
+import { ACTIVE_SUBSCRIPTION, liveSubscriptions, planCheckoutParams, planPriceId } from "@/lib/plan-billing";
 import { PLAN_FIELDS, grantCoversForGood, isPaidPlan, planCurrency, planFromKey, planKey, planName, planStatus } from "@/lib/plans";
 import { ensureIssuerFooter } from "@/lib/issuer";
 import { returnUrlFor } from "@/lib/origin";
 import { legalGate, PRO_DOCUMENTS } from "@/lib/legal";
 
 const ALREADY_SUBSCRIBED = "You already have a plan. Switch or cancel it from your account page.";
+// A live subscription whose last payment failed: a second one would bill twice, the card is what needs fixing.
+const PAYMENT_DUE = "Your plan is not active right now. Check your billing details first.";
 const APP = "quickpay";
 
 async function billingCustomer(stripe, user) {
@@ -65,7 +67,8 @@ export async function POST(request) {
     const stripe = getStripe();
     const customer = await billingCustomer(stripe, user);
     if (!customer) return fail("This account is being deleted", 409);
-    if ((await liveSubscriptions(stripe, customer)).length) return fail(ALREADY_SUBSCRIBED, 409);
+    const live = await liveSubscriptions(stripe, customer);
+    if (live.length) return fail(live.some((sub) => ACTIVE_SUBSCRIPTION.has(sub.status)) ? ALREADY_SUBSCRIBED : PAYMENT_DUE, 409);
     await expireOpenCheckouts(stripe, customer, user.id);
     await ensureIssuerFooter(stripe, customer);
 
