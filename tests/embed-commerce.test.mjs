@@ -236,3 +236,23 @@ test("trying again after Stripe.js failed to load asks for it again", async () =
   await flush();
   assert.deepEqual(stripe.calls.mounted, ["cs_1"]);
 });
+
+test("buttons added after the page has loaded are drawn once, and take the buyer's return from paying", async () => {
+  const stripe = fakeStripe();
+  const embed = await runEmbed({ stripe: stripe.Stripe, fetch: api(), buttons: [], href: "https://shop.example/?quickpay=paid" });
+  assert.equal(embed.requests.length, 0);
+  assert.equal(embed.replaced.length, 0, "nothing to check the payment with yet");
+
+  const view = embed.document.createElement("div");
+  const host = embed.document.createElement("quickpay-checkout-button");
+  host.setAttribute("website-id", "web_1");
+  host.setAttribute("checkout-button-id", "btn_1");
+  view.appendChild(host);
+  await embed.insert(view);
+  await embed.insert(view);
+  assert.equal(embed.requests.length, 1, "the same element is not loaded twice");
+  assert.deepEqual(embed.replaced, ["https://shop.example/"]);
+  await host.shadowRoot.querySelector(".button").click();
+  await flush();
+  assert.deepEqual(stripe.calls.mounted, ["cs_1"]);
+});

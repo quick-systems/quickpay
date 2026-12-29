@@ -252,6 +252,16 @@ export async function runEmbed({ fetch, script = null, scriptClass = null, href 
   window.parent = window;
   if (before) before({ document, window });
 
+  const observers = [];
+  class FakeMutationObserver {
+    constructor(callback) {
+      this.callback = callback;
+    }
+    observe() {
+      observers.push(this.callback);
+    }
+  }
+
   const requests = [];
   const recordingFetch = async (target, init = {}) => {
     requests.push({ url: String(target), method: init.method ?? "GET", body: init.body ? JSON.parse(init.body) : null });
@@ -263,6 +273,7 @@ export async function runEmbed({ fetch, script = null, scriptClass = null, href 
     URL,
     Response,
     HTMLScriptElement: scriptClass ?? HTMLScriptElement,
+    MutationObserver: FakeMutationObserver,
     fetch: recordingFetch,
     console: { log() {}, warn: (...args) => warnings.push(args.join(" ")) },
   });
@@ -274,6 +285,12 @@ export async function runEmbed({ fetch, script = null, scriptClass = null, href 
     document,
     window,
     hosts,
+    // Adds an element after the page has loaded, the way a framework does.
+    insert: async (node) => {
+      document.body.appendChild(node);
+      for (const callback of observers) callback([{ addedNodes: [node] }]);
+      await flush();
+    },
     requests,
     warnings,
     replaced,
