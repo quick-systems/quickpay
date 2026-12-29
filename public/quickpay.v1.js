@@ -574,8 +574,11 @@
       }
     };
     await load();
-    setInterval(() => {
-      if (document.visibilityState === "visible" && host.isConnected) load();
+    const timer = setInterval(() => {
+      if (!host.isConnected) {
+        clearInterval(timer);
+        started.delete(host);
+      } else if (document.visibilityState === "visible") load();
     }, GOAL_REFRESH_MS);
   }
 
@@ -1574,6 +1577,31 @@
     setState("preview", { product });
   }
 
+  const TAGS = "quickpay-checkout-button, quickpay-goal";
+  const started = new WeakSet();
+
+  function start(host) {
+    if (started.has(host)) return undefined;
+    started.add(host);
+    return host.matches("quickpay-goal") ? hydrateGoal(host) : hydrateButton(host);
+  }
+
+  // Sites built with React, Vue and the like add buttons after the page has loaded.
+  function watchForNew() {
+    if (typeof MutationObserver !== "function") return;
+    new MutationObserver((changes) => {
+      const pending = [];
+      for (const change of changes) {
+        for (const node of change.addedNodes) {
+          if (node.nodeType !== 1 || !node.isConnected) continue;
+          if (node.matches(TAGS)) pending.push(start(node));
+          for (const host of node.querySelectorAll(TAGS)) pending.push(start(host));
+        }
+      }
+      if (pending.some(Boolean)) handleReturn(document.querySelectorAll("quickpay-checkout-button"), Promise.all(pending));
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+
   function init() {
     if (PREVIEW) {
       window.addEventListener("message", (event) => {
@@ -1586,9 +1614,11 @@
       return;
     }
 
+    watchForNew();
+
     const goals = document.querySelectorAll("quickpay-goal");
     if (goals.length) {
-      Array.from(goals, hydrateGoal);
+      Array.from(goals, start);
       log(`initialised ${goals.length} goal bar(s)`);
     }
 
@@ -1598,18 +1628,23 @@
       return;
     }
 
-    const hydrated = Promise.all(Array.from(elements, hydrateButton));
+    const hydrated = Promise.all(Array.from(elements, start));
     log(`initialised ${elements.length} checkout button(s)`);
 
+    handleReturn(elements, hydrated);
+  }
+
+  // The buyer came back from paying. The address is only cleaned once there are buttons to check the payment with.
+  function handleReturn(elements, hydrated) {
+    if (!elements.length) return;
     const url = new URL(window.location.href);
-    if (url.searchParams.get("quickpay") === "paid") {
-      const sessionId = url.searchParams.get("quickpay_session");
-      url.searchParams.delete("quickpay");
-      url.searchParams.delete("quickpay_session");
-      window.history.replaceState({}, "", url.toString());
-      if (sessionId) checkReturn(sessionId, elements, hydrated);
-      else log("payment completed");
-    }
+    if (url.searchParams.get("quickpay") !== "paid") return;
+    const sessionId = url.searchParams.get("quickpay_session");
+    url.searchParams.delete("quickpay");
+    url.searchParams.delete("quickpay_session");
+    window.history.replaceState({}, "", url.toString());
+    if (sessionId) checkReturn(sessionId, elements, hydrated);
+    else log("payment completed");
   }
 
   // A bank or wallet page sends the buyer back here even when they canceled, so ask before calling it paid.
