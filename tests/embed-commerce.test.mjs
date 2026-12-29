@@ -220,7 +220,7 @@ test("trying again after Stripe.js failed to load asks for it again", async () =
   const stripe = fakeStripe();
   const embed = await runEmbed({ fetch: api() });
   await Promise.race([embed.button().click(), flush()]);
-  const tags = () => embed.document.head.children.filter((node) => String(node.src).includes("js.stripe.com"));
+  const tags = () => embed.document.head.children.filter((node) => node.src === "https://js.stripe.com/v3/");
   assert.equal(tags().length, 1);
   const [failed] = tags();
   await failed.dispatch("error");
